@@ -580,6 +580,8 @@ func _serialize_item(item: GhostItemInstance, pos: Vector2i) -> Dictionary:
 		"birth_roll_code_v1": item.birth_roll_code_v1,
 		"birth_roll_uid_v1": item.birth_roll_uid_v1,
 		"rare_visual_mod": item.rare_visual_mod,
+		"special_effect_v303": item.special_effect_v303,
+		"effect_palette_code_v303": item.effect_palette_code_v303,
 		"saved_cosmetic_looks": item.saved_cosmetic_looks.duplicate(true),
 		"collector_favorite": item.collector_favorite, "collector_locked": item.collector_locked, "exhibition_slot": item.exhibition_slot, "origin_room": item.origin_room, "regional_rank": item.regional_rank,
 		"ethereal": item.ethereal, "durability": item.durability, "max_durability": item.max_durability,
@@ -795,6 +797,7 @@ func _deserialize_item(saved: Dictionary) -> GhostItemInstance:
 	item.ethereal = bool(saved.get("ethereal", false)) and item.supports_ethereal()
 	item.max_durability = clampi(int(saved.get("max_durability", 80)), 1, 140) if item.ethereal else 0
 	item.durability = clampi(int(saved.get("durability", item.max_durability)), 0, item.max_durability)
+	item.restore_special_effect(saved)
 	return item
 
 # Explicit developer-requested test delivery. The vault is preferred, and
