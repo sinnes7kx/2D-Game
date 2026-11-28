@@ -34,30 +34,20 @@ static func style_body(label: RichTextLabel) -> void:
 	label.meta_underlined = false
 
 static func special_title(item: Variant) -> String:
-	if item == null or item.get_slot() not in ["sword","wand"]:
-		return ""
-	if item.rainbow_skin:
-		return "Prism"
-	return "Mythic" if item.visual_signature() == 4 else ""
+	return "Prismatic" if item!=null and item.is_prismatic() else ""
 
 static func special_title_markup(item: Variant) -> String:
-	var title: String = special_title(item)
-	if title == "Prism":
-		var colors: Array[Color] = item.glow_gradient_colors()
-		var glyphs: Array[String] = []
-		for i in range(title.length()):
-			glyphs.append("[color=%s]%s[/color]" % [color_to_tag(colors[i]), title.substr(i,1)])
-		return "[font_size=18][b]" + "".join(glyphs) + "[/b][/font_size]"
-	if title == "Mythic":
-		return "[font_size=17][color=#e8c6ff][b]Mythic[/b][/font_size]"
-	return ""
+	if special_title(item).is_empty():
+		return ""
+	var colors: Array[Color] = item.effect_dot_colors()
+	var ink: Color = colors[0].lerp(Color.WHITE,0.28)
+	return "[font_size=17][color=%s][b]Prismatic[/b][/color][/font_size]" % color_to_tag(ink)
 
 static func cosmetic_indicator(item: Variant) -> Array[Color]:
 	var out: Array[Color] = []
-	if item == null or item.get_slot() not in ["sword","wand"]:
+	if item==null or item.get_slot()=="none":
 		return out
-	var colors: Array[Color] = item.glow_gradient_colors()
-	return colors
+	return item.effect_dot_colors()
 
 static func skill_hover_details(item: Variant, meta: String) -> String:
 	if item == null or meta != "skill:granted":
@@ -246,7 +236,7 @@ static func item_info(item: Variant, advanced: bool = false) -> String:
 			out.append("[font_size=11][color=%s]Alt + hover skill for details[/color][/font_size]" % MUTED)
 	var dots: String = _cosmetic_dots(item)
 	if not dots.is_empty():
-		out.append(dots)
+		out.append("[center]"+dots+"[/center]")
 	return "\n".join(out)
 
 static func impact_text(_item: Variant) -> String:
