@@ -1,0 +1,96 @@
+extends SceneTree
+const MELEE = preload("res://scripts/cardinal_melee_frames_v298.gd")
+const CARRY = preload("res://scripts/cardinal_paired_carry_v296.gd")
+const HAND = preload("res://scripts/dagger_thrust_v186.gd")
+const DIAGONAL = preload("res://scripts/ghost_diagonal_art_v247.gd")
+
+func _initialize() -> void:
+	call_deferred("_verify")
+
+func _verify() -> void:
+	var frames: SpriteFrames = SpriteFrames.new()
+	var body: AnimatedSprite2D = AnimatedSprite2D.new()
+	body.sprite_frames=frames
+	var untouched: Dictionary = {}
+	var checked: int = 0
+	var old_span: PackedVector2Array = PackedVector2Array([Vector2(12,21),Vector2(42,-19)])
+	for face in CARRY.FACES:
+		var source: String = "attack_unarmed_light_"+face
+		frames.add_animation(source)
+		for i in range(8):
+			var tile: Texture2D = load(MELEE.source_path(face,i)) as Texture2D
+			assert(tile!=null and tile.get_size()==Vector2(256,220))
+			frames.add_frame(source,tile)
+		for stem in MELEE.STEMS:
+			var clip: String = stem+face
+			frames.add_animation(clip)
+			frames.set_animation_speed(clip,13.0)
+			for i in range(8):
+				frames.add_frame(clip,frames.get_frame_texture(source,i),0.5+float(i)*0.125)
+			checked+=1
+		var ranged: String = "attack_thornrose_light_"+face
+		frames.add_animation(ranged)
+		for i in range(8):
+			frames.add_frame(ranged,frames.get_frame_texture(source,i))
+		untouched[ranged]=frames.get_frame_texture(ranged,4)
+		var air: String = "attack_dual_sword_light_a_air_"+face
+		frames.add_animation(air)
+		for i in range(8):
+			frames.add_frame(air,frames.get_frame_texture(source,i))
+		untouched[air]=frames.get_frame_texture(air,4)
+	# A wrong-size or differently sourced frame makes the whole clip ineligible.
+	var bad: String = "attack_sword_modular_light_front"
+	var fallback: Texture2D = load(MELEE.source_path("back",2)) as Texture2D
+	frames.set_frame(bad,2,fallback,0.75)
+	untouched[bad]=frames.get_frame_texture(bad,4)
+	var authored: String = "attack_sword_modular_heavy_back"
+	frames.set_meta("authored_combat_"+authored,true)
+	untouched[authored]=frames.get_frame_texture(authored,4)
+	var angled: String = "attack_dual_sword_light_a_front_right"
+	frames.add_animation(angled)
+	for i in range(8):
+		frames.add_frame(angled,frames.get_frame_texture("attack_unarmed_light_front",i))
+	untouched[angled]=frames.get_frame_texture(angled,4)
+	assert(MELEE.install(frames)==checked-2)
+	assert(MELEE.install(frames)==0)
+	for name in untouched:
+		assert(frames.get_frame_texture(name,4)==untouched[name])
+		assert(MELEE.sample_for(body,name,4)==-2)
+		assert(MELEE.single_span(body,name,4,old_span,60.0)==old_span)
+	for face in CARRY.FACES:
+		for stem in MELEE.STEMS:
+			var clip: String = stem+face
+			if untouched.has(clip):
+				continue
+			assert(frames.get_frame_count(clip)==8 and frames.get_animation_speed(clip)==13.0)
+			for i in range(8):
+				var expected: int = -1 if i in [0,7] else (3 if i==4 else i)
+				assert(MELEE.sample_for(body,clip,i)==expected)
+				assert(frames.get_frame_texture(clip,i).resource_path==MELEE.source_path(face,expected))
+				assert(is_equal_approx(frames.get_frame_duration(clip,i),0.5+float(i)*0.125))
+				var single: PackedVector2Array = MELEE.single_span(body,clip,i,old_span,60.0)
+				var hand: int = 0 if face=="left" else 1
+				var idle: String = MELEE.idle_clip(clip,face)
+				var grip: Vector2 = CARRY.grip(idle,0,hand) if expected==-1 else HAND.hand_anchor(face,expected,hand)
+				assert(single.is_empty() if grip==Vector2.INF else single.size()==2 and single[0]==grip)
+				var paired: Array = MELEE.paired_spans(body,clip,i,[old_span,old_span],60.0)
+				assert(paired.size()==2)
+				for slot in range(2):
+					var wrist: Vector2 = CARRY.grip(idle,0,slot) if expected==-1 else HAND.hand_anchor(face,expected,slot)
+					assert(paired[slot].is_empty() if wrist==Vector2.INF else paired[slot].size()==2 and paired[slot][0]==wrist)
+		# The original attack source retains its distinct slash frame.
+		assert(frames.get_frame_texture("attack_unarmed_light_"+face,4).resource_path==MELEE.source_path(face,4))
+	# A later replacement cannot inherit stale managed guides.
+	var stale: String = "attack_dual_sword_light_a_front"
+	frames.set_frame(stale,4,fallback)
+	assert(MELEE.sample_for(body,stale,4)==-2)
+	DIAGONAL.install_guards(frames)
+	for face in CARRY.FACES:
+		assert(DIAGONAL.guard_clip("throw_empty_idle_",face,face,frames)=="parry_"+face)
+		assert(DIAGONAL.guard_source_frame("dual_sword_parry_"+face,3)==3)
+		assert(DIAGONAL.guard_source_frame("dual_sword_parry_"+face,6)==6)
+	for face in DIAGONAL.DIRECTIONS:
+		assert(DIAGONAL.guard_source_frame("dual_sword_parry_"+face,6)==DIAGONAL.GUARD_DIAGONAL_SEQUENCE[6])
+	body.free()
+	print("Cardinal melee source alignment checks: ",checked-2," synthetic clip fixtures")
+	quit(0)
