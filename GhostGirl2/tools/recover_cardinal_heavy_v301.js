@@ -18,10 +18,16 @@ function recover(p,prev){
   let capStart=213;
   if(prev)while(capStart>185&&bounds(prev,capStart-1,5)[1]>=0)capStart--;
   let cap=213-capStart,shift=200-bot;
+  let fit=null;
   if(cap){
     let a=bounds(prev,212),b=bounds(p,top);
-    if(a[1]<0||Math.abs(a[0]-b[0])>12||Math.abs(a[1]-b[1])>12)
+    if(a[1]<0||Math.abs(a[0]-b[0])>20||Math.abs(a[1]-b[1])>20)
       throw Error("nonmatching crown seam: "+a+" / "+b);
+    if(Math.abs(a[0]-b[0])>12||Math.abs(a[1]-b[1])>12){
+      const scale=(b[1]-b[0])/(a[1]-a[0]);
+      if(scale<0.8||scale>1.3)throw Error("crown scale exceeds safe limit");
+      fit={source:a[0],target:b[0],scale};
+    }
   }
   if(top+shift-cap<3)throw Error("cap exceeds canvas");
   let out=new Uint8Array(p.length);
@@ -32,12 +38,19 @@ function recover(p,prev){
   }
   if(cap)for(let y=0;y<cap;y++){
     let dest=top+shift-cap+y;
-    out.set(prev.slice((capStart+y)*1024,(capStart+y+1)*1024),dest*1024);
+    if(!fit)out.set(prev.slice((capStart+y)*1024,(capStart+y+1)*1024),dest*1024);
+    else for(let x=0;x<256;x++){
+      const sx=fit.source+(x-fit.target)/fit.scale,ix=Math.floor(sx),t=sx-ix;
+      const i=(capStart+y)*1024+ix*4,j=i+4,k=dest*1024+x*4;
+      const a=ix>=0&&ix<256?prev[i+3]:0,b=ix+1>=0&&ix+1<256?prev[j+3]:0,alpha=a*(1-t)+b*t;
+      out[k+3]=Math.round(alpha);
+      for(let c=0;c<3;c++)out[k+c]=alpha>0?Math.round(((a?prev[i+c]*a*(1-t):0)+(b?prev[j+c]*b*t:0))/alpha):0;
+    }
   }
   // Body core must remain byte-identical after translation.
   for(let y=top;y<=bot;y++)for(let x=0;x<1024;x++)
     if(out[(y+shift)*1024+x]!==p[y*1024+x])throw Error("body changed");
-  return {out,shift,cap,top,bot,capStart};
+  return {out,shift,cap,top,bot,capStart,fit};
 }
 if(typeof module!=="undefined")module.exports={recover,bounds,FACES};
 if(typeof require!=="undefined"&&typeof module!=="undefined"&&require.main===module){
