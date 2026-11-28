@@ -137,6 +137,7 @@ func get_blade_spans(animation_name: String, frame_index: int) -> Array:
 			var upcoming: Array = authored_blade_spans(face, action, frame_index + 1)
 			for hand in range(mini(spans.size(), upcoming.size())):
 				spans[hand] = GENTLE.subframe_span(spans[hand], upcoming[hand], fraction)
+	spans=preload("res://scripts/cardinal_melee_frames_v298.gd").paired_spans(body,animation_name,frame_index,spans,Vector2(18.0,54.0).length()*IDLE_BLADE_LENGTH_SCALE)
 	return spans
 
 # The actual approved body's screen-space wrist guides are the source of
