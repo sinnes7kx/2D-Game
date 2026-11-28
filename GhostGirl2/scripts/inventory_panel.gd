@@ -408,7 +408,7 @@ func _toggle_mythic_preview() -> void:
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
 	_show_details(selected_index)
-	notice.text = "MYTHIC PREVIEW · NOT SAVED" if item.debug_visual_override == 4 else "Mythic test cleared"
+	notice.text = "PRISMATIC PREVIEW · NOT SAVED" if item.debug_visual_override == 4 else "Prismatic test cleared"
 
 func _reroll_selected_seed() -> void:
 	var item: GhostItemInstance = _selected_cosmetic_item()
@@ -823,8 +823,8 @@ func _setup_effect_menu() -> void:
 	test_looks.add_item("Clear all previews", 1)
 	test_looks.add_separator("Signatures · weapons / inspect")
 	for i in range(6):
-		test_looks.add_item(["No signature", "Aether Thorns", "Void Eclipse", "Astral Seraph", "Mythic Radiance", "Moonfall Halo"][i], 10 + i)
-	test_looks.add_separator("Mythic · forces signature")
+		test_looks.add_item(["No signature", "Aether Thorns", "Void Eclipse", "Astral Seraph", "Prismatic Radiance", "Moonfall Halo"][i], 10 + i)
+	test_looks.add_separator("Prismatic · preview only")
 	for i in range(4):
 		test_looks.add_item(["Lightning arcs", "Cinder motes", "Astral pulses", "Spectral petals"][i], 20 + i)
 	test_looks.add_separator("Appearance rarity · not stats")
@@ -949,9 +949,9 @@ func _effect_support(item: GhostItemInstance, id: int) -> Dictionary:
 		var keys: Array = mods.LABELS.keys()
 		return {"enabled": id-100 < keys.size() and str(keys[id-100]) in mods.allowed(slot,style), "hint": "Unsaved combat test; active only in Lanternhaven."}
 	if id >= 10 and id <= 15:
-		return {"enabled": true, "hint": ("Weapon signature; no natural rarity required in debug." if weapon else ("Dress aura for Mythic/Moonfall; other signatures in Inspect." if slot == "dress" else "Inspect preview; accessories have limited in-world effects.")) + " Anomaly rarity can override the signature shape." + context}
+		return {"enabled": true, "hint": ("Weapon signature; no natural rarity required in debug." if weapon else ("Dress aura for Prismatic/Moonfall; other signatures in Inspect." if slot == "dress" else "Inspect preview; accessories have limited in-world effects.")) + " Anomaly rarity can override the signature shape." + context}
 	if id >= 20 and id <= 23:
-		return {"enabled": true, "hint": ("Forces Mythic signature automatically. Anomaly takes precedence; clear previews first if needed." if weapon else "Forces Mythic for inspection; only supported accessory/dress auras appear in-world.") + context}
+		return {"enabled": true, "hint": ("Forces Prismatic signature automatically. Anomaly takes precedence; clear previews first if needed." if weapon else "Forces Prismatic for inspection; only supported accessory/dress auras appear in-world.") + context}
 	if id >= 30 and id <= 36:
 		return {"enabled": true, "hint": ("Changes material/particle tier only. Ethereal here is cosmetic, not the transparent durability condition. Anomaly adds fracture motion." if weapon else "Inspection-only cosmetic tier, not item quality or durability.") + context}
 	if id >= 40 and id <= 46:
