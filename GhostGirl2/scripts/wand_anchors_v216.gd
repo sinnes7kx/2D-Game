@@ -43,6 +43,8 @@ static func pose_name(animation_name: String, face: String) -> String:
 		var side: String = "left" if diagonal.ends_with("left") else "right"
 		var action: String = "cast" if animation_name.contains("_cast_") or animation_name.begins_with("attack_") else ("walk" if animation_name.contains("_walk_") else "idle")
 		return "wand_" + action + "_" + side
+	if animation_name.begins_with("wand_jump_") or animation_name.begins_with("wand_dodge_"):
+		return "wand_walk_"+face
 	if animation_name.begins_with("attack_wand_"):
 		return "wand_cast_" + face
 	return animation_name if rows().has(animation_name) else "wand_idle_" + face

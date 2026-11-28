@@ -108,6 +108,8 @@ func get_blade_spans(animation_name: String, frame_index: int) -> Array:
 			var upcoming: Array = _authored_blade_spans(animation_name, frame_index + 1)
 			for hand in range(mini(spans.size(), upcoming.size())):
 				spans[hand] = GENTLE.subframe_span(spans[hand], upcoming[hand], fraction)
+	if is_active(animation_name):
+		spans=preload("res://scripts/cardinal_melee_frames_v298.gd").paired_spans(body,animation_name,frame_index,spans,BLADE_LENGTH)
 	return spans
 
 func _authored_blade_spans(animation_name: String, frame_index: int) -> Array:

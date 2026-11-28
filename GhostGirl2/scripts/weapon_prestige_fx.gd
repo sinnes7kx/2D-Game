@@ -231,10 +231,16 @@ func _axial_span() -> PackedVector2Array:
 	if body == null or item == null:
 		return empty
 	var animation: String = str(body.animation)
+	if preload("res://scripts/cardinal_paired_carry_v296.gd").managed_gesture(body.sprite_frames,animation) and (animation.begins_with("jump_") or animation.begins_with("clean_dodge_") or animation.begins_with("throw_empty_")):
+		return empty
+	if animation.begins_with("parry_"):
+		return empty # Bare-handed/empty-throw guard must not produce a blade aura.
+	var melee = preload("res://scripts/cardinal_melee_frames_v298.gd")
+	var clean_melee: bool = melee.applies(body,animation)
 	# Aerial clips change pose tempo, not physical weapon guide identity.
-	if animation.contains("_air_") and not preload("res://scripts/ghost_diagonal_art_v247.gd").is_modular_combat_v294(animation):
+	if animation.contains("_air_") and not clean_melee and not preload("res://scripts/ghost_diagonal_art_v247.gd").is_modular_combat_v294(animation):
 		animation = animation.replace("_air_", "_")
-	if body.sprite_frames != null:
+	if body.sprite_frames != null and not clean_melee:
 		var repaired: Dictionary = body.sprite_frames.get_meta("v186_heavy_fallbacks", {})
 		animation = str(repaired.get(animation, animation))
 	var face: String = _facing(animation)
@@ -242,7 +248,7 @@ func _axial_span() -> PackedVector2Array:
 	var end_point: Vector2 = _fallback_tip(grip, face, 46.0)
 	var style: String = item.weapon_style()
 	var diagonal = preload("res://scripts/ghost_diagonal_art_v247.gd")
-	var diagonal_carry: bool = diagonal.is_carried_clip(animation) or diagonal.is_modular_combat_v294(animation) or preload("res://scripts/cardinal_paired_carry_v296.gd").applies(body,animation)
+	var diagonal_carry: bool = diagonal.is_carried_clip(animation) or diagonal.is_modular_combat_v294(animation) or preload("res://scripts/cardinal_paired_carry_v296.gd").applies(body,animation) or clean_melee
 	var pose_frame: int = 0 if STEADY_IDLE.matches(animation) and not diagonal_carry else body.frame
 	if item.get_slot() == "wand":
 		# Shared with actual wand art and the spell release origin. Do not
@@ -261,7 +267,7 @@ func _axial_span() -> PackedVector2Array:
 		if style=="dual_sword" or not diagonal.diagonal_name(animation).is_empty() or paired.size()==2:
 			return empty
 		return PackedVector2Array([grip,_fallback_tip(grip,face,50.0)])
-	if preload("res://scripts/cardinal_paired_carry_v296.gd").applies(body,animation) and style in ["blade","dagger","spear","twinblade"]:
+	if (preload("res://scripts/cardinal_paired_carry_v296.gd").applies(body,animation) or clean_melee) and style in ["blade","dagger","spear","twinblade"]:
 		return RENDER.single_span(body,animation,body.frame)
 	if style == "twinblade":
 		var span: PackedVector2Array = RENDER.single_span(body,animation,body.frame)

@@ -73,6 +73,10 @@ func _draw() -> void:
 	if CLEAN_CARRY.applies(body,name_now):
 		var length: float = SCYTHE.REAPER_SPAN if style=="scythe" else (82.0 if style=="halberd" else 70.0)
 		points=CLEAN_CARRY.single_span(name_now,body.frame,length,true)
+	var melee = preload("res://scripts/cardinal_melee_frames_v298.gd")
+	if melee.applies(body,name_now):
+		var length: float = SCYTHE.REAPER_SPAN if style=="scythe" else (82.0 if style=="halberd" else 70.0)
+		points=melee.single_span(body,name_now,body.frame,points,length,true)
 	if points.size()!=2 and is_instance_valid(scythe_glow):
 		scythe_glow.call("clear_pose")
 	if idle:
