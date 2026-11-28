@@ -3,8 +3,9 @@ extends Control
 const ITEM_MARKUP = preload("res://scripts/item_rich_text.gd")
 const ANOMALY_TITLE = preload("res://scripts/anomalous_title_v252.gd")
 const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
-const SINGLE_WIDTH: float = 264.0
-const DOUBLE_WIDTH: float = 536.0
+const SINGLE_WIDTH: float = 240.0
+const COLUMN_GAP: float = 8.0
+const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
 var pinned: bool = false
 var impact_label: Label
 var anomaly_label: Label
@@ -54,6 +55,7 @@ func _ready() -> void:
     impact_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     current_title.reparent(layout, false)
     layout.move_child(current_title, title_row.get_index() + 1)
+    title_row.hide() # Legacy star/impact row is empty; reclaim its spacing.
     current_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     anomaly_label = Label.new()
     anomaly_label.add_theme_font_size_override("font_size", 18)
@@ -102,7 +104,7 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     var desired_width: float = DOUBLE_WIDTH if comparing else SINGLE_WIDTH
     desired_width = minf(desired_width, maxf(180.0, screen.x - 20.0))
     custom_minimum_size = Vector2.ZERO
-    var panel_width: float = (desired_width - 8.0) * 0.5 if comparing else desired_width
+    var panel_width: float = (desired_width - COLUMN_GAP) * 0.5 if comparing else desired_width
     current_panel.custom_minimum_size.x = panel_width
     equipped_panel.custom_minimum_size.x = panel_width
     size = Vector2(desired_width, desired_height)
