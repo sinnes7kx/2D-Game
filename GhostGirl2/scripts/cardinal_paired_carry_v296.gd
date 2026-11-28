@@ -1,8 +1,12 @@
 extends RefCounted
 ## Body-only original v110 art with frame-specific, visually estimated grips.
-## Equipped locomotion only; combat and guard remain on
+## Equipped locomotion and clean cardinal jump variants; combat and guard remain on
 ## their existing measured body sources. Never modify diagonal art.
 const ROOT: String = "res://assets/ghost/weapon_body_v110/"
+const JUMP_ROOT: String = "res://assets/ghost/cardinal_actions_v299/"
+const JUMP_SCALES: Array[float] = [0.92,1.0,0.87,0.72,0.68,0.78,0.96,0.90]
+const JUMP_PIVOT: float = 150.0
+const JUMP_WEIGHTS: Array[float] = [1.05,0.75,0.9,1.15,1.3,1.1,0.85,0.9]
 const FACES: Array[String] = ["front","back","left","right"]
 const FAMILIES: Array[String] = ["dual_sword_","dual_dagger_","sword_modular_","sword_","dagger_","nocturne_dagger_","forge_dagger_","spear_","briarwake_spear_","twinblade_","rosemirror_twinblade_","scythe_","seraph_scythe_","halberd_","maul_","ashglass_maul_","rapier_","axe_","wand_","crossbow_","forge_bow_","thornrose_","moonveil_"]
 const META: String = "v296_clean_pair_carry"
@@ -36,16 +40,22 @@ const GUIDES: Dictionary = {
 		[[169,146],[175,138]],[[163,150],[171,142]],[[154,152],[170,146]],[[150,153],[169,145]]]
 }
 
+static func valid_key(key: String) -> bool:
+	return GUIDES.has(key) or (key.begins_with("jump_") and FACES.has(key.trim_prefix("jump_")))
+
+static func source_path(key: String,index: int) -> String:
+	return (JUMP_ROOT if key.begins_with("jump_") else ROOT)+"%s_%02d.png" % [key,index]
+
 static func source_key(clip: String) -> String:
-	if GUIDES.has(clip):
+	if valid_key(clip):
 		return clip
 	if clip.begins_with("throw_empty_"):
 		var empty_key: String = clip.trim_prefix("throw_empty_")
-		return empty_key if GUIDES.has(empty_key) else ""
+		return empty_key if valid_key(empty_key) else ""
 	for family in FAMILIES:
 		if clip.begins_with(family):
 			var key: String = clip.trim_prefix(family)
-			return key if GUIDES.has(key) else ""
+			return key if valid_key(key) else ""
 	return ""
 
 static func install(frames: SpriteFrames,painted_bows: bool=false) -> int:
@@ -114,7 +124,7 @@ static func matches_source(frames: SpriteFrames,clip: String) -> bool:
 		return false
 	for i in range(8):
 		var tile: Texture2D = frames.get_frame_texture(clip,i)
-		if tile==null or tile.resource_path!=ROOT+"%s_%02d.png" % [key,i]:
+		if tile==null or tile.resource_path!=source_path(key,i):
 			return false
 	return true
 
@@ -122,8 +132,16 @@ static func grip(clip: String, frame: int, hand: int) -> Vector2:
 	var key: String = source_key(clip)
 	if key.is_empty() or hand not in [0,1]:
 		return Vector2.INF
-	var p: Array = GUIDES[key][clampi(frame,0,7)][hand]
-	return Vector2.INF if p.is_empty() else Vector2(float(p[0])-128.0,float(p[1])-110.0)
+	var index: int = clampi(frame,0,7)
+	var jumping: bool = key.begins_with("jump_")
+	var guide_key: String = "walk_"+key.trim_prefix("jump_") if jumping else key
+	var p: Array = GUIDES[guide_key][index][hand]
+	if p.is_empty():
+		return Vector2.INF
+	var y: float = float(p[1])
+	if jumping and y>JUMP_PIVOT:
+		y=JUMP_PIVOT+(y-JUMP_PIVOT)*JUMP_SCALES[index]
+	return Vector2(float(p[0])-128.0,y-110.0)
 
 static func spans(clip: String, frame: int, length: float) -> Array:
 	var result: Array = []
@@ -166,3 +184,51 @@ static func single_span(clip: String,frame: int,length: float,upright: bool=fals
 	elif clip.begins_with("forge_bow_"):
 		axis=Vector2(side*0.70,-0.45 if clip.ends_with("_back") else 0.45).normalized()
 	return PackedVector2Array([anchor,anchor+axis*length])
+
+# Each cardinal row is installed as a complete unit. The original diagonal
+# aliases and any preexisting dedicated jump art take precedence.
+static func install_jumps(frames: SpriteFrames) -> int:
+	if frames==null:
+		return 0
+	var installed: Dictionary = frames.get_meta(META,{})
+	var count: int = 0
+	for face in FACES:
+		var key: String = "jump_"+face
+		var tiles: Array[Texture2D] = []
+		for i in range(8):
+			var path: String = source_path(key,i)
+			var tile: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path,"Texture2D") else null
+			if tile==null or tile.get_size()!=Vector2(256,220):
+				break
+			tiles.append(tile)
+		if tiles.size()!=8:
+			continue
+		var families: Array[String] = FAMILIES.duplicate()
+		families.append("")
+		families.append("throw_empty_")
+		for family in families:
+			var clip: String = family+key
+			# Only reuse body art with a validated existing modular weapon rig.
+			# Bow families therefore inherit the same optional layer gates as walk.
+			if not family.is_empty() and family!="throw_empty_" and (not installed.has(family+"walk_"+face) or not matches_source(frames,family+"walk_"+face)):
+				continue
+			if frames.has_animation(clip):
+				continue
+			frames.add_animation(clip)
+			if frames.has_method("set_animation_loop_mode"):
+				frames.call("set_animation_loop_mode",clip,0)
+			else:
+				frames.call("set_animation_loop",clip,false)
+			frames.set_animation_speed(clip,12.0)
+			for i in range(8):
+				frames.add_frame(clip,tiles[i],JUMP_WEIGHTS[i])
+			installed[clip]=true
+			count+=1
+	frames.set_meta(META,installed)
+	return count
+
+static func managed_jump(frames: SpriteFrames,clip: String) -> bool:
+	if frames==null or not source_key(clip).begins_with("jump_"):
+		return false
+	var installed: Dictionary = frames.get_meta(META,{})
+	return installed.has(clip) and matches_source(frames,clip)
