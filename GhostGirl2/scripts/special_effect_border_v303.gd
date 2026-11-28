@@ -1,6 +1,7 @@
 extends Control
 ## Palette-driven glitter, drawn over the panel, not its contents.
 ## Stable particle locations; no frame-by-frame random numbers or flashing.
+const ROLL = preload("res://scripts/special_effect_roll_v303.gd")
 var _colors: Array[Color] = []
 var _prismatic: bool = false
 var _phase: float = 0.0
@@ -25,7 +26,7 @@ func bind(item: Variant,active: bool) -> void:
 		return
 	_colors=colors
 	_prismatic=item.is_prismatic()
-	_seed_phase=float(item.SPECIAL_ROLL.ticket(item.drop_effect_identity(),"border-phase")%1000)/1000.0*TAU
+	_seed_phase=float(ROLL.ticket(item.drop_effect_identity(),"border-phase")%1000)/1000.0*TAU
 	show()
 	set_process(true)
 	queue_redraw()
