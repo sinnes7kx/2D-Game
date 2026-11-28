@@ -248,7 +248,7 @@ func _process(_delta: float) -> void:
 		if bow_carry_visual != null:
 			bow_carry_visual.visible = false
 		return
-	if CLEAN_CARRY.managed_jump(body.sprite_frames,source_animation) and (source_animation.begins_with("jump_") or source_animation.begins_with("throw_empty_")):
+	if CLEAN_CARRY.managed_gesture(body.sprite_frames,source_animation) and (source_animation.begins_with("jump_") or source_animation.begins_with("clean_dodge_") or source_animation.begins_with("throw_empty_")):
 		visible=false
 		if bow_carry_visual!=null:
 			bow_carry_visual.visible=false
