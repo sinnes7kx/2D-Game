@@ -129,7 +129,7 @@ func refresh() -> void:
 		# Every equipped weapon gets baseline illumination, regardless of
 		# quality or whether it rolled a named prestige motif.
 		style_index = GhostWeaponFXLibrary.prestige_variant(item.visual_seed(), item.quality)
-		visual_signature_level = 4 if item.visual_signature() == 4 or item.rainbow_skin else 0
+		visual_signature_level = 4 if item.is_prismatic() or (item.rainbow_skin and not item.has_special_effect()) or (OS.is_debug_build() and item.debug_visual_override==4) else 0
 		rarity_tier = GhostWeaponFXLibrary.tier(item.quality)
 		generated = item.procedural_visuals() if style_index >= 0 else {}
 		var rolls: Dictionary = item.effect_rolls()
@@ -513,7 +513,7 @@ func _draw() -> void:
 	# Explicit owner-selected glow always produces a small visible metal/glass
 	# highlight even if this weapon lacks an authored prestige animation.
 	# Paired/twin blades and heavy rigs retain their own precise edge paths.
-	var seeded_special: bool = GhostWeaponFXLibrary.tier(item.quality) >= 2 or item.visual_signature() > 0
+	var seeded_special: bool = item.has_special_effect()
 	var shared_core: bool = RENDER.owns_straight_core(body,item,animation)
 	if not shared_core and (item.glow_level_override > 0 or (item.glow_level_override < 0 and seeded_special)) and style not in ["dual_sword", "dual_dagger", "twinblade"]:
 		_draw_v216_visible_fallback(grip, tip, intensity)
