@@ -1,6 +1,7 @@
 extends RefCounted
 ## Only normal cardinal melee clips already using the original clean-body
-## source are eligible. No atlas, diagonal, air, ranged, or special body swap.
+## source are eligible. Cardinal heavy air variants may share the same exact
+## source; no atlas, diagonal, ranged, or special body swap.
 ## No new painted poses: sample 4 has the baked crescent, so reuse the safe
 ## neighboring sample 3 on that beat. Preserve the existing attack clock.
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
@@ -18,9 +19,14 @@ const STEMS: Array[String] = [
 ]
 
 static func face_for(clip: String) -> String:
+	var canonical: String = clip
+	if clip.contains("_air_"):
+		if not clip.contains("_heavy_"):
+			return ""
+		canonical=clip.replace("_air_","_")
 	for face in CARRY.FACES:
 		for stem in STEMS:
-			if clip==stem+face:
+			if canonical==stem+face:
 				return face
 	return ""
 
