@@ -6,6 +6,7 @@ extends RefCounted
 ## neighboring sample 3 on that beat. Preserve the existing attack clock.
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
 const CARRY = preload("res://scripts/cardinal_paired_carry_v296.gd")
+const RECOVERED = preload("res://scripts/cardinal_heavy_recovery_v301.gd")
 const META: String = "v298_melee_body_samples"
 const ROOT: String = "res://assets/ghost/combat_v14/attack_unarmed_light_"
 const STEMS: Array[String] = [
@@ -40,12 +41,14 @@ static func idle_clip(clip: String,face: String) -> String:
 	return ""
 
 static func source_path(face: String,index: int) -> String:
+	if index>=8:
+		return RECOVERED.path_for(face,index-8)
 	return CARRY.ROOT+"idle_%s_00.png" % face if index==-1 else ROOT+"%s_%02d.png" % [face,index]
 
 static func texture_sample(tile: Texture2D,face: String) -> int:
 	if tile==null or tile.get_size()!=Vector2(256,220):
 		return -2
-	for i in range(-1,8):
+	for i in range(-1,16):
 		if tile.resource_path==source_path(face,i):
 			return i
 	return -2
@@ -125,7 +128,9 @@ static func single_span(body: AnimatedSprite2D,clip: String,frame: int,legacy: P
 	var face: String = face_for(clip)
 	if sample==-1:
 		return CARRY.single_span(idle_clip(clip,face),0,length,upright)
-	return reanchor(legacy,HAND.hand_anchor(face,sample,0 if face=="left" else 1))
+	var hand: int = 0 if face=="left" else 1
+	var grip: Vector2 = RECOVERED.wrist(face,sample-8,hand) if sample>=8 else HAND.hand_anchor(face,sample,hand)
+	return reanchor(legacy,grip)
 
 static func paired_spans(body: AnimatedSprite2D,clip: String,frame: int,legacy: Array,length: float) -> Array:
 	var sample: int = sample_for(body,clip,frame)
@@ -137,5 +142,48 @@ static func paired_spans(body: AnimatedSprite2D,clip: String,frame: int,legacy: 
 	var spans: Array = []
 	for hand in range(2):
 		var span: PackedVector2Array = legacy[hand] if hand<legacy.size() else PackedVector2Array()
-		spans.append(reanchor(span,HAND.hand_anchor(face,sample,hand)))
+		var grip: Vector2 = RECOVERED.wrist(face,sample-8,hand) if sample>=8 else HAND.hand_anchor(face,sample,hand)
+		spans.append(reanchor(span,grip))
 	return spans
+
+# Recovered heavy bodies are eligible only after the clean-source installer
+# has verified every current frame. No thrust/charged/ranged/diagonal swap.
+# Preserve the original eight timing weights and neutral carry endpoints.
+static func install_recovered_heavy(frames: SpriteFrames) -> int:
+	if frames==null:
+		return 0
+	var installed: Dictionary = frames.get_meta(META,{})
+	var changed: int = 0
+	for value in installed.keys():
+		var clip: String = str(value)
+		var face: String = face_for(clip)
+		if face.is_empty() or not clip.contains("_heavy_") or clip.contains("_pierce_") or bool(frames.get_meta("authored_combat_"+clip,false)):
+			continue
+		if not frames.has_animation(clip) or frames.get_frame_count(clip)!=8:
+			continue
+		var samples: Array = installed[clip]
+		var current: bool = samples.size()==8
+		for i in range(8):
+			if not current or texture_sample(frames.get_frame_texture(clip,i),face)!=int(samples[i]):
+				current=false
+				break
+		if not current:
+			continue
+		var tiles: Array = RECOVERED.row(face)
+		if tiles.size()!=8:
+			continue
+		var desired: Array[int] = [-1,9,10,11,12,13,14,-1]
+		var idle: Texture2D = load(source_path(face,-1)) as Texture2D
+		if texture_sample(idle,face)!=-1:
+			continue
+		var modified: bool = false
+		for i in range(8):
+			var tile: Texture2D = idle if i in [0,7] else tiles[i] as Texture2D
+			if frames.get_frame_texture(clip,i)!=tile:
+				frames.set_frame(clip,i,tile,frames.get_frame_duration(clip,i))
+				modified=true
+		installed[clip]=desired
+		if modified:
+			changed+=1
+	frames.set_meta(META,installed)
+	return changed
