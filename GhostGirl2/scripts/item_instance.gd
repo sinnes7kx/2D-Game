@@ -17,7 +17,10 @@ var gradient_version: int = 1
 var birth_roll_code_v1: String = ""
 var birth_roll_uid_v1: String = ""
 # Independent, extremely rare VISUAL-only signature (0 none, 1..5 effects).
-var rare_visual_mod: int = -1
+var rare_visual_mod: int = -1 # Legacy save / bookmark compatibility.
+const SPECIAL_ROLL = preload("res://scripts/special_effect_roll_v303.gd")
+var special_effect_v303: int = -1 # -1 legacy/uninitialized, 0 none, 1..8 category
+var effect_palette_code_v303: String = ""
 # In-memory debug inspection only. Intentionally omitted from save dictionaries,
 # cosmetic snapshots and normal RNG; never changes genuine rare rolls.
 var debug_visual_override: int = -1
@@ -95,6 +98,48 @@ const QUALITY_COLORS = {
 	"rare": Color("ead38c"), "set": Color("71c5a0"),
 	"unique": Color("cd9c75")
 }
+
+func drop_effect_identity() -> String:
+	return "%s:%d" % [str(definition.item_id) if definition!=null else "",item_seed]
+
+func initialize_special_effect() -> void:
+	effect_palette_code_v303=SPECIAL_ROLL.palette_code(drop_effect_identity())
+	special_effect_v303=SPECIAL_ROLL.roll(drop_effect_identity(),quality,get_slot(),effect_palette_code_v303)
+
+func restore_special_effect(saved: Dictionary) -> void:
+	var code: String = str(saved.get("effect_palette_code_v303",""))
+	var category: int = int(saved.get("special_effect_v303",-1))
+	if SPECIAL_ROLL.valid_code(code) and category>=0 and category<=SPECIAL_ROLL.EFFECT_NAMES.size():
+		effect_palette_code_v303=code
+		special_effect_v303=category if SPECIAL_ROLL.eligible(quality,get_slot()) else 0
+		return
+	# Legacy saves do not receive a fresh drop ticket. Grandfather genuine
+	# eligible signatures and six-white finds, never ordinary old items.
+	effect_palette_code_v303=SPECIAL_ROLL.palette_code(drop_effect_identity())
+	var old_sig: int = rare_visual_mod
+	if old_sig<0:
+		old_sig=5 if _has_moonfall_visual(cosmetic_uid) else (4 if _has_mythic_visual(cosmetic_uid) else COSMETIC_RNG.signature(cosmetic_uid,get_slot()))
+	var white: bool = white_stop_mask()==63
+	if white:
+		effect_palette_code_v303="000000"
+	special_effect_v303=0
+	if SPECIAL_ROLL.eligible(quality,get_slot()) and (old_sig>0 or white or SPECIAL_ROLL.matched(effect_palette_code_v303)):
+		special_effect_v303=1+SPECIAL_ROLL.ticket(drop_effect_identity(),"legacy-category")%SPECIAL_ROLL.EFFECT_NAMES.size()
+
+func has_special_effect() -> bool:
+	return SPECIAL_ROLL.eligible(quality,get_slot()) and special_effect_v303>0 and special_effect_v303<=SPECIAL_ROLL.EFFECT_NAMES.size()
+
+func is_prismatic() -> bool:
+	return has_special_effect() and SPECIAL_ROLL.matched(effect_palette_code_v303)
+
+func effect_dot_colors() -> Array[Color]:
+	var code: String = effect_palette_code_v303
+	if not SPECIAL_ROLL.valid_code(code):
+		code=SPECIAL_ROLL.palette_code(drop_effect_identity())
+	return SPECIAL_ROLL.colors(code,drop_effect_identity())
+
+func special_effect_name() -> String:
+	return SPECIAL_ROLL.EFFECT_NAMES[special_effect_v303-1] if has_special_effect() else ""
 
 func quality_color() -> Color:
 	return QUALITY_COLORS.get(quality, Color.WHITE)
@@ -320,17 +365,12 @@ func white_stop_mask() -> int:
 	return mask
 
 func has_six_white_glow() -> bool:
-	return white_stop_mask() == 63
+	return is_prismatic() and effect_palette_code_v303=="000000"
 
 func glow_gradient_colors() -> Array[Color]:
-	if rainbow_skin:
+	if rainbow_skin and not has_special_effect():
 		return [Color("ff426d"), Color("ffce55"), Color("79ff9e"), Color("4cdefe"), Color("9b70ff"), Color("ff75d9")]
-	var base: Array[Color] = COSMETIC_RNG.gradient_for_channel(cosmetic_uid, visual_seed(), effect_palette_channel(), gradient_version)
-	var mask: int = white_stop_mask()
-	var colors: Array[Color] = []
-	for i in range(6):
-		colors.append(Color.WHITE if (mask & (1 << i)) != 0 else COSMETIC_RNG.sample_palette(base, float(i)/5.0))
-	return colors
+	return effect_dot_colors()
 
 # Bow limbs and bowstring have *different* independent three-stop gradients.
 # Saving/restoring the cosmetic UID reproduces both without new schema fields.
@@ -348,12 +388,12 @@ func bow_art_style() -> String:
 	return "thornrose"
 
 func bow_limb_gradient_colors() -> Array[Color]:
-	if rainbow_skin or has_six_white_glow():
+	if rainbow_skin or has_special_effect():
 		return glow_gradient_colors()
 	return COSMETIC_RNG.gradient_for_channel(cosmetic_uid, visual_seed(), "bow-limbs:" + effect_palette_channel(), gradient_version)
 
 func bow_string_gradient_colors() -> Array[Color]:
-	if rainbow_skin or has_six_white_glow():
+	if rainbow_skin or has_special_effect():
 		return glow_gradient_colors()
 	return COSMETIC_RNG.gradient_for_channel(cosmetic_uid, visual_seed(), "bow-string:" + effect_palette_channel(), gradient_version)
 
@@ -371,14 +411,8 @@ func visual_signature() -> int:
 	return genuine_visual_signature()
 
 func genuine_visual_signature() -> int:
-	if rare_visual_mod >= 0:
-		return rare_visual_mod
-	var base_sig: int = COSMETIC_RNG.signature(cosmetic_uid, get_slot())
-	if _has_moonfall_visual(cosmetic_uid):
-		return 5
-	if _has_mythic_visual(cosmetic_uid):
-		return 4
-	return base_sig
+	# Compatibility for legacy renderers/roll codes; category is independent.
+	return 4 if is_prismatic() else (1 if has_special_effect() else 0)
 
 func _has_mythic_visual(uid: String) -> bool:
 	# Hidden super-rare visual bless, independent of stats and ordinary signature.
@@ -525,19 +559,24 @@ func collector_appearance() -> Dictionary:
 	look["signature"] = visual_signature()
 	look["signature_variant"] = mythic_layer_variant()
 	look.merge(effect_palette_motion(), true)
-	var mythic: bool = visual_signature() == 4
+	var mythic: bool = is_prismatic() or (OS.is_debug_build() and debug_visual_override==4)
 	look["prism"] = mythic or rainbow_skin
 	look["rainbow"] = rainbow_skin
 	look["six_white"] = has_six_white_glow() and not rainbow_skin
 	if mythic or rainbow_skin:
 		look["prism_colors"] = glow_gradient_colors()
 		look["palette_curve"] = 0
-	look["glow_motif"] = int(look.get("glow_motif", 0)) % (8 if mythic or rainbow_skin else 4)
-	if not mythic and not rainbow_skin:
-		look["particle"] = 0 # Ordinary motes stay within a simple arc/orbit.
-		look["surface_mode"] = mini(int(look.get("surface_mode", 0)), 1)
-		look["signature"] = 0
-		look["region_rank"] = 0
+	look["special_effect"] = special_effect_v303 if has_special_effect() else 0
+	if has_special_effect():
+		look["glow_motif"]=special_effect_v303-1
+		look["particle_tier"]=2
+		look["prism_colors"]=effect_dot_colors()
+	elif not mythic and not rainbow_skin:
+		look["particle"]=0
+		look["particle_tier"]=0
+		look["surface_mode"]=mini(int(look.get("surface_mode",0)),1)
+		look["signature"]=0
+		look["region_rank"]=0
 	return look
 
 # Only independently rolled collector-level cosmetics earn the tooltip star.
@@ -545,10 +584,10 @@ func collector_appearance() -> Dictionary:
 func has_rare_seeded_appearance() -> bool:
 	if get_slot() not in ["sword", "wand"]:
 		return false
-	return has_six_white_glow() or genuine_visual_signature() == 4
+	return has_special_effect()
 
 func collector_material_label() -> String:
-	return "Mythic" if visual_signature() == 4 and get_slot() in ["sword", "wand"] else ""
+	return "Prismatic" if is_prismatic() else ""
 
 func palette_color() -> Color:
 	return weapon_base_color() if get_slot() == "sword" else COSMETIC_RNG.sample_palette(COSMETIC_RNG.gradient_for_channel(cosmetic_uid, visual_seed(), "physical:" + get_slot(), gradient_version), 0.5)
@@ -659,17 +698,14 @@ func wear_once() -> bool:
 func discovery_label() -> String:
 	if get_slot() not in ["sword", "wand"]:
 		return ""
-	var genuine: Dictionary = COLLECTOR_LOOK.roll(cosmetic_uid, visual_seed())
-	var tier: int = maxi(int(genuine["material"]), int(genuine["particle_tier"]))
-	var signature: int = genuine_visual_signature()
-	if signature == 4:
-		return "MYTHIC DISCOVERED"
+	if is_prismatic():
+		return "PRISMATIC DISCOVERED"
+	if has_special_effect():
+		return "SPECIAL EFFECT DISCOVERED"
 	if regional_rank == 3:
 		return "RADIANT REGIONAL DISCOVERY"
 	if ethereal:
 		return "ETHEREAL WEAPON DISCOVERED"
-	if tier == 4 or signature >= 2:
-		return "EXTRAORDINARY DISCOVERY"
 	return ""
 
 # Each special effect gets an independent color domain. Debug tier/signature
@@ -681,7 +717,7 @@ func effect_palette_channel() -> String:
 	if OS.is_debug_build() and debug_collector_tier >= 0:
 		tier = debug_collector_tier
 		particles = debug_collector_tier
-	return "effect:%d:%d:%d:%d" % [signature, tier, particles, mythic_layer_variant() if signature == 4 else 0]
+	return "effect:%d:%d:%d:%d:%d:%s" % [signature, tier, particles, mythic_layer_variant() if signature == 4 else 0,special_effect_v303,effect_palette_code_v303]
 
 func effect_palette_motion() -> Dictionary:
 	var motion: Dictionary = COSMETIC_RNG.animation_profile(cosmetic_uid, visual_seed(), effect_palette_channel())
