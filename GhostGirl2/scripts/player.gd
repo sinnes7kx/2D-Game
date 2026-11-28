@@ -1921,7 +1921,7 @@ func _launch_crossbow_bolt() -> void:
 		# Use the second authored wrist where visible. A hidden wrist fires
 		# from a nearby, occluded muzzle rather than drawing a detached model.
 		var local_axis: Vector2 = (points[1] - points[0]).normalized() if points.size() == 2 else (body_art.to_local(body_art.global_position + heading)).normalized()
-		var off: PackedVector2Array = CROSSBOW_V236.offhand_span(clip, facing_name, body_art.frame, local_axis)
+		var off: PackedVector2Array = CROSSBOW_V236.body_offhand_span(body_art,clip,facing_name,body_art.frame,local_axis)
 		if off.size() == 2:
 			second_origin = body_art.to_global(off[0].lerp(off[1], CROSSBOW_V236.weapon_scale(base)))
 		else:
