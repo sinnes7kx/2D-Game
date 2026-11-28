@@ -331,6 +331,7 @@ func _ready() -> void:
 		PAIRED_CARRY_V296.install_dodges(body_art.sprite_frames)
 		MELEE_FRAMES_V298.install(body_art.sprite_frames)
 		MELEE_FRAMES_V298.install_recovered_heavy(body_art.sprite_frames)
+		preload("res://scripts/cardinal_ranged_frames_v302.gd").install(body_art.sprite_frames)
 		CARDINAL_REFRESH.attach(body_art)
 		GENTLE.prepare_timing(body_art.sprite_frames)
 		body_art.play("idle_front")
@@ -351,6 +352,7 @@ func _ready() -> void:
 	PAIRED_CARRY_V296.install_dodges(body_art.sprite_frames)
 	MELEE_FRAMES_V298.install(body_art.sprite_frames)
 	MELEE_FRAMES_V298.install_recovered_heavy(body_art.sprite_frames)
+	preload("res://scripts/cardinal_ranged_frames_v302.gd").install(body_art.sprite_frames)
 	CARDINAL_REFRESH.attach(body_art)
 	GENTLE.prepare_timing(body_art.sprite_frames)
 	collision_mask |= JUMPABLE_BARRIER_MASK
@@ -1908,7 +1910,7 @@ func _launch_crossbow_bolt() -> void:
 	var count: int = WEAPON_MODS_V250.projectile_count(mod, base_count)
 	var heading: Vector2 = crossbow_heading.normalized()
 	var clip: String = str(body_art.animation)
-	var points: PackedVector2Array = CROSSBOW_V236.aimed_span(body_art, CROSSBOW_V236.span(clip, facing_name, body_art.frame), heading)
+	var points: PackedVector2Array = CROSSBOW_V236.aimed_span(body_art, CROSSBOW_V236.body_span(body_art,clip,facing_name,body_art.frame), heading)
 	var origin: Vector2 = global_position + Vector2(0, -39) + heading * 31.0
 	if points.size() == 2:
 		origin = body_art.to_global(points[0].lerp(points[1], CROSSBOW_V236.weapon_scale(base)))
