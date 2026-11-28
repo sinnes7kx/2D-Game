@@ -600,7 +600,7 @@ static func heading_v294(direction: String) -> Vector2:
 # Eight ordered guard beats use existing approved clean-body cells.
 # This is a staged guard animation, not newly painted guard artwork.
 const GUARD_FACES: Array[String] = ["front","back","left","right","front_right","front_left","back_left","back_right"]
-const GUARD_SEQUENCE: Array[int] = [0,1,2,2,2,2,1,0]
+const GUARD_SEQUENCE: Array[int] = [0,1,2,3,3,2,6,0]
 const GUARD_DIAGONAL_SEQUENCE: Array[int] = [0,1,2,3,3,2,1,0]
 
 static func is_guard_clip(clip: String) -> bool:
@@ -709,6 +709,8 @@ static func install_guards(frames: SpriteFrames) -> void:
 
 static func guard_clip(idle_prefix: String, eight: String, cardinal: String, frames: SpriteFrames) -> String:
 	var prefix: String = idle_prefix.trim_suffix("idle_")
+	if prefix=="throw_empty_":
+		prefix="" # The thrown weapon remains absent during the guard.
 	for face in [eight,cardinal]:
 		var clip: String = prefix+"parry_"+face
 		if frames!=null and frames.has_animation(clip) and frames.get_frame_count(clip)==8:
