@@ -238,7 +238,7 @@ func _axial_span() -> PackedVector2Array:
 	var melee = preload("res://scripts/cardinal_melee_frames_v298.gd")
 	var clean_melee: bool = melee.applies(body,animation)
 	# Aerial clips change pose tempo, not physical weapon guide identity.
-	if animation.contains("_air_") and not preload("res://scripts/ghost_diagonal_art_v247.gd").is_modular_combat_v294(animation):
+	if animation.contains("_air_") and not clean_melee and not preload("res://scripts/ghost_diagonal_art_v247.gd").is_modular_combat_v294(animation):
 		animation = animation.replace("_air_", "_")
 	if body.sprite_frames != null and not clean_melee:
 		var repaired: Dictionary = body.sprite_frames.get_meta("v186_heavy_fallbacks", {})
