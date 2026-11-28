@@ -123,6 +123,10 @@ static func body_grip(body: AnimatedSprite2D,face: String,frame: int) -> Vector2
 	if body==null:
 		return Vector2.INF
 	var clip: String = str(body.animation)
+	var ranged = preload("res://scripts/cardinal_ranged_frames_v302.gd")
+	if ranged.applies(body,clip,body.frame):
+		var source_face: String = ranged.face_for(clip)
+		return ranged.wrist(body,clip,body.frame,0 if source_face=="left" else 1)
 	var carry = preload("res://scripts/cardinal_paired_carry_v296.gd")
 	if carry.applies(body,clip):
 		return carry.lead_grip(clip,body.frame)
