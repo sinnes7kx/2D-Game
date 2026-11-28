@@ -38,6 +38,12 @@ func _verify() -> void:
 		for i in range(8):
 			frames.add_frame(air,frames.get_frame_texture(source,i))
 		untouched[air]=frames.get_frame_texture(air,4)
+		var heavy_air: String = "attack_dual_sword_heavy_air_"+face
+		frames.add_animation(heavy_air)
+		frames.set_animation_speed(heavy_air,11.0)
+		for i in range(8):
+			frames.add_frame(heavy_air,frames.get_frame_texture(source,i),0.7+float(i)*0.1)
+		checked+=1
 	# A wrong-size or differently sourced frame makes the whole clip ineligible.
 	var bad: String = "attack_sword_modular_light_front"
 	var fallback: Texture2D = load(MELEE.source_path("back",2)) as Texture2D
@@ -78,6 +84,12 @@ func _verify() -> void:
 				for slot in range(2):
 					var wrist: Vector2 = CARRY.grip(idle,0,slot) if expected==-1 else HAND.hand_anchor(face,expected,slot)
 					assert(paired[slot].is_empty() if wrist==Vector2.INF else paired[slot].size()==2 and paired[slot][0]==wrist)
+		var heavy_air: String = "attack_dual_sword_heavy_air_"+face
+		assert(frames.get_frame_count(heavy_air)==8 and frames.get_animation_speed(heavy_air)==11.0)
+		for i in range(8):
+			var expected: int = -1 if i in [0,7] else (3 if i==4 else i)
+			assert(MELEE.sample_for(body,heavy_air,i)==expected)
+			assert(is_equal_approx(frames.get_frame_duration(heavy_air,i),0.7+float(i)*0.1))
 		# The original attack source retains its distinct slash frame.
 		assert(frames.get_frame_texture("attack_unarmed_light_"+face,4).resource_path==MELEE.source_path(face,4))
 	# A later replacement cannot inherit stale managed guides.
