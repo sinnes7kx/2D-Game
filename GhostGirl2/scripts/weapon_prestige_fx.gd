@@ -231,7 +231,7 @@ func _axial_span() -> PackedVector2Array:
 	if body == null or item == null:
 		return empty
 	var animation: String = str(body.animation)
-	if preload("res://scripts/cardinal_paired_carry_v296.gd").managed_jump(body.sprite_frames,animation) and (animation.begins_with("jump_") or animation.begins_with("throw_empty_")):
+	if preload("res://scripts/cardinal_paired_carry_v296.gd").managed_gesture(body.sprite_frames,animation) and (animation.begins_with("jump_") or animation.begins_with("clean_dodge_") or animation.begins_with("throw_empty_")):
 		return empty
 	if animation.begins_with("parry_"):
 		return empty # Bare-handed/empty-throw guard must not produce a blade aura.
