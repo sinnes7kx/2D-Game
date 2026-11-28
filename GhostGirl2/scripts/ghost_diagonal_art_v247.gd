@@ -641,9 +641,17 @@ static func guard_neutral_texture(clip: String,frame: int) -> Texture2D:
 		_guard_neutral_cache[face]=tile if tile!=null and tile.get_size()==Vector2(256,220) else null
 	return _guard_neutral_cache[face] as Texture2D
 
+static func recovered_guard_texture(clip: String,frame: int) -> Texture2D:
+	if not diagonal_name(clip).is_empty() or frame in [0,7]:
+		return null
+	return preload("res://scripts/cardinal_heavy_recovery_v301.gd").texture(cardinal_for_clip(clip),guard_source_frame(clip,frame))
+
 static func guard_texture(frames: SpriteFrames,clip: String,frame: int) -> Texture2D:
 	var neutral: Texture2D = guard_neutral_texture(clip,frame)
-	return neutral if neutral!=null else frames.get_frame_texture(guard_source(clip),guard_source_frame(clip,frame))
+	if neutral!=null:
+		return neutral
+	var recovered: Texture2D = recovered_guard_texture(clip,frame)
+	return recovered if recovered!=null else frames.get_frame_texture(guard_source(clip),guard_source_frame(clip,frame))
 
 static func guard_idle_clip(clip: String) -> String:
 	return clip.replace("parry_","idle_")
@@ -658,6 +666,8 @@ static func guard_wrist(clip: String, frame: int, hand: int = -1) -> Vector2:
 	var index: int = guard_source_frame(clip,frame)
 	if not diagonal_name(clip).is_empty():
 		return hand_wrist(source,index,chosen)
+	if recovered_guard_texture(clip,frame)!=null:
+		return preload("res://scripts/cardinal_heavy_recovery_v301.gd").wrist(cardinal_for_clip(clip),index,chosen)
 	return preload("res://scripts/dagger_thrust_v186.gd").hand_anchor(cardinal_for_clip(clip),index,chosen)
 
 static func guard_base_span(clip: String, frame: int, length: float, hand: int = -1) -> PackedVector2Array:
