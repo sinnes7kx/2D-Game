@@ -2,6 +2,7 @@ extends Control
 ## Content-aware height with independent scrollbars; never resizes the inventory.
 const ITEM_MARKUP = preload("res://scripts/item_rich_text.gd")
 const ANOMALY_TITLE = preload("res://scripts/anomalous_title_v252.gd")
+const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
 const SINGLE_WIDTH: float = 328.0
 const DOUBLE_WIDTH: float = 664.0
 var pinned: bool = false
@@ -9,6 +10,8 @@ var impact_label: Label
 var anomaly_label: Label
 var _current_item: Variant = null
 var _equipped_item: Variant = null
+var _current_glitter: Control
+var _equipped_glitter: Control
 
 @onready var current_panel: PanelContainer = $Columns/Current
 @onready var equipped_panel: PanelContainer = $Columns/Equipped
@@ -21,6 +24,10 @@ var _equipped_item: Variant = null
 @onready var equipped_hint: Label = $Columns/Equipped/Layout/VisualHint
 
 func _ready() -> void:
+    _current_glitter = EFFECT_BORDER.new()
+    _equipped_glitter = EFFECT_BORDER.new()
+    add_child(_current_glitter)
+    add_child(_equipped_glitter)
     current_body.bbcode_enabled = true
     equipped_body.bbcode_enabled = true
     ITEM_MARKUP.style_body(current_body)
@@ -67,6 +74,8 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     equipped_hint.hide()
     var comparing: bool = equipped != null and equipped != item
     equipped_panel.visible = comparing
+    _current_glitter.call("bind",item,true)
+    _equipped_glitter.call("bind",equipped,comparing)
     current_title.text = item.display_name()
     _quality_border(current_panel, item)
     rare_star.hide()
@@ -93,6 +102,7 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     size = Vector2(desired_width, desired_height)
     var first_show: bool = not visible
     show()
+    _sync_glitter()
     if first_show or not pinned:
         _place_popup()
 
@@ -148,9 +158,21 @@ func _rare_details(item: Variant) -> String:
         lines.append("Signature tier: %d" % item.genuine_visual_signature())
     return "\n".join(lines)
 
+func _sync_glitter() -> void:
+    if not is_instance_valid(_current_glitter):
+        return
+    for pair in [[current_panel,_current_glitter],[equipped_panel,_equipped_glitter]]:
+        var panel: Control = pair[0]
+        var border: Control = pair[1]
+        if border.visible:
+            border.position=panel.global_position-global_position
+            border.size=panel.size
+
 func _process(_delta: float) -> void:
-    if visible and not pinned:
-        _place_popup()
+    if visible:
+        if not pinned:
+            _place_popup()
+        _sync_glitter()
 
 func _place_popup() -> void:
     var screen: Vector2 = get_viewport_rect().size
