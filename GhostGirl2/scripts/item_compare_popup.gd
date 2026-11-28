@@ -3,8 +3,8 @@ extends Control
 const ITEM_MARKUP = preload("res://scripts/item_rich_text.gd")
 const ANOMALY_TITLE = preload("res://scripts/anomalous_title_v252.gd")
 const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
-const SINGLE_WIDTH: float = 328.0
-const DOUBLE_WIDTH: float = 664.0
+const SINGLE_WIDTH: float = 264.0
+const DOUBLE_WIDTH: float = 536.0
 var pinned: bool = false
 var impact_label: Label
 var anomaly_label: Label
@@ -32,6 +32,9 @@ func _ready() -> void:
     equipped_body.bbcode_enabled = true
     ITEM_MARKUP.style_body(current_body)
     ITEM_MARKUP.style_body(equipped_body)
+    current_body.add_theme_constant_override("line_separation", 2)
+    equipped_body.add_theme_constant_override("line_separation", 2)
+    equipped_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     current_title.add_theme_font_override("font", ITEM_MARKUP.title_font())
     equipped_title.add_theme_font_override("font", ITEM_MARKUP.title_font())
     current_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -83,22 +86,25 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     impact_label.hide()
     current_title.add_theme_color_override("font_color", item.quality_color())
     # ALT pins the compact tooltip; detailed roll history lives in P/Inspect.
-    current_body.text = ITEM_MARKUP.item_info(item, _advanced)
+    current_body.text = ITEM_MARKUP.item_info(item, _advanced, true)
     current_body.scroll_to_line(0)
     var lines: int = current_body.text.count("\n") + 3 + (1 if anomaly_label.visible else 0)
     if comparing:
         equipped_title.text = "EQUIPPED · " + equipped.display_name()
         _quality_border(equipped_panel, equipped)
         equipped_title.add_theme_color_override("font_color", equipped.quality_color())
-        equipped_body.text = ITEM_MARKUP.changes(item, equipped) + "\n\n" + ITEM_MARKUP.item_info(equipped, _advanced)
+        equipped_body.text = ITEM_MARKUP.changes(item, equipped) + "\n\n" + ITEM_MARKUP.item_info(equipped, _advanced, true)
         equipped_body.scroll_to_line(0)
         lines = maxi(lines, equipped_body.text.count("\n") + 2)
     var screen: Vector2 = get_viewport_rect().size
     var allowed_height: float = maxf(220.0, screen.y - 24.0)
-    var desired_height: float = minf(allowed_height, clampf(68.0 + lines * 22.0, 160.0, 550.0))
+    var desired_height: float = minf(allowed_height, clampf(76.0 + lines * 21.0, 160.0, 550.0))
     var desired_width: float = DOUBLE_WIDTH if comparing else SINGLE_WIDTH
-    desired_width = minf(desired_width, maxf(260.0, screen.x - 20.0))
+    desired_width = minf(desired_width, maxf(180.0, screen.x - 20.0))
     custom_minimum_size = Vector2.ZERO
+    var panel_width: float = (desired_width - 8.0) * 0.5 if comparing else desired_width
+    current_panel.custom_minimum_size.x = panel_width
+    equipped_panel.custom_minimum_size.x = panel_width
     size = Vector2(desired_width, desired_height)
     var first_show: bool = not visible
     show()
