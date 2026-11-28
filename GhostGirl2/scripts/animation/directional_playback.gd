@@ -25,19 +25,19 @@ static func locomotion_clip(requested: String,eight: String,cardinal: String,arm
 
 static func gesture_clip(action: String,fallback: String,eight: String,cardinal: String,walk_prefix: String,armed: bool,thrown: bool,frames: SpriteFrames) -> String:
 	if thrown:
-		var empty_jump: String = "throw_empty_jump_"+cardinal
-		var safe: String = empty_jump if action=="jump" and CARRY.managed_jump(frames,empty_jump) else fallback
+		var empty_gesture: String = "throw_empty_"+action+"_"+cardinal
+		var safe: String = empty_gesture if CARRY.managed_gesture(frames,empty_gesture) else fallback
 		return ART.action_clip(action,eight,safe,frames)
 	if not armed and SKIN.current()!=SKIN.ORIGINAL:
 		return fallback
 	if armed:
 		var safe: String = ART.armed_jump_carry(fallback,eight,cardinal,frames) if action=="jump" else fallback
-		var jump_clip: String = walk_prefix.trim_suffix("walk_")+"jump_"+cardinal
-		if action=="jump" and CARRY.managed_jump(frames,jump_clip):
-			safe=jump_clip
+		var gesture: String = walk_prefix.trim_suffix("walk_")+action+"_"+cardinal
+		if CARRY.managed_gesture(frames,gesture):
+			safe=gesture
 		return ART.armed_action_clip(action,walk_prefix,eight,safe,frames)
-	var jump_clip: String = "jump_"+cardinal
-	var safe: String = jump_clip if action=="jump" and CARRY.managed_jump(frames,jump_clip) else fallback
+	var gesture: String = ("clean_" if action=="dodge" else "")+action+"_"+cardinal
+	var safe: String = gesture if CARRY.managed_gesture(frames,gesture) else fallback
 	return ART.action_clip(action,eight,safe,frames)
 
 static func action_clip(requested: String,eight: String,frames: SpriteFrames) -> String:
