@@ -249,13 +249,17 @@ func get_weapon_span(animation_name: String, frame_index: int) -> PackedVector2A
 	var melee = preload("res://scripts/cardinal_melee_frames_v298.gd")
 	if _is_equipped(animation_name) and melee.sample_for(body,animation_name,frame_index)!=-2:
 		var length: float = 67.0
-		var upright: bool = animation_name.contains("spear_") or animation_name.contains("twinblade")
+		var upright: bool = animation_name.contains("spear_") or animation_name.contains("twinblade") or animation_name.contains("rapier_") or animation_name.contains("axe_")
 		if animation_name.contains("dagger_"):
 			length=DAGGER_THRUST.SINGLE_LENGTH
 		elif animation_name.contains("spear_"):
 			length=74.0
 		elif animation_name.contains("twinblade"):
 			length=76.0
+		elif animation_name.contains("rapier_"):
+			length=84.0
+		elif animation_name.contains("axe_"):
+			length=68.0
 		span=melee.single_span(body,animation_name,frame_index,span,length,upright)
 	if span.size()==2 and player!=null and animation_name.begins_with("attack_seraph_scythe_"):
 		var face: String = preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(animation_name)
