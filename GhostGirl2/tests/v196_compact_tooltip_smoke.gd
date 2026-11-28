@@ -13,6 +13,13 @@ func _verify() -> void:
     item.weapon_mod = "execution"
     var compact: String = MARKUP.item_info(item, false)
     var detailed: String = MARKUP.item_info(item, true)
+    var hover: String = MARKUP.item_info(item,false,true)
+    assert(hover.contains("[left][color=#f3df86][font_size=32]%.1f[/font_size]" % item.weapon_damage()))
+    assert(hover.contains("[center][font_size=15][color=#87a9f6]"))
+    assert(hover.contains("[center][font_size=14][color=#87a9f6]"))
+    assert(hover.find("[font_size=32]") < hover.find("[color=#87a9f6]"))
+    assert(not compact.contains("#87a9f6"))
+    assert(MARKUP._hover_stat(25.0,"reduced stamina costs")=="[center][font_size=14][color=#87a9f6]+25% reduced stamina costs[/color][/font_size][/center]")
     assert(compact.contains("Grants Crimson Eclipse"))
     assert(compact.contains("[color=#ffffff]+25% Heavy Attack Damage"))
     assert(compact.contains("[color=#ffffff]Grants Crimson Eclipse"))
@@ -50,6 +57,9 @@ func _verify() -> void:
     var popup: Control = POPUP.instantiate()
     root.add_child(popup)
     popup.call("display_item", item, null, false)
+    assert(is_equal_approx(popup.size.x,264.0))
+    var hover_body: RichTextLabel = popup.get_node("Columns/Current/Layout/Body")
+    assert(hover_body.text.contains("#87a9f6") and hover_body.text.contains("[font_size=32]"))
     var help: Label = popup.get_node("Columns/Current/Layout/VisualHint") as Label
     assert(not help.visible)
     popup.call("_on_current_dot_hover", "skill:granted")
