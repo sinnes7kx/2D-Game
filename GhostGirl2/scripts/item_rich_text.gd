@@ -193,7 +193,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	var ability: String = SKILLS.label(item)
 	if slot == "sword":
 		if hover_layout:
-			out.append("[left][color=%s][font_size=32]%.1f[/font_size][font_size=12] Damage[/font_size][/color][font_size=12][color=%s]   %d Range[/color][/font_size][/left]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,display_range(item.weapon_reach())])
+			out.append("[left][color=%s][font_size=36]%.1f[/font_size][font_size=12] Damage[/font_size][/color][font_size=11][color=%s]  %d Range[/color][/font_size][/left]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,display_range(item.weapon_reach())])
 		else:
 			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %d Range[/color][/font_size]" % [item.weapon_damage(), MUTED, display_range(item.weapon_reach())])
 	if item.ethereal:
@@ -236,7 +236,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 			elif advanced:
 				out.append(_label("◇ " + name))
 	if item_class in ["gem", "rune"]:
-		out.append("[font_size=14][color=%s]+%.1f%% %s[/color][/font_size]" % [HOVER_STAT if hover_layout else "#ffffff", item.definition.socket_bonus_value, escape(GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id))])
+		out.append(_hover_stat(float(item.definition.socket_bonus_value), GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id)) if hover_layout else "[font_size=14][color=#ffffff]+%.1f%% %s[/color][/font_size]" % [item.definition.socket_bonus_value, escape(GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id))])
 	if slot == "dress" and item.is_ethereal_dress():
 		out.append("[color=#c1d8e4]Ethereal[/color]")
 	var flavor: String = str(item.definition.description).strip_edges()
