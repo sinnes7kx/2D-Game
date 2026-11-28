@@ -34,7 +34,7 @@ func refresh() -> void:
     accent_color = GhostWeaponFXLibrary.color(int(rolls["accent"]))
     motif = int(rolls["motif"])
     trail_style = int(rolls["trail"])
-    enabled = (rarity >= 2 and GhostWeaponFXLibrary.prestige_variant(wand.visual_seed(), wand.quality) >= 0 or wand.glow_level_override > 0) and CHOICES_V216.effect_scale(wand) > 0.0
+    enabled = (wand.has_special_effect() or wand.rainbow_skin or wand.glow_level_override > 0) and CHOICES_V216.effect_scale(wand) > 0.0
     queue_redraw()
 
 func _process(delta: float) -> void:
