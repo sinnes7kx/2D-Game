@@ -1,6 +1,7 @@
 extends SceneTree
 const MELEE = preload("res://scripts/cardinal_melee_frames_v298.gd")
 const CARRY = preload("res://scripts/cardinal_paired_carry_v296.gd")
+const RECOVERED = preload("res://scripts/cardinal_heavy_recovery_v301.gd")
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
 const DIAGONAL = preload("res://scripts/ghost_diagonal_art_v247.gd")
 
@@ -92,6 +93,40 @@ func _verify() -> void:
 			assert(is_equal_approx(frames.get_frame_duration(heavy_air,i),0.7+float(i)*0.1))
 		# The original attack source retains its distinct slash frame.
 		assert(frames.get_frame_texture("attack_unarmed_light_"+face,4).resource_path==MELEE.source_path(face,4))
+	# All original recovered rows fit one complete 256x220 frame. Verify
+	# both normal and airborne heavy clips retain their original durations.
+	var expected_heavy: int = 0
+	var old_weights: Dictionary = {}
+	for face in CARRY.FACES:
+		assert(RECOVERED.row(face).size()==8)
+		for i in range(8):
+			assert(RECOVERED.texture(face,i).resource_path==RECOVERED.path_for(face,i))
+			assert(RECOVERED.texture(face,i).get_size()==Vector2(256,220))
+		for name in frames.get_animation_names():
+			var clip: String = str(name)
+			if MELEE.face_for(clip)!=face or not clip.contains("_heavy_") or clip.contains("_pierce_") or untouched.has(clip):
+				continue
+			var weights: Array[float] = []
+			for i in range(8):
+				weights.append(frames.get_frame_duration(clip,i))
+			old_weights[clip]=weights
+			expected_heavy+=1
+	assert(MELEE.install_recovered_heavy(frames)==expected_heavy)
+	assert(MELEE.install_recovered_heavy(frames)==0)
+	assert(MELEE.install(frames)==0)
+	for name in old_weights:
+		var face: String = MELEE.face_for(name)
+		for i in range(8):
+			var sample: int = -1 if i in [0,7] else 8+i
+			assert(MELEE.sample_for(body,name,i)==sample)
+			assert(is_equal_approx(frames.get_frame_duration(name,i),old_weights[name][i]))
+			if sample>=8:
+				var hand: int = 0 if face=="left" else 1
+				var wrist: Vector2 = RECOVERED.wrist(face,i,hand)
+				var span: PackedVector2Array = MELEE.single_span(body,name,i,old_span,60.0)
+				assert(span.is_empty() if wrist==Vector2.INF else span.size()==2 and span[0]==wrist)
+	for name in untouched:
+		assert(frames.get_frame_texture(name,4)==untouched[name])
 	# A later replacement cannot inherit stale managed guides.
 	var stale: String = "attack_dual_sword_light_a_front"
 	frames.set_frame(stale,4,fallback)
@@ -101,6 +136,12 @@ func _verify() -> void:
 		assert(DIAGONAL.guard_clip("throw_empty_idle_",face,face,frames)=="parry_"+face)
 		assert(DIAGONAL.guard_source_frame("dual_sword_parry_"+face,3)==3)
 		assert(DIAGONAL.guard_source_frame("dual_sword_parry_"+face,6)==6)
+		var guard: String = "dual_sword_parry_"+face
+		for i in range(1,7):
+			var sample: int = DIAGONAL.guard_source_frame(guard,i)
+			assert(frames.get_frame_texture(guard,i)==RECOVERED.texture(face,sample))
+			for hand in range(2):
+				assert(DIAGONAL.guard_wrist(guard,i,hand)==RECOVERED.wrist(face,sample,hand))
 	for face in DIAGONAL.DIRECTIONS:
 		assert(DIAGONAL.guard_source_frame("dual_sword_parry_"+face,6)==DIAGONAL.GUARD_DIAGONAL_SEQUENCE[6])
 	body.free()
