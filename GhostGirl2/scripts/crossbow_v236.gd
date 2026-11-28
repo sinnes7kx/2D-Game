@@ -1,6 +1,7 @@
 extends RefCounted
 ## Presentation and timing for one physical bolt. No added sprite textures.
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
+const RANGED = preload("res://scripts/cardinal_ranged_frames_v302.gd")
 const FX = preload("res://scripts/anomalous_steel_fx_v180.gd")
 const FX_LEVEL = preload("res://scripts/fx_intensity_v1924.gd")
 
@@ -69,6 +70,15 @@ static func span(name: String, face: String, frame: int) -> PackedVector2Array:
 	elif name.contains("_reload_"):
 		axis = axis.rotated(-0.75 if face != "left" else 0.75)
 	return PackedVector2Array([grip, grip + axis * 32.0])
+
+static func body_span(body: AnimatedSprite2D,name: String,face: String,frame: int) -> PackedVector2Array:
+	var axis: Vector2 = HAND.direction(face)
+	if name.contains("_reload_"):
+		axis=axis.rotated(-0.75 if face!="left" else 0.75)
+	return RANGED.retarget(body,name,frame,span(name,face,frame),0 if face=="left" else 1,axis,32.0)
+
+static func body_offhand_span(body: AnimatedSprite2D,name: String,face: String,frame: int,axis: Vector2) -> PackedVector2Array:
+	return RANGED.retarget(body,name,frame,offhand_span(name,face,frame,axis),1 if face=="left" else 0,axis,32.0)
 
 # Physics-clock sampling keeps the visible shot and reload in step with
 # the single-release guard, even while menus or hitstop pause simulation.
