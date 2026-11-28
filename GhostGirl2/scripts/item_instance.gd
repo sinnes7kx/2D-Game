@@ -21,6 +21,8 @@ var rare_visual_mod: int = -1 # Legacy save / bookmark compatibility.
 const SPECIAL_ROLL = preload("res://scripts/special_effect_roll_v303.gd")
 var special_effect_v303: int = -1 # -1 legacy/uninitialized, 0 none, 1..8 category
 var effect_palette_code_v303: String = ""
+var _effect_dot_cache_key: String = ""
+var _effect_dot_cache: Array[Color] = []
 # In-memory debug inspection only. Intentionally omitted from save dictionaries,
 # cosmetic snapshots and normal RNG; never changes genuine rare rolls.
 var debug_visual_override: int = -1
@@ -123,7 +125,7 @@ func restore_special_effect(saved: Dictionary) -> void:
 	if white:
 		effect_palette_code_v303="000000"
 	special_effect_v303=0
-	if SPECIAL_ROLL.eligible(quality,get_slot()) and (old_sig>0 or white or SPECIAL_ROLL.matched(effect_palette_code_v303)):
+	if SPECIAL_ROLL.eligible(quality,get_slot()) and (old_sig>0 or white):
 		special_effect_v303=1+SPECIAL_ROLL.ticket(drop_effect_identity(),"legacy-category")%SPECIAL_ROLL.EFFECT_NAMES.size()
 
 func has_special_effect() -> bool:
@@ -136,7 +138,12 @@ func effect_dot_colors() -> Array[Color]:
 	var code: String = effect_palette_code_v303
 	if not SPECIAL_ROLL.valid_code(code):
 		code=SPECIAL_ROLL.palette_code(drop_effect_identity())
-	return SPECIAL_ROLL.colors(code,drop_effect_identity())
+	var identity: String = drop_effect_identity()
+	var key: String = identity+":"+code
+	if _effect_dot_cache_key!=key:
+		_effect_dot_cache_key=key
+		_effect_dot_cache=SPECIAL_ROLL.colors(code,identity)
+	return _effect_dot_cache.duplicate()
 
 func special_effect_name() -> String:
 	return SPECIAL_ROLL.EFFECT_NAMES[special_effect_v303-1] if has_special_effect() else ""
@@ -432,16 +439,9 @@ func _has_moonfall_visual(uid: String) -> bool:
 	var ticket: int = int(digest[0]) | (int(digest[1]) << 8) | (int(digest[2]) << 16)
 	return (ticket & 0x1ffff) == 0x0cda3
 
-func signature_of_saved_look(look: Dictionary) -> int:
-	var stored: int = int(look.get("rare_visual_mod", -1))
-	if stored >= 0:
-		return stored
-	var uid: String = str(look.get("cosmetic_uid", ""))
-	if _has_moonfall_visual(uid):
-		return 5
-	if _has_mythic_visual(uid):
-		return 4
-	return COSMETIC_RNG.signature(uid, get_slot())
+func signature_of_saved_look(_look: Dictionary) -> int:
+	# A bookmark changes the look, not the item's immutable drop classification.
+	return genuine_visual_signature()
 
 func apply_cosmetic_seed(number: int) -> void:
 	if get_slot() == "none":
@@ -562,7 +562,7 @@ func collector_appearance() -> Dictionary:
 	var mythic: bool = is_prismatic() or (OS.is_debug_build() and debug_visual_override==4)
 	look["prism"] = mythic or (rainbow_skin and not has_special_effect())
 	look["rainbow"] = rainbow_skin and not has_special_effect()
-	look["six_white"] = has_six_white_glow() and not rainbow_skin
+	look["six_white"] = has_six_white_glow()
 	if mythic or rainbow_skin:
 		look["prism_colors"] = glow_gradient_colors()
 		look["palette_curve"] = 0
