@@ -330,6 +330,7 @@ func _ready() -> void:
 		PAIRED_CARRY_V296.install_jumps(body_art.sprite_frames)
 		PAIRED_CARRY_V296.install_dodges(body_art.sprite_frames)
 		MELEE_FRAMES_V298.install(body_art.sprite_frames)
+		MELEE_FRAMES_V298.install_recovered_heavy(body_art.sprite_frames)
 		CARDINAL_REFRESH.attach(body_art)
 		GENTLE.prepare_timing(body_art.sprite_frames)
 		body_art.play("idle_front")
@@ -349,6 +350,7 @@ func _ready() -> void:
 	PAIRED_CARRY_V296.install_jumps(body_art.sprite_frames)
 	PAIRED_CARRY_V296.install_dodges(body_art.sprite_frames)
 	MELEE_FRAMES_V298.install(body_art.sprite_frames)
+	MELEE_FRAMES_V298.install_recovered_heavy(body_art.sprite_frames)
 	CARDINAL_REFRESH.attach(body_art)
 	GENTLE.prepare_timing(body_art.sprite_frames)
 	collision_mask |= JUMPABLE_BARRIER_MASK
