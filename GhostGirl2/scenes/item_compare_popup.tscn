@@ -15,16 +15,16 @@ corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
-content_margin_left = 9.0
+content_margin_left = 7.0
 content_margin_top = 9.0
-content_margin_right = 9.0
+content_margin_right = 7.0
 content_margin_bottom = 9.0
 
 [node name="ItemComparePopup" type="Control"]
 visible = false
 z_index = 160
 custom_minimum_size = Vector2(0, 0)
-offset_right = 536.0
+offset_right = 488.0
 offset_bottom = 375.0
 mouse_filter = 2
 script = ExtResource("1_script")
@@ -40,7 +40,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="Current" type="PanelContainer" parent="Columns"]
-custom_minimum_size = Vector2(264, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("PopupFrame")
@@ -94,7 +94,7 @@ theme_override_font_sizes/font_size = 12
 text = ""
 
 [node name="Equipped" type="PanelContainer" parent="Columns"]
-custom_minimum_size = Vector2(264, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("PopupFrame")
