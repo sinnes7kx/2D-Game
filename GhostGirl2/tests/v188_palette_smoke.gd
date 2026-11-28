@@ -43,8 +43,8 @@ func _initialize() -> void:
 	var snapshot: Dictionary = item.cosmetic_snapshot()
 	item.debug_collector_tier = 6
 	item.debug_visual_override = 4
-	if OS.is_debug_build() and item.glow_gradient_colors() == original:
-		_fail("Special effect did not get its own palette")
+	if item.glow_gradient_colors() != original:
+		_fail("Debug effect preview changed the immutable drop palette")
 		return
 	var restored: GhostItemInstance = inv._deserialize_item(inv._serialize_item(item,Vector2i.ZERO))
 	if restored == null or restored.glow_gradient_colors() != original or restored.all_stats() != stats or item.cosmetic_snapshot() != snapshot:
