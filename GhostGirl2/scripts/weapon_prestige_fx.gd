@@ -256,7 +256,7 @@ func _axial_span() -> PackedVector2Array:
 		var wand_span: PackedVector2Array = WAND_ANCHORS_V216.rendered_span(body, face)
 		if wand_span.size() == 2:
 			return wand_span
-		if preload("res://scripts/cardinal_paired_carry_v296.gd").applies(body,animation):
+		if preload("res://scripts/cardinal_paired_carry_v296.gd").applies(body,animation) or preload("res://scripts/cardinal_ranged_frames_v302.gd").applies(body,animation,body.frame):
 			return empty
 		return PackedVector2Array([grip, _fallback_tip(grip, face, 34.0)])
 	if style in ["dual_sword","dual_dagger"]:
