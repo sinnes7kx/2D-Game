@@ -24,7 +24,10 @@ func _verify() -> void:
 			var clip: String = stem+face
 			frames.add_animation(clip)
 			frames.set_animation_speed(clip,13.0)
-			frames.set_animation_loop(clip,false)
+			if frames.has_method("set_animation_loop_mode"):
+				frames.call("set_animation_loop_mode",clip,0)
+			else:
+				frames.call("set_animation_loop",clip,false)
 			for i in range(8):
 				frames.add_frame(clip,tiles[i],0.5+float(i)*0.125)
 			expected+=1
