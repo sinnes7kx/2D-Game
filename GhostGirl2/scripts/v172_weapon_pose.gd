@@ -372,7 +372,7 @@ func _authored_weapon_span(animation_name: String, frame_index: int) -> PackedVe
 	if not _is_equipped(animation_name):
 		return empty
 	if animation_name.contains("crossbow_"):
-		return CROSSBOW_V236.span(animation_name, animation_name.get_slice("_", animation_name.get_slice_count("_") - 1), frame_index)
+		return CROSSBOW_V236.body_span(body,animation_name, animation_name.get_slice("_", animation_name.get_slice_count("_") - 1), frame_index)
 	if animation_name.contains("sword_modular_"):
 		var face: String = animation_name.get_slice("_", animation_name.get_slice_count("_") - 1)
 		return single_sword_span(animation_name, face, frame_index)
@@ -498,7 +498,7 @@ func _draw() -> void:
 		var colors: Array[Color] = held.glow_gradient_colors()
 		if base == "blackthorn_crossbow_v236":
 			var face: String = animation_name.get_slice("_", animation_name.get_slice_count("_") - 1)
-			var off: PackedVector2Array = CROSSBOW_V236.offhand_span(animation_name, face, body.frame, tangent)
+			var off: PackedVector2Array = CROSSBOW_V236.body_offhand_span(body,animation_name, face, body.frame, tangent)
 			if CLEAN_CARRY.applies(body,animation_name):
 				var wrist: Vector2 = CLEAN_CARRY.grip(animation_name,body.frame,1-CLEAN_CARRY.lead_hand(animation_name))
 				off=PackedVector2Array() if wrist==Vector2.INF else PackedVector2Array([wrist,wrist+tangent*32.0])
