@@ -27,19 +27,21 @@ func _verify() -> void:
         assert(not value.contains("ROLL ·"))
         assert(not value.contains("Advancing blade dance"))
         assert(value.count("●") == 6)
-        assert(value.ends_with("[/font_size]"))
+        assert(value.ends_with("[/font_size][/center]"))
     assert(MARKUP.impact_text(item).is_empty())
     assert(MARKUP.skill_hover_details(item, "visual:glow").is_empty())
     assert(MARKUP.skill_hover_details(item, "skill:granted").contains("Advancing blade dance"))
     assert(MARKUP.skill_hover_details(item, "skill:granted").contains("Shift + Mouse2"))
     var stats: Dictionary = item.all_stats()
     item.rainbow_skin = true
-    assert(MARKUP.special_title(item) == "Prism")
+    assert(MARKUP.special_title(item) == ("Prismatic" if item.is_prismatic() else ""))
     assert(MARKUP.cosmetic_indicator(item).size() == 6)
     assert(item.all_stats() == stats)
     item.rainbow_skin = false
     item.cosmetic_uid = "0000000000000000000000000005a282"
-    assert(item.white_stop_mask() == 63 and item.has_six_white_glow())
+    assert(item.white_stop_mask() == 63)
+    item.restore_special_effect({"effect_palette_code_v303":"000000","special_effect_v303":1})
+    assert(item.has_six_white_glow() and MARKUP.special_title(item)=="Prismatic")
     for ink in MARKUP.cosmetic_indicator(item):
         assert(ink == Color.WHITE)
     assert(item.collector_appearance()["six_white"])
@@ -60,5 +62,5 @@ func _verify() -> void:
     popup.call("_on_current_dot_exit", "skill:granted")
     assert(not help.visible)
     popup.free()
-    print("PASS: compact tooltip, Prism title, six dots and Alt-pinned skill hover")
+    print("PASS: compact tooltip, Prismatic title, six dots and Alt-pinned skill hover")
     quit(0)
