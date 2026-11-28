@@ -89,5 +89,25 @@ func _verify() -> void:
 	assert(RANGED.sample_for(body,stale,4)==-1)
 	assert(RANGED.retarget(body,stale,4,old_span,1,Vector2.RIGHT,32.0)==old_span)
 	body.free()
-	print("Cardinal ranged source and wrist fixtures: ",expected-2)
+	# Exercise the real installers too, rather than only synthetic 0..7 rows.
+	var actual: AnimatedSprite2D = AnimatedSprite2D.new()
+	var base: SpriteFrames = load("res://resources/ghost_girl_frames.tres") as SpriteFrames
+	assert(base!=null)
+	actual.sprite_frames=base.duplicate(true) as SpriteFrames
+	CROSSBOW.install(actual.sprite_frames)
+	FORGE.install(actual.sprite_frames)
+	WAND.install(actual)
+	RANGED.install(actual.sprite_frames)
+	var actual_count: int = 0
+	for face in RANGED.FACES:
+		for stem in ["wand_cast_","attack_crossbow_fire_","attack_crossbow_reload_","attack_forge_bow_light_","attack_forge_bow_heavy_"]:
+			var clip: String = stem+face
+			assert(actual.sprite_frames.has_animation(clip))
+			assert(actual.sprite_frames.get_frame_count(clip)==8)
+			for i in range(8):
+				var sample: int = RANGED.sample_for(actual,clip,i)
+				assert(sample>=0 and sample!=4)
+			actual_count+=1
+	actual.free()
+	print("Cardinal ranged source and wrist fixtures: ",expected-2," synthetic, ",actual_count," original installer clips")
 	quit(0)
