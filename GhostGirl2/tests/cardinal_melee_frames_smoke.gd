@@ -27,7 +27,8 @@ func _verify() -> void:
 			frames.add_animation(clip)
 			frames.set_animation_speed(clip,13.0)
 			for i in range(8):
-				frames.add_frame(clip,frames.get_frame_texture(source,i),0.5+float(i)*0.125)
+				var sample: int = 3 if i==4 and stem=="attack_dual_sword_light_a_" else i
+				frames.add_frame(clip,frames.get_frame_texture(source,sample),0.5+float(i)*0.125)
 			checked+=1
 		var ranged: String = "attack_thornrose_light_"+face
 		frames.add_animation(ranged)
@@ -71,26 +72,29 @@ func _verify() -> void:
 				continue
 			assert(frames.get_frame_count(clip)==8 and frames.get_animation_speed(clip)==13.0)
 			for i in range(8):
-				var expected: int = -1 if i in [0,7] else (3 if i==4 else i)
+				var expected: int = -1 if i in [0,7] else (MELEE.CLEAN_IMPACT if i==4 else i)
 				assert(MELEE.sample_for(body,clip,i)==expected)
 				assert(frames.get_frame_texture(clip,i).resource_path==MELEE.source_path(face,expected))
 				assert(is_equal_approx(frames.get_frame_duration(clip,i),0.5+float(i)*0.125))
 				var single: PackedVector2Array = MELEE.single_span(body,clip,i,old_span,60.0)
 				var hand: int = 0 if face=="left" else 1
 				var idle: String = MELEE.idle_clip(clip,face)
-				var grip: Vector2 = CARRY.grip(idle,0,hand) if expected==-1 else HAND.hand_anchor(face,expected,hand)
+				var grip: Vector2 = CARRY.grip(idle,0,hand) if expected==-1 else MELEE.sample_wrist(face,expected,hand)
 				assert(single.is_empty() if grip==Vector2.INF else single.size()==2 and single[0]==grip)
 				var paired: Array = MELEE.paired_spans(body,clip,i,[old_span,old_span],60.0)
 				assert(paired.size()==2)
 				for slot in range(2):
-					var wrist: Vector2 = CARRY.grip(idle,0,slot) if expected==-1 else HAND.hand_anchor(face,expected,slot)
+					var wrist: Vector2 = CARRY.grip(idle,0,slot) if expected==-1 else MELEE.sample_wrist(face,expected,slot)
 					assert(paired[slot].is_empty() if wrist==Vector2.INF else paired[slot].size()==2 and paired[slot][0]==wrist)
 		var heavy_air: String = "attack_dual_sword_heavy_air_"+face
 		assert(frames.get_frame_count(heavy_air)==8 and frames.get_animation_speed(heavy_air)==11.0)
 		for i in range(8):
-			var expected: int = -1 if i in [0,7] else (3 if i==4 else i)
+			var expected: int = -1 if i in [0,7] else (MELEE.CLEAN_IMPACT if i==4 else i)
 			assert(MELEE.sample_for(body,heavy_air,i)==expected)
 			assert(is_equal_approx(frames.get_frame_duration(heavy_air,i),0.7+float(i)*0.1))
+		var restored: Texture2D = load(MELEE.source_path(face,MELEE.CLEAN_IMPACT)) as Texture2D
+		assert(restored!=null and restored.get_size()==Vector2(256,220))
+		assert(restored!=frames.get_frame_texture("attack_unarmed_light_"+face,3) and restored!=frames.get_frame_texture("attack_unarmed_light_"+face,4))
 		# The original attack source retains its distinct slash frame.
 		assert(frames.get_frame_texture("attack_unarmed_light_"+face,4).resource_path==MELEE.source_path(face,4))
 	# All original recovered rows fit one complete 256x220 frame. Verify
