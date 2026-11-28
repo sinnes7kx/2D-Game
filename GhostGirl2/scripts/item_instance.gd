@@ -560,8 +560,8 @@ func collector_appearance() -> Dictionary:
 	look["signature_variant"] = mythic_layer_variant()
 	look.merge(effect_palette_motion(), true)
 	var mythic: bool = is_prismatic() or (OS.is_debug_build() and debug_visual_override==4)
-	look["prism"] = mythic or rainbow_skin
-	look["rainbow"] = rainbow_skin
+	look["prism"] = mythic or (rainbow_skin and not has_special_effect())
+	look["rainbow"] = rainbow_skin and not has_special_effect()
 	look["six_white"] = has_six_white_glow() and not rainbow_skin
 	if mythic or rainbow_skin:
 		look["prism_colors"] = glow_gradient_colors()
@@ -696,12 +696,12 @@ func wear_once() -> bool:
 
 # Discovery feedback is based exclusively on genuine persisted properties.
 func discovery_label() -> String:
-	if get_slot() not in ["sword", "wand"]:
-		return ""
 	if is_prismatic():
 		return "PRISMATIC DISCOVERED"
 	if has_special_effect():
 		return "SPECIAL EFFECT DISCOVERED"
+	if get_slot() not in ["sword", "wand"]:
+		return ""
 	if regional_rank == 3:
 		return "RADIANT REGIONAL DISCOVERY"
 	if ethereal:
@@ -721,7 +721,8 @@ func effect_palette_channel() -> String:
 
 func effect_palette_motion() -> Dictionary:
 	var motion: Dictionary = COSMETIC_RNG.animation_profile(cosmetic_uid, visual_seed(), effect_palette_channel())
-	motion["color_mode"] = 2 if rainbow_skin or visual_signature() == 4 else 0
-	motion["prism"] = rainbow_skin or visual_signature() == 4
-	motion["rainbow"] = rainbow_skin
+	var custom_rainbow: bool = rainbow_skin and not has_special_effect()
+	motion["color_mode"] = 2 if custom_rainbow or visual_signature() == 4 else 0
+	motion["prism"] = custom_rainbow or visual_signature() == 4
+	motion["rainbow"] = custom_rainbow
 	return motion
