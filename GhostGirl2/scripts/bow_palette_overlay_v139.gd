@@ -248,6 +248,11 @@ func _process(_delta: float) -> void:
 		if bow_carry_visual != null:
 			bow_carry_visual.visible = false
 		return
+	if CLEAN_CARRY.managed_jump(body.sprite_frames,source_animation) and (source_animation.begins_with("jump_") or source_animation.begins_with("throw_empty_")):
+		visible=false
+		if bow_carry_visual!=null:
+			bow_carry_visual.visible=false
+		return
 	if CLEAN_CARRY.applies(body,source_animation) or DIAGONAL_V270.is_painted_bow_carry(source_animation) or DIAGONAL_V270.is_painted_bow_combat(source_animation):
 		_show_diagonal_bow_v270(item,source_animation)
 		return
