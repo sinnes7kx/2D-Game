@@ -3,6 +3,8 @@ extends Node2D
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const PERF=preload("res://scripts/performance_profiles_v230.gd")
 const TEXTURES=preload("res://scripts/atmosphere_textures_v278.gd")
+const CHOICES=preload("res://scripts/visual_choices_v216.gd")
+const FX_LEVEL=preload("res://scripts/fx_intensity_v1924.gd")
 const GROUP: String="living_light_v308"
 const MAX_EVENTS: int=3
 var actor: Node2D
@@ -10,6 +12,11 @@ var fill: PointLight2D
 var lamps: Array[PointLight2D]=[]
 var events: Array[Dictionary]=[]
 var clock: float=0.0
+var weapon_tint: Color=Color("b8b5ed")
+var target_tint: Color=Color("b8b5ed")
+var weapon_strength: float=0.0
+var target_strength: float=0.0
+var equipment_pending: float=0.2
 
 static func event_budget() -> int:
 	if SETTINGS.strength()<=0.0:
@@ -102,18 +109,48 @@ func request_light(where: Vector2,tint: Color,diameter: float,energy: float,life
 	lamp.energy=0.0
 	lamp.enabled=true
 
+# Use the existing fill, not a second point light for each equipped item.
+func _sample_equipment() -> void:
+	target_tint=Color("b8b5ed")
+	target_strength=0.0
+	if not is_instance_valid(actor) or not actor.has_method("snap_render_after_teleport"):
+		return
+	var world: Node=actor.get("world") as Node
+	var inv: Node=world.get("inventory") as Node if is_instance_valid(world) else null
+	if inv==null:
+		return
+	for slot in ["sword","wand"]:
+		var item: GhostItemInstance=inv.get_equipped(slot)
+		if item==null or item.glow_level_override==0 or (item.weapon_style()=="bow" and CHOICES.bow_mode(item)==0):
+			continue
+		var amount: float=CHOICES.effect_scale(item)*FX_LEVEL.intensity
+		if amount<=target_strength:
+			continue
+		var palette: Array[Color]=item.glow_gradient_colors()
+		if palette.is_empty():
+			continue
+		target_tint=palette[0].lerp(palette[floori(float(palette.size())*0.5)],0.5)
+		target_strength=amount
+
 func _update_fill() -> void:
 	var active: bool=SETTINGS.strength()>0.0 and PERF.profile!=PERF.Profile.LOW and is_instance_valid(actor) and actor.is_visible_in_tree()
 	fill.enabled=active
 	if not active:
 		return
 	fill.global_position=actor.global_position+Vector2(0,-18)
-	fill.color=Color("b8b5ed")
+	fill.color=Color("b8b5ed").lerp(weapon_tint,clampf(weapon_strength*0.9,0.0,0.7))
 	fill.texture_scale=225.0/128.0
-	fill.energy=0.095*SETTINGS.strength()*(0.95+0.05*sin(clock*1.1))
+	fill.energy=(0.095+weapon_strength*0.11)*SETTINGS.strength()*(0.95+0.05*sin(clock*1.1))
 
 func _process(delta: float) -> void:
 	clock+=delta
+	equipment_pending+=delta
+	if equipment_pending>=0.15:
+		equipment_pending=0.0
+		_sample_equipment()
+	var blend: float=1.0-exp(-delta*6.0)
+	weapon_tint=weapon_tint.lerp(target_tint,blend)
+	weapon_strength=lerpf(weapon_strength,target_strength,blend)
 	_update_fill()
 	var budget: int=event_budget()
 	for i in range(lamps.size()):
