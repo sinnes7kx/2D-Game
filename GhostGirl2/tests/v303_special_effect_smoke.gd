@@ -84,11 +84,14 @@ func _verify() -> void:
 	popup.call("display_item",item,ordinary,false)
 	var first_view: SubViewport=lazy_views[0]["viewport"]
 	assert(is_instance_valid(first_view))
+	assert(first_view.render_target_update_mode==SubViewport.UPDATE_ALWAYS)
+	assert(lazy_views[0]["model"].is_processing())
 	var first_key: String=lazy_views[0]["key"]
 	popup.call("display_item",item,ordinary,true)
 	assert(lazy_views[0]["viewport"]==first_view and lazy_views[0]["key"]==first_key)
 	popup.hide()
 	assert(not popup.is_processing() and first_view.render_target_update_mode==SubViewport.UPDATE_DISABLED)
+	assert(not lazy_views[0]["model"].is_processing())
 	popup.call("display_item",item,ordinary,false)
 	var current_border: Control = popup.get("_current_glitter")
 	var equipped_border: Control = popup.get("_equipped_glitter")
@@ -149,6 +152,18 @@ func _verify() -> void:
 	assert(not ordinary.is_prismatic() and MARKUP.special_title(ordinary).is_empty())
 	ordinary.rainbow_skin=false
 	assert(CHOICES.effect_scale(ordinary)==0.0)
+	# A monochrome weapon still carries a moving luminance crest.
+	assert(absf(LIGHT.edge_shimmer(0.25,0.0,6,true)-LIGHT.edge_shimmer(0.25,1.0,6,true))>0.15)
+	assert(absf(LIGHT.edge_shimmer(0.25,0.0,2,false)-LIGHT.edge_shimmer(0.25,1.0,2,false))>0.10)
+	if OS.is_debug_build():
+		ordinary.debug_collector_tier=6
+		assert(ordinary.visual_border_tier()==2 and CHOICES.effect_scale(ordinary)>0.0)
+		assert(not ordinary.is_prismatic() and not ordinary.has_special_effect())
+		ordinary.glow_level_override=0
+		assert(CHOICES.effect_scale(ordinary)==0.0)
+		ordinary.glow_level_override=-1
+		ordinary.debug_collector_tier=-1
+		assert(ordinary.visual_border_tier()==0 and CHOICES.effect_scale(ordinary)==0.0)
 	if OS.is_debug_build():
 		var genuine: Array[Color]=item.effect_dot_colors()
 		var original_stats: Dictionary=item.all_stats()
