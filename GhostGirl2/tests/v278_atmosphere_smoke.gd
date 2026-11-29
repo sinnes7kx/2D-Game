@@ -9,6 +9,7 @@ const SHADOW = preload("res://scripts/shadow.gd")
 const IMPACT = preload("res://scripts/impact_spawner_v149.gd")
 const BURST = preload("res://scripts/impact_burst_v149.gd")
 const LIVING=preload("res://scripts/world/living_light_v308.gd")
+const AIR=preload("res://scripts/world/lantern_air_v309.gd")
 const GRADE=preload("res://scripts/gothic_grade_v277.gd")
 
 func _initialize() -> void:
@@ -76,6 +77,15 @@ func _verify() -> void:
 	assert(_enabled_count(atmosphere)==8)
 	var living: Node2D=atmosphere.get_node("LivingLightV308") as Node2D
 	assert(living!=null and LIVING.event_budget()==3)
+	var local_air: Node2D=atmosphere.get_node("LanternAirV309") as Node2D
+	assert(local_air!=null and AIR.patch_budget()==4)
+	var patches: Array=local_air.get("patches")
+	assert(patches.size()==4)
+	for patch in patches:
+		assert(patch.visible and patch.mouse_filter==Control.MOUSE_FILTER_IGNORE and patch.material is ShaderMaterial)
+	assert(SHADOW.cast_from(Vector2(50,0),Vector2.ZERO,0.5,100.0).is_equal_approx(Vector2(19,0)))
+	assert(SHADOW.cast_from(Vector2(110,0),Vector2.ZERO,0.5,100.0)==Vector2.ZERO)
+	assert(SHADOW.cast_from(Vector2.ZERO,Vector2.ZERO,0.5,100.0)==Vector2.ZERO)
 	var fill: PointLight2D=living.get("fill")
 	assert(fill.enabled)
 	var transient: Array= living.get("lamps")
@@ -146,7 +156,9 @@ func _verify() -> void:
 	assert(_enabled_count(atmosphere)==3)
 	assert(not atmosphere.get("near_mist").visible)
 	living.call("_process",0.01)
-	assert(not fill.enabled and LIVING.event_budget()==0)
+	assert(not fill.enabled and LIVING.event_budget()==0 and AIR.patch_budget()==0)
+	for patch in patches:
+		assert(not patch.visible)
 	for lamp in transient:
 		assert(not lamp.enabled)
 	SETTINGS.preset=0
@@ -159,7 +171,7 @@ func _verify() -> void:
 	player.add_child(shadow)
 	assert(shadow.get("width")==23.0)
 	room.free()
-	assert(not is_instance_valid(atmosphere) and not is_instance_valid(soundscape) and not is_instance_valid(living))
+	assert(not is_instance_valid(atmosphere) and not is_instance_valid(soundscape) and not is_instance_valid(living) and not is_instance_valid(local_air))
 	player.free()
 	print("v2.78 atmosphere pool, shader resources, quality presets and room lifetime PASS")
 	quit(0)
