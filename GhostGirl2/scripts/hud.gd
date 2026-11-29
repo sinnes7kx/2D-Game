@@ -55,6 +55,8 @@ var pickup_time: float = 0.0
 var location_time: float = 0.0
 var expression_time: float = 0.0
 var expression_textures: Dictionary = {}
+var active_expression: String="neutral"
+var resting_expression: String="neutral"
 var fps_readout: Label
 var fps_refresh_left: float = 0.0
 var fps_peak_ms: float = 0.0
@@ -360,7 +362,8 @@ func _process(delta: float) -> void:
 	if expression_time > 0.0:
 		expression_time -= delta
 		if expression_time <= 0.0:
-			portrait.texture = expression_textures["neutral"]
+			active_expression=resting_expression
+			portrait.texture=expression_textures.get(resting_expression,EMOTIONS["neutral"])
 
 func has_cursor_item() -> bool:
 	return cursor_item_index >= 0 or drop_click_guard > 0
@@ -679,17 +682,28 @@ func _load_expression_atlas() -> void:
 		tile.filter_clip=true
 		expression_textures[names[i]]=tile
 
+static func resting_face(current: float,maximum: float) -> String:
+	return "worried" if maximum>0.0 and current<=maximum*0.20 else "neutral"
+
 func set_expression(name: String, duration: float = 0.0) -> void:
+	# A new swing should not immediately cancel an actual hurt expression.
+	if name=="focused" and expression_time>0.0 and active_expression in ["crying","worried"]:
+		return
 	if not expression_textures.has(name):
-		name = "neutral"
-	portrait.texture = expression_textures.get(name,EMOTIONS["neutral"])
-	expression_time = duration
+		name=resting_expression
+	active_expression=name
+	portrait.texture=expression_textures.get(name,EMOTIONS["neutral"])
+	expression_time=maxf(0.0,duration)
 
 func get_joystick_vector() -> Vector2:
 	# PC-first Act 1 pass. Mobile UI will be a separate editor-authored scene.
 	return Vector2.ZERO
 
 func set_health(current: float, maximum: float) -> void:
+	resting_expression=resting_face(current,maximum)
+	if expression_time<=0.0 and active_expression in ["neutral","worried"]:
+		active_expression=resting_expression
+		portrait.texture=expression_textures.get(resting_expression,EMOTIONS["neutral"])
 	health_meter.max_value = maximum
 	health_meter.value = current
 	health_meter.visible = true
