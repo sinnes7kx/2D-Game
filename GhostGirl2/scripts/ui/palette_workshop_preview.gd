@@ -1,6 +1,7 @@
 extends PanelContainer
 ## Isolated presentation only. The original owned item is never rendered here
 ## by reference; callers supply a detached debug preview resource.
+const LIVE_GLOW=preload("res://scripts/visual_choices_v216.gd")
 const MODEL=preload("res://scripts/collector_lens_model_v179.gd")
 const BORDER=preload("res://scripts/special_effect_border_v303.gd")
 const MATERIAL=preload("res://scripts/gothic_material_v274.gd")
@@ -80,6 +81,12 @@ func show_sample(value: GhostItemInstance,label_text: String) -> void:
 			art.texture=viewport.get_texture()
 			viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 			last_key=key
+		var animated: bool=LIVE_GLOW.effect_scale(value)>0.0
+		model.set_process(animated)
+		if animated:
+			viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+		elif viewport.render_target_update_mode==SubViewport.UPDATE_ALWAYS:
+			viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 	else:
 		_suspend_model()
 		art.texture=value.definition.icon
@@ -88,6 +95,7 @@ func _suspend_model() -> void:
 	last_key=""
 	if is_instance_valid(viewport):
 		viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		model.set_process(false)
 		model.call("set_item",null)
 
 func clear_sample() -> void:
