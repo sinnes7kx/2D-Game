@@ -15,6 +15,12 @@ func _verify() -> void:
 	assert(BOSS.pattern("gravebound",1,0,300.0)==["grave_chop"])
 	assert(BOSS.pattern("gravebound",2,0,110.0)==["grave_cleave","grave_stomp","grave_chop"])
 	assert(BOSS.pattern("gravebound",2,1,110.0)==["grave_stomp","grave_cleave"])
+	for kind in ["grave_cleave","grave_chop","grave_stomp"]:
+		var rest: float=BOSS.executioner_angle(kind,BOSS.SEEK,0.0,1.0,0.0,Vector2.RIGHT)
+		var wind: float=BOSS.executioner_angle(kind,BOSS.TELL,0.0,1.0,0.0,Vector2.RIGHT)
+		var strike: float=BOSS.executioner_angle(kind,BOSS.RECOVER,1.0,1.0,0.132,Vector2.RIGHT)
+		assert(wind<rest and strike>rest)
+		assert(is_equal_approx(BOSS.executioner_angle(kind,BOSS.RECOVER,0.0,1.0,0.0,Vector2.RIGHT),rest))
 	assert(BOSS.wave_crossed(35.0,-35.0))
 	assert(BOSS.wave_crossed(20.0,12.0))
 	assert(not BOSS.wave_crossed(90.0,40.0))
