@@ -33,6 +33,8 @@ func _ready() -> void:
 func setup(source: Node) -> void:
 	if is_instance_valid(inventory) and inventory.contents_changed.is_connected(_refresh_prismatic_slots):
 		inventory.contents_changed.disconnect(_refresh_prismatic_slots)
+	if is_instance_valid(inventory) and inventory.contents_changed.is_connected(queue_redraw):
+		inventory.contents_changed.disconnect(queue_redraw)
 	inventory = source
 	if not inventory.contents_changed.is_connected(_refresh_prismatic_slots):
 		inventory.contents_changed.connect(_refresh_prismatic_slots)
@@ -51,6 +53,8 @@ func set_selected(index: int) -> void:
 	queue_redraw()
 
 func set_cursor_item(index: int) -> void:
+	if cursor_index==index:
+		return
 	cursor_index = index
 	_refresh_prismatic_slots()
 	queue_redraw()
@@ -144,7 +148,7 @@ func _draw() -> void:
 		if held:
 			draw_string(get_theme_default_font(), bounds.position + Vector2(5, bounds.size.y * 0.5), "HELD", HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x - 8, 12, Color(0.96, 0.82, 0.66))
 		# Names remain in the full hover tooltip; the grid prioritizes art.
-		if not held:
+		if not held and item.visual_border_tier()!=2:
 			MATERIAL.draw_palette_trim(self,bounds,item)
 		MATERIAL.draw_sockets(self,bounds,item,0.67 if held else 1.0)
 
