@@ -139,12 +139,8 @@ func _set_preview(index: int, value: Variant) -> void:
             art.texture=viewport.get_texture()
             viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
             view["key"]=key
-        var animated: bool=LIVE_GLOW.effect_scale(value)>0.0
-        model.set_process(animated)
-        if animated:
-            viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
-        elif viewport.render_target_update_mode==SubViewport.UPDATE_ALWAYS:
-            viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+        # Hover artwork is a snapshot; only the Inspect window animates models.
+        model.set_process(false)
     else:
         if is_instance_valid(view["viewport"]):
             view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED
