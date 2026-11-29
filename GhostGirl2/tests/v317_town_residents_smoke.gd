@@ -1,5 +1,6 @@
 extends SceneTree
 const TOWN = preload("res://scenes/rooms/lanternhaven.tscn")
+const FRAMES = preload("res://scripts/town_resident_frames_v319.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -13,6 +14,13 @@ func _verify() -> void:
 		return
 	var names: Array[String] = []
 	var textures: Array[String] = []
+	var painted_count: int = 0
+	# Check the frame contract even if the optional art pack is not installed.
+	var mock: ImageTexture = ImageTexture.create_from_image(Image.create(512, 864, false, Image.FORMAT_RGBA8))
+	var mock_frames: SpriteFrames = FRAMES.build(mock)
+	if mock_frames == null or mock_frames.get_animation_names().size() != 8:
+		_fail("Painted frame contract")
+		return
 	for child in residents.get_children():
 		var npc: CharacterBody2D = child as CharacterBody2D
 		if npc == null or not npc.is_in_group("interactable") or not npc.is_in_group("town_resident_v317") or npc.is_in_group("enemy"):
@@ -42,6 +50,35 @@ func _verify() -> void:
 			_fail("Side-facing art")
 			return
 		npc.call("_face", Vector2.DOWN)
+		var painted: AnimatedSprite2D = npc.get_node_or_null("PaintedArtV319") as AnimatedSprite2D
+		if ResourceLoader.exists(FRAMES.atlas_path(label), "Texture2D"):
+			if painted == null or art.visible or painted.sprite_frames.get_animation_names().size() != 8:
+				_fail("Installed painted NPC not active")
+				return
+			painted_count += 1
+			for animation in painted.sprite_frames.get_animation_names():
+				if painted.sprite_frames.get_frame_count(animation) != 4:
+					_fail("Wrong painted animation frame count")
+					return
+				for frame in range(4):
+					if painted.sprite_frames.get_frame_texture(animation, frame).get_size() != Vector2(128, 144):
+						_fail("Wrong painted frame size")
+						return
+			npc.call("_face", Vector2.LEFT)
+			npc.set("moving", true)
+			npc.call("_sync_painted_art")
+			if painted.animation != &"walk_left" or not painted.flip_h:
+				_fail("Painted walking direction")
+				return
+			npc.set("moving", false)
+			npc.call("_face", Vector2.DOWN)
+			npc.call("_sync_painted_art")
+			if painted.animation != &"idle_front" or painted.flip_h:
+				_fail("Painted idle transition")
+				return
+		elif painted != null or not art.visible:
+			_fail("Missing atlas fallback")
+			return
 		names.append(label)
 		textures.append(art.texture.resource_path)
 		var prompt: String = str(npc.call("prompt_text"))
@@ -80,7 +117,7 @@ func _verify() -> void:
 	if not get_nodes_in_group("town_resident_v317").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.18 PASS: four residents, directional art, route movement, approach pause, cleanup")
+	print("v3.19 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
 	quit(0)
 
 func _fail(message: String) -> void:

@@ -1,4 +1,5 @@
 extends CharacterBody2D
+const PAINTED_V319 = preload("res://scripts/town_resident_frames_v319.gd")
 ## Small, editor-authored loops. No pathfinder, new save state, or services.
 @export var resident_name: String = ""
 @export var occupation: String = ""
@@ -20,6 +21,8 @@ var visitor: Node2D
 var front_art: Texture2D
 var art_clock: float = 0.0
 var moving: bool = false
+var painted_sprite: AnimatedSprite2D
+var facing_key: String = "front"
 @onready var art: Sprite2D = $Art
 
 func _ready() -> void:
@@ -29,6 +32,29 @@ func _ready() -> void:
 	front_art = art.texture
 	dwell_left = initial_dwell
 	route_index = 1 if route_offsets.size() > 1 else 0
+	_install_painted_art()
+
+func _install_painted_art() -> void:
+	var frames: SpriteFrames = PAINTED_V319.load_frames(resident_name)
+	if frames == null:
+		# Optional art pack: keep v318 visible if it has not been installed.
+		return
+	painted_sprite = AnimatedSprite2D.new()
+	painted_sprite.name = "PaintedArtV319"
+	painted_sprite.sprite_frames = frames
+	painted_sprite.offset = Vector2(0, -58)
+	painted_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(painted_sprite)
+	art.hide()
+	_sync_painted_art()
+
+func _sync_painted_art() -> void:
+	if not is_instance_valid(painted_sprite):
+		return
+	var desired: StringName = StringName(("walk_" if moving else "idle_") + facing_key)
+	painted_sprite.flip_h = facing_key == "left"
+	if painted_sprite.animation != desired or not painted_sprite.is_playing():
+		painted_sprite.play(desired)
 
 func _physics_process(delta: float) -> void:
 	conversation_left = maxf(0.0, conversation_left - delta)
@@ -72,11 +98,16 @@ func _face(direction: Vector2) -> void:
 	if absf(direction.x) > absf(direction.y):
 		art.texture = side_art if side_art != null else front_art
 		art.flip_h = direction.x < 0.0
+		facing_key = "left" if direction.x < 0.0 else "right"
 	else:
 		art.texture = back_art if direction.y < 0.0 and back_art != null else front_art
 		art.flip_h = false
+		facing_key = "back" if direction.y < 0.0 else "front"
 
 func _animate(delta: float) -> void:
+	if is_instance_valid(painted_sprite):
+		_sync_painted_art()
+		return
 	art_clock += delta
 	var stretch: float = 1.0 + 0.0075 * (1.0 + sin(art_clock * PI / maxf(idle_seconds, 0.1)))
 	var sway: float = 0.0
