@@ -184,13 +184,7 @@ func _build_codex_bar() -> void:
 	map_button.focus_mode=Control.FOCUS_NONE
 	map_button.custom_minimum_size=Vector2(104,40)
 	map_button.pressed.connect(_toggle_room_map)
-	$Overlay.add_child(map_button)
-	map_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	map_button.offset_left=20.0
-	map_button.offset_top=-104.0
-	map_button.offset_right=124.0
-	map_button.offset_bottom=-62.0
-	map_button.theme=bar.theme
+	bar.add_child(map_button)
 	codex_panel = CODEX_PANEL.new()
 	codex_panel.name = "CodexPanel"
 	$Overlay.add_child(codex_panel)
