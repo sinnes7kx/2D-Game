@@ -14,7 +14,7 @@
 | Weapon presentation | scripts/animation/weapon_render_contract.gd, v172_weapon_pose.gd, weapon_models_v283.gd, scythe_art_v190.gd, heavy_weapon_art_v192.gd | Physical weapon geometry and attachments |
 | Visual FX | weapon_prestige_fx.gd, anomalous_steel_fx_v180.gd, collector_lens_model_v179.gd | Seeded effects; reuse physical pose and shared edge renderers |
 | Item identity | item_instance.gd, item_generator.gd, item data resources | Immutable birth identity, stats and reproducible cosmetic identity |
-| Collection | inventory_panel.gd, collection_vault_v181.gd, sanctum_exhibition_v182.gd | Inventory, ownership transfers, inspection and display |
+| Collection | inventory.gd, inventory_panel.gd, collection_vault_v181.gd, sanctum_exhibition_v182.gd | Inventory, vault and manual ground ownership in one atomic save; inspection and display |
 | Presentation | hud.gd, room_atmosphere_v278.gd, gothic_grade_v277.gd | Interface, accessibility, atmosphere; no combat authority |
 | Verification | tests/, tools/run_smoke_suite.sh | Source preflight and local Godot smoke regressions |
 

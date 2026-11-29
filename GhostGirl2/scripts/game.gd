@@ -206,7 +206,6 @@ const ASTRAL_SCENE: PackedScene = preload("res://scenes/astral_rain_v127.tscn")
 const ROSES_SCENE: PackedScene = preload("res://scenes/grasping_roses_v127.tscn")
 const WORLD_DROP_SCENE: PackedScene = preload("res://scenes/world_drop.tscn")
 const WORLD_SAVE_FILE: String = "user://ghost_girl_world_v1.json"
-const GROUND_SAVE_FILE: String = "user://ghost_girl_ground_loot_v1.json"
 const ROOM_TITLES = {
 	"colosseum": "The Colosseum of Vows",
 	"sepulchre_ossuary": "DEPTH 1 · THE OSSUARY",
@@ -249,7 +248,6 @@ const MIRROR_ANSWERS = [2, 0, 3]
 @onready var inventory = $Inventory
 
 var room: String = "lanternhaven"
-var ground_records: Array[Dictionary] = []
 var portals: Dictionary = {}
 var puzzle_tokens: Dictionary = {}
 var plates: Dictionary = {}
@@ -296,7 +294,6 @@ func _ready() -> void:
 	wand_glimmer.call("bind_inventory", inventory)
 	inventory.equipment_changed.connect(_on_equipment_changed)
 	_restore_world_progress()
-	_load_ground_records()
 	_bind_room()
 	_spawn_saved_ground_records()
 	_update_camera_limits()
@@ -312,11 +309,14 @@ func _grant_v14_first_sword() -> void:
 	if inventory.has_collected("v14_starter_blade"):
 		return
 	if not inventory.has_item("dusk_needle"):
-		var first_blade: GhostItemInstance = inventory.add_loot(SWORD_LOOT_TABLE[0] as GhostItemData, 140014, "normal")
+		var first_blade: GhostItemInstance = inventory.claim_loot(SWORD_LOOT_TABLE[0] as GhostItemData,"v14_starter_blade",140014,"normal")
 		if first_blade == null:
-			return  # Inventory full: retry next load, never delete existing gear.
-	inventory.collected_pickups["v14_starter_blade"] = true
-	inventory.save_game()
+			return  # Inventory full or save blocked: retry next load.
+	else:
+		inventory.collected_pickups["v14_starter_blade"]=true
+		if not inventory._commit_inventory_edit():
+			inventory.collected_pickups.erase("v14_starter_blade")
+			return
 	ui.show_pickup("DUSK NEEDLE · open I / C to equip", Color("ead38c"))
 
 func _roll_sword_drop(original: GhostItemData, seed_value: int) -> GhostItemData:
@@ -845,11 +845,15 @@ func interact() -> void:
 		return
 	if target.is_in_group("world_loot"):
 		var original: GhostItemInstance = target.get("dropped_instance") as GhostItemInstance
-		var found: GhostItemInstance = inventory.add_existing_item(original) if original != null else inventory.add_loot(target.get("item_data") as GhostItemData, int(target.get("loot_seed")), "" if str(target.get("guaranteed_quality")) == "random" else str(target.get("guaranteed_quality")), room)
+		var saved_drop_id: String=str(target.get("persistent_drop_id"))
+		var found: GhostItemInstance=null
+		if not saved_drop_id.is_empty():
+			found=inventory.collect_ground(saved_drop_id,room)
+		elif original!=null:
+			found=inventory.add_existing_item(original)
+		else:
+			found=inventory.add_loot(target.get("item_data") as GhostItemData,int(target.get("loot_seed")),"" if str(target.get("guaranteed_quality"))=="random" else str(target.get("guaranteed_quality")),room)
 		if found != null:
-			var saved_drop_id: String = str(target.get("persistent_drop_id"))
-			if not saved_drop_id.is_empty():
-				_forget_ground_record(saved_drop_id)
 			_announce_discovery(found, "%s · %s" % [found.quality.to_upper(), found.display_name()], saved_drop_id.is_empty())
 			target.remove_from_group("interactable")
 			target.queue_free()
@@ -861,12 +865,10 @@ func interact() -> void:
 		if id.is_empty() or inventory.has_collected(id):
 			return
 		var template: GhostItemData = target.get("item_data") as GhostItemData
-		var acquired: GhostItemInstance = inventory.add_loot(template, int(target.get("item_seed")), str(target.get("guaranteed_quality")), room)
+		var acquired: GhostItemInstance = inventory.claim_loot(template,id,int(target.get("item_seed")),str(target.get("guaranteed_quality")),room)
 		if acquired == null:
 			ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "NO FITTING BACKPACK SPACE")
 			return
-		inventory.collected_pickups[id] = true
-		inventory.save_game()
 		target.call("restore_from_inventory", inventory)
 		_announce_discovery(acquired, ("ARMORY FIND · " if bool(target.get("ground_display")) else "RELIC SHOWCASE · ") + acquired.display_name())
 		return
@@ -875,10 +877,8 @@ func interact() -> void:
 		if not inventory.has_collected(chest_id):
 			var forced: String = str(target.get("guaranteed_quality"))
 			var data: GhostItemData = target.get("loot_data") as GhostItemData
-			var rolled: GhostItemInstance = inventory.add_loot(data, int(target.get("loot_seed")), "" if forced == "random" else forced, room)
+			var rolled: GhostItemInstance = inventory.claim_loot(data,chest_id,int(target.get("loot_seed")),"" if forced=="random" else forced,room)
 			if rolled != null:
-				inventory.collected_pickups[chest_id] = true
-				inventory.save_game()
 				target.set("opened", true)
 				target.remove_from_group("interactable")
 				_announce_discovery(rolled, "%s  ·  %s" % [rolled.quality.to_upper(), rolled.display_name()])
@@ -1269,12 +1269,10 @@ func _give_luminous_lance_trial() -> void:
 		ui.show_pickup("LUMINOUS LANCE TRIAL ALREADY CLAIMED · OPEN I")
 		return
 	var wand_template: GhostItemData = load("res://items/briar_wand.tres") as GhostItemData
-	var trial: GhostItemInstance = inventory.add_loot(wand_template, 117171, "rare") if wand_template != null else null
+	var trial: GhostItemInstance = inventory.claim_loot(wand_template,"v117_luminous_lance_trial",117171,"rare") if wand_template != null else null
 	if trial == null:
 		ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "NO FITTING SPACE FOR THE LANCE WAND")
 		return
-	inventory.collected_pickups["v117_luminous_lance_trial"] = true
-	inventory.save_game()
 	ui.show_pickup("LUMINOUS LANCE · RARE WAND · OPEN I TO EQUIP", Color("f5eacb"))
 
 # Developer shortcut for immediate combat verification without walking through
@@ -1346,54 +1344,21 @@ func drop_inventory_item(index: int) -> bool:
 	ground.set("loot_seed", item.item_seed)
 	ground.set("guaranteed_quality", item.quality)
 	ground.set("dropped_instance", item)
-	var drop_id: String = "%d_%d" % [Time.get_ticks_usec(), randi()]
+	var drop_id: String="ground_"+GhostCosmeticRNGV152.fresh_uid()
 	ground.set("persistent_drop_id", drop_id)
+	var removed: GhostItemInstance = inventory.drop_to_ground(index,drop_id,room,point)
+	if removed == null:
+		ground.free()
+		ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "TREASURE NOT DROPPED")
+		return false
 	add_child(ground)
 	ground.global_position = point
-	var removed: GhostItemInstance = inventory.take_item_at(index)
-	if removed == null:
-		ground.queue_free()
-		return false
-	ground_records.append(_ground_record(removed, drop_id, room, point))
-	_save_ground_records()
 	removed_room_items.append(ground)
 	ui.show_pickup("DROPPED · " + removed.display_name(), removed.quality_color())
 	return true
 
-func _ground_record(item: GhostItemInstance, key: String, room_name: String, point: Vector2) -> Dictionary:
-	var record: Dictionary = inventory._serialize_item(item, Vector2i(-1,-1))
-	record["id"] = key
-	record["room"] = room_name
-	record["x"] = point.x
-	record["y"] = point.y
-	return record
-
-func _save_ground_records() -> void:
-	if is_instance_valid(inventory) and inventory.is_palette_lab_active():
-		return
-	var output: FileAccess = FileAccess.open(GROUND_SAVE_FILE, FileAccess.WRITE)
-	if output != null:
-		output.store_string(JSON.stringify({"version": 1, "drops": ground_records}))
-
-func _load_ground_records() -> void:
-	ground_records.clear()
-	if not FileAccess.file_exists(GROUND_SAVE_FILE):
-		return
-	var source: FileAccess = FileAccess.open(GROUND_SAVE_FILE, FileAccess.READ)
-	if source == null:
-		return
-	var parsed: Variant = JSON.parse_string(source.get_as_text())
-	if not (parsed is Dictionary):
-		return
-	var saved: Variant = parsed.get("drops", [])
-	if not (saved is Array):
-		return
-	for data in saved:
-		if data is Dictionary and str(data.get("resource", "")).begins_with("res://"):
-			ground_records.append(data.duplicate(true))
-
 func _spawn_saved_ground_records() -> void:
-	for record in ground_records:
+	for record in inventory.ground_drops:
 		if str(record.get("room", "")) != room:
 			continue
 		var res_path: String = str(record.get("resource", ""))
@@ -1414,13 +1379,6 @@ func _spawn_saved_ground_records() -> void:
 		add_child(ground)
 		ground.global_position = Vector2(float(record.get("x", 0.0)), float(record.get("y", 0.0)))
 		removed_room_items.append(ground)
-
-func _forget_ground_record(key: String) -> void:
-	for i in range(ground_records.size() - 1, -1, -1):
-		if str(ground_records[i].get("id", "")) == key:
-			ground_records.remove_at(i)
-			_save_ground_records()
-			return
 
 # Resting is free and resets nearby enemies, mirroring deliberate checkpoint
 # preparation in a forgiving prototype. Inventory and socket rolls are untouched.
@@ -1565,22 +1523,18 @@ func _give_eclipse_dance_trial_v262() -> void:
 	if inventory.has_collected("v262_eclipse_dance_trial"):
 		ui.show_pickup("ECLIPSE TRIAL ALREADY CLAIMED · OPEN I")
 		return
-	var item: GhostItemInstance = inventory.add_loot(preload("res://items/eclipse_twinblade_v170.tres"),262137,"unique")
+	var item: GhostItemInstance = inventory.claim_loot(preload("res://items/eclipse_twinblade_v170.tres"),"v262_eclipse_dance_trial",262137,"unique")
 	if item == null:
 		ui.show_pickup(inventory.last_add_failure)
 		return
-	inventory.collected_pickups["v262_eclipse_dance_trial"] = true
-	inventory.save_game()
 	ui.show_pickup("ECLIPSE'S HUNGER · EQUIP · SHIFT + MOUSE2",Color("d8b7c8"))
 
 func _give_stiletto_trial_v265() -> void:
 	if inventory.has_collected("v265_stiletto_trial"):
 		ui.show_pickup("STILETTO TRIAL ALREADY CLAIMED · OPEN INVENTORY")
 		return
-	var item: GhostItemInstance = inventory.add_loot(preload("res://items/nocturne_stiletto_v171.tres"),265137,"unique")
+	var item: GhostItemInstance = inventory.claim_loot(preload("res://items/nocturne_stiletto_v171.tres"),"v265_stiletto_trial",265137,"unique")
 	if item == null:
 		ui.show_pickup(inventory.last_add_failure)
 		return
-	inventory.collected_pickups["v265_stiletto_trial"] = true
-	inventory.save_game()
 	ui.show_pickup("THE QUIET DEATH · EQUIP · SHIFT + MOUSE2",Color("d8b7c8"))
