@@ -6,6 +6,13 @@ const MAP = preload("res://scripts/ui/room_minimap.gd")
 const METER = preload("res://scripts/ui/painted_meter.gd")
 const HOOK_ICON = preload("res://assets/ui/reliquary/rose_hook.png")
 const DEW_ICON = preload("res://assets/ui/reliquary/blood_dew.png")
+const PACK_ICON=preload("res://assets/ui/reliquary/rose_cube.png")
+const UNARMED_ICON=preload("res://assets/ui/reliquary/thornlace_gloves.png")
+const SKILLS=preload("res://scripts/unique_specials_v261.gd")
+var technique_icon: TextureRect
+var technique_label: Label
+var technique_key: Label
+var technique_cell: PanelContainer
 const ACTIONS: Array[String] = ["attack_light","attack_heavy","hook_object","hook_anchor","use_dew","inventory"]
 var hud: CanvasLayer
 var overlay: Control
@@ -55,10 +62,9 @@ func _rect(control: Control,preset: int,offsets: Rect2) -> void:
 	control.offset_right=offsets.end.x
 	control.offset_bottom=offsets.end.y
 
-# Measured inner cells of the 320×96 imported hotbar artwork. The live
-# content follows these normalized coordinates, not generic HBox spacing.
+# Six core controls and a wider technique cell for the equipped skill.
 static func action_cell(index: int) -> Rect2:
-	return Rect2(Vector2(38.0+42.0*clampi(index,0,5),35.0)/Vector2(320,96),Vector2(34,39)/Vector2(320,96))
+	return Rect2(0.733,0.07,0.254,0.86) if index>=6 else Rect2(0.013+float(clampi(index,0,5))*0.12,0.07,0.113,0.86)
 
 static func action_key(action: String) -> String:
 	for event in InputMap.action_get_events(action):
@@ -161,43 +167,55 @@ func setup(controller: CanvasLayer) -> void:
 	action_strip=_plate("ActionStrip")
 	var strip: PanelContainer=action_strip
 	overlay.add_child(strip)
-	strip.add_theme_stylebox_override("panel",MATERIAL.hotbar_style())
-	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-270,-126,540,119))
+	strip.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("9b7955"),4,true))
+	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-315,-113,630,106))
 	var surface: Control=Control.new()
 	surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	strip.add_child(surface)
-	var names: Array[String]=["Light","Heavy","Pull","Traverse","Dew","Pack"]
-	for i in range(ACTIONS.size()):
-		var cell: Control=Control.new()
+	var names: Array[String]=["Light","Heavy","Pull","Traverse","Dew","Pack","Technique"]
+	for i in range(names.size()):
+		var cell: PanelContainer=PanelContainer.new()
+		cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color.WHITE,5.0))
 		cell.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		surface.add_child(cell)
 		_anchor_region(cell,action_cell(i))
+		var content: Control=Control.new()
+		content.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		cell.add_child(content)
 		var art: TextureRect=TextureRect.new()
 		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		cell.add_child(art)
-		_anchor_region(art,Rect2(0.10,0.0,0.80,0.52))
+		content.add_child(art)
+		_anchor_region(art,Rect2(0.05,0.0,0.90,0.64))
 		if i<2:
 			weapon_views.append(art)
 		elif i in [2,3]:
-			art.texture=HOOK_ICON
+			art.texture=cropped_icon(HOOK_ICON)
 		elif i==4:
-			art.texture=DEW_ICON
+			art.texture=cropped_icon(DEW_ICON)
 			dew_icon=art
-		var description: Label=_label(names[i],10)
+		elif i==5:
+			art.texture=cropped_icon(PACK_ICON)
+		else:
+			technique_icon=art
+			technique_cell=cell
+		var description: Label=_label(names[i],11)
 		description.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-		cell.add_child(description)
-		_anchor_region(description,Rect2(0.0,0.51 if i!=5 else 0.17,1.0,0.25))
+		content.add_child(description)
+		_anchor_region(description,Rect2(0.0,0.62,1.0,0.20))
 		if i<2:
 			weapon_labels.append(description)
 		if i==4:
 			dew_text=description
-		var key: Label=_label(action_key(ACTIONS[i]),10,Color("d4b28e"))
+		var key: Label=_label(action_key(ACTIONS[i]) if i<ACTIONS.size() else "Shift+"+action_key("attack_heavy"),10,Color("d4b28e"))
 		key.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-		cell.add_child(key)
-		_anchor_region(key,Rect2(0.0,0.76 if i!=5 else 0.49,1.0,0.24))
+		content.add_child(key)
+		_anchor_region(key,Rect2(0.0,0.82,1.0,0.18))
 		action_keys.append(key)
+		if i==6:
+			technique_label=description
+			technique_key=key
 	tabs=_plate("InventoryPageTabs")
 	overlay.add_child(tabs)
 	tabs.z_index=35
@@ -271,6 +289,8 @@ func layout_inventory(opening: bool=false) -> void:
 	var eq: Control=overlay.get_node("EquipmentPanel") as Control
 	var opened: bool=opening or inv.visible or eq.visible
 	var dims: Vector2=hud.get_viewport().get_visible_rect().size
+	var bar_width: float=minf(630.0,maxf(280.0,dims.x-24.0))
+	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,106))
 	var left_size: Vector2=eq.size.max(eq.get_combined_minimum_size())
 	var right_size: Vector2=inv.size.max(inv.get_combined_minimum_size())
 	var fit: Dictionary=inventory_layout(dims,left_size,right_size,active_tab)
@@ -293,6 +313,8 @@ func layout_inventory(opening: bool=false) -> void:
 			trim.global_position=panel.global_position
 			trim.size=panel.size
 			trim.scale=panel.scale
+	if eq.visible:
+		eq.call("_place_stats")
 	layout_busy=false
 
 func bind_inventory(value: Node) -> void:
@@ -310,7 +332,7 @@ func _refresh_weapon() -> void:
 		if item==null:
 			item=inventory.get_equipped("wand")
 	for i in range(weapon_views.size()):
-		weapon_views[i].texture=item.definition.icon if item!=null and item.definition!=null else null
+		weapon_views[i].texture=cropped_icon(item.definition.icon if item!=null and item.definition!=null else UNARMED_ICON)
 		var style: String=item.weapon_style() if item!=null else ""
 		if item!=null and item.get_slot()=="wand":
 			weapon_labels[i].text="Cast" if i==0 else "Charge"
@@ -320,6 +342,25 @@ func _refresh_weapon() -> void:
 			weapon_labels[i].text="Shoot" if i==0 else "Heavy"
 		else:
 			weapon_labels[i].text="Light" if i==0 else "Heavy"
+
+	if is_instance_valid(technique_icon):
+		var skill: String=SKILLS.label(item)
+		var present: bool=not SKILLS.kind(item).is_empty() and not skill.is_empty()
+		technique_icon.texture=cropped_icon(item.definition.icon) if present else null
+		technique_label.text=skill.split(" · ",true,1)[0] if present else "Technique"
+		technique_key.text="Shift+"+action_key("attack_heavy") if present else "—"
+		technique_cell.modulate=Color.WHITE if present else Color(0.54,0.54,0.58,0.8)
+		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("e5c28a") if present else Color.WHITE,5.0))
+
+# Crop transparent padding from actual existing authored inventory art.
+static func cropped_icon(source: Texture2D) -> Texture2D:
+	if source==null:
+		return null
+	var result: AtlasTexture=AtlasTexture.new()
+	result.atlas=source
+	result.region=MATERIAL.icon_region(source)
+	result.filter_clip=true
+	return result
 
 func update_meter(stamina: bool,current: float,maximum: float) -> void:
 	var label: Label=stamina_text if stamina else hp_text

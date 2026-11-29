@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
     if Engine.is_editor_hint():
         return
     var root: Node = get_tree().current_scene
-    if root != null and root.has_node("HUD") and root.get_node("HUD").is_menu_open():
+    if root != null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
         velocity = Vector2.ZERO
         return
     frost_slow_left = maxf(0.0, frost_slow_left - delta)

@@ -1,97 +1,102 @@
 extends Control
-## Palette-driven glitter, drawn over the panel, not its contents.
-## Stable particle locations; no frame-by-frame random numbers or flashing.
-const ROLL = preload("res://scripts/special_effect_roll_v303.gd")
-var _colors: Array[Color] = []
-var _prismatic: bool = false
-var _special: bool = false
-var _draw_elapsed: float = 0.0
-var _phase: float = 0.0
-var _seed_phase: float = 0.0
+## A non-drawing binding for the actual painted frame. The GPU animates the
+## panel's own stylebox continuously; contents keep their original materials.
+const ROLL=preload("res://scripts/special_effect_roll_v303.gd")
+const FRAME_SHADER=preload("res://assets/effects/painted_prestige_frame.gdshader")
+var _colors: Array[Color]=[]
+var _prismatic: bool=false
+var _special: bool=false
+var _active: bool=false
+var _target: PanelContainer
+var _previous: Material
+var _frame: ShaderMaterial
+var _key: String=""
 
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	focus_mode=Control.FOCUS_NONE
-	z_index=12
 	visibility_changed.connect(_refresh_visibility)
 	hide()
 	set_process(false)
 
+func attach_frame(panel: PanelContainer) -> void:
+	if _target==panel:
+		return
+	_detach()
+	if is_instance_valid(_target):
+		_target.resized.disconnect(_resize)
+		_target.visibility_changed.disconnect(_refresh_visibility)
+	_target=panel
+	if is_instance_valid(_target):
+		_target.resized.connect(_resize)
+		_target.visibility_changed.connect(_refresh_visibility)
+	_refresh_visibility()
+
+static func tier_power(tier: int) -> float:
+	return 0.88 if tier==2 else (0.62 if tier==1 else 0.26)
+
 func bind(item: Variant,active: bool) -> void:
 	if not active or item==null or item.get_slot()=="none":
-		hide()
-		set_process(false)
+		_clear()
 		return
-	var colors: Array[Color] = item.glow_gradient_colors()
+	var colors: Array[Color]=item.glow_gradient_colors()
 	if colors.size()!=6:
-		hide()
-		set_process(false)
+		_clear()
 		return
-	_colors=colors
+	_colors=colors.duplicate()
 	var tier: int=item.visual_border_tier()
 	_prismatic=tier==2
 	_special=tier>=1
-	_seed_phase=float(ROLL.ticket(item.drop_effect_identity(),"border-phase")%1000)/1000.0*TAU
+	_active=_special or item.has_debug_palette_preview()
+	# Ordinary items retain the original painted style, with no animated trim.
+	if _active:
+		if _frame==null:
+			_frame=ShaderMaterial.new()
+			_frame.shader=FRAME_SHADER
+		var identity: String=item.drop_effect_identity()
+		var key: String=identity+":"+str(tier)+":"+str(_colors)
+		if _key!=key:
+			_key=key
+			for i in range(6):
+				_frame.set_shader_parameter("palette_%d"%i,_colors[i])
+			_frame.set_shader_parameter("seed_offset",float(ROLL.ticket(identity,"border-phase")%1000)/1000.0)
+			_frame.set_shader_parameter("power",tier_power(tier))
+			_frame.set_shader_parameter("motion",1.0 if _special else 0.0)
 	show()
 	_refresh_visibility()
-	queue_redraw()
+
+func _clear() -> void:
+	_active=false
+	_prismatic=false
+	_special=false
+	_colors.clear()
+	_key=""
+	hide()
+	_detach()
+
+func _resize() -> void:
+	if not is_instance_valid(_target) or _frame==null:
+		return
+	_frame.set_shader_parameter("panel_size",_target.size.max(Vector2.ONE))
+	var style: StyleBox=_target.get_theme_stylebox("panel")
+	if style is StyleBoxTexture:
+		_frame.set_shader_parameter("margins",Vector4(style.get_texture_margin(SIDE_LEFT),style.get_texture_margin(SIDE_TOP),style.get_texture_margin(SIDE_RIGHT),style.get_texture_margin(SIDE_BOTTOM)))
 
 func _refresh_visibility() -> void:
-	set_process(is_visible_in_tree() and _colors.size()==6)
-
-func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if not is_instance_valid(_target):
 		return
-	_phase=fposmod(_phase+delta,TAU*120.0)
-	_draw_elapsed+=delta
-	if _draw_elapsed>=1.0/30.0:
-		_draw_elapsed=0.0
-		queue_redraw()
+	if _active and _frame!=null and is_visible_in_tree() and _target.is_visible_in_tree():
+		_resize()
+		if _target.material!=_frame:
+			_previous=_target.material
+			_target.material=_frame
+	else:
+		_detach()
 
-func _point(u: float,inset: float) -> Vector2:
-	var w: float = maxf(0.0,size.x-2.0*inset)
-	var h: float = maxf(0.0,size.y-2.0*inset)
-	var d: float = fposmod(u,1.0)*2.0*(w+h)
-	if d<w:
-		return Vector2(inset+d,inset)
-	d-=w
-	if d<h:
-		return Vector2(inset+w,inset+d)
-	d-=h
-	if d<w:
-		return Vector2(inset+w-d,inset+h)
-	return Vector2(inset,inset+h-(d-w))
+func _detach() -> void:
+	if is_instance_valid(_target) and _frame!=null and _target.material==_frame:
+		_target.material=_previous
+	_previous=null
 
-func _ink(u: float) -> Color:
-	var x: float = fposmod(u,1.0)*6.0
-	var i: int = mini(5,floori(x))
-	return _colors[i].lerp(_colors[(i+1)%6],x-float(i))
-
-func _draw() -> void:
-	if _colors.size()!=6 or size.x<10.0 or size.y<10.0:
-		return
-	var pulse: float = 0.72+0.20*sin(_phase*TAU/2.8+_seed_phase)
-	var power: float = 0.75 if _prismatic else (0.53 if _special else 0.24)
-	# Thin colored edge plus very fine, softly breathing flecks.
-	for i in range(72):
-		var u: float = float(i)/72.0
-		var ink: Color = _ink(u)
-		var a: Vector2 = _point(u,1.0)
-		var b: Vector2 = _point(float(i+1)/72.0,1.0)
-		# Do not draw diagonally through a corner; use independent dots there.
-		if absf(a.x-b.x)<0.01 or absf(a.y-b.y)<0.01:
-			draw_line(a,b,Color(ink.r,ink.g,ink.b,0.15*pulse*power),3.0,true)
-			draw_line(a,b,Color(ink.r,ink.g,ink.b,0.66*pulse*(0.55+power*0.45)),1.0,true)
-	var count: int = clampi(roundi((size.x+size.y)*0.16),42,145)
-	for i in range(count):
-		var u: float = fposmod(float(i)*0.61803398875+_seed_phase*0.07,1.0)
-		var flicker: float = pow(0.5+0.5*sin(_phase*(0.62+float(i%7)*0.075)+float(i)*2.399963),3.0)
-		var inset: float = 1.2+float(i%5)*0.53
-		var at: Vector2 = _point(u,inset)
-		var ink: Color = _ink(u).lerp(Color.WHITE,0.08+0.23*flicker)
-		var alpha: float = minf(0.96,(0.09+0.65*flicker)*pulse*power)
-		ink.a=alpha
-		draw_circle(at,0.48+0.42*flicker,ink)
-		if i%19==0:
-			ink.a*=0.30
-			draw_circle(at,2.1,ink)
+func _exit_tree() -> void:
+	_detach()

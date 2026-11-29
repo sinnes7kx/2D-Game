@@ -657,7 +657,7 @@ func _create_glow_editor() -> void:
 	title.add_theme_font_size_override("font_size", 11)
 	content.add_child(title)
 	var sections: Array[Dictionary] = [
-		{"key": "glow", "title": "Light strength", "labels": ["Natural", "Off", "10%", "20%", "30%", "40%", "50%", "60%", "70%"]},
+		{"key": "glow", "title": "Light strength", "labels": ["Natural", "Off", "70%"]},
 		{"key": "bow_body", "title": "Bow body", "labels": ["Natural", "Off", "Limbs", "Limbs + string", "Full bow"]},
 		{"key": "projectile", "title": "Arrow appearance", "labels": ["Natural", "Plain", "Moonthread", "Twin Helix", "Halo Burst", "Petal Drift", "Glass Motes", "Comet Tail", "Starlace", "Wisp Bloom"]}
 	]
@@ -678,8 +678,9 @@ func _create_glow_editor() -> void:
 			button.button_group = group
 			button.add_theme_font_size_override("font_size", 11)
 			grid.add_child(button)
-			button.toggled.connect(_set_glow_choice.bind(str(section["key"]), i - 1))
-			glow_choices.append({"button": button, "key": str(section["key"]), "value": i - 1, "heading": heading, "grid": grid})
+			var choice_value: int=7 if str(section["key"])=="glow" and i==2 else i-1
+			button.toggled.connect(_set_glow_choice.bind(str(section["key"]),choice_value))
+			glow_choices.append({"button": button, "key": str(section["key"]), "value": choice_value, "heading": heading, "grid": grid})
 	glow_editor.hide()
 
 func _refresh_glow_editor(item: GhostItemInstance) -> void:
@@ -700,7 +701,7 @@ func _refresh_glow_editor(item: GhostItemInstance) -> void:
 		title.visible = shown
 		grid.visible = shown
 		var option: CheckBox = choice["button"] as CheckBox
-		var current: int = item.glow_level_override if key == "glow" else (item.bow_glow_mode_override if key == "bow_body" else item.bow_projectile_style_override)
+		var current: int = LOOK_CHOICES_V219.chosen_glow_level(item) if key == "glow" else (item.bow_glow_mode_override if key == "bow_body" else item.bow_projectile_style_override)
 		option.set_pressed_no_signal(current == int(choice["value"]))
 		if bow and key == "projectile" and int(choice["value"]) == -1:
 			option.tooltip_text = "Current seed: " + LOOK_CHOICES_V219.projectile_label(LOOK_CHOICES_V219.seeded_projectile_style(item))
@@ -720,7 +721,7 @@ func _set_glow_choice(pressed: bool, key: String, value: int) -> void:
 		return
 	var field: String = "glow_level_override" if key == "glow" else ("bow_glow_mode_override" if key == "bow_body" else "bow_projectile_style_override")
 	var old_value: int = int(item.get(field))
-	item.set(field, clampi(value, -1, 7 if key == "glow" else (3 if key == "bow_body" else 8)))
+	item.set(field,LOOK_CHOICES_V219.normalized_glow_level(value) if key=="glow" else clampi(value,-1,3 if key=="bow_body" else 8))
 	if not inventory.save_game():
 		item.set(field, old_value)
 		_refresh_glow_editor(item)

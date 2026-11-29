@@ -373,7 +373,9 @@ func snap_render_after_teleport() -> void:
 func _physics_process(delta: float) -> void:
 	if world == null:
 		return
-	if world.ui.is_menu_open() or world.ui.has_cursor_item():
+	var menu_open: bool=world.ui.is_menu_open()
+	var can_walk: bool=menu_open and world.ui.has_method("allows_inventory_walk") and bool(world.ui.call("allows_inventory_walk"))
+	if (menu_open and not can_walk) or world.ui.has_cursor_item():
 		parry_left = 0.0
 		_clear_seraph_v292()
 		_clear_ivory_guard_v289()
@@ -387,13 +389,19 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
+	if menu_open:
+		# Do not queue new attacks or world interaction while browsing gear.
+		# Existing committed recovery, cooldowns and movement still tick.
+		queued_action=""
+		queue_time_left=0.0
+		buffered_attack_valid=false
 	# Short local hitstop: freeze only Ghost Girl, never the whole world or HUD.
 	if hitstop_left > 0.0:
-		if Input.is_action_just_pressed("dodge"):
+		if _gameplay_pressed("dodge"):
 			_queue_combat("dodge")
-		elif Input.is_action_just_pressed("attack_heavy"):
+		elif _gameplay_pressed("attack_heavy"):
 			_queue_combat("heavy")
-		elif Input.is_action_just_pressed("attack_light"):
+		elif _gameplay_pressed("attack_light"):
 			_queue_combat("light")
 		hitstop_left = maxf(0.0, hitstop_left - delta)
 		velocity = Vector2.ZERO
@@ -420,9 +428,9 @@ func _physics_process(delta: float) -> void:
 		velocity = hurt_direction * (175.0 * hurt_recoil_left / 0.19)
 		move_and_slide()
 		return
-	if Input.is_action_just_pressed("target_lock") and healing_time_left <= 0.0:
+	if _gameplay_pressed("target_lock") and healing_time_left <= 0.0:
 		_toggle_lock_target()
-	if Input.is_action_just_pressed("use_dew") and parry_left <= 0.0 and healing_time_left <= 0.0 and attack_time_left <= 0.0 and crossbow_stage == 0 and dodge_time_left <= 0.0 and jump_time_left <= 0.0 and relic_channel_v288.is_empty() and ivory_guard_left_v289<=0.0 and seraph_item_v292==null:
+	if _gameplay_pressed("use_dew") and parry_left <= 0.0 and healing_time_left <= 0.0 and attack_time_left <= 0.0 and crossbow_stage == 0 and dodge_time_left <= 0.0 and jump_time_left <= 0.0 and relic_channel_v288.is_empty() and ivory_guard_left_v289<=0.0 and seraph_item_v292==null:
 		_begin_heal()
 	if parry_left > 0.0:
 		parry_age += delta
@@ -471,12 +479,12 @@ func _physics_process(delta: float) -> void:
 		# v1.42: a fully drawn bow may be carried into a jump. This makes
 		# aerial charged targets practical instead of demanding the entire
 		# 0.46-second draw inside the 0.56-second jump animation.
-		if jump_time_left <= 0.0 and Input.is_action_just_pressed("jump") and stamina >= _action_cost(JUMP_COST, false):
+		if jump_time_left <= 0.0 and _gameplay_pressed("jump") and stamina >= _action_cost(JUMP_COST, false):
 			_begin_jump()
 			bow_draw_airborne = true
 			_play_action_frames(AIR_V203.air_name("attack_" + _bow_art_style() + "_heavy_" + facing_name), 0.70)
 			PLAYBACK.apply_bow_draw(body_art,bow_draw_time/BOW_FULL_DRAW_TIME)
-		if jump_time_left <= 0.0 and Input.is_action_just_pressed("dodge") and stamina >= _action_cost(DODGE_COST,true):
+		if jump_time_left <= 0.0 and _gameplay_pressed("dodge") and stamina >= _action_cost(DODGE_COST,true):
 			_cancel_bow_charge_for_dodge()
 			_begin_dodge()
 			return
@@ -500,20 +508,20 @@ func _physics_process(delta: float) -> void:
 	if jump_time_left > 0.0:
 		var started_air_attack: bool = false
 		if not jump_attack_active:
-			if Input.is_action_just_pressed("attack_heavy") and stamina >= _attack_action_cost(true):
+			if _gameplay_pressed("attack_heavy") and stamina >= _attack_action_cost(true):
 				_begin_jump_attack(false)
 				started_air_attack = jump_attack_active
-			elif Input.is_action_just_pressed("attack_light") and stamina >= (_attack_action_cost(false) if _weapon_style() in ["bow", "crossbow"] else _attack_action_cost(true)):
+			elif _gameplay_pressed("attack_light") and stamina >= (_attack_action_cost(false) if _weapon_style() in ["bow", "crossbow"] else _attack_action_cost(true)):
 				_begin_jump_attack(true)
 				started_air_attack = jump_attack_active
 		# A late button press survives the landing transition. It never cancels
 		# the airborne attack, skips its stamina cost, or triggers twice.
 		if jump_time_left <= AIR_LANDING_BUFFER and not started_air_attack:
-			if Input.is_action_just_pressed("dodge"):
+			if _gameplay_pressed("dodge"):
 				_queue_combat("dodge")
-			elif jump_attack_active and Input.is_action_just_pressed("attack_light"):
+			elif jump_attack_active and _gameplay_pressed("attack_light"):
 				_queue_combat("light")
-			elif jump_attack_active and Input.is_action_just_pressed("attack_heavy"):
+			elif jump_attack_active and _gameplay_pressed("attack_heavy"):
 				_queue_combat("heavy")
 		_advance_jump(delta)
 		move_and_slide()
@@ -522,9 +530,9 @@ func _physics_process(delta: float) -> void:
 		# Late dodge input can buffer a counterstrike rather than vanishing.
 		# Do not accept an attack at the start of the retreat as an early cancel.
 		if dodge_time_left <= 0.21:
-			if Input.is_action_just_pressed("attack_heavy"):
+			if _gameplay_pressed("attack_heavy"):
 				_queue_combat("heavy")
-			elif Input.is_action_just_pressed("attack_light"):
+			elif _gameplay_pressed("attack_light"):
 				_queue_combat("light")
 		dodge_time_left = maxf(0.0, dodge_time_left - delta)
 		velocity = dodge_direction * DODGE_SPEED * (0.52 + 0.48 * dodge_time_left / DODGE_DURATION)
@@ -549,14 +557,14 @@ func _physics_process(delta: float) -> void:
 			return
 		# Press during late recovery to flow into a follow-up strike or dodge.
 		if attack_hit_done and attack_time_left <= 0.25:
-			if Input.is_action_just_pressed("dodge"):
+			if _gameplay_pressed("dodge"):
 				_queue_combat("dodge")
-			elif Input.is_action_just_pressed("attack_heavy"):
+			elif _gameplay_pressed("attack_heavy"):
 				_queue_combat("heavy")
-			elif Input.is_action_just_pressed("attack_light"):
+			elif _gameplay_pressed("attack_light"):
 				_queue_combat("light")
 		if dagger_charge_active or throw_charge_active_v276:
-			if Input.is_action_just_pressed("dodge") and stamina >= _action_cost(DODGE_COST,true):
+			if _gameplay_pressed("dodge") and stamina >= _action_cost(DODGE_COST,true):
 				clear_throw_charge_v276()
 				dagger_charge_active = false
 				attack_time_left = 0.0
@@ -604,43 +612,43 @@ func _physics_process(delta: float) -> void:
 			# A buffered input that failed its stamina check must never aim a
 			# future unrelated click in the old direction.
 			buffered_attack_valid = false
-		if Input.is_action_just_pressed("parry") and carrying == null and stamina >= _action_cost(16.0,false):
+		if _gameplay_pressed("parry") and carrying == null and stamina >= _action_cost(16.0,false):
 			_begin_parry()
 			return
-		if Input.is_action_just_pressed("jump") and stamina >= _action_cost(JUMP_COST, false):
+		if _gameplay_pressed("jump") and stamina >= _action_cost(JUMP_COST, false):
 			_begin_jump()
 			return
-		if Input.is_action_just_pressed("dodge") and stamina >= _action_cost(DODGE_COST, true):
+		if _gameplay_pressed("dodge") and stamina >= _action_cost(DODGE_COST, true):
 			_begin_dodge()
 			return
-		if Input.is_action_just_pressed("attack_heavy") and stamina >= _attack_action_cost(true):
+		if _gameplay_pressed("attack_heavy") and stamina >= _attack_action_cost(true):
 			_begin_weapon_attack(true)
 			return
-		if Input.is_action_just_pressed("attack_light") and stamina >= _attack_action_cost(false):
+		if _gameplay_pressed("attack_light") and stamina >= _attack_action_cost(false):
 			_begin_weapon_attack(false)
 			return
 	if spell_time_left > 0.0:
 		if spell_time_left < 0.27:
-			if Input.is_action_just_pressed("dodge"):
+			if _gameplay_pressed("dodge"):
 				_queue_combat("dodge")
-			elif Input.is_action_just_pressed("attack_heavy"):
+			elif _gameplay_pressed("attack_heavy"):
 				_queue_combat("heavy")
-			elif Input.is_action_just_pressed("attack_light"):
+			elif _gameplay_pressed("attack_light"):
 				_queue_combat("light")
 		_advance_spell(delta)
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
-	if Input.is_action_just_pressed("interact") and hook_gesture_left <= 0.0 and not is_throwing:
+	if _gameplay_pressed("interact") and hook_gesture_left <= 0.0 and not is_throwing:
 		world.interact()
-	if Input.is_action_just_pressed("drop") and not is_throwing:
+	if _gameplay_pressed("drop") and not is_throwing:
 		world.drop_held(false)
-	if Input.is_action_just_pressed("throw") and not is_throwing and carrying != null:
+	if _gameplay_pressed("throw") and not is_throwing and carrying != null:
 		_begin_throw(world.get_throw_direction())
 	if not is_throwing:
-		if Input.is_action_just_pressed("hook_object") and rose_hook.try_cast_object():
+		if _gameplay_pressed("hook_object") and rose_hook.try_cast_object():
 			_begin_hook_gesture()
-		elif Input.is_action_just_pressed("hook_anchor") and rose_hook.try_cast_anchor():
+		elif _gameplay_pressed("hook_anchor") and rose_hook.try_cast_anchor():
 			_begin_hook_gesture()
 
 	if is_throwing:
@@ -663,7 +671,7 @@ func _physics_process(delta: float) -> void:
 	# Deliberate grounded movement: controlled acceleration, firm braking, and
 	# a slight cost for turning sharply instead of instantly floating sideways.
 	var moving: bool = direction.length_squared() > 0.01
-	var sprinting: bool = moving and Input.is_action_pressed("sprint") and stamina > 12.0
+	var sprinting: bool = moving and not menu_open and Input.is_action_pressed("sprint") and stamina > 12.0
 	var speed_bonus: float = world.inventory.get_stat_total("move_speed_pct") if world.inventory != null else 0.0
 	var desired_speed: float = (SPRINT_SPEED if sprinting else WALK_SPEED) * (1.0 + speed_bonus / 100.0)
 	# Shallow moor water impedes grounded movement; Moonfall's temporary ice
@@ -680,7 +688,7 @@ func _physics_process(delta: float) -> void:
 		PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -6), "landing", 0.35, -direction, roundi(visual_time * 51.0))
 	# Face the aim even when standing still, backpedalling or strafing.
 	# Committed actions return above this block and retain their own facing.
-	set_facing(_free_facing_direction(direction))
+	set_facing((direction.normalized() if moving else facing) if menu_open else _free_facing_direction(direction))
 	if moving:
 		blink_active = 0.0
 		var travel_prefix: String = _weapon_motion_prefix(true)
@@ -1014,6 +1022,9 @@ func _input(event: InputEvent) -> void:
 
 func _special_modifier_v272() -> bool:
 	return Input.is_key_pressed(KEY_SHIFT) or Input.is_physical_key_pressed(KEY_SHIFT) or Engine.get_physics_frames()-special_mouse_frame_v272<=2
+
+func _gameplay_pressed(action: String) -> bool:
+	return world!=null and not world.ui.is_menu_open() and not world.ui.has_cursor_item() and Input.is_action_just_pressed(action)
 
 func _movement_input() -> Vector2:
 	var keyboard: Vector2 = DIRECTIONS_V245.keyboard_vector()
@@ -1753,7 +1764,7 @@ func _advance_relic_channel_v288(delta: float) -> void:
 		_end_relic_channel_v288()
 		move_and_slide()
 		return
-	if Input.is_action_just_pressed("dodge"):
+	if _gameplay_pressed("dodge"):
 		_end_relic_channel_v288()
 		if stamina>=_action_cost(DODGE_COST,true):
 			_begin_dodge()
@@ -2890,7 +2901,7 @@ func _advance_eclipse_dance_v262(delta: float) -> void:
 		attack_time_left = 0.0
 		velocity = Vector2.ZERO
 		return
-	if dance_stage_v262 == 1 and DANCE_V262.can_chain(dance_elapsed_v262) and Input.is_action_just_pressed("attack_heavy") and _special_modifier_v272():
+	if dance_stage_v262 == 1 and DANCE_V262.can_chain(dance_elapsed_v262) and _gameplay_pressed("attack_heavy") and _special_modifier_v272():
 		if not dance_follow_v262 and stamina >= _action_cost(DANCE_V262.FOLLOW_COST,false):
 			dance_follow_v262 = true
 			COMBAT_JUICE.play(get_tree().current_scene,global_position,"evade",-23.0)

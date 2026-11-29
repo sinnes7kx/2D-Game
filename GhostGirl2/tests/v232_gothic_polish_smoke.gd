@@ -87,8 +87,15 @@ func _verify() -> void:
     assert(MATERIAL.slot_style().texture.get_size()==Vector2(112,112))
     assert(MATERIAL.kit_texture("rose").get_size()==Vector2(176,55))
     assert(MATERIAL.hotbar_style().texture.get_size()==Vector2(320,96))
+    assert(MATERIAL.action_slot_style().texture.get_size()==Vector2(256,256))
+    var policy: Script=preload("res://scripts/ui/input_policy.gd")
+    for gear_open in [false,true]:
+        for modal in [false,true]:
+            for cursor in [false,true]:
+                for typing in [false,true]:
+                    assert(policy.allows_walk(gear_open,modal,cursor,typing)==(gear_open and not modal and not cursor and not typing))
     var previous: Rect2=Rect2()
-    for i in range(6):
+    for i in range(7):
         var cell: Rect2=HUD_SKIN.action_cell(i)
         assert(Rect2(0,0,1,1).encloses(cell))
         if i>0:

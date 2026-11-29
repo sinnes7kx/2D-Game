@@ -20,7 +20,7 @@ func _verify() -> void:
 	scythe.gradient_version = 2
 	var original: Dictionary = inv._serialize_item(scythe, Vector2i.ZERO)
 	var rank: int = GLOW.rolled_level(scythe)
-	if rank < 0 or rank > 5 or not is_equal_approx(GLOW.opacity(rank), float(rank) * 0.10):
+	if rank not in [0,7] or not is_equal_approx(GLOW.opacity(rank), float(rank)*0.10):
 		_fail("Rolled scythe aura out of allowed opacity steps")
 		return
 	if GLOW.rolled_level(scythe) != rank or GLOW.rolled_level(scythe) != GLOW.rolled_level(scythe):
@@ -42,10 +42,10 @@ func _verify() -> void:
 	if layer == null or not layer.material is CanvasItemMaterial or (layer.material as CanvasItemMaterial).blend_mode != CanvasItemMaterial.BLEND_MODE_ADD:
 		_fail("Scythe preview missing separate additive light layer")
 		return
-	model.call("set_glow_preview_override", 5)
+	model.call("set_glow_preview_override", 7)
 	await process_frame
-	if int(layer.get("level")) != 5 or not layer.visible:
-		_fail("Forced 50% preview did not reach expanded silhouette layer")
+	if int(layer.get("level")) != 7 or not layer.visible:
+		_fail("Forced 70% preview did not reach expanded silhouette layer")
 		return
 	model.call("set_glow_preview_override", 0)
 	await process_frame
@@ -56,13 +56,13 @@ func _verify() -> void:
 	root.add_child(lens)
 	lens.open_item(scythe)
 	var selector: OptionButton = lens.get("scythe_glow_choices") as OptionButton
-	if selector == null or selector.item_count != 9 or not selector.get_parent().visible:
-		_fail("Collector's Lens lacks Natural + eight opacity steps")
+	if selector == null or selector.item_count != 3 or not selector.get_parent().visible:
+		_fail("Collector's Lens lacks Natural, Off and 70%")
 		return
-	selector.select(6)
-	selector.item_selected.emit(6)
-	if int((lens.get("model") as Node2D).get("glow_preview_override")) != 5:
-		_fail("Lens 50% preview disconnected")
+	selector.select(2)
+	selector.item_selected.emit(2)
+	if LENS.glow_choice_index(5)!=2 or selector.get_item_text(2)!="70% glow":
+		_fail("Lens 70% selector disconnected")
 		return
 	lens.close_lens()
 	if inv._serialize_item(scythe, Vector2i.ZERO) != original:
@@ -85,7 +85,7 @@ func _verify() -> void:
 	lens.free()
 	model.free()
 	inv.free()
-	print("v2.11 PASS: distinct blunt bases, seed-stable scythe glow 0–50%, preview overrides and no item mutations")
+	print("v2.11 PASS: distinct blunt bases, seed-stable scythe glow 0 or 70%, preview overrides and no item mutations")
 	quit(0)
 
 func _fail(message: String) -> void:

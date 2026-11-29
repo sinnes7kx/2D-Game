@@ -31,16 +31,16 @@ func _verify() -> void:
 	var original_stats: Dictionary = bow.all_stats()
 	var original_seed: int = bow.item_seed
 	var original_uid: String = bow.cosmetic_uid
-	if CHOICES.chosen_glow_level(scythe) != -1 or CHOICES.effect_scale(bow) != (1.0 if bow.has_special_effect() else 0.0):
+	if CHOICES.chosen_glow_level(scythe) != -1 or CHOICES.effect_scale(bow) != (0.70 if bow.has_special_effect() else 0.0):
 		_fail("Natural glow must follow the genuine special effect roll")
 		return
 	scythe.glow_level_override = 5
-	if AURA.rolled_level(scythe) != 5 or not is_equal_approx(AURA.opacity(5), 0.5):
-		_fail("User-selected scythe 50% aura not applied")
+	if AURA.rolled_level(scythe) != 7 or not is_equal_approx(AURA.opacity(5), 0.70):
+		_fail("Legacy scythe aura did not resolve to 70%")
 		return
 	for level in [6, 7]:
 		scythe.glow_level_override = level
-		if AURA.rolled_level(scythe) != level or not is_equal_approx(AURA.opacity(level), float(level) / 10.0) or not is_equal_approx(CHOICES.opacity(scythe), float(level) / 10.0):
+		if AURA.rolled_level(scythe) != 7 or not is_equal_approx(AURA.opacity(level), 0.70) or not is_equal_approx(CHOICES.opacity(scythe), 0.70):
 			_fail("Extended scythe opacity did not apply")
 			return
 	scythe.glow_level_override = 0
@@ -57,8 +57,8 @@ func _verify() -> void:
 		_fail("Bow projectile appearance is not reproducible from its UID")
 		return
 	bow.glow_level_override = 3
-	if not is_equal_approx(CHOICES.effect_scale(bow), 0.30) or not is_equal_approx(CHOICES.opacity(bow), 0.30):
-		_fail("Manual 30% glow must be literal 0.30 opacity, not 60%")
+	if not is_equal_approx(CHOICES.effect_scale(bow), 0.70) or not is_equal_approx(CHOICES.opacity(bow), 0.70):
+		_fail("Legacy positive glow resolves to 70% without changing saved choice")
 		return
 	bow.bow_glow_mode_override = 3
 	bow.bow_projectile_style_override = 8
@@ -119,7 +119,7 @@ func _verify() -> void:
 	# v2.19: inspection and cards must distinguish saved edits from seed-derived appearance.
 	var before_read: Dictionary = inv._serialize_item(bow, Vector2i(1, 0))
 	var details: Array[String] = CHOICES.appearance_details(bow)
-	if CHOICES.seeded_projectile_style(bow) != seeded_style or not CHOICES.has_personalization(bow) or not details.has("Custom arrow ornament: Wisp Bloom") or not details.has("Custom glow: 30%") or not details.has("Custom bow body: Full bow"):
+	if CHOICES.seeded_projectile_style(bow) != seeded_style or not CHOICES.has_personalization(bow) or not details.has("Custom arrow ornament: Wisp Bloom") or not details.has("Custom glow: 70%") or not details.has("Custom bow body: Full bow"):
 		_fail("Collector appearance details lost seed or saved customization")
 		return
 	if not CARD.compose(bow).contains("GG1 identifies the base seed only") or not MARKUP.item_info(bow, true).contains("Personalized appearance") or MARKUP.item_info(bow, false).contains("Custom arrow ornament:"):

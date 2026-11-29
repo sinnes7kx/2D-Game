@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
     if not visible:
         return
     if familiar != null:
-        var key: String = "%s:%d:%d" % [familiar.cosmetic_uid, familiar.visual_seed(), familiar.gradient_version]
+        var key: String = familiar.presentation_key()
         if key != look_key:
             look_key = key
             look = ROLLS.roll(familiar.cosmetic_uid, familiar.visual_seed(), familiar.gradient_version)
@@ -49,6 +49,11 @@ func _process(delta: float) -> void:
             wing_shape=posmod(hash("%s|%d|familiar-wing-v272" % [familiar.cosmetic_uid,familiar.visual_seed()]),4)
             fx_profile=profile_v273(familiar.cosmetic_uid,familiar.visual_seed())
             aura_colors=RNG.gradient_for_channel(familiar.cosmetic_uid,familiar.visual_seed(),"familiar-aura-v273",familiar.gradient_version)
+            if familiar.has_special_effect() or familiar.has_debug_palette_preview():
+                colors=familiar.glow_gradient_colors()
+                wing_colors=colors.duplicate()
+                aura_colors=colors.duplicate()
+            look["particle_tier"]=familiar.prestige_appearance_tier(int(look.get("particle_tier",0)))
             wake.clear()
     time_alive += delta
     var facing: String = str(actor.get("facing_name"))
@@ -124,6 +129,7 @@ func _draw_equipped_wisp() -> void:
         tier = familiar.debug_collector_tier
     if OS.is_debug_build() and familiar.debug_glow_motif >= 0:
         motif = familiar.debug_glow_motif
+    tier=familiar.prestige_appearance_tier(tier)
     var hue: Color = RNG.sample_palette(colors, 0.5 + 0.5 * sin(time_alive * 0.8))
     var accent: Color = RNG.sample_palette(colors, 0.8)
     var core: Vector2 = Vector2(0.0, sin(time_alive * 2.1) * 2.0)

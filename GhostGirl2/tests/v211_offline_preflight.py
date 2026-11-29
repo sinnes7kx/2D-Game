@@ -46,7 +46,7 @@ def main() -> int:
     ))
     failures += require("scripts/collector_lens_v179.gd", (
         '"ScytheGlowPreviewV211"',
-        "index - 1", "owned_inventory.save_game()", "Saved scythe aura",
+        "glow_choice_index", "owned_inventory.save_game()", "Saved scythe aura",
     ))
     failures += require("scripts/heavy_weapon_art_v192.gd", (
         "FX.draw_edge(canvas, closed, colors, look, phase, 0.60)",

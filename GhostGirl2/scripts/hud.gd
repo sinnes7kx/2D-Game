@@ -484,7 +484,7 @@ func _input(event: InputEvent) -> void:
 	if is_menu_open():
 		# Inventory and equipment own their mouse input; only clicks on bare
 		# world space (outside both windows) may release a carried treasure.
-		if UI_SKIN.contains_screen_point(inventory_panel,mouse_event.position) or UI_SKIN.contains_screen_point(equipment_panel,mouse_event.position) or UI_SKIN.contains_screen_point(painted_hud.get("tabs") as Control,mouse_event.position):
+		if UI_SKIN.contains_screen_point(inventory_panel,mouse_event.position) or UI_SKIN.contains_screen_point(equipment_panel,mouse_event.position) or UI_SKIN.contains_screen_point(painted_hud.get("tabs") as Control,mouse_event.position) or bool(equipment_panel.call("owns_stats_point",mouse_event.position)):
 			return
 	_drop_selected_item(cursor_item_index)
 	get_viewport().set_input_as_handled()
@@ -633,6 +633,22 @@ func set_health(current: float, maximum: float) -> void:
 	health_meter.visible = true
 	if is_instance_valid(painted_hud):
 		painted_hud.call("update_meter",false,current,maximum)
+
+# Equipment and backpack are nonmodal for walking only. Modal inspectors,
+# settings, vault, text fields and the debug laboratory retain their locks.
+func allows_inventory_walk() -> bool:
+	if not is_instance_valid(equipment_panel) or not equipment_panel.visible:
+		return false
+	if (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible):
+		return false
+	var lab: Window=inventory_panel.get("spawn_lab") as Window if is_instance_valid(inventory_panel) else null
+	if is_instance_valid(lab) and lab.visible:
+		return false
+	var focus: Control=get_viewport().gui_get_focus_owner()
+	return preload("res://scripts/ui/input_policy.gd").allows_walk(true,false,has_cursor_item(),focus is LineEdit or focus is TextEdit)
+
+func is_gameplay_paused() -> bool:
+	return is_menu_open() and not allows_inventory_walk()
 
 func is_menu_open() -> bool:
 	return (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)

@@ -27,21 +27,24 @@ static func seeded_projectile_style(item: GhostItemInstance) -> int:
 	return 0 if int(digest[0]) < 184 else 1 + int(digest[1]) % 8
 
 static func chosen_glow_level(item: GhostItemInstance) -> int:
-	return clampi(item.glow_level_override, -1, GLOW_LEVELS.size() - 1) if item != null else -1
+	return normalized_glow_level(item.glow_level_override) if item!=null else -1
 
-# Natural keeps the existing generated light strength. Explicit Off is zero;
-# manual 10–70% map to literal 0.10..0.70 alpha multipliers.
+# Preserve the original saved value; legacy positive choices resolve to 70%.
+static func normalized_glow_level(level: int) -> int:
+	return -1 if level<0 else (0 if level==0 else 7)
+
+# Natural follows the genuine effect ticket; nonzero light uses 70%.
 static func effect_scale(item: GhostItemInstance) -> float:
 	var level: int = chosen_glow_level(item)
 	if item==null:
 		return 0.0
 	if level>=0:
 		return GLOW_LEVELS[level]
-	return 1.0 if item.has_special_effect() or item.rainbow_skin or (OS.is_debug_build() and (item.debug_visual_override>0 or (item.has_debug_palette_preview() and item.debug_border_tier>0))) else 0.0
+	return 0.70 if item.has_special_effect() or item.rainbow_skin or (OS.is_debug_build() and (item.debug_visual_override>0 or (item.has_debug_palette_preview() and item.debug_border_tier>0))) else 0.0
 
 static func opacity(item: GhostItemInstance, natural_opacity: float = 0.20) -> float:
 	var level: int = chosen_glow_level(item)
-	return natural_opacity if level < 0 else GLOW_LEVELS[level]
+	return (maxf(0.70,natural_opacity) if effect_scale(item)>0.0 else 0.0) if level<0 else GLOW_LEVELS[level]
 
 static func bow_mode(item: GhostItemInstance) -> int:
 	return clampi(item.bow_glow_mode_override, -1, 3) if item != null else -1

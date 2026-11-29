@@ -16,7 +16,7 @@ var last_key: String=""
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("786553"),8,true))
+	add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("786553"),12))
 	var layout: VBoxContainer=VBoxContainer.new()
 	layout.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(layout)
@@ -31,8 +31,8 @@ func _ready() -> void:
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	layout.add_child(art)
 	edge=BORDER.new()
-	art.add_child(edge)
-	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	heading.add_child(edge)
+	edge.call("attach_frame",self)
 	palette_row=HBoxContainer.new()
 	palette_row.alignment=BoxContainer.ALIGNMENT_CENTER
 	palette_row.mouse_filter=Control.MOUSE_FILTER_IGNORE

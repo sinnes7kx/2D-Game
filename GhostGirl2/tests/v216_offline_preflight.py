@@ -84,11 +84,11 @@ def main() -> int:
     errors += verify("scripts/visual_choices_v216.gd", (
         "static func projectile_style(", "ghostgirl-v216-arrow-decoration:",
         "static func effect_scale(", "static func bow_mode(",
-        "return 1.0 if level < 0 else GLOW_LEVELS[level]",
+        "return 0.70 if item.has_special_effect()",
     ))
     errors += verify("scripts/scythe_glow_layer_v211.gd", (
         "if item.glow_level_override >= 0:",
-        "return clampi(item.glow_level_override, 0, STOPS.size() - 1)",
+        "return CHOICES.normalized_glow_level(item.glow_level_override)",
     ))
     errors += verify("scripts/weapon_prestige_fx.gd", (
         "CHOICES_V216.effect_scale(item)",
@@ -101,7 +101,7 @@ def main() -> int:
     errors += verify("scripts/collector_lens_v179.gd", (
         "func bind_inventory(value: Node)", "owned_inventory.save_game()",
         "inspected.glow_level_override = previous",
-        "scythe_glow_choices.select(clampi(value.glow_level_override + 1, 0, 8))",
+        "scythe_glow_choices.select(glow_choice_index(value.glow_level_override))",
     ))
     errors += verify("scripts/collector_lens_model_v179.gd", (
         '"BowGlowLayerV216"', "CHOICES_V216.bow_body_visible(item)",

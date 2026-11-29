@@ -4,6 +4,7 @@ extends Node2D
 const SCYTHE = preload("res://scripts/scythe_art_v190.gd")
 const RNG = preload("res://scripts/cosmetic_rng_v152.gd")
 const FX_LEVEL = preload("res://scripts/fx_intensity_v1924.gd")
+const CHOICES=preload("res://scripts/visual_choices_v216.gd")
 const STOPS: Array[float] = [0.0, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70]
 
 var grip: Vector2 = Vector2.ZERO
@@ -26,23 +27,24 @@ static func rolled_level(item: GhostItemInstance) -> int:
 		return 0
 	# Explicit owner-selected glow overrides the default roll, never its seed.
 	if item.glow_level_override >= 0:
-		return clampi(item.glow_level_override, 0, STOPS.size() - 1)
+		return CHOICES.normalized_glow_level(item.glow_level_override)
+	if item.is_prismatic() or (item.has_debug_palette_preview() and item.visual_border_tier()==2):
+		return 7
 	if not item.has_special_effect() and not item.rainbow_skin:
 		return 0
 	# Domain-separated digest: distinct from stats, material, existing FX.
 	var identity: String = item.cosmetic_uid.to_lower() if RNG.is_valid_uid(item.cosmetic_uid) else "legacy-%d" % item.visual_seed()
 	var digest: PackedByteArray = ("ghost-girl-v211-scythe-aura:" + identity).sha256_buffer()
-	# Most cosmetic appearances have no aura; other five bands are
-	# equally represented within the remaining 30%. No fake rarity name.
+	# Keep the original zero/nonzero ticket; all positive outcomes now use 70%.
 	if int(digest[0]) < 179: # 179/256 ~= 69.9%
 		return 0
-	return 1 + int(digest[1]) % 5
+	return 7
 
 static func opacity(level_index: int) -> float:
-	return STOPS[clampi(level_index, 0, STOPS.size() - 1)]
+	return 0.70 if level_index>0 else 0.0
 
 func set_pose(item: GhostItemInstance, at_grip: Vector2, at_head: Vector2, shape: Dictionary, direction: float, override_level: int = -1) -> void:
-	var next_level: int = clampi(override_level, 0, STOPS.size() - 1) if override_level >= 0 else rolled_level(item)
+	var next_level: int = CHOICES.normalized_glow_level(override_level) if override_level >= 0 else rolled_level(item)
 	var enabled: bool = item != null and item.weapon_style() == "scythe" and at_grip.distance_squared_to(at_head) > 16.0 and not shape.is_empty()
 	var new_palette: Array[Color] = []
 	if enabled:
