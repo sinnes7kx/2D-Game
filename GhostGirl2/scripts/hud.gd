@@ -179,6 +179,18 @@ func _build_codex_bar() -> void:
 		button.add_theme_color_override("font_color",Color("d8b98f"))
 		button.button_down.connect(_open_codex_section.bind(str(entry[1])))
 		bar.add_child(button)
+	var map_button: Button=Button.new()
+	map_button.text="Map · M"
+	map_button.focus_mode=Control.FOCUS_NONE
+	map_button.custom_minimum_size=Vector2(104,40)
+	map_button.pressed.connect(_toggle_room_map)
+	$Overlay.add_child(map_button)
+	map_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	map_button.offset_left=20.0
+	map_button.offset_top=-104.0
+	map_button.offset_right=124.0
+	map_button.offset_bottom=-62.0
+	map_button.theme=bar.theme
 	codex_panel = CODEX_PANEL.new()
 	codex_panel.name = "CodexPanel"
 	$Overlay.add_child(codex_panel)
@@ -591,6 +603,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if is_instance_valid(painted_hud) and bool(painted_hud.call("map_is_open")):
+			if event.physical_keycode==KEY_M or event.keycode==KEY_ESCAPE:
+				painted_hud.call("toggle_map")
+			get_viewport().set_input_as_handled()
+			return
+		if event.physical_keycode==KEY_M:
+			_toggle_room_map()
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == KEY_TAB or event.physical_keycode in [KEY_I, KEY_B]:
 			# A single Diablo-like view contains equipment and backpack together.
 			var opening: bool = not (inventory_panel.visible or equipment_panel.visible)
@@ -641,6 +662,12 @@ func set_location(label_text: String) -> void:
 	location_label.text = label_text
 	location_time = 3.5
 	location_label.modulate.a = 1.0
+
+func _toggle_room_map() -> void:
+	if not is_instance_valid(painted_hud):
+		return
+	if bool(painted_hud.call("map_is_open")) or (not is_menu_open() and not has_cursor_item()):
+		painted_hud.call("toggle_map")
 
 func set_map_room(view: Node2D,actor: Node2D) -> void:
 	if is_instance_valid(painted_hud):
@@ -730,7 +757,7 @@ func is_gameplay_paused() -> bool:
 	return is_menu_open() and not allows_inventory_walk()
 
 func is_menu_open() -> bool:
-	return (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
+	return (is_instance_valid(painted_hud) and bool(painted_hud.call("map_is_open"))) or (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
 
 func set_ranged_recovery(remaining: float,ranged: bool) -> void:
 	if is_instance_valid(painted_hud):
