@@ -537,6 +537,22 @@ func effect_description() -> String:
 		return "%s · %s / %s · %s · %s · %s" % [name, ink, accent, style, GhostWeaponFXLibrary.spell_form_name(int(v["form"])), hit_style]
 	return "%s · %s / %s · %s · %s" % [name, ink, accent, style, hit_style]
 
+# In-memory render invalidation only: raw inputs, never a rarity or ownership ID.
+# Keep this inexpensive enough to compare from per-frame renderers without
+# recomputing seeded hashes or duplicating persisted appearance data.
+func presentation_key() -> String:
+	return str([get_instance_id(), str(definition.item_id) if definition!=null else "", get_slot(), quality,
+		item_seed, cosmetic_seed, cosmetic_uid, gradient_version, origin_room, regional_rank,
+		special_effect_v303, effect_palette_code_v303, rare_visual_mod, rainbow_skin,
+		debug_visual_override, debug_mythic_variant, debug_collector_tier, debug_color_mode,
+		debug_glow_motif, debug_surface_mode, debug_forge_guard, debug_forge_grip,
+		palette_index, decoration_index, weapon_base_index, weapon_gradient_index,
+		weapon_detail_a_index, weapon_detail_b_index, weapon_fx_style_index, weapon_fx_color_index,
+		weapon_fx_accent_index, weapon_fx_trail_index, weapon_impact_style_index, wand_cast_style_index,
+		wand_lance_index, bow_element_index, bow_formation_index, bow_glow_index, bow_trail_index,
+		bow_detail_index, glow_level_override, bow_glow_mode_override, bow_projectile_style_override,
+		ethereal, is_broken()])
+
 # Collection identity is derived from existing saved looks, not persisted twice.
 func collector_appearance() -> Dictionary:
 	if get_slot() not in ["sword", "wand"]:
