@@ -6,7 +6,7 @@ var settings_buttons: Dictionary={}
 const SETTINGS: Dictionary={
 	"graphics":"Graphics profile", "atmosphere":"World atmosphere",
 	"grade":"Gothic filter", "cloth":"Hair / dress motion",
-	"shake":"Camera shake", "sound":"Impact sounds", "ambience":"Ambient sound", "fps":"Performance readout"
+	"shake":"Camera shake", "sound":"Impact sounds", "ambience":"Ambient sound", "music":"Music volume", "fps":"Performance readout"
 }
 var inventory: Node
 var heading: Label
