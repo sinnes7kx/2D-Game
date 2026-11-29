@@ -14,6 +14,7 @@ var inventory: Node
 var facing_index: int = 0
 var preview_zoom: float = 1.0
 var preview_pan: Vector2 = Vector2.ZERO
+var snapshot_frames: int=0
 const BASE_SCALE: float = 1.55
 const BASE_POSITION: Vector2 = Vector2(117, 204)
 const ZOOM_PIVOT: Vector2 = Vector2(117, 118)
@@ -32,7 +33,6 @@ func activate() -> void:
 		return
 	if not is_instance_valid(actor):
 		_build()
-	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	actor.process_mode = Node.PROCESS_MODE_INHERIT
 	actor.set_process(false)
 	actor.set_physics_process(false)
@@ -42,6 +42,8 @@ func activate() -> void:
 	refresh()
 
 func deactivate() -> void:
+	snapshot_frames=0
+	set_process(false)
 	if is_instance_valid(viewport):
 		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if is_instance_valid(actor):
@@ -56,6 +58,7 @@ func _build() -> void:
 	viewport.transparent_bg = true
 	viewport.disable_3d = true
 	viewport.gui_disable_input = true
+	viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	viewport.world_2d = World2D.new()
 	add_child(viewport)
 	preview_world = PreviewWorld.new()
@@ -97,8 +100,32 @@ func refresh() -> void:
 			body.play(clip)
 		else:
 			PLAYBACK.play_locomotion(body,clip)
+	_request_snapshot()
 	# All visual layers share the live equipped item references, including
 	# temporary debug overrides. Preview never calls equip, reroll or save.
+
+# Let the existing equipment layers resolve and draw before capturing a
+# single frame. Stop the duplicate actor and viewport immediately afterward.
+func _request_snapshot() -> void:
+	if not is_visible_in_tree() or not is_instance_valid(actor):
+		return
+	actor.process_mode=Node.PROCESS_MODE_INHERIT
+	actor.set_process(false)
+	actor.set_physics_process(false)
+	snapshot_frames=3
+	set_process(true)
+
+func _process(_delta: float) -> void:
+	if snapshot_frames<=0 or not is_visible_in_tree():
+		deactivate()
+		return
+	snapshot_frames-=1
+	if snapshot_frames==1:
+		body.pause()
+		viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+	elif snapshot_frames==0:
+		actor.process_mode=Node.PROCESS_MODE_DISABLED
+		set_process(false)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree():
@@ -118,6 +145,7 @@ func set_preview_zoom(value: float) -> void:
 	if is_equal_approx(preview_zoom, 1.0):
 		preview_pan = Vector2.ZERO
 	_apply_preview_zoom()
+	_request_snapshot()
 
 func reset_preview_zoom() -> void:
 	preview_pan = Vector2.ZERO
@@ -136,4 +164,5 @@ func _gui_input(event: InputEvent) -> void:
 		var limit: float = 120.0 * (preview_zoom - 1.0)
 		preview_pan = (preview_pan + event.relative * factor).clamp(Vector2.ONE * -limit, Vector2.ONE * limit)
 		_apply_preview_zoom()
+		_request_snapshot()
 		accept_event()
