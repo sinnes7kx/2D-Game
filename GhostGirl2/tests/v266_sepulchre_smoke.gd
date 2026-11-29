@@ -1,6 +1,16 @@
 extends SceneTree
 const HUNTER = preload("res://scripts/gothic_hunter.gd")
 const TRIAL = preload("res://scripts/sepulchre_gauntlet_v266.gd")
+class StubHUD:
+	extends Node
+	var cleared: bool=false
+	func set_echo_trial_progress(active: bool) -> void:
+		cleared=not active
+
+class StubGame:
+	extends Node
+	var ui: Node
+
 func _initialize() -> void:
 	assert(TRIAL.recipe(3,2).has("graveguard"))
 	assert(TRIAL.recipe(3,3)[0]=="elite_graveguard")
@@ -102,5 +112,45 @@ func _initialize() -> void:
 	vigil.set("woodland_vigil",false)
 	assert(not bool(vigil.call("request_cancel")) and float(vigil.get("cancel_left"))==0.0)
 	forest.free()
+	# Exercise the real cleanup method, not just the confirmation counter.
+	var trial: Node2D=TRIAL.new()
+	trial.set("woodland_vigil",true)
+	root.add_child(trial)
+	trial.set("phase",TRIAL.BATTLE)
+	trial.set("wave",2)
+	trial.set("awakened_seals",2)
+	var owned_enemy: Node2D=Node2D.new()
+	trial.add_child(owned_enemy)
+	owned_enemy.add_to_group("enemies")
+	var active_enemies: Array=trial.get("enemies")
+	active_enemies.append(owned_enemy)
+	var ordinary_enemy: Node2D=Node2D.new()
+	root.add_child(ordinary_enemy)
+	ordinary_enemy.add_to_group("enemies")
+	var owned_bolt: Node2D=Node2D.new()
+	root.add_child(owned_bolt)
+	owned_bolt.add_to_group("vigil_projectile")
+	owned_bolt.set_meta("vigil_owner",trial.get_instance_id())
+	var other_bolt: Node2D=Node2D.new()
+	root.add_child(other_bolt)
+	other_bolt.add_to_group("vigil_projectile")
+	other_bolt.set_meta("vigil_owner",-2)
+	var game: StubGame=StubGame.new()
+	var ui: StubHUD=StubHUD.new()
+	game.add_child(ui)
+	game.ui=ui
+	trial.call("_abandon_vigil",game)
+	assert(owned_enemy.is_queued_for_deletion() and not owned_enemy.is_in_group("enemies"))
+	assert(owned_bolt.is_queued_for_deletion())
+	assert(not ordinary_enemy.is_queued_for_deletion() and ordinary_enemy.is_in_group("enemies"))
+	assert(not other_bolt.is_queued_for_deletion())
+	assert(trial.get("phase")==TRIAL.WAITING and trial.get("wave")==0)
+	assert(trial.get("awakened_seals")==2 and not trial.get("reward_claimed"))
+	assert(not trial.is_processing() and ui.cleared)
+	trial.free()
+	owned_bolt.free()
+	other_bolt.free()
+	ordinary_enemy.free()
+	game.free()
 	print("v266 Sepulchre and optional Moonthorn Vigil layout and geometry assertions passed")
 	quit()
