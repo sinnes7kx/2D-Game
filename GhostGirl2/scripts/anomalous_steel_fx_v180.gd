@@ -43,7 +43,7 @@ static func color_at(colors: Array[Color], look: Dictionary, t: float, time: flo
 		ink = ink.lerp(Color.WHITE, (0.5 + 0.5 * sin(phase * TAU)) * pulse)
 	elif mode == 5:
 		ink = ink.lerp(Color.WHITE, pow(maxf(0.0, sin((t - phase) * TAU)), 5.0) * pulse)
-	if prism and int(look.get("region_rank", 0)) > 0:
+	if prism and int(look.get("special_effect",0))==0 and int(look.get("region_rank", 0)) > 0:
 		var local: Color = look.get("region_color", Color.WHITE)
 		var dusk: Color = look.get("region_shadow", Color.WHITE)
 		var wave: float = 0.5 + 0.5 * sin(time * 1.7 + t * TAU)
@@ -86,6 +86,8 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 	var category: int = int(look.get("special_effect",0))
 	if category>0:
 		_draw_drop_category(canvas,path,colors,look,time,power,category)
+		if protected_top:
+			_draw_prismatic_glints(canvas,path,colors,look,time,power)
 		return
 	var root: Vector2 = path[0]
 	var tip: Vector2 = path[path.size() - 1]
@@ -321,3 +323,21 @@ static func draw_halo(canvas: Node2D,p: Vector2,ink: Color,radius: float) -> voi
 	canvas.draw_circle(p,radius,Color(ink.r,ink.g,ink.b,ink.a*0.13))
 	canvas.draw_circle(p,radius*0.5,Color(ink.r,ink.g,ink.b,ink.a*0.35))
 	canvas.draw_circle(p,0.95,ink)
+
+# Prismatic adds a fine, softly breathing glint to ANY rolled category.
+# Sample only the six rolled colors: no regional tint or HSV rainbow wheel.
+static func _draw_prismatic_glints(canvas: Node2D,path: PackedVector2Array,colors: Array[Color],look: Dictionary,time: float,power: float) -> void:
+	var axis: Vector2 = (path[-1]-path[0]).normalized()
+	if axis.is_zero_approx():
+		return
+	var normal: Vector2 = axis.orthogonal()
+	for i in range(3):
+		var u: float = 0.1+0.8*fposmod(time*0.095+float(i)/3.0,1.0)
+		var at: Vector2 = point_on_path(path,u)
+		var pulse: float = pow(0.5+0.5*sin(time*1.6+float(i)*2.399),4.0)
+		var ink: Color = color_at(colors,look,u,time).lerp(Color.WHITE,0.52)
+		ink.a=FX_LEVEL.edge_alpha(canvas,minf(0.85,pulse*power*0.42))
+		var radius: float = 1.1+1.5*pulse
+		canvas.draw_line(at-axis*radius,at+axis*radius,ink,0.9,true)
+		canvas.draw_line(at-normal*radius*0.75,at+normal*radius*0.75,ink,0.8,true)
+		draw_halo(canvas,at,ink,3.0)
