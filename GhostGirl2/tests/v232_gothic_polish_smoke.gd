@@ -75,6 +75,18 @@ func _initialize() -> void:
         assert(dest.size.y==16.0 and crop.size.y==meter_source.size.y)
     assert(METER.fill_regions(Rect2(0,0,224,22),meter_source,-1.0)["dest"].size.x==0.0)
     assert(METER.fill_regions(Rect2(0,0,224,22),meter_source,2.0)["dest"].size.x==218.0)
+    var source: Rect2=MATERIAL.KIT_REGIONS["health"]
+    for i in range(101):
+        var ratio: float=float(i)/100.0
+        var clips: Dictionary=METER.fill_regions(Rect2(0,0,224,22),source,ratio)
+        var dest: Rect2=clips["dest"]
+        var crop: Rect2=clips["source"]
+        assert(is_equal_approx(dest.size.x,218.0*ratio))
+        assert(is_equal_approx(crop.size.x,source.size.x*ratio))
+        assert(dest.position==Vector2(3,3) and crop.position==source.position)
+        assert(dest.size.y==16.0 and crop.size.y==source.size.y)
+    assert(METER.fill_regions(Rect2(0,0,224,22),source,-1.0)["dest"].size.x==0.0)
+    assert(METER.fill_regions(Rect2(0,0,224,22),source,2.0)["dest"].size.x==218.0)
     var tall: StyleBoxTexture=MATERIAL.panel_style(Color.BLACK,Color.WHITE,10)
     assert(tall.texture==MATERIAL.painted_plate() and tall.get_content_margin(SIDE_TOP)>=40.0)
     assert(MATERIAL.kit_texture("stone").get_size()==Vector2(80,164))
