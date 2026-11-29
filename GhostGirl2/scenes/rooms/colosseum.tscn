@@ -91,19 +91,24 @@ y_sort_enabled = true
 script = ExtResource("3_controller")
 
 [node name="iron" type="Node2D" parent="Gameplay/Challenges"]
-position = Vector2(590, 1000)
+position = Vector2(450, 1000)
 script = ExtResource("4_plaque")
 boss_id = "iron"
 
 [node name="bell" type="Node2D" parent="Gameplay/Challenges"]
-position = Vector2(900, 1000)
+position = Vector2(750, 1000)
 script = ExtResource("4_plaque")
 boss_id = "bell"
 
 [node name="astral" type="Node2D" parent="Gameplay/Challenges"]
-position = Vector2(1210, 1000)
+position = Vector2(1050, 1000)
 script = ExtResource("4_plaque")
 boss_id = "astral"
+
+[node name="gravebound" type="Node2D" parent="Gameplay/Challenges"]
+position = Vector2(1350, 1000)
+script = ExtResource("4_plaque")
+boss_id = "gravebound"
 
 [node name="ArenaLantern0" type="Node2D" parent="Gameplay/Effects"]
 position = Vector2(250, 375)

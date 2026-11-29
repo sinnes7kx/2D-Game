@@ -1,6 +1,16 @@
 extends SceneTree
+const HUNTER = preload("res://scripts/gothic_hunter.gd")
 const TRIAL = preload("res://scripts/sepulchre_gauntlet_v266.gd")
 func _initialize() -> void:
+	assert(TRIAL.recipe(3,2).has("graveguard"))
+	assert(TRIAL.recipe(3,3)[0]=="elite_graveguard")
+	assert(HUNTER.graveguard_contact(Vector2(140,0),Vector2.RIGHT,122.0))
+	assert(not HUNTER.graveguard_contact(Vector2(-90,0),Vector2.RIGHT,122.0))
+	assert(not HUNTER.graveguard_contact(Vector2(147,0),Vector2.RIGHT,122.0))
+	var road: Node2D=load("res://scenes/rooms/ashen_causeway.tscn").instantiate()
+	for id in ["GraveguardWest","GraveguardEast"]:
+		assert(road.get_node("Gameplay/Enemies/"+id).get("archetype")=="graveguard")
+	road.free()
 	var paths: Array[String] = ["sepulchre_ossuary","sepulchre_thorn","sepulchre_crownless"]
 	for d in range(1,4):
 		var packed: PackedScene = load("res://scenes/rooms/"+paths[d-1]+".tscn")

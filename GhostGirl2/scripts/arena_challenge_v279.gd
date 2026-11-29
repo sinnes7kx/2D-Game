@@ -1,7 +1,7 @@
 @tool
 extends Node2D
 const BOSS = preload("res://scripts/arena_boss_v279.gd")
-@export_enum("iron","bell","astral") var boss_id: String = "iron"
+@export_enum("iron","bell","astral","gravebound") var boss_id: String = "iron"
 var controller: Node
 var displayed_mastery: int = -1
 
@@ -31,6 +31,10 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-42,10),Vector2(-31,-39),Vector2(0,-62),Vector2(31,-39),Vector2(42,10)]),Color("37303c"))
 	draw_polyline(PackedVector2Array([Vector2(-42,10),Vector2(-31,-39),Vector2(0,-62),Vector2(31,-39),Vector2(42,10),Vector2(-42,10)]),ink,2.0,true)
 	draw_texture_rect(BOSS.ART[boss_id],Rect2(-22,-55,44,48),false,Color.WHITE)
+	if boss_id=="gravebound":
+		draw_set_transform(Vector2(10,-26),0.32)
+		draw_texture_rect(BOSS.EXECUTIONER_CLEAVER,Rect2(-4,-23,11,26),false,Color.WHITE)
+		draw_set_transform(Vector2.ZERO)
 	for i in range(maxi(0,displayed_mastery)):
 		var p: Vector2 = Vector2(float(i-1)*15.0,-73.0)
 		var medal: Color = Color("a99bad") if i==0 else (Color("e9bd7d") if i==1 else Color("f6e5f8"))

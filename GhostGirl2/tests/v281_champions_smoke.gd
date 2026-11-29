@@ -11,6 +11,8 @@ func _verify() -> void:
 	assert(BOSS.champion_pattern("iron",2,0,100.0).size()==4)
 	assert(BOSS.champion_pattern("bell",2,1,300.0)==["bell_wave","bell_wave","bell_wave"])
 	assert(BOSS.champion_pattern("astral",2,0,400.0)==["astral_seal","astral_seal","astral_seal","astral_beam"])
+	assert(BOSS.champion_pattern("gravebound",2,0,100.0).size()==4)
+	assert(BOSS.champion_pattern("gravebound",1,0,300.0)==["grave_chop","grave_cleave"])
 	var keys: Dictionary = {}
 	for id in ARENA.ORDER:
 		for key in [ARENA.victory_key(id),ARENA.reward_key(id),ARENA.champion_key(id),ARENA.flawless_key(id)]:
@@ -28,6 +30,6 @@ func _verify() -> void:
 		root.add_child(plaque)
 		assert(plaque.has_method("_draw_contact_shadow"))
 		plaque.free()
-	assert(keys.size()==12)
+	assert(keys.size()==16)
 	print("v2.81 champion attack patterns, health, save flags and plaque helper PASS")
 	quit(0)
