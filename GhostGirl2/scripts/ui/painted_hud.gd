@@ -195,10 +195,10 @@ func setup(controller: CanvasLayer) -> void:
 		if not layout_busy:
 			call_deferred("layout_inventory"))
 	inv.resized.connect(func():
-		if inv.visible:
+		if inv.visible and not layout_busy:
 			call_deferred("layout_inventory"))
 	eq.resized.connect(func():
-		if eq.visible:
+		if eq.visible and not layout_busy:
 			call_deferred("layout_inventory"))
 	hud.get_viewport().size_changed.connect(func(): call_deferred("layout_inventory"))
 	call_deferred("layout_inventory")
@@ -216,19 +216,19 @@ func open_inventory(tab: int=0) -> void:
 	active_tab=clampi(tab,0,1)
 	var inv: Control=overlay.get_node("InventoryPanel") as Control
 	var eq: Control=overlay.get_node("EquipmentPanel") as Control
-	inv.show()
-	eq.show()
+	# Decide which page is visible before activating the equipment viewport.
+	# Compact backpack opening must not build the hidden character preview.
 	inv.call("refresh")
 	eq.call("refresh")
-	layout_inventory()
+	layout_inventory(true)
 
-func layout_inventory() -> void:
+func layout_inventory(opening: bool=false) -> void:
 	if not is_instance_valid(overlay) or layout_busy:
 		return
 	layout_busy=true
 	var inv: Control=overlay.get_node("InventoryPanel") as Control
 	var eq: Control=overlay.get_node("EquipmentPanel") as Control
-	var opened: bool=inv.visible or eq.visible
+	var opened: bool=opening or inv.visible or eq.visible
 	var dims: Vector2=hud.get_viewport().get_visible_rect().size
 	var left_size: Vector2=eq.size.max(eq.get_combined_minimum_size())
 	var right_size: Vector2=inv.size.max(inv.get_combined_minimum_size())

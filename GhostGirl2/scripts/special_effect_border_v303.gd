@@ -13,6 +13,7 @@ func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	focus_mode=Control.FOCUS_NONE
 	z_index=12
+	visibility_changed.connect(_refresh_visibility)
 	hide()
 	set_process(false)
 
@@ -31,8 +32,11 @@ func bind(item: Variant,active: bool) -> void:
 	_special=item.has_special_effect() or item.rainbow_skin
 	_seed_phase=float(ROLL.ticket(item.drop_effect_identity(),"border-phase")%1000)/1000.0*TAU
 	show()
-	set_process(true)
+	_refresh_visibility()
 	queue_redraw()
+
+func _refresh_visibility() -> void:
+	set_process(is_visible_in_tree() and _colors.size()==6)
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():

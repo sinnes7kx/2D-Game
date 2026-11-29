@@ -76,6 +76,16 @@ func _verify() -> void:
 	inventory.free()
 	var popup: Control = POPUP.instantiate()
 	root.add_child(popup)
+	var lazy_views: Array=popup.get("_previews")
+	assert(lazy_views.size()==2 and lazy_views[0]["viewport"]==null and lazy_views[1]["viewport"]==null)
+	popup.call("display_item",item,ordinary,false)
+	var first_view: SubViewport=lazy_views[0]["viewport"]
+	assert(is_instance_valid(first_view))
+	var first_key: String=lazy_views[0]["key"]
+	popup.call("display_item",item,ordinary,true)
+	assert(lazy_views[0]["viewport"]==first_view and lazy_views[0]["key"]==first_key)
+	popup.hide()
+	assert(not popup.is_processing() and first_view.render_target_update_mode==SubViewport.UPDATE_DISABLED)
 	popup.call("display_item",item,ordinary,false)
 	var current_border: Control = popup.get("_current_glitter")
 	var equipped_border: Control = popup.get("_equipped_glitter")
