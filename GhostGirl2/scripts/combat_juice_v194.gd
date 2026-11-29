@@ -373,6 +373,8 @@ static func nearer_contact(origin: Vector2,current: Vector2,candidate: Vector2) 
     return a<b or (a==b and (candidate.x<current.x or (candidate.x==current.x and candidate.y<current.y)))
 
 static func _render(kind: String) -> AudioStreamWAV:
+    if kind in ["bow_draw","bow_nock"]:
+        return _render_bow_tension(kind)
     if kind in ["player_hurt","player_hurt_heavy"]:
         return _render_foley(kind)
     if kind in ["throw_charge","throw_ready","throw_release","throw_impact"]:
@@ -479,6 +481,33 @@ static func _render(kind: String) -> AudioStreamWAV:
 
 # Original layered foley: filtered contact, a low body resonance and a
 # small secondary mechanical transient. Cached once per cue, no audio assets.
+# A short friction sound and very faint rising string resonance.
+# Cached by play(), no audio-generation work during subsequent shots.
+static func _render_bow_tension(kind: String) -> AudioStreamWAV:
+    var duration: float=0.32 if kind=="bow_draw" else 0.095
+    var count: int=roundi(float(RATE)*duration)
+    var pcm: PackedByteArray=PackedByteArray()
+    pcm.resize(count*2)
+    var rng: RandomNumberGenerator=RandomNumberGenerator.new()
+    rng.seed=6137 if kind=="bow_draw" else 6138
+    var friction: float=0.0
+    var phase: float=0.0
+    for i in range(count):
+        var t: float=float(i)/float(RATE)
+        var u: float=t/duration
+        friction=lerpf(friction,rng.randf_range(-1.0,1.0),0.17)
+        phase+=TAU*lerpf(105.0,235.0,u)/float(RATE)
+        var env: float=sin(PI*u)*sin(PI*u)
+        var click: float=exp(-pow((u-0.18)*16.0,2.0))*rng.randf_range(-1.0,1.0)
+        var sample: float=(friction*0.52+sin(phase)*0.065)*env+click*0.08
+        pcm.encode_s16(i*2,roundi(clampf(sample,-1.0,1.0)*32767.0))
+    var stream: AudioStreamWAV=AudioStreamWAV.new()
+    stream.format=AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate=RATE
+    stream.stereo=false
+    stream.data=pcm
+    return stream
+
 static func _render_foley(kind: String) -> AudioStreamWAV:
     var duration: float = 0.24
     var fundamental: float = 135.0
