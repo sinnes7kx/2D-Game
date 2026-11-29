@@ -24,9 +24,20 @@ func _verify() -> void:
 	var room: Node2D=ROOM.instantiate() as Node2D
 	root.add_child(room)
 	var painting: Sprite2D=room.get_node("PaintedRoom")
+	assert(not room.has_node("Gameplay/Effects/WestWater") and not room.has_node("Gameplay/Effects/EastWater"))
+	var mask: Image=ART.WATER_MASK.get_image()
+	assert(mask!=null and not mask.is_empty())
+	for point in [Vector2(75,387),Vector2(88,510),Vector2(1140,404),Vector2(1130,554)]:
+		assert(mask.get_pixel(int(point.x/1200.0*mask.get_width()),int(point.y/675.0*mask.get_height())).r>0.9)
+	for point in [Vector2(600,340),Vector2(300,300),Vector2(600,620),Vector2(1060,380),Vector2(136,460)]:
+		assert(mask.get_pixel(int(point.x/1200.0*mask.get_width()),int(point.y/675.0*mask.get_height())).r<0.1)
+	assert(ART.motion_strength(0.0,false)==0.0 and ART.motion_strength(1.0,false)==1.0)
+	assert(is_equal_approx(ART.motion_strength(1.0,true),0.65))
 	assert(painting.call("prepare_art")==ART.available())
 	if ART.available():
 		assert(Vector2i(painting.texture.get_size())==ART.ROOM_SIZE)
+		assert(painting.water_material is ShaderMaterial)
+		assert(painting.water_material.shader==ART.WATER_SHADER)
 	var outline: CollisionPolygon2D=room.get_node("Collisions/FloodedBalustradesAndWalls/WalkablePerimeter")
 	assert(outline.build_mode==CollisionPolygon2D.BUILD_SEGMENTS)
 	for path in ["SpawnPoints/Default","SpawnPoints/From_crypt_gallery","Gameplay/Portals/crypt_gallery","Gameplay/TreasureChests/WesternOffering","Gameplay/TreasureChests/ChapelCache","Gameplay/HookAnchors/WesternRose","Gameplay/HookAnchors/MoonRose","Gameplay/Enemies/NaveWraith","Gameplay/Enemies/EasternWraith"]:

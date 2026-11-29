@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/reliquary_painting.gd" id="art"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
@@ -8,8 +8,6 @@
 [ext_resource type="PackedScene" path="res://scenes/rose_wraith.tscn" id="wraith"]
 [ext_resource type="Resource" path="res://items/vesper_rapier.tres" id="reward"]
 [ext_resource type="Resource" path="res://items/moon_gem.tres" id="gem"]
-
-[ext_resource type="PackedScene" path="res://scenes/ambience/water_ambience.tscn" id="water"]
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
 size = Vector2(530, 36)
@@ -168,8 +166,3 @@ position = Vector2(1030, 1040)
 [node name="DripPool" type="Marker2D" parent="AtmosphereAnchors"]
 position = Vector2(2920, 1120)
 
-[node name="WestWater" parent="Gameplay/Effects" instance=ExtResource("water")]
-position = Vector2(170, 1050)
-
-[node name="EastWater" parent="Gameplay/Effects" instance=ExtResource("water")]
-position = Vector2(3150, 1550)
