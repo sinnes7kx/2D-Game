@@ -8,6 +8,8 @@ const LANTERN = preload("res://scripts/moor_lantern.gd")
 const SHADOW = preload("res://scripts/shadow.gd")
 const IMPACT = preload("res://scripts/impact_spawner_v149.gd")
 const BURST = preload("res://scripts/impact_burst_v149.gd")
+const LIVING=preload("res://scripts/world/living_light_v308.gd")
+const GRADE=preload("res://scripts/gothic_grade_v277.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -72,6 +74,40 @@ func _verify() -> void:
 	assert(atmosphere.get("far_mist").visible)
 	assert(atmosphere.get("near_mist").visible)
 	assert(_enabled_count(atmosphere)==8)
+	var living: Node2D=atmosphere.get_node("LivingLightV308") as Node2D
+	assert(living!=null and LIVING.event_budget()==3)
+	var fill: PointLight2D=living.get("fill")
+	assert(fill.enabled)
+	var transient: Array= living.get("lamps")
+	assert(transient.size()==3)
+	assert(LIVING.contact_profile("flesh").is_empty())
+	assert(LIVING.contact_profile("metal")["energy"]>0.0)
+	assert(is_zero_approx(LIVING.envelope(0.0)) and is_zero_approx(LIVING.envelope(1.0)))
+	assert(LIVING.envelope(0.2)>LIVING.envelope(0.8))
+	for i in range(10):
+		LIVING.emit_light(room,Vector2(100+i*60,100),Color.VIOLET,120.0,0.3,0.4)
+	living.call("_process",0.08)
+	var active_events: int=0
+	for lamp in transient:
+		if lamp.enabled:
+			active_events+=1
+			assert(lamp.energy>0.0 and lamp.energy<=0.55 and not lamp.shadow_enabled)
+	assert(active_events==3)
+	living.call("_process",0.5)
+	for lamp in transient:
+		assert(not lamp.enabled)
+	var follower: Node2D=Node2D.new()
+	room.add_child(follower)
+	LIVING.emit_light(room,follower.global_position,Color.BLUE,120.0,0.3,1.0,follower)
+	follower.position=Vector2(50,90)
+	living.call("_process",0.15)
+	assert(transient[0].enabled and transient[0].global_position==follower.global_position)
+	follower.free()
+	living.call("_process",0.01)
+	assert(not transient[0].enabled)
+	assert(GRADE.bloom_for(2,PERF.Profile.HIGH)>0.0)
+	assert(GRADE.bloom_for(2,PERF.Profile.BALANCED)==0.0 and GRADE.bloom_for(2,PERF.Profile.LOW)==0.0)
+	assert(GRADE.bloom_for(0,PERF.Profile.HIGH)==0.0)
 	var near: ShaderMaterial=atmosphere.get("near_mist").material as ShaderMaterial
 	var far: ShaderMaterial=atmosphere.get("far_mist").material as ShaderMaterial
 	assert(is_equal_approx(float(near.get_shader_parameter("clear_strength")),0.72))
@@ -109,6 +145,10 @@ func _verify() -> void:
 	assert(SETTINGS.light_budget()==3)
 	assert(_enabled_count(atmosphere)==3)
 	assert(not atmosphere.get("near_mist").visible)
+	living.call("_process",0.01)
+	assert(not fill.enabled and LIVING.event_budget()==0)
+	for lamp in transient:
+		assert(not lamp.enabled)
 	SETTINGS.preset=0
 	SETTINGS.revision+=1
 	atmosphere.call("_refresh")
@@ -119,7 +159,7 @@ func _verify() -> void:
 	player.add_child(shadow)
 	assert(shadow.get("width")==23.0)
 	room.free()
-	assert(not is_instance_valid(atmosphere) and not is_instance_valid(soundscape))
+	assert(not is_instance_valid(atmosphere) and not is_instance_valid(soundscape) and not is_instance_valid(living))
 	player.free()
 	print("v2.78 atmosphere pool, shader resources, quality presets and room lifetime PASS")
 	quit(0)
