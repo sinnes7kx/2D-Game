@@ -415,7 +415,9 @@ func set_debug_palette_preview(code: String,tier: int=-1) -> bool:
 func visual_border_tier() -> int:
 	if has_debug_palette_preview() and debug_border_tier>=0:
 		return debug_border_tier
-	return 2 if is_prismatic() else (1 if has_special_effect() or rainbow_skin else 0)
+	if OS.is_debug_build() and debug_collector_tier==6:
+		return 2
+	return 2 if is_prismatic() else (1 if rainbow_skin else 0)
 
 func glow_gradient_colors() -> Array[Color]:
 	if OS.is_debug_build() and SPECIAL_ROLL.valid_code(debug_palette_code):
@@ -630,7 +632,7 @@ func collector_appearance() -> Dictionary:
 	look["signature"] = visual_signature()
 	look["signature_variant"] = mythic_layer_variant()
 	look.merge(effect_palette_motion(), true)
-	var mythic: bool = is_prismatic() or (OS.is_debug_build() and debug_visual_override==4)
+	var mythic: bool = is_prismatic() or (OS.is_debug_build() and (debug_visual_override==4 or debug_collector_tier==6))
 	look["prism"] = mythic or (rainbow_skin and not has_special_effect())
 	look["rainbow"] = rainbow_skin and not has_special_effect()
 	look["six_white"] = has_six_white_glow()
