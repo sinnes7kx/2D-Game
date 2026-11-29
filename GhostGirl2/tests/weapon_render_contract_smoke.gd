@@ -111,6 +111,42 @@ func _initialize() -> void:
 	light_node.call("set_pose",wand,visible,false,0.1)
 	assert(not light_node.visible)
 	light_node.free()
+	# Live Lens follows same-instance appearance edits without a clock reset.
+	var lens: Node2D=preload("res://scripts/collector_lens_model_v179.gd").new()
+	root.add_child(lens)
+	wand.rainbow_skin=false
+	lens.call("set_item",wand)
+	lens.set("elapsed",1.25)
+	wand.rainbow_skin=true
+	lens.call("_process",0.0)
+	assert(lens.get("gradients")==wand.glow_gradient_colors())
+	assert(is_equal_approx(float(lens.get("elapsed")),1.25))
+	assert(wand.all_stats()==before_stats)
+	# Reusing the Lens for a procedural bow must not resurrect painted FX.
+	bow.glow_level_override=5
+	lens.call("set_item",bow)
+	lens.call("_process",0.0)
+	var painted_glow: Sprite2D=lens.get("bow_body_glow") as Sprite2D
+	if is_instance_valid(painted_glow):
+		assert(painted_glow.visible)
+		var forged: GhostItemInstance=GhostItemGenerator.create(load("res://items/mourning_yew_bow_v238.tres") as GhostItemData,192302,"rare")
+		assert(forged.uses_forge_bow())
+		lens.call("set_item",forged)
+		lens.call("_process",0.0)
+		assert(not painted_glow.visible)
+		lens.call("set_item",bow)
+		lens.call("_process",0.0)
+		assert(painted_glow.visible)
+		FX.set_intensity(0.0)
+		lens.call("_process",0.0)
+		assert(not painted_glow.visible)
+		FX.set_intensity(1.0)
+		lens.call("_process",0.0)
+		assert(painted_glow.visible)
+	lens.call("set_item",null)
+	assert(not is_instance_valid(painted_glow) or not painted_glow.visible)
+	lens.free()
+	bow.glow_level_override=0
 	# Rehaul preserves stat seed, suppresses ordinary hue motion, and saves purchased skin separately.
 	var palette_fx = preload("res://scripts/anomalous_steel_fx_v180.gd")
 	var colors: Array[Color] = [Color.RED, Color.GREEN, Color.BLUE]
