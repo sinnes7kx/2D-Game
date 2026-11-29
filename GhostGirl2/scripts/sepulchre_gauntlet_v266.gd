@@ -120,7 +120,7 @@ func interact() -> String:
 
 func _process(delta: float) -> void:
 	var game: Node = _game()
-	if game == null or game.ui.is_menu_open():
+	if game == null or preload("res://scripts/ui/input_policy.gd").world_paused(game.ui):
 		return
 	cancel_left=maxf(0.0,cancel_left-delta)
 	if phase == WARNING or phase == BATTLE:

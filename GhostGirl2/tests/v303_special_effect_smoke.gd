@@ -117,10 +117,10 @@ func _verify() -> void:
 	assert(item.prestige_appearance_tier(0)==6)
 	assert(item.collector_appearance()["material"]==6 and item.collector_appearance()["particle_tier"]==6)
 	assert(MARKUP.special_title_markup(item).contains("Godlike"))
-	for path in ["res://items/v202_crescent_halo.tres","res://items/moonwisp_companion_v239.tres"]:
-		var accessory: GhostItemInstance=GhostItemGenerator.create(load(path) as GhostItemData,303188,"rare")
+	for fixture in [["res://items/v202_crescent_halo.tres",537083,"888888"],["res://items/moonwisp_companion_v239.tres",612460,"bbbbbb"]]:
+		var accessory: GhostItemInstance=GhostItemGenerator.create(load(str(fixture[0])) as GhostItemData,int(fixture[1]),"rare")
 		var prior_stats: Dictionary=accessory.all_stats()
-		accessory.restore_special_effect({"effect_palette_code_v303":"777777","special_effect_v303":1})
+		assert(accessory.effect_palette_code_v303==str(fixture[2]))
 		assert(accessory.is_prismatic() and accessory.has_rare_seeded_appearance())
 		assert(accessory.prestige_appearance_tier(0)==6 and accessory.all_stats()==prior_stats)
 		assert(accessory.glow_gradient_colors().size()==6)

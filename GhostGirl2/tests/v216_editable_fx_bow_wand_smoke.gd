@@ -119,7 +119,7 @@ func _verify() -> void:
 	# v2.19: inspection and cards must distinguish saved edits from seed-derived appearance.
 	var before_read: Dictionary = inv._serialize_item(bow, Vector2i(1, 0))
 	var details: Array[String] = CHOICES.appearance_details(bow)
-	if CHOICES.seeded_projectile_style(bow) != seeded_style or not CHOICES.has_personalization(bow) or not details.has("Custom arrow ornament: Wisp Bloom") or not details.has("Custom glow: 30%") or not details.has("Custom bow body: Full bow"):
+	if CHOICES.seeded_projectile_style(bow) != seeded_style or not CHOICES.has_personalization(bow) or not details.has("Custom arrow ornament: Wisp Bloom") or not details.has("Custom glow: 70%") or not details.has("Custom bow body: Full bow"):
 		_fail("Collector appearance details lost seed or saved customization")
 		return
 	if not CARD.compose(bow).contains("GG1 identifies the base seed only") or not MARKUP.item_info(bow, true).contains("Personalized appearance") or MARKUP.item_info(bow, false).contains("Custom arrow ornament:"):

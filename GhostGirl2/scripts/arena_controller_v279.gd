@@ -173,7 +173,7 @@ func interact_boss(id: String, request_champion: bool = false) -> String:
 func _physics_process(delta: float) -> void:
 	if world==null or not is_instance_valid(world) or world.room!="colosseum":
 		return
-	if world.ui.is_menu_open():
+	if preload("res://scripts/ui/input_policy.gd").world_paused(world.ui):
 		return
 	if not pending_id.is_empty():
 		countdown=maxf(0.0,countdown-delta)

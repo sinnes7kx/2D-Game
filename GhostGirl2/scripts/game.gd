@@ -343,6 +343,8 @@ func _roll_sword_drop(original: GhostItemData, seed_value: int) -> GhostItemData
 		# A small subset of the existing ordinary-drop lane becomes a familiar.
 		if posmod(seed_value, 97) == 0:
 			return preload("res://items/moonwisp_companion_v239.tres")
+		if posmod(seed_value, 113) == 0:
+			return preload("res://items/v202_crescent_halo.tres")
 		return original
 	var sword_seed: int = int(seed_value / 7)
 	# One fifth of ordinary sword selections choose a new base. Existing

@@ -286,7 +286,10 @@ func _install_stats_toggle() -> void:
 	var close: Button=Button.new()
 	close.text="×"
 	close.focus_mode=Control.FOCUS_NONE
-	close.pressed.connect(func(): stats_toggle.set_pressed_no_signal(false); _set_stats_expanded(false))
+	close.pressed.connect(func():
+		stats_toggle.set_pressed_no_signal(false)
+		_set_stats_expanded(false)
+	)
 	header.add_child(close)
 	summary.reparent(stack,false)
 	summary.custom_minimum_size=Vector2.ZERO

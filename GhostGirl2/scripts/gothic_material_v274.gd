@@ -71,6 +71,16 @@ static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTextur
 		style.set_content_margin(side,pad)
 	return style
 
+const ACTION_SLOT_ART = preload("res://assets/ui/gothic/painted_action_slot.webp")
+
+static func action_slot_style(tint: Color=Color.WHITE,pad: float=5.0) -> StyleBoxTexture:
+	var style: StyleBoxTexture=StyleBoxTexture.new()
+	style.texture=ACTION_SLOT_ART
+	style.modulate_color=Color(tint.r*0.88,tint.g*0.88,tint.b*0.90,tint.a)
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		style.set_content_margin(side,pad)
+	return style
+
 static func draw_slot(canvas: CanvasItem,rect: Rect2,ink: Color=Color.WHITE,opacity: float=1.0,selected: bool=false) -> void:
 	if rect.size.x<=0.0 or rect.size.y<=0.0:
 		return

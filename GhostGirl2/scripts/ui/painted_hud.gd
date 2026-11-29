@@ -62,10 +62,9 @@ func _rect(control: Control,preset: int,offsets: Rect2) -> void:
 	control.offset_right=offsets.end.x
 	control.offset_bottom=offsets.end.y
 
-# Measured inner cells of the 320×96 imported hotbar artwork. The live
-# content follows these normalized coordinates, not generic HBox spacing.
+# Six core controls and a wider technique cell for the equipped skill.
 static func action_cell(index: int) -> Rect2:
-	return Rect2(0.018+float(clampi(index,0,6))*0.139,0.09,0.132,0.82)
+	return Rect2(0.733,0.07,0.254,0.86) if index>=6 else Rect2(0.013+float(clampi(index,0,5))*0.12,0.07,0.113,0.86)
 
 static func action_key(action: String) -> String:
 	for event in InputMap.action_get_events(action):
@@ -176,7 +175,7 @@ func setup(controller: CanvasLayer) -> void:
 	var names: Array[String]=["Light","Heavy","Pull","Traverse","Dew","Pack","Technique"]
 	for i in range(names.size()):
 		var cell: PanelContainer=PanelContainer.new()
-		cell.add_theme_stylebox_override("panel",MATERIAL.slot_style(Color.WHITE,3.0))
+		cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color.WHITE,5.0))
 		cell.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		surface.add_child(cell)
 		_anchor_region(cell,action_cell(i))
@@ -351,7 +350,7 @@ func _refresh_weapon() -> void:
 		technique_label.text=skill.split(" · ",true,1)[0] if present else "Technique"
 		technique_key.text="Shift+"+action_key("attack_heavy") if present else "—"
 		technique_cell.modulate=Color.WHITE if present else Color(0.54,0.54,0.58,0.8)
-		technique_cell.add_theme_stylebox_override("panel",MATERIAL.slot_style(Color("e5c28a") if present else Color.WHITE,3.0))
+		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("e5c28a") if present else Color.WHITE,5.0))
 
 # Crop transparent padding from actual existing authored inventory art.
 static func cropped_icon(source: Texture2D) -> Texture2D:

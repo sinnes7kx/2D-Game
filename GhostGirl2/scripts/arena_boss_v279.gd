@@ -170,7 +170,7 @@ func _physics_process(delta: float) -> void:
 	if dead or not is_instance_valid(player) or not player.is_inside_tree():
 		return
 	var world: Node = get_tree().current_scene
-	if world!=null and world.has_node("HUD") and world.get_node("HUD").call("is_menu_open"):
+	if world!=null and world.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(world.get_node("HUD")):
 		velocity=Vector2.ZERO
 		return
 	age+=delta
