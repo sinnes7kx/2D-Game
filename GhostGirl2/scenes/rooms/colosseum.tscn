@@ -110,6 +110,11 @@ position = Vector2(1350, 1000)
 script = ExtResource("4_plaque")
 boss_id = "gravebound"
 
+[node name="FourVows" type="Node2D" parent="Gameplay/Challenges"]
+position = Vector2(900, 870)
+script = ExtResource("4_plaque")
+four_vows = true
+
 [node name="ArenaLantern0" type="Node2D" parent="Gameplay/Effects"]
 position = Vector2(250, 375)
 script = ExtResource("5_lamp")
