@@ -1,5 +1,6 @@
 extends SceneTree
 const PERF = preload("res://scripts/performance_profiles_v230.gd")
+const WARM=preload("res://scripts/world/room_warm_policy.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -39,7 +40,20 @@ func _verify() -> void:
 	if PERF.profile != PERF.Profile.BALANCED:
 		_fail("Profile cycle failed to restore balanced")
 		return
-	print("v2.30 PASS: visual-only profiles and cadence budgets at 60/120/144 Hz")
+	var known: Dictionary={"a":"a","b":"b","c":"c","d":"d"}
+	var candidates: Array=[{"id":"a","opened":true,"position":Vector2(1,0)},{"id":"b","opened":false,"position":Vector2(2,0)},{"id":"c","opened":true,"position":Vector2(100,0)},{"id":"d","opened":true,"position":Vector2(420,0)}]
+	assert(WARM.nearest_destination(candidates,known,{},{},"a",Vector2.ZERO)=="c")
+	assert(WARM.nearest_destination(candidates,known,{"c":true},{},"a",Vector2.ZERO)=="d")
+	assert(WARM.nearest_destination(candidates,known,{},{"c":true},"a",Vector2(-1,0))=="")
+	assert(WARM.nearest_destination(candidates,known,{},{},"a",Vector2(1000,0))=="")
+	var cache: Dictionary={}
+	var order: Array[String]=[]
+	for id in ["a","b","c","a","d"]:
+		WARM.touch_cache(cache,order,id,id,3)
+	assert(order==["c","a","d"] and not cache.has("b") and cache.size()==3)
+	WARM.touch_cache(cache,order,"b",null,3)
+	assert(order==["c","a","d"])
+	print("v2.30 PASS: visual-only profiles, cadence budgets and bounded room-warm policy")
 	quit(0)
 
 func _fail(reason: String) -> void:
