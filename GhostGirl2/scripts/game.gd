@@ -1271,7 +1271,7 @@ func _ground_record(item: GhostItemInstance, key: String, room_name: String, poi
 	return record
 
 func _save_ground_records() -> void:
-	if inventory.is_palette_lab_active():
+	if is_instance_valid(inventory) and inventory.is_palette_lab_active():
 		return
 	var output: FileAccess = FileAccess.open(GROUND_SAVE_FILE, FileAccess.WRITE)
 	if output != null:
@@ -1366,7 +1366,7 @@ func return_after_defeat() -> void:
 # Persistent world state is intentionally distinct from seeded inventory data.
 # Loading a v0.4 character with no world file starts from the default story state.
 func _save_world_progress() -> void:
-	if inventory.is_palette_lab_active():
+	if is_instance_valid(inventory) and inventory.is_palette_lab_active():
 		return
 	var data: Dictionary = {
 		"version": 1,

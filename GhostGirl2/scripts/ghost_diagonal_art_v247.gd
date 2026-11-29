@@ -591,6 +591,8 @@ static func _install_modular_combat_v294(frames: SpriteFrames) -> void:
 					continue
 				if frames.get_frame_count(source)!=8 or frames.get_frame_count(timing)<8:
 					continue
+				if staged_ranged(target) and (not frames.has_animation("walk_"+direction) or frames.get_frame_count("walk_"+direction)!=8):
+					continue # Never sample a body cell without its matching wrist guide.
 				frames.add_animation(target)
 				_set_loop_v293(frames,target,false)
 				frames.set_animation_speed(target,frames.get_animation_speed(timing))
@@ -603,8 +605,6 @@ static func _install_modular_combat_v294(frames: SpriteFrames) -> void:
 					for sample in range(start,stop):
 						duration += frames.get_frame_duration(timing,sample)
 					var selected: Dictionary=ranged_body_sample(target,i) if staged_ranged(target) else {"clip":source,"frame":i}
-					if not frames.has_animation(str(selected["clip"])) or frames.get_frame_count(str(selected["clip"]))<=int(selected["frame"]):
-						selected={"clip":source,"frame":i}
 					frames.add_frame(target,frames.get_frame_texture(str(selected["clip"]),int(selected["frame"])),duration)
 				frames.set_meta("v294_reused_"+target,true)
 

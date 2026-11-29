@@ -150,7 +150,7 @@ func bind_inventory(value: Node) -> void:
 	if is_instance_valid(inventory_data) and inventory_data.contents_changed.is_connected(_refresh_palette_lab_banner):
 		inventory_data.contents_changed.disconnect(_refresh_palette_lab_banner)
 	inventory_data = value
-	if OS.is_debug_build() and value!=null:
+	if OS.is_debug_build() and value!=null and value.has_method("is_palette_lab_active"):
 		if palette_lab_banner==null:
 			palette_lab_banner=Label.new()
 			palette_lab_banner.text="PALETTE LAB · NO SAVING · RELAUNCH TO RESTORE"
@@ -179,7 +179,7 @@ func bind_inventory(value: Node) -> void:
 
 func _refresh_palette_lab_banner() -> void:
 	if is_instance_valid(palette_lab_banner):
-		palette_lab_banner.visible=is_instance_valid(inventory_data) and inventory_data.is_palette_lab_active()
+		palette_lab_banner.visible=is_instance_valid(inventory_data) and inventory_data.has_method("is_palette_lab_active") and inventory_data.is_palette_lab_active()
 
 func set_vigil_status(in_moor: bool, gathered: int, completed: bool) -> void:
 	vigil_label.visible = in_moor

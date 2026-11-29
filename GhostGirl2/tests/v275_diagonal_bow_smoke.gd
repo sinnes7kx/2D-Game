@@ -12,6 +12,20 @@ func _initialize() -> void:
 func _verify() -> void:
 	var frames: SpriteFrames = SpriteFrames.new()
 	var count: int = 0
+	assert(float(BOW.idle_hold_pose("left")["rotation_deg"])==-43.0)
+	assert(float(BOW.idle_hold_pose("right")["rotation_deg"])==43.0)
+	assert(float(BOW.idle_hold_pose("front")["rotation_deg"])==98.0)
+	assert(float(BOW.idle_hold_pose("back")["rotation_deg"])==102.0)
+	for face in DIAGONAL.DIRECTIONS:
+		for stem in ["attack_thornrose_heavy_","attack_moonveil_light_","attack_forge_bow_heavy_","attack_crossbow_fire_","attack_crossbow_reload_"]:
+			var action: String=stem+face
+			var used_walk: bool=false
+			for beat in range(8):
+				var sample: Dictionary=DIAGONAL.ranged_body_sample(action,beat)
+				assert(str(sample["clip"]).ends_with(face) and int(sample["frame"]) in range(8))
+				used_walk=used_walk or str(sample["clip"]).begins_with("walk_")
+				assert(DIAGONAL.wrist(action,beat)==DIAGONAL.wrist(str(sample["clip"]),int(sample["frame"])))
+			assert(used_walk)
 	for direction in DIAGONAL.DIRECTIONS:
 		var cardinal: String = "back" if direction.begins_with("back") else "front"
 		var left: bool = direction.ends_with("left")
@@ -63,7 +77,7 @@ func _verify() -> void:
 					var chord: Vector2 = Vector2(17.1,88.5) if style=="moonveil" else Vector2(16.4,87.7)
 					if left:
 						chord.x = -chord.x
-					if i<6:
+					if i<6 and (action=="light" or i>=2):
 						assert(absf(chord.rotated(angle).normalized().dot(heading))<0.001)
 					assert(bool(pose["behind"])==rear)
 					count+=1

@@ -425,10 +425,14 @@ static func diagonal_shoot_pose(clip: String, wrist: Vector2, aim: Vector2, styl
 	# Heavy draw raises the bow into aim before the release beat. Light
 	# shots already release on entry, so their first pose stays aimed.
 	var rest: float=deg_to_rad(float(pose["rotation_deg"]))
-	if clip.contains("_heavy_"):
-		angle=lerp_angle(rest,angle,smoothstep(0.0,2.0,pose_frame))
-	if pose_frame>=6.0:
-		angle=lerp_angle(angle,rest,smoothstep(6.0,7.0,pose_frame))
+	if DIAGONAL_V270.staged_ranged(clip):
+		if clip.contains("_heavy_"):
+			angle=lerp_angle(rest,angle,smoothstep(0.0,2.0,pose_frame))
+		if pose_frame>=6.0:
+			angle=lerp_angle(angle,rest,smoothstep(6.0,7.0,pose_frame))
+	else:
+		var recovery: float=clampf((pose_frame-6.0)/2.0,0.0,1.0)
+		angle+=sin(recovery*PI)*(0.12 if left else -0.12)
 	var source: Vector2 = pose["source_handle"]
 	pose["rotation_deg"] = rad_to_deg(angle)
 	pose["position"] = wrist - source.rotated(angle)
