@@ -1,0 +1,168 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/reliquary_painting.gd" id="art"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/world/reliquary_release.gd" id="release"]
+[ext_resource type="Script" path="res://scripts/world/reliquary_gate_art.gd" id="gate"]
+[ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
+[ext_resource type="PackedScene" path="res://scenes/rose_wraith.tscn" id="wraith"]
+[ext_resource type="Resource" path="res://items/vesper_rapier.tres" id="reward"]
+[ext_resource type="Resource" path="res://items/moon_gem.tres" id="gem"]
+
+[sub_resource type="RectangleShape2D" id="GateShape"]
+size = Vector2(530, 36)
+
+[sub_resource type="CircleShape2D" id="SealShape"]
+radius = 21.0
+
+[node name="DrownedRoseReliquary" type="Node2D"]
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+centered = false
+z_index = -50
+script = ExtResource("art")
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="FloodedBalustradesAndWalls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="WalkablePerimeter" type="CollisionPolygon2D" parent="Collisions/FloodedBalustradesAndWalls"]
+build_mode = 1
+polygon = PackedVector2Array(286, 612, 384, 516, 676, 488, 940, 500, 1020, 476, 1160, 540, 1250, 422, 1514, 396, 1842, 396, 2018, 462, 2170, 502, 2300, 614, 2450, 714, 2600, 676, 2650, 556, 2688, 438, 2810, 388, 3042, 404, 3122, 508, 3084, 676, 3000, 828, 2912, 982, 2860, 1130, 2866, 1330, 2744, 1462, 2628, 1548, 2100, 1592, 2074, 1840, 1300, 1840, 1300, 1618, 842, 1572, 558, 1498, 462, 1354, 502, 1172, 476, 1062, 392, 944, 332, 780, 302, 702)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1670, 1590)
+
+[node name="From_crypt_gallery" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1670, 1590)
+
+[node name="Gameplay" type="Node2D" parent="."]
+
+[node name="Portals" type="Node2D" parent="Gameplay"]
+
+[node name="crypt_gallery" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1670, 1730)
+script = ExtResource("portal")
+interaction_name = "Return to the Memorial Gallery"
+destination = "crypt_gallery"
+opened = true
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="VisualClues" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="Collectibles" type="Node2D" parent="Gameplay"]
+
+[node name="TreasureChests" type="Node2D" parent="Gameplay"]
+
+[node name="WesternOffering" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
+position = Vector2(540, 602)
+interaction_name = "Recover the drowned offering"
+chest_id = "drowned_rose_western_offering"
+loot_data = ExtResource("gem")
+loot_seed = 304027
+guaranteed_quality = "normal"
+
+[node name="ChapelCache" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
+position = Vector2(2860, 485)
+interaction_name = "Open the Drowned Rose reliquary"
+chest_id = "drowned_rose_chapel_cache"
+loot_data = ExtResource("reward")
+loot_seed = 304061
+guaranteed_quality = "rare"
+
+[node name="HookAnchors" type="Node2D" parent="Gameplay"]
+
+[node name="WesternRose" type="Node2D" parent="Gameplay/HookAnchors"]
+position = Vector2(800, 620)
+script = ExtResource("release")
+gate_path = NodePath("../../ReliquaryGate")
+discovery_id = "drowned_rose_west_seal"
+required_ids = Array[String](["drowned_rose_west_seal", "drowned_rose_moon_seal"])
+seal_name = "Western Rose"
+
+[node name="HookBody" type="StaticBody2D" parent="Gameplay/HookAnchors/WesternRose"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gameplay/HookAnchors/WesternRose/HookBody"]
+shape = SubResource("SealShape")
+
+[node name="MoonRose" type="Node2D" parent="Gameplay/HookAnchors"]
+position = Vector2(1790, 486)
+script = ExtResource("release")
+gate_path = NodePath("../../ReliquaryGate")
+discovery_id = "drowned_rose_moon_seal"
+required_ids = Array[String](["drowned_rose_west_seal", "drowned_rose_moon_seal"])
+seal_name = "Moon Rose"
+
+[node name="HookBody" type="StaticBody2D" parent="Gameplay/HookAnchors/MoonRose"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gameplay/HookAnchors/MoonRose/HookBody"]
+shape = SubResource("SealShape")
+
+[node name="ReliquaryGate" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(2840, 676)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("gate")
+gate_width = 530.0
+gate_height = 36.0
+chest_path = NodePath("../TreasureChests/ChapelCache")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gameplay/ReliquaryGate"]
+shape = SubResource("GateShape")
+
+[node name="GateArt" type="Sprite2D" parent="Gameplay/ReliquaryGate"]
+
+[node name="Enemies" type="Node2D" parent="Gameplay"]
+
+[node name="NaveWraith" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+position = Vector2(1560, 920)
+max_health = 28.0
+move_speed = 82.0
+aggro_radius = 340.0
+damage_to_player = 6.0
+drop_data = ExtResource("reward")
+drop_quality = "random"
+
+[node name="EasternWraith" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+position = Vector2(2250, 1110)
+max_health = 30.0
+move_speed = 85.0
+aggro_radius = 340.0
+damage_to_player = 6.0
+drop_data = ExtResource("gem")
+drop_quality = "random"
+
+[node name="Effects" type="Node2D" parent="Gameplay"]
+
+[node name="AtmosphereAnchors" type="Node2D" parent="."]
+
+[node name="MoonPoolNave" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(1650, 630)
+
+[node name="MoonPoolChapel" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(2850, 450)
+
+[node name="WarmPoolWest" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(540, 610)
+
+[node name="WarmPoolOffering" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(1030, 1040)
+
+[node name="DripPool" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(2920, 1120)
+

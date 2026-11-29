@@ -43,10 +43,10 @@ func _verify() -> void:
     codex.call("show_section","Menu")
     assert(codex.get("settings_scroll").visible and not codex.get("content").visible)
     var buttons: Dictionary=codex.get("settings_buttons")
-    assert(buttons.size()==7)
-    codex.call("refresh_menu_values",{"graphics":"Low","sound":"50%"})
+    assert(buttons.size()==8 and buttons.has("ambience"))
+    codex.call("refresh_menu_values",{"graphics":"Low","sound":"50%","ambience":"100%"})
     assert(buttons["graphics"].text=="Low" and buttons["sound"].text=="50%")
-    assert(buttons["grade"].disabled)
+    assert(buttons["grade"].disabled and buttons["ambience"].text=="100%")
     var emitted: Array[String]=[]
     codex.connect("menu_action_requested",func(action: String): emitted.append(action))
     buttons["sound"].pressed.emit()

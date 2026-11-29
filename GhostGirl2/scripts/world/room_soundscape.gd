@@ -1,0 +1,80 @@
+extends Node
+## Room-owned soundscape. Imported loops, no runtime synthesis, no gameplay
+## RNG, no persistent ownership changes. At most one bed and one local drip.
+const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
+const ROOT: String="res://assets/audio/ambience/"
+var room_key: String=""
+var landmarks: Node2D
+var bed: AudioStreamPlayer
+var drip: AudioStreamPlayer2D
+var gain: float=0.0
+
+static func bed_kind(key: String) -> String:
+	if key in ["drowned_rose_reliquary","weeping_brook","lily_pond","hollow_veil_moor"]:
+		return "flooded"
+	if key in ["westwood_road","moonthorn_woods","briar_hollow","garden","garden_bridge","garden_arbor","glasshouse","reliquary_path"]:
+		return "woods"
+	if key=="lanternhaven":
+		return "haven"
+	if key in ["colosseum","sepulchre_ossuary","sepulchre_thorn","sepulchre_crownless","ashglass_vault","observatory","sanctum"]:
+		return "ritual"
+	return "crypt"
+
+static func loop_for(kind: String) -> AudioStreamOggVorbis:
+	var path: String=ROOT+kind+".ogg"
+	if not ResourceLoader.exists(path):
+		return null
+	var stream: AudioStreamOggVorbis=ResourceLoader.load(path,"AudioStreamOggVorbis") as AudioStreamOggVorbis
+	if stream==null:
+		return null
+	var owned: AudioStreamOggVorbis=stream.duplicate() as AudioStreamOggVorbis
+	owned.loop=true
+	return owned
+
+func setup(key: String,root: Node2D) -> void:
+	room_key=key
+	landmarks=root
+
+func _ready() -> void:
+	SETTINGS.ensure_loaded()
+	var stream: AudioStreamOggVorbis=loop_for(bed_kind(room_key))
+	if stream!=null:
+		bed=AudioStreamPlayer.new()
+		bed.name="RoomBed"
+		bed.stream=stream
+		bed.volume_db=-60.0
+		add_child(bed)
+	var marker: Marker2D=landmarks.get_node_or_null("AtmosphereAnchors/DripPool") as Marker2D if is_instance_valid(landmarks) else null
+	if marker!=null:
+		var drops: AudioStreamOggVorbis=loop_for("drips")
+		if drops!=null:
+			drip=AudioStreamPlayer2D.new()
+			drip.name="LocalWaterDrops"
+			drip.stream=drops
+			drip.volume_db=-60.0
+			drip.max_distance=1000.0
+			drip.attenuation=1.5
+			add_child(drip)
+			drip.global_position=marker.global_position
+	set_process(bed!=null or drip!=null)
+
+static func approach_gain(current: float,target: float,delta: float) -> float:
+	return move_toward(clampf(current,0.0,1.0),clampf(target,0.0,1.0),maxf(0.0,delta)*1.25)
+
+func _process(delta: float) -> void:
+	var target: float=SETTINGS.audio_strength()
+	gain=approach_gain(gain,target,delta)
+	var audible: bool=gain>0.005 or target>0.0
+	var volume: float=linear_to_db(maxf(0.001,gain))
+	if bed!=null:
+		bed.volume_db=-14.0+volume
+		if audible and not bed.playing:
+			bed.play()
+		elif not audible and bed.playing:
+			bed.stop()
+	if drip!=null:
+		drip.volume_db=-3.0+volume
+		if audible and not drip.playing:
+			drip.play()
+		elif not audible and drip.playing:
+			drip.stop()

@@ -1,4 +1,5 @@
 extends SceneTree
+const AUDIO=preload("res://scripts/world/room_soundscape.gd")
 const ROOM_FX = preload("res://scripts/room_atmosphere_v278.gd")
 const SETTINGS = preload("res://scripts/atmosphere_settings_v278.gd")
 const TEXTURES = preload("res://scripts/atmosphere_textures_v278.gd")
@@ -19,6 +20,18 @@ func _verify() -> void:
 	PERF.profile=PERF.Profile.HIGH
 	PERF.revision+=1
 	assert(SETTINGS.light_budget()==8)
+	assert(AUDIO.bed_kind("drowned_rose_reliquary")=="flooded")
+	assert(AUDIO.bed_kind("moonthorn_woods")=="woods" and AUDIO.bed_kind("lanternhaven")=="haven")
+	assert(AUDIO.bed_kind("colosseum")=="ritual" and AUDIO.bed_kind("moonwake_crypt")=="crypt")
+	assert(is_equal_approx(AUDIO.approach_gain(0.0,1.0,0.4),0.5))
+	assert(AUDIO.approach_gain(0.5,0.0,1.0)==0.0)
+	SETTINGS.audio_preset=2
+	assert(SETTINGS.audio_strength()==1.0)
+	SETTINGS.audio_preset=0
+	assert(SETTINGS.audio_strength()==0.0)
+	SETTINGS.audio_preset=2
+	assert(ROOM_FX.readability_radius("drowned_rose_reliquary")==250.0)
+	assert(float(ROOM_FX.profile("drowned_rose_reliquary")["near"])<0.04)
 	assert(ROOM_FX.profile("hollow_veil_moor")["far"]>ROOM_FX.profile("lanternhaven")["far"])
 	assert(ROOM_FX.profile("observatory")["ink"]!=ROOM_FX.profile("lanternhaven")["ink"])
 	assert(ROOM_FX.profile("westwood_road")["far"]>ROOM_FX.profile("colosseum")["far"])
@@ -47,6 +60,9 @@ func _verify() -> void:
 	atmosphere.call("setup",room,player,"hollow_veil_moor")
 	room.add_child(atmosphere)
 	assert(atmosphere.get("anchors").size()==12)
+	assert(atmosphere.has_node("RoomSoundscape"))
+	var soundscape: Node=atmosphere.get_node("RoomSoundscape")
+	assert(soundscape.get_child_count()<=2)
 	assert(atmosphere.get("lights").size()==8)
 	assert(atmosphere.get("halos").size()==8)
 	assert(atmosphere.get("far_mist").z_index==-43)
@@ -103,7 +119,7 @@ func _verify() -> void:
 	player.add_child(shadow)
 	assert(shadow.get("width")==23.0)
 	room.free()
-	assert(not is_instance_valid(atmosphere))
+	assert(not is_instance_valid(atmosphere) and not is_instance_valid(soundscape))
 	player.free()
 	print("v2.78 atmosphere pool, shader resources, quality presets and room lifetime PASS")
 	quit(0)

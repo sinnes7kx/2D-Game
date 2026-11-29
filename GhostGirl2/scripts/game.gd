@@ -4,7 +4,9 @@ const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 ## visual clues, collision bodies and effects are EDITABLE ROOM NODES.
 ## No dialogue, lore pop-ups, or runtime construction of puzzle props.
 
+const RELIQUARY_ART=preload("res://scripts/world/reliquary_painting.gd")
 const ROOMS = {
+	"drowned_rose_reliquary": "res://scenes/rooms/drowned_rose_reliquary.tscn",
 	"colosseum": "res://scenes/rooms/colosseum.tscn",
 	"sepulchre_ossuary": "res://scenes/rooms/sepulchre_ossuary.tscn",
 	"sepulchre_thorn": "res://scenes/rooms/sepulchre_thorn.tscn",
@@ -207,6 +209,7 @@ const ROSES_SCENE: PackedScene = preload("res://scenes/grasping_roses_v127.tscn"
 const WORLD_DROP_SCENE: PackedScene = preload("res://scenes/world_drop.tscn")
 const WORLD_SAVE_FILE: String = "user://ghost_girl_world_v1.json"
 const ROOM_TITLES = {
+	"drowned_rose_reliquary": "THE DROWNED ROSE RELIQUARY",
 	"colosseum": "The Colosseum of Vows",
 	"sepulchre_ossuary": "DEPTH 1 · THE OSSUARY",
 	"sepulchre_thorn": "DEPTH 2 · THE THORN RELIQUARY",
@@ -550,7 +553,11 @@ func _bind_room() -> void:
 				cave.call("restore_from_inventory", inventory)
 	for node in room_view.get_node("Gameplay/Portals").get_children():
 		portals[node.name] = node
-		node.set("opened", _portal_unlocked(str(node.get("destination"))))
+		var destination: String=str(node.get("destination"))
+		node.set("opened", _portal_unlocked(destination))
+		if destination=="drowned_rose_reliquary" and not RELIQUARY_ART.available():
+			node.hide()
+			node.remove_from_group("interactable")
 	for node in room_view.get_node("Gameplay/PuzzlePieces").get_children():
 		puzzle_tokens[node.name] = node
 	for node in room_view.get_node("Gameplay/Plates").get_children():
@@ -602,6 +609,8 @@ func refresh_vigil_hud() -> void:
 		ui.call("set_bellglass_status", room == "hollow_veil_moor", inventory.has_collected("v132_moor_warden_defeated"), echo_count)
 
 func _portal_unlocked(destination: String) -> bool:
+	if destination=="drowned_rose_reliquary":
+		return RELIQUARY_ART.available()
 	match room:
 		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum"]
 		"sepulchre_ossuary", "sepulchre_thorn", "sepulchre_crownless": return destination == "lanternhaven"
@@ -1006,6 +1015,10 @@ func _enter_room(next_room: String) -> bool:
 	if not (next_view.get_node_or_null("SpawnPoints/Default") is Marker2D) or not (next_view.get_node_or_null("PaintedRoom") is Sprite2D):
 		next_view.free()
 		push_warning("Room missing required nodes: "+next_room)
+		return false
+	if next_room=="drowned_rose_reliquary" and (not bool(next_view.get_node("PaintedRoom").call("prepare_art")) or not bool(next_view.get_node("Gameplay/ReliquaryGate").call("prepare_art"))):
+		next_view.free()
+		ui.show_pickup("THE RELIQUARY ARTWORK IS NOT INSTALLED")
 		return false
 	var instantiated: int=Time.get_ticks_usec()
 	ui.call("close_town_stash")
