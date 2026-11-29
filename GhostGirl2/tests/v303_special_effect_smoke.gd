@@ -239,5 +239,5 @@ func _verify() -> void:
 	lens.call("close_lens")
 	assert(target.material==null)
 	lens.free()
-	print("v303 effect roll fixtures: ",total,", all ",categories.size()," categories")
+	print("v303 Prismatic roll fixtures: ", total, " / 32768")
 	quit(0)
