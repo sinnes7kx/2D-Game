@@ -89,6 +89,7 @@ func _make_preview(panel: PanelContainer, body: RichTextLabel) -> Dictionary:
     var viewport: SubViewport=SubViewport.new()
     viewport.size=Vector2i(168,112)
     viewport.transparent_bg=true
+    viewport.world_2d=World2D.new()
     viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
     art.add_child(viewport)
     var model: Node2D=MODEL.new()
@@ -105,6 +106,7 @@ func _set_preview(index: int, value: Variant) -> void:
     var model: Node2D=view["model"]
     art.visible=value!=null and value.definition!=null
     if not art.visible:
+        viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
         model.call("set_item",null)
         art.texture=null
         return
@@ -113,6 +115,7 @@ func _set_preview(index: int, value: Variant) -> void:
         art.texture=viewport.get_texture()
         viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
     else:
+        viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
         model.call("set_item",null)
         art.texture=value.definition.icon
 
