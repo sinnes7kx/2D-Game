@@ -1158,6 +1158,9 @@ Use metrics to improve joy and trust, not to manipulate rarity odds or trigger c
 - Fix charged melee directional animation continuity: restore weighted normalized clip phase instead of copying frame index between cardinal and diagonal clips; completed nonlooping charge stays at its last frame instead of wrapping. Regression fixtures cover 16-to-8 frame remapping and loop/nonloop endpoint behavior. No attack timing or new artwork changes. Mainline PR #157 integrated into branch using a two-parent reconciliation commit; prior smoke registration preserved.
 
 
+### Weighted pose timing follow-up (source implementation; runtime review pending)
+- Reuse the prepared cumulative frame weights for action playback rate and binary-search phase seeking, keeping the existing uncached fallback and resource-change invalidation. Extend the existing motion-efficiency smoke for weighted boundaries, wrapped and clamped phases, endpoint and playback-rate equivalence. No art, combat clock, loot or save changes. Engine validation pending.
+
 ### Directional animation framework (source implementation; runtime review pending)
 - Introduce scripts/animation/directional_playback.gd as shared presentation-only routing for original/alternate skin locomotion, armed movement and dodge/jump gestures, eight-direction combat clips, normalized animation phase, timed playback and pause/resume. Player retains attack clocks, collision, stamina, combat direction and damage. Missing or empty combat clips retain a valid cardinal fallback; unavailable alternate-skin rows use original art. Retargeting an unchanged clip does not restart playback.
 - Bow draw uses the current direction and charge pose before spawning its release projectile even if cursor aim changes on the release tick. Draw/release frame indices are bounded to the available clip; resume preserves its custom rate. No change to projectile counts, damage, charge costs, timing or save schema. No new painted sprite cells.
