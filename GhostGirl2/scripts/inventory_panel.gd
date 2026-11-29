@@ -35,6 +35,8 @@ var last_recovery_notice: String = ""
 var test_mythic: OptionButton
 var palette_test: OptionButton
 var spawn_lab: ConfirmationDialog
+var spawn_button: Button
+var inspect_host: VBoxContainer
 @onready var equip_button: Button = $Layout/Actions/EquipSelected
 @onready var socket_button: Button = $Layout/Actions/SocketSelected
 @onready var destroy_button: Button = $Layout/Actions/DestroySelected
@@ -80,7 +82,7 @@ func _ready() -> void:
 		palette_test.item_selected.connect(_test_palette_preset)
 		seed_row.get_parent().add_child(palette_test)
 		palette_test.hide()
-		var spawn_button: Button=Button.new()
+		spawn_button=Button.new()
 		spawn_button.text="TEST SPAWN"
 		spawn_button.focus_mode=Control.FOCUS_NONE
 		spawn_button.pressed.connect(_open_spawn_lab)
@@ -113,9 +115,34 @@ func _ready() -> void:
 		# Release inventories show only reroll / saved looks here.
 		details_well.custom_minimum_size = Vector2(0, 42)
 		details_well.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	details_well.hide()
+	$Layout/Subheading.hide()
 	confirmation.confirmed.connect(_confirm_delete)
 	confirmation.canceled.connect(_cancel_delete)
 	_clear()
+
+# Reuse the original controls and signals rather than creating duplicate
+# cosmetic/save logic. These hosts live outside the backpack.
+func install_auxiliary_controls(debug_host: VBoxContainer, lens_host: VBoxContainer) -> void:
+	inspect_host=lens_host
+	for control in [seed_row,palette_test,eye_editor,glow_editor]:
+		if is_instance_valid(control):
+			control.reparent(lens_host,false)
+	if is_instance_valid(debug_host):
+		for control in [spawn_button,test_mythic,debug_layer_switch,cosmetic_radio_panel]:
+			if is_instance_valid(control):
+				control.reparent(debug_host,false)
+	inspect_host.hide()
+
+func focus_item_for_inspection(item: GhostItemInstance) -> void:
+	if not is_instance_valid(inspect_host) or inventory==null:
+		return
+	var index: int=inventory.contents.find(item)
+	inspect_host.visible=index>=0
+	if index<0:
+		return
+	selected_index=index
+	_show_details(index)
 
 # Older project copies can still have a Button at the same scene path.
 # Replace only that control at runtime, preserving its layout. A valid
