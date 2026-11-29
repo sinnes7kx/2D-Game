@@ -119,17 +119,9 @@ func _draw() -> void:
 			var name: String = item.definition.display_name if item.definition != null else "ITEM"
 			if name.length() > 9:
 				name = name.substr(0, 8) + "…"
-			draw_string(get_theme_default_font(), bounds.position + Vector2(4, bounds.size.y - 6), name, HORIZONTAL_ALIGNMENT_LEFT, bounds.size.x - 8, 10, rarity)
-		if not held and item.get_slot() != "none":
-			# Item palette is a small enamel swatch, independent from rarity border.
-			var swatch: Vector2 = bounds.position + Vector2(bounds.size.x - 10.0, bounds.size.y - 11.0)
-			draw_circle(swatch, 6.5, Color(0.04, 0.035, 0.05, 0.93))
-			draw_circle(swatch, 4.5, item.palette_color())
-			if item.get_slot() == "sword" and item.weapon_style() in ["scythe", "halberd"]:
-				draw_circle(swatch + Vector2(-12, 0), 5.0, Color(0.04, 0.035, 0.05, 0.93))
-				draw_circle(swatch + Vector2(-12, 0), 3.7, item.weapon_gradient_color())
-				draw_line(swatch + Vector2(-26, -4), swatch + Vector2(-22, 4), Color("d5c4d7"), 1.8)
-				draw_line(swatch + Vector2(-31, 4), swatch + Vector2(-27, -4), Color("8aaec7"), 1.8)
+			draw_string(get_theme_default_font(), bounds.position + Vector2(4, bounds.size.y - 8), name, HORIZONTAL_ALIGNMENT_LEFT, bounds.size.x - 8, 10, rarity)
+		if not held:
+			MATERIAL.draw_palette_trim(self,bounds,item)
 		MATERIAL.draw_sockets(self,bounds,item,0.67 if held else 1.0)
 
 	if cursor_index>=0 and hover_cell.x>=0 and hover_cell.y>=0 and hover_cell.x<COLS and hover_cell.y<ROWS:
