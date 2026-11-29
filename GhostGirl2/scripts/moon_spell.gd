@@ -147,6 +147,11 @@ func _hit_enemy(victim: Node2D) -> void:
 func _spawn_contact_effect(where: Vector2) -> void:
 	# Only one burst per resolved collision. Cosmetic wisps share one hit event.
 	LIVING_LIGHT.emit_light(self,where,effect_color,210.0 if charged else 150.0,0.36 if charged else 0.24,0.35)
+	if charged:
+		var scene: Node=get_tree().current_scene
+		var grade: Node=scene.get_node_or_null("GothicGradeV277") if is_instance_valid(scene) else null
+		if is_instance_valid(grade):
+			grade.call("magic_ripple",where)
 	var root: Node = get_tree().current_scene
 	if root == null:
 		return
