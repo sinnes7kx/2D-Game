@@ -68,8 +68,8 @@ func _initialize() -> void:
 	for mode in [-1,0,1,2,3]:
 		bow.bow_glow_mode_override=mode
 		var light: Vector3=RENDER.bow_light(bow)
-		assert(is_equal_approx(light.x,0.0 if mode==0 else 0.5))
-		assert(is_equal_approx(light.y,0.5 if mode in [-1,2,3] else 0.0))
+		assert(is_equal_approx(light.x,0.0 if mode==0 else 0.70))
+		assert(is_equal_approx(light.y,0.70 if mode in [-1,2,3] else 0.0))
 		assert(light.z==(1.0 if mode==3 else 0.0))
 		assert(RENDER.bow_light(bow,false)==Vector3.ZERO)
 		var snapshot: Dictionary=bow.cosmetic_snapshot()
@@ -87,7 +87,7 @@ func _initialize() -> void:
 	root.add_child(light_node)
 	wand.glow_level_override=4
 	light_node.call("set_pose",wand,visible,false,0.1)
-	assert(light_node.visible and is_equal_approx(float(light_node.get("strength")),0.4))
+	assert(light_node.visible and is_equal_approx(float(light_node.get("strength")),0.70))
 	# Changing a purchased skin on the same instance must invalidate held
 	# light, including when its ordinary seed and signature do not change.
 	wand.special_effect_v303=0
@@ -149,6 +149,22 @@ func _initialize() -> void:
 	bow.glow_level_override=0
 	# Rehaul preserves stat seed, suppresses ordinary hue motion, and saves purchased skin separately.
 	var palette_fx = preload("res://scripts/anomalous_steel_fx_v180.gd")
+	# Unevenly spaced points must not change travel speed. A closed outline
+	# has a usable tangent on every non-degenerate part of the weapon rim.
+	var uneven: PackedVector2Array=PackedVector2Array([Vector2.ZERO,Vector2(2,0),Vector2(20,0)])
+	assert(is_equal_approx(palette_fx.path_length(uneven),20.0))
+	assert(palette_fx.point_on_path(uneven,0.5).is_equal_approx(Vector2(10,0)))
+	var closed: PackedVector2Array=PackedVector2Array([Vector2.ZERO,Vector2(20,0),Vector2(20,10),Vector2(0,10),Vector2.ZERO])
+	assert(is_equal_approx(palette_fx.path_length(closed),60.0))
+	assert(palette_fx.point_on_path(closed,0.25).is_equal_approx(Vector2(15,0)))
+	assert(palette_fx.path_tangent(closed,0.25).is_equal_approx(Vector2.RIGHT))
+	assert(palette_fx.path_tangent(closed,0.4).is_equal_approx(Vector2.DOWN))
+	assert(palette_fx.path_tangent(closed,0.65).is_equal_approx(Vector2.LEFT))
+	assert(palette_fx.path_tangent(closed,0.9).is_equal_approx(Vector2.UP))
+	assert(palette_fx.point_on_path(closed,1.0)==Vector2.ZERO)
+	var repeated: PackedVector2Array=PackedVector2Array([Vector2.ZERO,Vector2.ZERO,Vector2.RIGHT*4])
+	assert(palette_fx.path_tangent(repeated,0.0)==Vector2.RIGHT)
+	assert(palette_fx.path_tangent(PackedVector2Array([Vector2.ZERO,Vector2.ZERO]),0.5)==Vector2.ZERO)
 	var colors: Array[Color] = [Color.RED, Color.GREEN, Color.BLUE]
 	var regular: Dictionary = {"color_mode": 6, "material": 6, "particle_tier": 6, "signature": 0}
 	assert(palette_fx.color_at(colors,regular,0.35,0.0)==palette_fx.color_at(colors,regular,0.35,4.0))
