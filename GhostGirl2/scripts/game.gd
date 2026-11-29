@@ -496,6 +496,7 @@ func _bind_room() -> void:
 	if room == "observatory" and final_star_seen:
 		memories["FinalStar"].awakened = true
 	ui.set_location(str(ROOM_TITLES.get(room, "")))
+	ui.set_map_room(room_view,player)
 	refresh_vigil_hud()
 
 func refresh_vigil_hud() -> void:

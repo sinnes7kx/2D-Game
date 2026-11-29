@@ -134,6 +134,7 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     _set_preview(0,item)
     _set_preview(1,equipped if comparing else null)
     current_title.text = item.display_name()
+    current_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     _quality_border(current_panel, item)
     rare_star.hide()
     anomaly_label.hide() # Special titles live in shared markup.
@@ -145,6 +146,7 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     var lines: int = current_body.text.count("\n") + 3 + (1 if anomaly_label.visible else 0)
     if comparing:
         equipped_title.text = "EQUIPPED · " + equipped.display_name()
+        equipped_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
         _quality_border(equipped_panel, equipped)
         equipped_title.add_theme_color_override("font_color", equipped.quality_color())
         equipped_body.text = ITEM_MARKUP.changes(item, equipped) + "\n\n" + ITEM_MARKUP.item_info(equipped, _advanced, true)

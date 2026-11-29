@@ -41,9 +41,12 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 
 static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
-	style.texture=relief(bg,edge,deep)
+	style.texture=painted_plate()
+	style.modulate_color=Color.WHITE.lerp(edge.lightened(0.52),0.38).lerp(bg.lightened(0.68),0.22)
+	style.axis_stretch_horizontal=StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	style.axis_stretch_vertical=StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
-		style.set_texture_margin(side,11.0)
+		style.set_texture_margin(side,8.0)
 		style.set_content_margin(side,float(pad))
 	return style
 
@@ -54,10 +57,10 @@ static var _slot_draw_styles: Dictionary = {}
 
 static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
-	style.texture=SLOT_ART
+	style.texture=painted_plate()
 	style.modulate_color=tint
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
-		style.set_texture_margin(side,6.0)
+		style.set_texture_margin(side,8.0)
 		style.set_content_margin(side,pad)
 	return style
 
@@ -113,3 +116,30 @@ static func draw_palette_trim(canvas: CanvasItem,rect: Rect2,item: Variant,opaci
 		var ink: Color=colors[i]
 		ink.a=opacity*(0.85 if item.is_prismatic() else 0.58)
 		canvas.draw_line(start+Vector2(float(i)*width,0),start+Vector2(float(i+1)*width,0),ink,1.3,true)
+
+# Actual raster crops from the approved gameplay mockup, not a baked HUD.
+const HUD_ATLAS = preload("res://assets/ui/gothic/painted_hud_material.jpg")
+const ROSE_TRIM = preload("res://assets/ui/gothic/painted_rose_trim.png")
+static var _painted_plate: AtlasTexture
+static var _meter_fills: Dictionary = {}
+
+static func painted_plate() -> Texture2D:
+	if _painted_plate==null:
+		_painted_plate=AtlasTexture.new()
+		_painted_plate.atlas=HUD_ATLAS
+		_painted_plate.region=Rect2(0,0,128,96)
+		_painted_plate.filter_clip=true
+	return _painted_plate
+
+static func meter_fill(stamina: bool) -> StyleBoxTexture:
+	if not _meter_fills.has(stamina):
+		var region: AtlasTexture=AtlasTexture.new()
+		region.atlas=HUD_ATLAS
+		region.region=Rect2(64 if stamina else 0,96,64,16)
+		region.filter_clip=true
+		var style: StyleBoxTexture=StyleBoxTexture.new()
+		style.texture=region
+		for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+			style.set_content_margin(side,0.0)
+		_meter_fills[stamina]=style
+	return _meter_fills[stamina]
