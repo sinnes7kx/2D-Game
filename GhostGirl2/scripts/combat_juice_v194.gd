@@ -6,6 +6,11 @@ const MAX_VOICES: int = 12
 static var sound_level: float = 1.0
 static var shake_level: float = 1.0
 static var _cached: Dictionary = {}
+# Presentation randomness must not consume the gameplay RNG stream.
+static var _voice_serial: int=0
+
+static func voice_pitch(serial: int,kind: String) -> float:
+    return lerpf(0.965,1.035,float(posmod(serial*7919+kind.hash(),1009))/1008.0)
 
 static func set_sound_level(value: float) -> void:
     sound_level = clampf(value, 0.0, 1.5)
@@ -24,7 +29,8 @@ static func play(parent: Node, where: Vector2, kind: String, volume_db: float = 
     voice.stream = _cached[kind] as AudioStream
     voice.volume_db = volume_db + linear_to_db(maxf(0.001, sound_level))
     # Quiet, bounded variation prevents identical repeated farming cues.
-    voice.pitch_scale = randf_range(0.965, 1.035)
+    _voice_serial=posmod(_voice_serial+1,1009)
+    voice.pitch_scale = voice_pitch(_voice_serial,kind)
     voice.max_distance = 980.0
     voice.bus = "Master"
     voice.add_to_group("ghost_impact_audio")
@@ -60,10 +66,18 @@ static func _render_air_sweep(kind: String) -> AudioStreamWAV:
             duration = 0.145
             air_weight = 0.72
             bass_weight = 0.008
+        "blunt_heavy_swing":
+            duration = 0.48
+            air_weight = 0.92
+            bass_weight = 0.16
         "blunt_swing":
             duration = 0.35
             air_weight = 0.88
             bass_weight = 0.12
+        "polearm_heavy_swing":
+            duration = 0.43
+            air_weight = 1.08
+            bass_weight = 0.10
         "polearm_swing":
             duration = 0.28
             air_weight = 1.02
@@ -328,10 +342,40 @@ static func melee_contact(style: String,heavy: bool,plunge: bool,counter: bool,b
         return {"cue":"rapier_impact","hold":0.055 if heavy else 0.034,"kick":3.0 if heavy else 1.6,"push":2.5 if heavy else 1.5}
     return {"cue":"heavy_blade_hit" if heavy else "blade_hit","hold":0.065 if heavy else 0.040,"kick":3.9 if heavy else 2.1,"push":3.5 if heavy else 1.8}
 
+# Contact choice is independent of rarity, damage, loot and the hitstop policy.
+# Keep the counter chime recognizable even on an armored target.
+static func contact_cue(style: String,heavy: bool,plunge: bool,counter: bool,blunt: bool,surface: String,armed: bool) -> String:
+    if counter:
+        return "parry"
+    if surface=="metal":
+        return "armor_heavy_hit" if heavy or plunge else "armor_light_hit"
+    if surface=="stone":
+        return "masonry_heavy_hit" if heavy or plunge else "surface_stone"
+    if surface in ["wood","water","magic"]:
+        return "surface_"+surface
+    if not armed:
+        return "unarmed_heavy_hit" if heavy or plunge else "hit"
+    if style in ["dagger","dual_dagger"] and not heavy and not plunge:
+        return "dagger_contact"
+    if style in ["scythe","halberd","spear"] and heavy and not plunge:
+        return "polearm_heavy_impact"
+    return str(melee_contact(style,heavy,plunge,false,blunt)["cue"])
+
+# Use the nearest confirmed enemy, not group iteration order, to locate
+# the single main contact sound. Ties are stable in world coordinates.
+static func nearer_contact(origin: Vector2,current: Vector2,candidate: Vector2) -> bool:
+    if not candidate.is_finite():
+        return false
+    if not current.is_finite():
+        return true
+    var a: float=origin.distance_squared_to(candidate)
+    var b: float=origin.distance_squared_to(current)
+    return a<b or (a==b and (candidate.x<current.x or (candidate.x==current.x and candidate.y<current.y)))
+
 static func _render(kind: String) -> AudioStreamWAV:
     if kind in ["throw_charge","throw_ready","throw_release","throw_impact"]:
         return _render_throw_v276(kind)
-    if kind in ["axe_impact", "rapier_impact", "blunt_hit", "blade_hit", "heavy_blade_hit", "polearm_impact", "crushing_impact", "crossbow_fire", "crossbow_reload", "bow_release", "ground_slam", "combo_finisher", "evade"]:
+    if kind in ["axe_impact", "rapier_impact", "blunt_hit", "blade_hit", "heavy_blade_hit", "polearm_impact", "crushing_impact", "armor_heavy_hit", "armor_light_hit", "masonry_heavy_hit", "unarmed_heavy_hit", "dagger_contact", "polearm_heavy_impact", "crossbow_fire", "crossbow_reload", "bow_release", "ground_slam", "combo_finisher", "evade"]:
         return _render_foley(kind)
     if kind.begins_with("surface_"):
         return _render_arrow("arrow_" + kind.trim_prefix("surface_"))
@@ -339,7 +383,7 @@ static func _render(kind: String) -> AudioStreamWAV:
         return _render_arrow(kind)
     if kind in ["spell", "spell_heavy", "spell_release", "spell_release_heavy", "spell_hit"]:
         return _render_wand(kind)
-    if kind in ["rapier_thrust", "axe_swing", "axe_heavy_swing", "swing", "heavy_swing", "jump_swing", "charged_swing", "scythe_heavy", "dagger_swing", "blunt_swing", "polearm_swing", "dodge"]:
+    if kind in ["rapier_thrust", "axe_swing", "axe_heavy_swing", "swing", "heavy_swing", "jump_swing", "charged_swing", "scythe_heavy", "dagger_swing", "blunt_swing", "blunt_heavy_swing", "polearm_swing", "polearm_heavy_swing", "dodge"]:
         return _render_air_sweep(kind)
     if kind in ["hit", "parry"]:
         return _render_soft_contact(kind)
@@ -476,6 +520,43 @@ static func _render_foley(kind: String) -> AudioStreamWAV:
             mass = 0.77
             grit = 0.54
             ring = 0.018
+        "armor_heavy_hit":
+            duration=0.36
+            fundamental=96.0
+            mass=0.65
+            grit=0.80
+            ring=0.24
+            clicks=0.18
+        "armor_light_hit":
+            duration=0.21
+            fundamental=210.0
+            mass=0.25
+            grit=0.54
+            ring=0.25
+        "masonry_heavy_hit":
+            duration=0.34
+            fundamental=70.0
+            mass=0.74
+            grit=0.89
+            ring=0.015
+        "unarmed_heavy_hit":
+            duration=0.24
+            fundamental=85.0
+            mass=0.53
+            grit=0.23
+            ring=0.0
+        "dagger_contact":
+            duration=0.11
+            fundamental=195.0
+            mass=0.16
+            grit=0.53
+            ring=0.025
+        "polearm_heavy_impact":
+            duration=0.32
+            fundamental=95.0
+            mass=0.59
+            grit=0.67
+            ring=0.075
         "blade_hit":
             duration = 0.17
             fundamental = 155.0
