@@ -206,7 +206,6 @@ const ASTRAL_SCENE: PackedScene = preload("res://scenes/astral_rain_v127.tscn")
 const ROSES_SCENE: PackedScene = preload("res://scenes/grasping_roses_v127.tscn")
 const WORLD_DROP_SCENE: PackedScene = preload("res://scenes/world_drop.tscn")
 const WORLD_SAVE_FILE: String = "user://ghost_girl_world_v1.json"
-const GROUND_SAVE_FILE: String = "user://ghost_girl_ground_loot_v1.json"
 const ROOM_TITLES = {
 	"colosseum": "The Colosseum of Vows",
 	"sepulchre_ossuary": "DEPTH 1 · THE OSSUARY",
@@ -249,7 +248,6 @@ const MIRROR_ANSWERS = [2, 0, 3]
 @onready var inventory = $Inventory
 
 var room: String = "lanternhaven"
-var ground_records: Array[Dictionary] = []
 var portals: Dictionary = {}
 var puzzle_tokens: Dictionary = {}
 var plates: Dictionary = {}
@@ -296,7 +294,6 @@ func _ready() -> void:
 	wand_glimmer.call("bind_inventory", inventory)
 	inventory.equipment_changed.connect(_on_equipment_changed)
 	_restore_world_progress()
-	_load_ground_records()
 	_bind_room()
 	_spawn_saved_ground_records()
 	_update_camera_limits()
@@ -848,11 +845,15 @@ func interact() -> void:
 		return
 	if target.is_in_group("world_loot"):
 		var original: GhostItemInstance = target.get("dropped_instance") as GhostItemInstance
-		var found: GhostItemInstance = inventory.add_existing_item(original) if original != null else inventory.add_loot(target.get("item_data") as GhostItemData, int(target.get("loot_seed")), "" if str(target.get("guaranteed_quality")) == "random" else str(target.get("guaranteed_quality")), room)
+		var saved_drop_id: String=str(target.get("persistent_drop_id"))
+		var found: GhostItemInstance=null
+		if not saved_drop_id.is_empty():
+			found=inventory.collect_ground(saved_drop_id,room)
+		elif original!=null:
+			found=inventory.add_existing_item(original)
+		else:
+			found=inventory.add_loot(target.get("item_data") as GhostItemData,int(target.get("loot_seed")),"" if str(target.get("guaranteed_quality"))=="random" else str(target.get("guaranteed_quality")),room)
 		if found != null:
-			var saved_drop_id: String = str(target.get("persistent_drop_id"))
-			if not saved_drop_id.is_empty():
-				_forget_ground_record(saved_drop_id)
 			_announce_discovery(found, "%s · %s" % [found.quality.to_upper(), found.display_name()], saved_drop_id.is_empty())
 			target.remove_from_group("interactable")
 			target.queue_free()
@@ -1343,55 +1344,21 @@ func drop_inventory_item(index: int) -> bool:
 	ground.set("loot_seed", item.item_seed)
 	ground.set("guaranteed_quality", item.quality)
 	ground.set("dropped_instance", item)
-	var drop_id: String = "%d_%d" % [Time.get_ticks_usec(), randi()]
+	var drop_id: String="ground_"+GhostCosmeticRNGV152.fresh_uid()
 	ground.set("persistent_drop_id", drop_id)
-	var removed: GhostItemInstance = inventory.take_item_at(index)
+	var removed: GhostItemInstance = inventory.drop_to_ground(index,drop_id,room,point)
 	if removed == null:
 		ground.free()
 		ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "TREASURE NOT DROPPED")
 		return false
 	add_child(ground)
 	ground.global_position = point
-	ground_records.append(_ground_record(removed, drop_id, room, point))
-	_save_ground_records()
 	removed_room_items.append(ground)
 	ui.show_pickup("DROPPED · " + removed.display_name(), removed.quality_color())
 	return true
 
-func _ground_record(item: GhostItemInstance, key: String, room_name: String, point: Vector2) -> Dictionary:
-	var record: Dictionary = inventory._serialize_item(item, Vector2i(-1,-1))
-	record["id"] = key
-	record["room"] = room_name
-	record["x"] = point.x
-	record["y"] = point.y
-	return record
-
-func _save_ground_records() -> void:
-	if is_instance_valid(inventory) and inventory.is_palette_lab_active():
-		return
-	var output: FileAccess = FileAccess.open(GROUND_SAVE_FILE, FileAccess.WRITE)
-	if output != null:
-		output.store_string(JSON.stringify({"version": 1, "drops": ground_records}))
-
-func _load_ground_records() -> void:
-	ground_records.clear()
-	if not FileAccess.file_exists(GROUND_SAVE_FILE):
-		return
-	var source: FileAccess = FileAccess.open(GROUND_SAVE_FILE, FileAccess.READ)
-	if source == null:
-		return
-	var parsed: Variant = JSON.parse_string(source.get_as_text())
-	if not (parsed is Dictionary):
-		return
-	var saved: Variant = parsed.get("drops", [])
-	if not (saved is Array):
-		return
-	for data in saved:
-		if data is Dictionary and str(data.get("resource", "")).begins_with("res://"):
-			ground_records.append(data.duplicate(true))
-
 func _spawn_saved_ground_records() -> void:
-	for record in ground_records:
+	for record in inventory.ground_drops:
 		if str(record.get("room", "")) != room:
 			continue
 		var res_path: String = str(record.get("resource", ""))
@@ -1412,13 +1379,6 @@ func _spawn_saved_ground_records() -> void:
 		add_child(ground)
 		ground.global_position = Vector2(float(record.get("x", 0.0)), float(record.get("y", 0.0)))
 		removed_room_items.append(ground)
-
-func _forget_ground_record(key: String) -> void:
-	for i in range(ground_records.size() - 1, -1, -1):
-		if str(ground_records[i].get("id", "")) == key:
-			ground_records.remove_at(i)
-			_save_ground_records()
-			return
 
 # Resting is free and resets nearby enemies, mirroring deliberate checkpoint
 # preparation in a forgiving prototype. Inventory and socket rolls are untouched.

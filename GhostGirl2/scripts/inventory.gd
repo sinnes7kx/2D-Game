@@ -35,6 +35,10 @@ func grant_rainbow(amount: int = 1) -> bool:
 const ROLL_CODE_V1931 = preload("res://scripts/collector_roll_code_v1931.gd")
 const SAVE_FILE: String = "user://ghost_girl_treasures_v2.json"
 const LEGACY_SAVE_FILE: String = "user://ghost_girl_treasures_v1.json"
+const LEGACY_GROUND_FILE: String="user://ghost_girl_ground_loot_v1.json"
+# Presence of ground_drops in the atomic save is the migration marker.
+var ground_initialized: bool=false
+var ground_drops: Array[Dictionary]=[]
 const GRID_COLUMNS: int = 10
 const GRID_ROWS: int = 6
 const GRID_PAGES: int = 8
@@ -166,7 +170,7 @@ func _acquire_loot(template: GhostItemData,seed_value: int,forced_quality: Strin
 # A rejected save must not consume a pickup, mutate the journal, or notify
 # observers that ownership changed. Reuse the sandbox's in-memory commit
 # policy without allowing it to write the player's real save.
-func _commit_acquired_item(item: GhostItemInstance,pickup_id: String="") -> GhostItemInstance:
+func _commit_acquired_item(item: GhostItemInstance,pickup_id: String="",ground_index: int=-1) -> GhostItemInstance:
 	last_add_failure=""
 	if item==null or item.definition==null:
 		last_add_failure="ITEM UNAVAILABLE"
@@ -182,6 +186,13 @@ func _commit_acquired_item(item: GhostItemInstance,pickup_id: String="") -> Ghos
 		last_add_failure="NO FITTING SPACE · TRY SORT OR STASH"
 		return null
 	var old_journal: Array=codex_discoveries.duplicate(true)
+	var removed_ground: Dictionary={}
+	if ground_index>=0:
+		if ground_index>=ground_drops.size():
+			last_add_failure="GROUND TREASURE UNAVAILABLE"
+			return null
+		removed_ground=ground_drops[ground_index]
+		ground_drops.remove_at(ground_index)
 	contents.append(item)
 	grid_positions.append(pos)
 	if not pickup_id.is_empty():
@@ -193,6 +204,8 @@ func _commit_acquired_item(item: GhostItemInstance,pickup_id: String="") -> Ghos
 		if not pickup_id.is_empty():
 			collected_pickups.erase(pickup_id)
 		codex_discoveries=old_journal
+		if ground_index>=0:
+			ground_drops.insert(ground_index,removed_ground)
 		last_add_failure="SAVE UNAVAILABLE · TREASURE NOT COLLECTED"
 		return null
 	contents_changed.emit()
@@ -533,7 +546,7 @@ func socket_at(gear_index: int, component_index: int) -> bool:
 
 # A destructive edit is not complete until the same inventory file records
 # it. Socketing includes both the consumed component and the altered gear.
-func _commit_removal(index: int,socket_target: GhostItemInstance=null) -> GhostItemInstance:
+func _commit_removal(index: int,socket_target: GhostItemInstance=null,ground_record: Dictionary={}) -> GhostItemInstance:
 	var item: GhostItemInstance=get_item(index)
 	if item==null:
 		return null
@@ -545,7 +558,11 @@ func _commit_removal(index: int,socket_target: GhostItemInstance=null) -> GhostI
 			"stat":item.definition.socket_bonus_id,"value":item.definition.socket_bonus_value
 		})
 	_remove_item_at(index)
+	if not ground_record.is_empty():
+		ground_drops.append(ground_record)
 	if not _commit_inventory_edit():
+		if not ground_record.is_empty():
+			ground_drops.pop_back()
 		contents.insert(index,item)
 		grid_positions.insert(index,pos)
 		equipment=previous_equipment
@@ -572,6 +589,128 @@ func get_stat_total(stat: String) -> float:
 			total += float(item.all_stats().get(stat, 0.0))
 	return total
 
+# Ground ownership shares the backpack/vault transaction. The world node
+# is only a view of this record; it cannot independently mint a pickup.
+func ground_index_for(key: String) -> int:
+	if key.is_empty():
+		return -1
+	for i in range(ground_drops.size()):
+		if str(ground_drops[i].get("id",""))==key:
+			return i
+	return -1
+
+func drop_to_ground(index: int,key: String,room_id: String,point: Vector2) -> GhostItemInstance:
+	last_add_failure=""
+	if not ground_initialized or not save_block_reason.is_empty():
+		last_add_failure="GROUND SAVE UNAVAILABLE · TREASURE UNCHANGED"
+		return null
+	if not can_drop(index) or key.is_empty() or room_id.is_empty() or not point.is_finite() or ground_index_for(key)>=0:
+		last_add_failure="INVALID OR PROTECTED GROUND TRANSFER"
+		return null
+	var item: GhostItemInstance=get_item(index)
+	if item.definition.resource_path.is_empty():
+		return null
+	var record: Dictionary=_serialize_item(item,Vector2i(-1,-1))
+	record["id"]=key
+	record["room"]=room_id
+	record["x"]=point.x
+	record["y"]=point.y
+	return _commit_removal(index,null,record)
+
+func collect_ground(key: String,room_id: String) -> GhostItemInstance:
+	last_add_failure=""
+	if not ground_initialized or not save_block_reason.is_empty():
+		last_add_failure="GROUND SAVE UNAVAILABLE · TREASURE NOT COLLECTED"
+		return null
+	var index: int=ground_index_for(key)
+	if index<0 or str(ground_drops[index].get("room",""))!=room_id:
+		last_add_failure="GROUND TREASURE UNAVAILABLE"
+		return null
+	var item: GhostItemInstance=_deserialize_item(ground_drops[index])
+	if item==null:
+		last_add_failure="TREASURE RESOURCE UNAVAILABLE · RECORD PRESERVED"
+		return null
+	return _commit_acquired_item(item,"",index)
+
+# Validate the complete legacy payload before accepting any of its records.
+# Missing resource files are retained as records, not silently deleted.
+static func valid_ground_records(raw: Variant) -> bool:
+	if not raw is Array:
+		return false
+	var seen: Dictionary={}
+	for entry in raw:
+		if not entry is Dictionary:
+			return false
+		var key: String=str(entry.get("id",""))
+		var room_id: String=str(entry.get("room",""))
+		if key.is_empty() or seen.has(key) or room_id.is_empty() or not str(entry.get("resource","")).begins_with("res://"):
+			return false
+		for axis in ["x","y"]:
+			var v: Variant=entry.get(axis)
+			if not (v is float or v is int) or not is_finite(float(v)):
+				return false
+		seen[key]=true
+	return true
+
+# Old two-file saves could already contain a duplicate after a crash.
+# A matching valid cosmetic/birth UID is suspicious, not ownership proof.
+# Stop and preserve both files instead of guessing which copy to delete.
+func _legacy_ground_conflict(raw: Array) -> bool:
+	var seen: Dictionary={}
+	var owned: Array=[]
+	for item in contents:
+		owned.append({"cosmetic_uid":item.cosmetic_uid,"birth_roll_uid_v1":item.birth_roll_uid_v1})
+	for item in vault:
+		owned.append({"cosmetic_uid":item.cosmetic_uid,"birth_roll_uid_v1":item.birth_roll_uid_v1})
+	owned.append_array(unresolved_backpack)
+	owned.append_array(unresolved_vault)
+	for record in owned:
+		for field in ["cosmetic_uid","birth_roll_uid_v1"]:
+			var uid: String=str(record.get(field,""))
+			if GhostCosmeticRNGV152.is_valid_uid(uid):
+				seen[uid]=true
+	for record in raw:
+		var local: Dictionary={}
+		for field in ["cosmetic_uid","birth_roll_uid_v1"]:
+			var uid: String=str(record.get(field,""))
+			if GhostCosmeticRNGV152.is_valid_uid(uid):
+				if seen.has(uid):
+					return true
+				local[uid]=true
+		seen.merge(local)
+	return false
+
+func import_legacy_ground(raw: Variant) -> bool:
+	if ground_initialized:
+		return true
+	if not valid_ground_records(raw) or _legacy_ground_conflict(raw):
+		return false
+	ground_drops.clear()
+	for record in raw:
+		ground_drops.append(record.duplicate(true))
+	ground_initialized=true
+	return true
+
+func _load_legacy_ground(source: String) -> bool:
+	if ground_initialized:
+		return true
+	if not FileAccess.file_exists(LEGACY_GROUND_FILE):
+		return import_legacy_ground([])
+	var file: FileAccess=FileAccess.open(LEGACY_GROUND_FILE,FileAccess.READ)
+	if file==null:
+		return false
+	var parsed: Variant=JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary or int(parsed.get("version",0))!=1 or not import_legacy_ground(parsed.get("drops")):
+		return false
+	# Keep the old ground file untouched. Back up the current inventory
+	# before its first format-changing write, including grid migrations.
+	if source==SAVE_FILE and FileAccess.file_exists(source):
+		migration_backup_source=source
+	if not save_game():
+		return false
+	return true
+
 func _build_save_data() -> Dictionary:
 	var saved_items: Array[Dictionary] = []
 	for i in range(contents.size()):
@@ -584,7 +723,10 @@ func _build_save_data() -> Dictionary:
 	var saved_vault: Array[Dictionary] = unresolved_vault.duplicate(true)
 	for item in vault:
 		saved_vault.append(_serialize_item(item, stash_position_v284(item)))
-	return {"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
+	var data: Dictionary={"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
+	if ground_initialized:
+		data["ground_drops"]=ground_drops.duplicate(true)
+	return data
 
 # Local transactions need a successful in-memory commit while testing.
 # Keep the actual disk-write API false in the sandbox; only edit callers
@@ -680,6 +822,8 @@ func _backup_migration_source() -> bool:
 func load_game() -> void:
 	var source: String = SAVE_FILE if FileAccess.file_exists(SAVE_FILE) else LEGACY_SAVE_FILE
 	if not FileAccess.file_exists(source):
+		if not _load_legacy_ground(source):
+			save_block_reason="Legacy ground loot needs recovery; original files preserved. Saving disabled."
 		return
 	var file: FileAccess = FileAccess.open(source, FileAccess.READ)
 	if file == null:
@@ -693,6 +837,10 @@ func load_game() -> void:
 		push_warning(save_block_reason)
 		return
 	save_block_reason = ""
+	if not _load_legacy_ground(source):
+		save_block_reason="Legacy ground loot needs recovery; original files preserved. Saving disabled."
+		push_warning(save_block_reason)
+		return
 	if source == LEGACY_SAVE_FILE or int(parsed.get("grid_rows", 4)) != GRID_ROWS:
 		# Legacy v1 stays intact even after the v2 file is created.
 		if source == SAVE_FILE:
@@ -714,6 +862,12 @@ func _restore_save_data(data: Dictionary) -> bool:
 	for key in ["equipment", "collected"]:
 		if not data.get(key, {}) is Dictionary:
 			return false
+	if data.has("ground_drops") and not valid_ground_records(data["ground_drops"]):
+		return false
+	ground_initialized=data.has("ground_drops")
+	ground_drops.clear()
+	for record in data.get("ground_drops",[]):
+		ground_drops.append(record.duplicate(true))
 	codex_discoveries = CODEX.restore(data.get("codex_discoveries", []))
 	rainbow_balance = clampi(int(data.get("rainbow_balance", 0)), 0, 1000000)
 	contents.clear()
