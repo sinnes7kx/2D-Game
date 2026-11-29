@@ -85,6 +85,7 @@ func _draw() -> void:
 		if fraction>0.0:
 			var upcoming: PackedVector2Array = SCYTHE.span(name_now,body.frame+1,guides) if style=="scythe" else HEAVY.span(name_now,body.frame+1,guides)
 			points=GENTLE.subframe_span(points,upcoming,fraction)
+	points=RENDER.heavy_two_hand_span(body,name_now,body.frame,points)
 	points = RENDER.guard_span(body, points)
 	if points.size() == 2:
 		var side: float = -1.0 if name_now.ends_with("_left") else 1.0
