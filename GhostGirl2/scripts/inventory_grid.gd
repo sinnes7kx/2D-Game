@@ -6,6 +6,7 @@ signal item_cancel_requested
 signal item_activated(index: int)
 signal item_hovered(index: int)
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
+const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
 const CELL: float = 46.0
 const COLS: int = 10
 const ROWS: int = 6
@@ -30,13 +31,19 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func setup(source: Node) -> void:
+	if is_instance_valid(inventory) and inventory.contents_changed.is_connected(_refresh_prismatic_slots):
+		inventory.contents_changed.disconnect(_refresh_prismatic_slots)
 	inventory = source
+	if not inventory.contents_changed.is_connected(_refresh_prismatic_slots):
+		inventory.contents_changed.connect(_refresh_prismatic_slots)
+	_refresh_prismatic_slots()
 	if not inventory.contents_changed.is_connected(queue_redraw):
 		inventory.contents_changed.connect(queue_redraw)
 	queue_redraw()
 
 func set_page(next_page: int) -> void:
 	page = clampi(next_page, 0, 7)
+	_refresh_prismatic_slots()
 	queue_redraw()
 
 func set_selected(index: int) -> void:
@@ -45,7 +52,32 @@ func set_selected(index: int) -> void:
 
 func set_cursor_item(index: int) -> void:
 	cursor_index = index
+	_refresh_prismatic_slots()
 	queue_redraw()
+
+func _refresh_prismatic_slots() -> void:
+	var active: Dictionary={}
+	if is_instance_valid(inventory):
+		for index in range(inventory.contents.size()):
+			if index==cursor_index:
+				continue
+			var item: Variant=inventory.get_item(index)
+			if item==null or item.visual_border_tier()!=2:
+				continue
+			var pos: Vector2i=inventory.get_position(index)
+			if floori(float(pos.y)/float(ROWS))!=page:
+				continue
+			var footprint: Vector2i=inventory.get_item_size(item)
+			var origin: Vector2=Vector2(pos.x,pos.y-page*ROWS)*CELL
+			var bounds: Rect2=Rect2(origin+Vector2(2,2),Vector2(footprint)*CELL-Vector2(6,6))
+			var key: String="PrismaticSlot_"+str(index)
+			if SLOT_FRAME.bind(self,key,bounds,item):
+				active[key]=true
+	for child in get_children():
+		if str(child.name).begins_with("PrismaticSlot_") and not active.has(str(child.name)):
+			child.hide()
+			remove_child(child)
+			child.queue_free()
 
 func _cell_at(point: Vector2) -> Vector2i:
 	return Vector2i(int(floor(point.x / CELL)), int(floor(point.y / CELL)))
