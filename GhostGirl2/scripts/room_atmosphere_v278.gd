@@ -2,6 +2,7 @@ extends Node2D
 ## Room-owned presentation. Existing editable lamp/shrine markers are the
 ## only sources. The nearest bounded pool lights actual world CanvasItems.
 const SETTINGS = preload("res://scripts/atmosphere_settings_v278.gd")
+const LIVING_LIGHT=preload("res://scripts/world/living_light_v308.gd")
 const SOUNDSCAPE=preload("res://scripts/world/room_soundscape.gd")
 const TEXTURES = preload("res://scripts/atmosphere_textures_v278.gd")
 const PERF = preload("res://scripts/performance_profiles_v230.gd")
@@ -93,6 +94,10 @@ func _ready() -> void:
 		halo.visible=false
 		add_child(halo)
 		halos.append(halo)
+	var living: Node2D=LIVING_LIGHT.new()
+	living.name="LivingLightV308"
+	living.set("actor",actor)
+	add_child(living)
 	initialized=true
 	_refresh()
 	var soundscape: Node=SOUNDSCAPE.new()
