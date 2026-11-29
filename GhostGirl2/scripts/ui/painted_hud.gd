@@ -3,6 +3,10 @@ extends Node
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const THEME = preload("res://scripts/gothic_ui_v273.gd")
 const MAP = preload("res://scripts/ui/room_minimap.gd")
+const METER = preload("res://scripts/ui/painted_meter.gd")
+const HOOK_ICON = preload("res://assets/ui/reliquary/rose_hook.png")
+const DEW_ICON = preload("res://assets/ui/reliquary/blood_dew.png")
+const ACTIONS: Array[String] = ["attack_light","attack_heavy","hook_object","hook_anchor","use_dew","inventory"]
 var hud: CanvasLayer
 var overlay: Control
 var map_view: Control
@@ -11,6 +15,8 @@ var stamina_text: Label
 var dew_text: Label
 var weapon_views: Array[TextureRect]=[]
 var weapon_labels: Array[Label]=[]
+var action_keys: Array[Label]=[]
+var dew_icon: TextureRect
 var inventory: Node
 var tabs: PanelContainer
 var tab_buttons: Array[Button]=[]
@@ -48,6 +54,32 @@ func _rect(control: Control,preset: int,offsets: Rect2) -> void:
 	control.offset_top=offsets.position.y
 	control.offset_right=offsets.end.x
 	control.offset_bottom=offsets.end.y
+
+# Measured inner cells of the 320×96 imported hotbar artwork. The live
+# content follows these normalized coordinates, not generic HBox spacing.
+static func action_cell(index: int) -> Rect2:
+	return Rect2(Vector2(38.0+42.0*clampi(index,0,5),35.0)/Vector2(320,96),Vector2(34,39)/Vector2(320,96))
+
+static func action_key(action: String) -> String:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventMouseButton:
+			match event.button_index:
+				MOUSE_BUTTON_LEFT: return "LMB"
+				MOUSE_BUTTON_RIGHT: return "RMB"
+				MOUSE_BUTTON_MIDDLE: return "MMB"
+		if event is InputEventKey:
+			var code: int=event.physical_keycode if event.physical_keycode!=0 else event.keycode
+			if code!=0:
+				return OS.get_keycode_string(code)
+	return "—"
+
+static func _anchor_region(control: Control,region: Rect2) -> void:
+	control.set_anchor(SIDE_LEFT,region.position.x)
+	control.set_anchor(SIDE_TOP,region.position.y)
+	control.set_anchor(SIDE_RIGHT,region.end.x)
+	control.set_anchor(SIDE_BOTTOM,region.end.y)
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		control.set_offset(side,0.0)
 
 func _plate(name_text: String) -> PanelContainer:
 	var panel: PanelContainer=PanelContainer.new()
@@ -93,7 +125,9 @@ func setup(controller: CanvasLayer) -> void:
 	var sp: ProgressBar=overlay.get_node("StaminaMeter") as ProgressBar
 	for bar in [hp,sp]:
 		bar.add_theme_stylebox_override("background",MATERIAL.plate(Color("0b0910"),Color("8b6a48"),2,true))
-		bar.add_theme_stylebox_override("fill",MATERIAL.meter_fill(bar==sp))
+		bar.add_theme_stylebox_override("fill",StyleBoxEmpty.new())
+		var paint: Control=METER.new()
+		paint.call("bind",bar,bar==sp)
 		bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		bar.show_percentage=false
 	_rect(hp,Control.PRESET_TOP_LEFT,Rect2(104,22,224,22))
@@ -129,39 +163,41 @@ func setup(controller: CanvasLayer) -> void:
 	overlay.add_child(strip)
 	strip.add_theme_stylebox_override("panel",MATERIAL.hotbar_style())
 	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-270,-126,540,119))
-	var row: HBoxContainer=HBoxContainer.new()
-	row.alignment=BoxContainer.ALIGNMENT_CENTER
-	row.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation",4)
-	strip.add_child(row)
-	for spec in [["LMB","Light"],["RMB","Heavy"],["R","Hook"],["F","Parry"],["N","Dew"],["I","Inventory"]]:
-		var cell: PanelContainer=PanelContainer.new()
-		cell.custom_minimum_size=Vector2(65,59)
+	var surface: Control=Control.new()
+	surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	strip.add_child(surface)
+	var names: Array[String]=["Light","Heavy","Pull","Traverse","Dew","Pack"]
+	for i in range(ACTIONS.size()):
+		var cell: Control=Control.new()
 		cell.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		var clear: StyleBoxEmpty=StyleBoxEmpty.new()
-		for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
-			clear.set_content_margin(side,2.0)
-		cell.add_theme_stylebox_override("panel",clear)
-		row.add_child(cell)
-		var stack: VBoxContainer=VBoxContainer.new()
-		stack.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		stack.add_theme_constant_override("separation",0)
-		cell.add_child(stack)
-		if spec[0] in ["LMB","RMB"]:
-			var art: TextureRect=TextureRect.new()
-			art.custom_minimum_size=Vector2(42,27)
-			art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-			art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			art.mouse_filter=Control.MOUSE_FILTER_IGNORE
-			stack.add_child(art)
+		surface.add_child(cell)
+		_anchor_region(cell,action_cell(i))
+		var art: TextureRect=TextureRect.new()
+		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		cell.add_child(art)
+		_anchor_region(art,Rect2(0.10,0.0,0.80,0.52))
+		if i<2:
 			weapon_views.append(art)
-		var description: Label=_label(str(spec[1]),11)
-		stack.add_child(description)
-		if spec[0] in ["LMB","RMB"]:
+		elif i in [2,3]:
+			art.texture=HOOK_ICON
+		elif i==4:
+			art.texture=DEW_ICON
+			dew_icon=art
+		var description: Label=_label(names[i],10)
+		description.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		cell.add_child(description)
+		_anchor_region(description,Rect2(0.0,0.51 if i!=5 else 0.17,1.0,0.25))
+		if i<2:
 			weapon_labels.append(description)
-		if spec[0]=="N":
+		if i==4:
 			dew_text=description
-		stack.add_child(_label(str(spec[0]),11,Color("c4a684")))
+		var key: Label=_label(action_key(ACTIONS[i]),10,Color("d4b28e"))
+		key.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		cell.add_child(key)
+		_anchor_region(key,Rect2(0.0,0.76 if i!=5 else 0.49,1.0,0.24))
+		action_keys.append(key)
 	tabs=_plate("InventoryPageTabs")
 	overlay.add_child(tabs)
 	tabs.z_index=35
@@ -277,7 +313,7 @@ func _refresh_weapon() -> void:
 		weapon_views[i].texture=item.definition.icon if item!=null and item.definition!=null else null
 		var style: String=item.weapon_style() if item!=null else ""
 		if item!=null and item.get_slot()=="wand":
-			weapon_labels[i].text="Cast" if i==0 else "Strong cast"
+			weapon_labels[i].text="Cast" if i==0 else "Charge"
 		elif style=="bow":
 			weapon_labels[i].text="Shoot" if i==0 else "Draw"
 		elif style=="crossbow":
@@ -294,7 +330,9 @@ func update_meter(stamina: bool,current: float,maximum: float) -> void:
 
 func update_dew(current: int,maximum: int) -> void:
 	if is_instance_valid(dew_text):
-		var value: String="Dew %d/%d"%[current,maximum]
+		var value: String="%d / %d"%[current,maximum]
+		if is_instance_valid(dew_icon):
+			dew_icon.modulate=Color.WHITE if current>0 else Color(0.48,0.42,0.44,0.65)
 		if dew_text.text!=value:
 			dew_text.text=value
 
