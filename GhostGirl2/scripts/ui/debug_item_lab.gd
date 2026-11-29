@@ -225,7 +225,7 @@ func open_editor(source: Node,item: GhostItemInstance) -> void:
 	var code: String=item.debug_palette_code if item.has_debug_palette_preview() else item.effect_palette_code_v303
 	_preset(code if ROLL.valid_code(code) else ROLL.palette_code(item.drop_effect_identity()))
 	use_custom.button_pressed=true
-	border_mode.select(clampi(item.debug_border_tier+1,0,3) if item.has_debug_palette_preview() else (3 if item.is_prismatic() else 2))
+	border_mode.select(clampi(item.debug_border_tier+1,0,3) if item.has_debug_palette_preview() else 3)
 	get_ok_button().disabled=false
 	popup_centered_clamped(Vector2i(560,460),0.90)
 	_queue_preview()
