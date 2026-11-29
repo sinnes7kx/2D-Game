@@ -27,7 +27,9 @@ static func shared_theme() -> Theme:
 	if _shared_theme!=null:
 		return _shared_theme
 	var t: Theme = Theme.new()
-	t.default_font_size=14
+	t.default_font_size=18
+	t.set_font_size("font_size","PopupMenu",18)
+	t.set_constant("v_separation","PopupMenu",9)
 	for kind in ["Button","OptionButton","CheckButton","MenuButton","CheckBox"]:
 		t.set_stylebox("normal",kind,MATERIAL.plate(Color("22242b"),Color("8b6a48"),7))
 		t.set_stylebox("hover",kind,MATERIAL.plate(Color("424650"),Color("c7a477"),7))
