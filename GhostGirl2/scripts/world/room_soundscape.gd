@@ -44,7 +44,7 @@ static func fallback_score() -> AudioStreamWAV:
 	var owned: AudioStreamWAV=stream.duplicate() as AudioStreamWAV
 	owned.loop_mode=AudioStreamWAV.LOOP_FORWARD
 	owned.loop_begin=0
-	owned.loop_end=int(owned.data.size()/2)
+	owned.loop_end=roundi(owned.get_length()*owned.mix_rate)
 	return owned
 
 func setup(key: String,root: Node2D) -> void:
