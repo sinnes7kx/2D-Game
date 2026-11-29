@@ -3,6 +3,18 @@ extends SceneTree
 ## vault/display moves. Synthetic in-memory inventory; no private saves.
 const INVENTORY = preload("res://scripts/inventory.gd")
 
+# In-memory save sink: capture precisely what would be written, without
+# opening or altering the real player's save.
+class ClaimInventory:
+    extends "res://scripts/inventory.gd"
+    var writes: int=0
+    var accept_write: bool=false
+    var attempted: Dictionary={}
+    func save_game() -> bool:
+        writes+=1
+        attempted=_build_save_data()
+        return accept_write
+
 func _initialize() -> void:
     call_deferred("_verify")
 
@@ -68,8 +80,45 @@ func _verify() -> void:
         return
     recovered.free()
     inv.free()
+    _verify_reward_claims(template)
     print("v2.00 M0 PASS: deposit/withdraw rollback, exhibition, seed, look, stats and protected vault roundtrip")
     quit(0)
+
+func _verify_reward_claims(template: GhostItemData) -> void:
+    var bag: ClaimInventory=ClaimInventory.new()
+    var events: Array[String]=[]
+    bag.contents_changed.connect(func(): events.append("contents"))
+    bag.equipment_changed.connect(func(): events.append("equipment"))
+    var before: Dictionary=bag._build_save_data()
+    assert(bag.claim_loot(template,"chest_test",41329,"rare","moonthorn_woods")==null)
+    assert(bag.writes==1 and bag.attempted["items"].size()==1)
+    assert(bag.attempted["collected"].has("chest_test"))
+    assert(bag._build_save_data()==before and events.is_empty())
+    assert(bag.last_add_failure.begins_with("SAVE UNAVAILABLE"))
+    bag.accept_write=true
+    var reward: GhostItemInstance=bag.claim_loot(template,"chest_test",41329,"rare","moonthorn_woods")
+    assert(reward!=null and bag.writes==2 and bag.has_collected("chest_test"))
+    assert(events==["contents","equipment"] and bag.contents[0]==reward)
+    assert(bag.attempted["items"].size()==1 and bag.attempted["collected"].has("chest_test"))
+    assert(bag.claim_loot(template,"chest_test",41329,"rare","moonthorn_woods")==null and bag.writes==2)
+    assert(bag.claim_loot(template,"",41329,"rare","moonthorn_woods")==null and bag.writes==2)
+    assert(bag.add_existing_item(reward)==null and bag.writes==2)
+    var sample: GhostItemInstance=bag.generate_find(template,52421,"rare","moonthorn_woods")
+    var prior: Dictionary=bag._build_save_data()
+    var sample_record: Dictionary=bag._serialize_item(sample,Vector2i(-1,-1))
+    bag.accept_write=false
+    assert(bag.add_existing_item(sample)==null and bag.writes==3)
+    assert(bag._build_save_data()==prior and bag._serialize_item(sample,Vector2i(-1,-1))==sample_record)
+    assert(events.size()==2)
+    bag.accept_write=true
+    assert(bag.add_existing_item(sample)==sample and bag.writes==4 and events.size()==4)
+    var saved: Dictionary=JSON.parse_string(JSON.stringify(bag.attempted))
+    var restored: Node=INVENTORY.new()
+    assert(restored._restore_save_data(saved) and restored.has_collected("chest_test"))
+    assert(restored.contents.size()==2 and restored.contents[1].cosmetic_uid==sample.cosmetic_uid)
+    assert(restored.contents[1].all_stats()==sample.all_stats())
+    restored.free()
+    bag.free()
 
 func _fail(message: String) -> void:
     push_error(message)

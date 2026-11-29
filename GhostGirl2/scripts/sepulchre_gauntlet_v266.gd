@@ -289,12 +289,9 @@ func _claim_reward(game: Node) -> String:
 	var first: bool = not game.inventory.has_collected(flag)
 	var template: GhostItemData = FIRST_REWARDS[depth-1] if first else REPEAT_REWARDS[posmod(run_seed,REPEAT_REWARDS.size())]
 	var quality: String = ("unique" if depth>=2 else "rare") if first else "rare"
-	var item: GhostItemInstance = game.inventory.add_loot(template,run_seed+depth,quality,"")
+	var item: GhostItemInstance=game.inventory.claim_loot(template,flag,run_seed+depth,quality,"") if first else game.inventory.add_loot(template,run_seed+depth,quality,"")
 	if item == null:
 		return str(game.inventory.last_add_failure)
-	if first:
-		game.inventory.collected_pickups[flag] = true
-		game.inventory.save_game()
 	reward_claimed = true
 	queue_redraw()
 	return item.quality.to_upper()+" · "+item.display_name()

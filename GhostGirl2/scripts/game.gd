@@ -312,11 +312,14 @@ func _grant_v14_first_sword() -> void:
 	if inventory.has_collected("v14_starter_blade"):
 		return
 	if not inventory.has_item("dusk_needle"):
-		var first_blade: GhostItemInstance = inventory.add_loot(SWORD_LOOT_TABLE[0] as GhostItemData, 140014, "normal")
+		var first_blade: GhostItemInstance = inventory.claim_loot(SWORD_LOOT_TABLE[0] as GhostItemData,"v14_starter_blade",140014,"normal")
 		if first_blade == null:
-			return  # Inventory full: retry next load, never delete existing gear.
-	inventory.collected_pickups["v14_starter_blade"] = true
-	inventory.save_game()
+			return  # Inventory full or save blocked: retry next load.
+	else:
+		inventory.collected_pickups["v14_starter_blade"]=true
+		if not inventory._commit_inventory_edit():
+			inventory.collected_pickups.erase("v14_starter_blade")
+			return
 	ui.show_pickup("DUSK NEEDLE · open I / C to equip", Color("ead38c"))
 
 func _roll_sword_drop(original: GhostItemData, seed_value: int) -> GhostItemData:
@@ -861,12 +864,10 @@ func interact() -> void:
 		if id.is_empty() or inventory.has_collected(id):
 			return
 		var template: GhostItemData = target.get("item_data") as GhostItemData
-		var acquired: GhostItemInstance = inventory.add_loot(template, int(target.get("item_seed")), str(target.get("guaranteed_quality")), room)
+		var acquired: GhostItemInstance = inventory.claim_loot(template,id,int(target.get("item_seed")),str(target.get("guaranteed_quality")),room)
 		if acquired == null:
 			ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "NO FITTING BACKPACK SPACE")
 			return
-		inventory.collected_pickups[id] = true
-		inventory.save_game()
 		target.call("restore_from_inventory", inventory)
 		_announce_discovery(acquired, ("ARMORY FIND · " if bool(target.get("ground_display")) else "RELIC SHOWCASE · ") + acquired.display_name())
 		return
@@ -875,10 +876,8 @@ func interact() -> void:
 		if not inventory.has_collected(chest_id):
 			var forced: String = str(target.get("guaranteed_quality"))
 			var data: GhostItemData = target.get("loot_data") as GhostItemData
-			var rolled: GhostItemInstance = inventory.add_loot(data, int(target.get("loot_seed")), "" if forced == "random" else forced, room)
+			var rolled: GhostItemInstance = inventory.claim_loot(data,chest_id,int(target.get("loot_seed")),"" if forced=="random" else forced,room)
 			if rolled != null:
-				inventory.collected_pickups[chest_id] = true
-				inventory.save_game()
 				target.set("opened", true)
 				target.remove_from_group("interactable")
 				_announce_discovery(rolled, "%s  ·  %s" % [rolled.quality.to_upper(), rolled.display_name()])
@@ -1269,12 +1268,10 @@ func _give_luminous_lance_trial() -> void:
 		ui.show_pickup("LUMINOUS LANCE TRIAL ALREADY CLAIMED · OPEN I")
 		return
 	var wand_template: GhostItemData = load("res://items/briar_wand.tres") as GhostItemData
-	var trial: GhostItemInstance = inventory.add_loot(wand_template, 117171, "rare") if wand_template != null else null
+	var trial: GhostItemInstance = inventory.claim_loot(wand_template,"v117_luminous_lance_trial",117171,"rare") if wand_template != null else null
 	if trial == null:
 		ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "NO FITTING SPACE FOR THE LANCE WAND")
 		return
-	inventory.collected_pickups["v117_luminous_lance_trial"] = true
-	inventory.save_game()
 	ui.show_pickup("LUMINOUS LANCE · RARE WAND · OPEN I TO EQUIP", Color("f5eacb"))
 
 # Developer shortcut for immediate combat verification without walking through

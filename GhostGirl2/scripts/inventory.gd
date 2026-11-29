@@ -123,14 +123,15 @@ func _first_open(item: GhostItemInstance) -> Vector2i:
 	return Vector2i(-1, -1)
 
 func add_pickup(template: GhostItemData, pickup_id: String, item_seed: int, origin: String = "") -> GhostItemInstance:
+	return claim_loot(template,pickup_id,item_seed,"",origin)
+
+# Single transaction for one-time world rewards. The claim flag and exact
+# rolled item must reach the same atomic inventory file, or neither does.
+func claim_loot(template: GhostItemData,pickup_id: String,seed_value: int,forced_quality: String="",origin: String="") -> GhostItemInstance:
 	if pickup_id.is_empty() or collected_pickups.has(pickup_id):
-		last_add_failure = "ALREADY COLLECTED" if not pickup_id.is_empty() else "INVALID PICKUP"
+		last_add_failure="ALREADY COLLECTED" if not pickup_id.is_empty() else "INVALID PICKUP"
 		return null
-	var item: GhostItemInstance = add_loot(template, item_seed, "", origin)
-	if item != null:
-		collected_pickups[pickup_id] = true
-		save_game()
-	return item
+	return _acquire_loot(template,seed_value,forced_quality,origin,pickup_id)
 
 func _resolve_socketable_loot_template(template: GhostItemData, seed_value: int) -> GhostItemData:
 	if template == null or template.unique or template.item_class not in ["gem", "rune"]:
@@ -148,24 +149,54 @@ func _resolve_socketable_loot_template(template: GhostItemData, seed_value: int)
 	return template
 
 func add_loot(template: GhostItemData, seed_value: int, forced_quality: String = "", origin: String = "") -> GhostItemInstance:
-	last_add_failure = ""
-	if template == null:
-		last_add_failure = "ITEM UNAVAILABLE"
+	return _acquire_loot(template,seed_value,forced_quality,origin,"")
+
+func _acquire_loot(template: GhostItemData,seed_value: int,forced_quality: String,origin: String,pickup_id: String) -> GhostItemInstance:
+	last_add_failure=""
+	if template==null:
+		last_add_failure="ITEM UNAVAILABLE"
 		return null
-	template = _resolve_socketable_loot_template(template, seed_value)
+	template=_resolve_socketable_loot_template(template,seed_value)
 	if template.unique and has_item(template.item_id):
-		last_add_failure = "UNIQUE ITEM ALREADY OWNED"
+		last_add_failure="UNIQUE ITEM ALREADY OWNED"
 		return null
-	var item: GhostItemInstance = generate_find(template, seed_value, forced_quality, origin)
-	var pos: Vector2i = _first_open(item)
-	if pos.x < 0:
-		last_add_failure = "NO FITTING SPACE · TRY SORT OR STASH"
+	var item: GhostItemInstance=generate_find(template,seed_value,forced_quality,origin)
+	return _commit_acquired_item(item,pickup_id)
+
+# A rejected save must not consume a pickup, mutate the journal, or notify
+# observers that ownership changed. Reuse the sandbox's in-memory commit
+# policy without allowing it to write the player's real save.
+func _commit_acquired_item(item: GhostItemInstance,pickup_id: String="") -> GhostItemInstance:
+	last_add_failure=""
+	if item==null or item.definition==null:
+		last_add_failure="ITEM UNAVAILABLE"
 		return null
+	if contents.has(item) or vault.has(item):
+		last_add_failure="ITEM ALREADY OWNED"
+		return null
+	if not pickup_id.is_empty() and collected_pickups.has(pickup_id):
+		last_add_failure="ALREADY COLLECTED"
+		return null
+	var pos: Vector2i=_first_open(item)
+	if pos.x<0:
+		last_add_failure="NO FITTING SPACE · TRY SORT OR STASH"
+		return null
+	var old_journal: Array=codex_discoveries.duplicate(true)
 	contents.append(item)
 	grid_positions.append(pos)
+	if not pickup_id.is_empty():
+		collected_pickups[pickup_id]=true
 	CODEX.add_find(codex_discoveries,item)
+	if not _commit_inventory_edit():
+		contents.pop_back()
+		grid_positions.pop_back()
+		if not pickup_id.is_empty():
+			collected_pickups.erase(pickup_id)
+		codex_discoveries=old_journal
+		last_add_failure="SAVE UNAVAILABLE · TREASURE NOT COLLECTED"
+		return null
 	contents_changed.emit()
-	save_game()
+	equipment_changed.emit()
 	return item
 
 func has_collected(pickup_id: String) -> bool:
@@ -477,21 +508,7 @@ func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: 
 	return item
 
 func add_existing_item(item: GhostItemInstance) -> GhostItemInstance:
-	last_add_failure = ""
-	if item == null or item.definition == null:
-		last_add_failure = "ITEM UNAVAILABLE"
-		return null
-	var pos: Vector2i = _first_open(item)
-	if pos.x < 0:
-		last_add_failure = "NO FITTING SPACE · TRY SORT OR STASH"
-		return null
-	contents.append(item)
-	grid_positions.append(pos)
-	CODEX.add_find(codex_discoveries,item)
-	contents_changed.emit()
-	equipment_changed.emit()
-	save_game()
-	return item
+	return _commit_acquired_item(item)
 
 func can_destroy(index: int) -> bool:
 	var item: GhostItemInstance = get_item(index)
