@@ -24,6 +24,7 @@ var advanced_info: bool = false
 var scythe_glow_choices: OptionButton
 var inspected: GhostItemInstance
 var owned_inventory: Node = null
+var appearance_host: VBoxContainer
 
 func bind_inventory(value: Node) -> void:
 	owned_inventory = value
@@ -160,6 +161,15 @@ func _ready() -> void:
 	status.add_theme_font_size_override("font_size", 12)
 	status.add_theme_color_override("font_color", Color("b1a5ba"))
 	layout.add_child(status)
+	var appearance_scroll: ScrollContainer=ScrollContainer.new()
+	appearance_scroll.custom_minimum_size=Vector2(0,100)
+	appearance_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(appearance_scroll)
+	appearance_host=VBoxContainer.new()
+	appearance_host.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	appearance_scroll.add_child(appearance_host)
+	appearance_host.visibility_changed.connect(func(): appearance_scroll.visible=appearance_host.visible)
+	appearance_scroll.hide()
 	hide()
 
 func open_item(value: GhostItemInstance) -> void:
