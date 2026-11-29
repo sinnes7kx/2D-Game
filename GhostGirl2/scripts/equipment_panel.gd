@@ -265,6 +265,7 @@ func _edit_equipped_eyes() -> void:
 func _set_fx_intensity(value: float) -> void:
 	FX_SETTING.set_intensity(value)
 	fx_value.text = "%d%%" % roundi(FX_SETTING.intensity * 100.0)
+	live_preview.call("refresh")
 
 func _install_stats_toggle() -> void:
 	var layout: VBoxContainer = $Layout
@@ -276,8 +277,8 @@ func _install_stats_toggle() -> void:
 	stats_toggle.focus_mode=Control.FOCUS_NONE
 	stats_toggle.text="Stats"
 	stats_toggle.tooltip_text="Character statistics"
-	stats_toggle.position=Vector2(8,181)
-	stats_toggle.size=Vector2(102,38)
+	stats_toggle.position=Vector2(12,181)
+	stats_toggle.size=Vector2(152,38)
 	slots.add_child(stats_toggle)
 	stats_toggle.toggled.connect(_set_stats_expanded)
 	stats_window=PanelContainer.new()
@@ -315,8 +316,8 @@ func _install_stats_toggle() -> void:
 	appearance_toggle.text="Appearance"
 	appearance_toggle.toggle_mode=true
 	appearance_toggle.focus_mode=Control.FOCUS_NONE
-	appearance_toggle.position=Vector2(309,181)
-	appearance_toggle.size=Vector2(102,38)
+	appearance_toggle.position=Vector2(454,181)
+	appearance_toggle.size=Vector2(152,38)
 	slots.add_child(appearance_toggle)
 	appearance_toggle.toggled.connect(_set_appearance_expanded)
 	_set_appearance_expanded(false)
