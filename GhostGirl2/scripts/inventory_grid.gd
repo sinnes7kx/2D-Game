@@ -16,6 +16,10 @@ var selected_index: int = -1
 var cursor_index: int = -1
 var hover_index: int = -1
 var hover_cell: Vector2i = Vector2i(-1,-1)
+var hover_outline: Panel
+var hover_style: StyleBoxFlat
+var valid_style: StyleBoxFlat
+var blocked_style: StyleBoxFlat
 
 func _display_icon(item: Variant) -> Texture2D:
 	if item == null or item.definition == null or item.definition.icon == null:
@@ -29,6 +33,53 @@ func _display_icon(item: Variant) -> Texture2D:
 func _ready() -> void:
 	custom_minimum_size = Vector2(COLS * CELL, ROWS * CELL)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	hover_outline=Panel.new()
+	hover_outline.name="HoverOutline"
+	hover_outline.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hover_outline.z_index=2
+	hover_style=_outline_style(Color(0.87,0.74,0.54,0.07),Color("dfbd89"))
+	valid_style=_outline_style(Color(0.35,0.68,0.40,0.30),Color("91c99a"))
+	blocked_style=_outline_style(Color(0.82,0.27,0.29,0.33),Color("e9a1a1"))
+	add_child(hover_outline)
+	hover_outline.hide()
+
+static func _outline_style(fill: Color,border: Color) -> StyleBoxFlat:
+	var style: StyleBoxFlat=StyleBoxFlat.new()
+	style.bg_color=fill
+	style.border_color=border
+	style.set_border_width_all(2)
+	return style
+
+func _update_hover_outline() -> void:
+	if not is_instance_valid(hover_outline):
+		return
+	if inventory==null or hover_cell.x<0 or hover_cell.y<0 or hover_cell.x>=COLS or hover_cell.y>=ROWS:
+		hover_outline.hide()
+		return
+	var bounds: Rect2=Rect2(Vector2(hover_cell)*CELL,Vector2.ONE*(CELL-2.0))
+	var style: StyleBoxFlat=hover_style
+	if cursor_index>=0:
+		var held: GhostItemInstance=inventory.get_item(cursor_index)
+		if held==null:
+			hover_outline.hide()
+			return
+		var plan: Dictionary=inventory.placement_v284(cursor_index,page,hover_cell.x,hover_cell.y)
+		bounds.size=Vector2(inventory.get_item_size(held))*CELL-Vector2.ONE*2.0
+		style=valid_style if bool(plan.get("ok",false)) else blocked_style
+	else:
+		var index: int=inventory.get_grid_index(page,hover_cell.x,hover_cell.y)
+		var item: GhostItemInstance=inventory.get_item(index) if index>=0 else null
+		if item!=null:
+			var pos: Vector2i=inventory.get_position(index)
+			bounds=Rect2(Vector2(pos.x,pos.y-page*ROWS)*CELL+Vector2(2,2),Vector2(inventory.get_item_size(item))*CELL-Vector2(6,6))
+	bounds=bounds.intersection(Rect2(Vector2.ZERO,Vector2(COLS,ROWS)*CELL))
+	if not bounds.has_area():
+		hover_outline.hide()
+		return
+	hover_outline.position=bounds.position
+	hover_outline.size=bounds.size
+	hover_outline.add_theme_stylebox_override("panel",style)
+	hover_outline.show()
 
 func setup(source: Node) -> void:
 	if is_instance_valid(inventory) and inventory.contents_changed.is_connected(_refresh_prismatic_slots):
@@ -48,6 +99,8 @@ func set_page(next_page: int) -> void:
 	if page==next:
 		return
 	page=next
+	hover_index=-1
+	hover_cell=Vector2i(-1,-1)
 	_refresh_prismatic_slots()
 	queue_redraw()
 
@@ -87,6 +140,7 @@ func _refresh_prismatic_slots() -> void:
 			child.hide()
 			remove_child(child)
 			child.queue_free()
+	_update_hover_outline()
 
 func _cell_at(point: Vector2) -> Vector2i:
 	return Vector2i(int(floor(point.x / CELL)), int(floor(point.y / CELL)))
@@ -98,7 +152,7 @@ func _gui_input(event: InputEvent) -> void:
 		var cell: Vector2i = _cell_at(event.position)
 		if hover_cell!=cell:
 			hover_cell=cell
-			queue_redraw()
+			_update_hover_outline()
 		var index: int = inventory.get_grid_index(page, cell.x, cell.y)
 		if index != hover_index:
 			hover_index = index
@@ -125,14 +179,14 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT:
 		hover_index = -1
 		hover_cell=Vector2i(-1,-1)
-		queue_redraw()
+		_update_hover_outline()
 		item_hovered.emit(-1)
 
 func _draw() -> void:
 	for r in range(ROWS):
 		for c in range(COLS):
 			var rect: Rect2 = Rect2(Vector2(c, r) * CELL, Vector2(CELL - 2, CELL - 2))
-			MATERIAL.draw_slot(self,rect,Color.WHITE,1.0,hover_cell==Vector2i(c,r) and cursor_index<0)
+			MATERIAL.draw_slot(self,rect,Color.WHITE,1.0,false)
 	if inventory == null:
 		return
 	for index in range(inventory.contents.size()):
@@ -146,7 +200,7 @@ func _draw() -> void:
 		var rarity: Color = item.quality_color()
 		var selected: bool = index == selected_index
 		var held: bool = index == cursor_index
-		MATERIAL.draw_item_well(self,bounds,rarity,0.67 if held else 1.0,selected or (hover_index==index and not held))
+		MATERIAL.draw_item_well(self,bounds,rarity,0.67 if held else 1.0,selected)
 		if not held and item.definition != null and item.definition.icon != null:
 			var shown_icon: Texture2D = _display_icon(item)
 			MATERIAL.draw_item_icon(self,shown_icon,bounds)
@@ -157,11 +211,3 @@ func _draw() -> void:
 			MATERIAL.draw_palette_trim(self,bounds,item)
 		MATERIAL.draw_sockets(self,bounds,item,0.67 if held else 1.0)
 
-	if cursor_index>=0 and hover_cell.x>=0 and hover_cell.y>=0 and hover_cell.x<COLS and hover_cell.y<ROWS:
-		var item: GhostItemInstance = inventory.get_item(cursor_index)
-		if item!=null:
-			var plan: Dictionary = inventory.placement_v284(cursor_index,page,hover_cell.x,hover_cell.y)
-			var rect: Rect2 = Rect2(Vector2(hover_cell)*CELL,Vector2(inventory.get_item_size(item))*CELL-Vector2.ONE*2)
-			var tint: Color = Color(0.35,0.68,0.40,0.30) if bool(plan.get("ok",false)) else Color(0.82,0.27,0.29,0.33)
-			draw_rect(rect,tint)
-			draw_rect(rect,tint.lightened(0.25),false,2.0)
