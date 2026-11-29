@@ -96,7 +96,8 @@ func _draw() -> void:
         var axis: Vector2 = Vector2.from_angle(angle)
         var ortho: Vector2 = axis.orthogonal()
         if blood:
-            var flow: Vector2 = (frag["speed"] as Vector2).normalized()
+            var flow: Vector2 = frag["speed"]
+            flow=flow.normalized()
             draw_line(at-flow*sz*1.6,at,c,sz*0.68,true)
             draw_circle(at,sz*0.43,c)
         else:
