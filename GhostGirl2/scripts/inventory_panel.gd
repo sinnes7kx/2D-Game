@@ -34,6 +34,7 @@ var last_recovery_notice: String = ""
 @onready var saved_seeds: OptionButton = $Layout/DetailsWell/DetailsVBox/SeedRow/SavedSeeds
 var test_mythic: OptionButton
 var palette_test: OptionButton
+var spawn_lab: ConfirmationDialog
 @onready var equip_button: Button = $Layout/Actions/EquipSelected
 @onready var socket_button: Button = $Layout/Actions/SocketSelected
 @onready var destroy_button: Button = $Layout/Actions/DestroySelected
@@ -79,6 +80,15 @@ func _ready() -> void:
 		palette_test.item_selected.connect(_test_palette_preset)
 		seed_row.get_parent().add_child(palette_test)
 		palette_test.hide()
+		spawn_lab=preload("res://scripts/ui/debug_item_lab.gd").new()
+		add_child(spawn_lab)
+		spawn_lab.connect("item_spawned",_select_test_spawn)
+		spawn_lab.connect("spawn_failed",func(message: String): notice.text=message)
+		var spawn_button: Button=Button.new()
+		spawn_button.text="TEST SPAWN"
+		spawn_button.focus_mode=Control.FOCUS_NONE
+		spawn_button.pressed.connect(func(): spawn_lab.call("open_lab",inventory))
+		$Layout/Actions.add_child(spawn_button)
 	$Layout/DetailsWell/DetailsVBox/SeedRow/SaveSeed.pressed.connect(_save_selected_seed)
 	saved_seeds.item_selected.connect(_restore_selected_seed)
 	# Upgrade older locally saved scenes before assigning the typed reference.
@@ -422,6 +432,17 @@ func _toggle_mythic_preview() -> void:
 	inventory.equipment_changed.emit()
 	_show_details(selected_index)
 	notice.text = "PRISMATIC PREVIEW · NOT SAVED" if item.debug_visual_override == 4 else "Prismatic test cleared"
+
+func _select_test_spawn(item: GhostItemInstance) -> void:
+	pending_gear_index=-1
+	var index: int=inventory.contents.find(item)
+	if index<0:
+		return
+	active_page=clampi(floori(float(inventory.get_position(index).y)/6.0),0,7)
+	slots.call("set_page",active_page)
+	page_number.text="%d / 8"%[active_page+1]
+	_on_slot_pressed(index)
+	notice.text="TEST ITEM · UNSAVED SESSION · RELAUNCH TO RESTORE"
 
 func _test_palette_preset(index: int) -> void:
 	if not OS.is_debug_build() or index==0:

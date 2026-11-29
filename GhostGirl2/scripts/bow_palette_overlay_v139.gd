@@ -69,8 +69,8 @@ func _carry_transform_for_animation(source_animation: String, frame_index: int) 
 const UPRIGHT_IDLE_ANGLES: Dictionary = {
 	"front": 98.0,
 	"back": 102.0,
-	"left": -100.0,
-	"right": 98.0
+	"left": -43.0,
+	"right": 43.0
 }
 
 # v2.03: calibration from the approved idle bodies (atlas pixels, before
@@ -354,7 +354,7 @@ static func diagonal_hold_pose(clip: String, wrist: Vector2) -> Dictionary:
 	var rear: bool = direction.begins_with("back")
 	var pose: Dictionary = idle_hold_pose("left" if left else "right")
 	# The source is nearly vertical. Tilt it gently for diagonal travel,
-	# rather than reusing the almost-horizontal cardinal idle rotation.
+	# matching the relaxed angled side carry.
 	var angle: float = (32.0 if rear else 48.0) * (-1.0 if left else 1.0)
 	var source: Vector2 = pose["source_handle"]
 	pose["rotation_deg"] = angle
@@ -422,9 +422,17 @@ static func diagonal_shoot_pose(clip: String, wrist: Vector2, aim: Vector2, styl
 	if target.y < 0.0:
 		target = -target
 	var angle: float = chord.angle_to(target)
-	# Recovery leans away slightly on frames 6–7; draw frames 0–5 stay aimed.
-	var recovery: float = clampf((pose_frame - 6.0) / 2.0, 0.0, 1.0)
-	angle += sin(recovery * PI) * (0.12 if left else -0.12)
+	# Heavy draw raises the bow into aim before the release beat. Light
+	# shots already release on entry, so their first pose stays aimed.
+	var rest: float=deg_to_rad(float(pose["rotation_deg"]))
+	if DIAGONAL_V270.staged_ranged(clip):
+		if clip.contains("_heavy_"):
+			angle=lerp_angle(rest,angle,smoothstep(0.0,2.0,pose_frame))
+		if pose_frame>=6.0:
+			angle=lerp_angle(angle,rest,smoothstep(6.0,7.0,pose_frame))
+	else:
+		var recovery: float=clampf((pose_frame-6.0)/2.0,0.0,1.0)
+		angle+=sin(recovery*PI)*(0.12 if left else -0.12)
 	var source: Vector2 = pose["source_handle"]
 	pose["rotation_deg"] = rad_to_deg(angle)
 	pose["position"] = wrist - source.rotated(angle)

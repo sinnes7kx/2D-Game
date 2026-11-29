@@ -42,7 +42,7 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
 	style.texture=kit_texture("wide")
-	style.modulate_color=Color.WHITE.lerp(edge.lightened(0.52),0.22).lerp(bg.lightened(0.68),0.12)
+	style.modulate_color=Color(0.63,0.65,0.71,1.0).lerp(edge.lightened(0.40),0.09)
 	style.axis_stretch_horizontal=StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	style.axis_stretch_vertical=StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
@@ -58,7 +58,7 @@ static var _slot_draw_styles: Dictionary = {}
 static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=kit_texture("slot")
-	style.modulate_color=tint
+	style.modulate_color=Color(tint.r*0.57,tint.g*0.62,tint.b*0.72,tint.a)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_texture_margin(side,8.0)
 		style.set_content_margin(side,pad)
@@ -166,7 +166,7 @@ static func kit_texture(kind: String) -> AtlasTexture:
 static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=kit_texture("panel")
-	style.modulate_color=Color.WHITE.lerp(edge.lightened(0.50),0.17).lerp(bg.lightened(0.72),0.10)
+	style.modulate_color=Color(0.56,0.59,0.67,1.0).lerp(edge.lightened(0.36),0.10)
 	style.set_texture_margin(SIDE_LEFT,15.0)
 	style.set_texture_margin(SIDE_RIGHT,15.0)
 	style.set_texture_margin(SIDE_TOP,40.0)
@@ -184,3 +184,74 @@ static func hotbar_style() -> StyleBoxTexture:
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_content_margin(side,0.0)
 	return style
+
+# Blackened occupied wells avoid a stretched ornate frame on every tall
+# weapon. Retain the imported stone grain and a thin quality outline.
+static func draw_item_well(canvas: CanvasItem,rect: Rect2,ink: Color,opacity: float=1.0,selected: bool=false) -> void:
+	if not rect.has_area():
+		return
+	canvas.draw_rect(rect,Color(0.035,0.033,0.045,opacity))
+	canvas.draw_texture_rect(kit_texture("stone"),rect,false,Color(0.30,0.33,0.39,opacity*0.64))
+	var line: Color=Color("dfbd89") if selected else ink
+	line.a=opacity*(0.95 if selected else 0.72)
+	canvas.draw_rect(rect,line,false,1.7 if selected else 1.0)
+
+# Trim transparent icon padding once per texture, not during every hover.
+# Only source rectangles are retained; no extra GPU texture allocations.
+static var _icon_regions: Dictionary={}
+static func icon_region(tex: Texture2D) -> Rect2:
+	if tex==null:
+		return Rect2()
+	var id: int=tex.get_instance_id()
+	if _icon_regions.has(id):
+		return _icon_regions[id]
+	var region: Rect2=Rect2(Vector2.ZERO,tex.get_size())
+	var img: Image=tex.get_image()
+	if img!=null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		if not img.is_compressed():
+			var used: Rect2i=img.get_used_rect()
+			if used.has_area():
+				region=Rect2(used).grow(2.0).intersection(region)
+	if _icon_regions.size()>=256:
+		_icon_regions.erase(_icon_regions.keys()[0])
+	_icon_regions[id]=region
+	return region
+
+static func icon_fit(bounds: Rect2,source: Rect2) -> Rect2:
+	if not source.has_area():
+		return Rect2()
+	var available: Vector2=(bounds.size-Vector2(5,8)).max(Vector2.ONE)
+	var factor: float=minf(available.x/source.size.x,available.y/source.size.y)
+	var dimensions: Vector2=source.size*factor
+	return Rect2(bounds.get_center()-dimensions*0.5,dimensions)
+
+# A landscape blade in a 1x3 cell otherwise shrinks to the cell width.
+# Rotate only the inventory representation when doing so gives a materially
+# larger silhouette. Never mutate the source icon or the item footprint.
+static func icon_rotation(bounds: Rect2,source: Rect2) -> float:
+	if not source.has_area() or bounds.size.y<bounds.size.x*1.35 or source.size.x<source.size.y*1.20:
+		return 0.0
+	var available: Vector2=(bounds.size-Vector2(5,8)).max(Vector2.ONE)
+	var normal: float=minf(available.x/source.size.x,available.y/source.size.y)
+	var turned: float=minf(available.x/source.size.y,available.y/source.size.x)
+	return -PI*0.5 if turned>normal*1.20 else 0.0
+
+static func draw_item_icon(canvas: CanvasItem,tex: Texture2D,bounds: Rect2,opacity: float=1.0) -> void:
+	if tex==null:
+		return
+	var source: Rect2=icon_region(tex)
+	if not source.has_area():
+		return
+	var angle: float=icon_rotation(bounds,source)
+	var ink: Color=Color(1,1,1,opacity)
+	if is_zero_approx(angle):
+		canvas.draw_texture_rect_region(tex,icon_fit(bounds,source),source,ink,false,true)
+	else:
+		var available: Vector2=(bounds.size-Vector2(5,8)).max(Vector2.ONE)
+		var factor: float=minf(available.x/source.size.y,available.y/source.size.x)
+		var dimensions: Vector2=source.size*factor
+		canvas.draw_set_transform(bounds.get_center(),angle)
+		canvas.draw_texture_rect_region(tex,Rect2(-dimensions*0.5,dimensions),source,ink,false,true)
+		canvas.draw_set_transform(Vector2.ZERO)

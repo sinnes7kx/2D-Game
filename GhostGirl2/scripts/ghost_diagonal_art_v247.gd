@@ -221,6 +221,10 @@ static func wrist(clip: String, frame: int) -> Vector2:
 	if is_guard_clip(clip):
 		return guard_wrist(clip,frame)
 	var key: String = combat_body_source_v294(clip) if is_modular_combat_v294(clip) else clip
+	if staged_ranged(clip):
+		var sample: Dictionary=ranged_body_sample(clip,frame)
+		key=sample["clip"]
+		frame=int(sample["frame"])
 	for prefix in WEAPON_PREFIXES:
 		if key.begins_with(prefix):
 			key = key.trim_prefix(prefix)
@@ -300,6 +304,10 @@ static func far_wrist(clip: String, frame: int) -> Vector2:
 	var action: String = "idle_"
 	if is_modular_combat_v294(clip):
 		action=combat_body_source_v294(clip).trim_suffix(direction)
+	if staged_ranged(clip):
+		var sample: Dictionary=ranged_body_sample(clip,frame)
+		action=str(sample["clip"]).trim_suffix(direction)
+		frame=int(sample["frame"])
 	for name in ["walk_","jump_","dodge_"]:
 		if clip.contains("_"+name) or clip.begins_with(name):
 			action=name
@@ -547,6 +555,25 @@ static func combat_body_source_v294(clip: String) -> String:
 		action="idle_"
 	return action+diagonal_name(clip)
 
+# Grounded fallback ranged clips stage existing original diagonal cells.
+# They are not new painted attack art. Both wrists use the exact sampled
+# body cell; authored rows and airborne clips keep their own guides.
+static func staged_ranged(clip: String) -> bool:
+	return is_modular_combat_v294(clip) and not clip.contains("_air_") and not _authored_guides.has(clip) and (is_painted_bow_combat(clip) or clip.contains("forge_bow_") or clip.contains("crossbow_"))
+
+static func ranged_body_sample(clip: String,frame: int) -> Dictionary:
+	var i: int=clampi(frame,0,7)
+	var face: String=diagonal_name(clip)
+	var motion: Array[String]=["idle","idle","walk","walk","idle","idle","walk","idle"]
+	var indices: Array[int]=[0,1,1,2,2,3,6,0]
+	if clip.contains("_reload_"):
+		motion.assign(["idle","walk","walk","idle","walk","walk","idle","idle"])
+		indices.assign([0,2,3,2,5,6,6,0])
+	elif clip.contains("_heavy_"):
+		motion.assign(["idle","walk","walk","idle","idle","idle","walk","idle"])
+		indices.assign([0,1,2,2,3,3,6,0])
+	return {"clip":motion[i]+"_"+face,"frame":indices[i]}
+
 static func _install_modular_combat_v294(frames: SpriteFrames) -> void:
 	if _load_sheet(REVISED_ACTIONS)==null:
 		return # Never draw against unmatched legacy hand coordinates.
@@ -564,6 +591,8 @@ static func _install_modular_combat_v294(frames: SpriteFrames) -> void:
 					continue
 				if frames.get_frame_count(source)!=8 or frames.get_frame_count(timing)<8:
 					continue
+				if staged_ranged(target) and (not frames.has_animation("walk_"+direction) or frames.get_frame_count("walk_"+direction)!=8):
+					continue # Never sample a body cell without its matching wrist guide.
 				frames.add_animation(target)
 				_set_loop_v293(frames,target,false)
 				frames.set_animation_speed(target,frames.get_animation_speed(timing))
@@ -575,7 +604,8 @@ static func _install_modular_combat_v294(frames: SpriteFrames) -> void:
 					var duration: float = 0.0
 					for sample in range(start,stop):
 						duration += frames.get_frame_duration(timing,sample)
-					frames.add_frame(target,frames.get_frame_texture(source,i),duration)
+					var selected: Dictionary=ranged_body_sample(target,i) if staged_ranged(target) else {"clip":source,"frame":i}
+					frames.add_frame(target,frames.get_frame_texture(str(selected["clip"]),int(selected["frame"])),duration)
 				frames.set_meta("v294_reused_"+target,true)
 
 static func combat_clip_v294(requested: String,direction: String,frames: SpriteFrames) -> String:
