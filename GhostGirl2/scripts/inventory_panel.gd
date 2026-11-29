@@ -918,6 +918,10 @@ func _apply_rarity_preview(tier: int) -> void:
 	item.debug_forge_guard = -1
 	item.debug_forge_grip = -1
 	item.debug_collector_tier = tier
+	if tier==6:
+		item.set_debug_palette_preview(item.debug_palette_code if item.has_debug_palette_preview() else item.effect_palette_code_v303,2)
+	else:
+		item.set_debug_palette_preview("",-1)
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
 	_refresh_cosmetic_radio_panel(item)
