@@ -19,6 +19,16 @@ func _verify() -> void:
 		var item: GhostItemInstance = GhostItemGenerator.create(data, 208010 + i, quality)
 		item.collector_favorite = i == 0
 		inv.vault.append(item)
+	# Explicit persisted-roll fixtures independent of natural drop odds.
+	inv.vault[0].special_effect_v303=1
+	inv.vault[0].effect_palette_code_v303="111111"
+	inv.vault[1].special_effect_v303=2
+	inv.vault[1].effect_palette_code_v303="123456"
+	inv.vault[1].collector_locked=true
+	inv.vault[1].exhibition_slot=0
+	inv.vault[2].debug_visual_override=4
+	inv.vault[2].special_effect_v303=0
+	inv.vault[3].special_effect_v303=0
 	var owned: Array[GhostItemInstance] = inv.vault.duplicate()
 	var before: Dictionary = inv._build_save_data()
 	var eyes: Array[GhostItemInstance] = FILTERS.filtered(inv.vault, "wings")
@@ -44,9 +54,17 @@ func _verify() -> void:
 	if FILTERS.filtered(inv.vault, "wings", "unique").size() != 0:
 		_fail("Combined filters returned nonmatching items")
 		return
+	assert(FILTERS.filtered(inv.vault,"all","all",0,false,"",1)==[owned[0],owned[1]])
+	assert(FILTERS.filtered(inv.vault,"all","all",0,false,"",2)==[owned[0]])
+	assert(FILTERS.filtered(inv.vault,"all","all",0,false,"",3)==[owned[1]])
+	assert(FILTERS.filtered(inv.vault,"all","all",0,false,"",4)==[owned[1]])
+	assert(FILTERS.filtered(inv.vault,"all","all",0,false,"",5)==[owned[0],owned[2],owned[3]])
+	assert(FILTERS.filtered(inv.vault,"all","all",0,false,"pulse protected")==[owned[1]])
+	assert(FILTERS.filtered(inv.vault,"all","all",4)==owned)
+	assert(FILTERS.collector_label(owned[2])=="Ordinary appearance")
 	var ui: Control = VAULT.new()
 	root.add_child(ui)
-	ui.open_vault(inv, null)
+	ui.open_vault(inv, null,0)
 	var family: OptionButton = ui.get("family_filter") as OptionButton
 	var quality: OptionButton = ui.get("quality_filter") as OptionButton
 	var order: OptionButton = ui.get("order_filter") as OptionButton
@@ -66,6 +84,16 @@ func _verify() -> void:
 	if ui.get("shown").size() != 2:
 		_fail("Actual UI failed combined family/quality controls")
 		return
+	var collector: OptionButton=ui.get("collector_filter") as OptionButton
+	assert(collector!=null)
+	collector.select(2)
+	ui.refresh()
+	assert(ui.get("shown")==[owned[0]])
+	ui.set("selected_item",owned[0])
+	collector.select(3)
+	ui.refresh()
+	assert(ui.get("shown")==[owned[1]] and ui.get("selected_item")==null)
+	assert(str(ui.get("count_label").text).contains("1 shown"))
 	if inv.vault != owned or inv._build_save_data() != before:
 		_fail("Sorting or filtering mutated owned items or save records")
 		return

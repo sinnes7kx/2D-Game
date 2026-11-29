@@ -2,6 +2,7 @@
 extends Node2D
 ## Editor-positionable, non-pickup display. The actual item remains in the vault.
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
+const FILTERS = preload("res://scripts/v208_vault_filters.gd")
 @export_range(0, 5) var slot: int = 0
 var inventory: Node
 var model: Node2D
@@ -9,6 +10,7 @@ var displayed: GhostItemInstance
 var caption: Label
 var provenance: Label
 var time: float = 0.0
+var display_record: Dictionary = {}
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
@@ -52,13 +54,18 @@ func get_displayed_item() -> GhostItemInstance:
 func _refresh() -> void:
 	if not is_instance_valid(model):
 		return
+	var previous: GhostItemInstance = displayed
 	displayed = get_displayed_item()
 	# Render a display-only snapshot of the genuine stored look. Debug
 	# preview overrides do not leak into the permanent exhibition.
-	var view: GhostItemInstance = null
-	if displayed != null:
-		view = inventory._deserialize_item(inventory._serialize_item(displayed, Vector2i(-1, -1)))
-	model.call("set_item", view)
+	var record: Dictionary = inventory._serialize_item(displayed,Vector2i(-1,-1)) if displayed!=null else {}
+	if previous!=displayed or record!=display_record:
+		var view: GhostItemInstance = inventory._deserialize_item(record) if displayed!=null else null
+		var elapsed: float = float(model.get("elapsed"))
+		model.call("set_item",view)
+		if previous==displayed and displayed!=null:
+			model.set("elapsed",elapsed)
+		display_record=record.duplicate(true)
 	caption.text = display_caption(displayed, slot)
 	caption.add_theme_color_override("font_color", displayed.quality_color().lerp(Color("f5e6ec"), 0.32) if displayed != null else Color("a99ba9"))
 	provenance.text = display_provenance(displayed)
@@ -75,7 +82,7 @@ static func display_provenance(item: GhostItemInstance) -> String:
 	if item == null:
 		return "Awaiting a cherished find"
 	var location: String = item.origin_label()
-	var material: String = item.collector_material_label()
+	var material: String = FILTERS.collector_label(item)
 	if location.is_empty():
 		return material
 	return "%s  ·  %s" % [material, location]
