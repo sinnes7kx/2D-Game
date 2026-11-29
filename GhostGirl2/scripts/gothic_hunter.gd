@@ -23,6 +23,13 @@ const OCCULTIST_FRAMES: SpriteFrames = preload("res://assets/enemies/occultist/a
 @export var loot_template: GhostItemData
 @export var loot_seed: int = 93041
 @export var is_elite: bool = false
+# Optional encounter variant, sharing the existing Graveguard art/rig.
+@export var thorn_sentinel: bool=false
+const THORN_PULSE_RADIUS: float=158.0
+var thorn_pulse: bool=false
+var thorn_line: bool=false
+const THORN_LINE_REACH: float=232.0
+const THORN_LINE_HALF: float=34.0
 @export_enum("random", "normal", "magic", "rare", "set", "unique") var loot_quality: String = "random"
 
 const REST: int = 0
@@ -78,6 +85,8 @@ func _ready() -> void:
 	collision_mask = 2
 	if not Engine.is_editor_hint():
 		add_to_group("enemies")
+		if archetype=="graveguard":
+			set_meta("arrow_impact_material","metal")
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
@@ -148,7 +157,7 @@ func _physics_process(delta: float) -> void:
 				flank_cooldown = 5.9
 				flank_side = -1.0 if posmod(loot_seed + attack_pattern_count, 2) == 0 else 1.0
 				last_target = offset.normalized()
-			elif distance < attack_distance and _can_see_player(girl):
+			elif distance < warning_reach() and _can_see_player(girl):
 				if archetype == "blade_hunter" and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
 					_start_feint(offset)
 				else:
@@ -176,18 +185,28 @@ func _physics_process(delta: float) -> void:
 						state = LUNGE
 						remaining = 0.32 if archetype == "bell_keeper" else 0.23
 					"graveguard":
-						# Slow, locked cleaver arc; scenery still blocks contact.
-						if not strike_done and graveguard_contact(offset,last_target,attack_distance) and _can_see_player(girl):
-							if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
+						# Sentinel alternates a locked cleave with a jumpable root pulse.
+						var pulse_attack: bool=thorn_sentinel and thorn_pulse
+						var line_attack: bool=thorn_sentinel and thorn_line
+						var airborne: bool=float(girl.get("jump_time_left"))>0.0
+						var in_contact: bool=thorn_pulse_contact(offset,airborne) if pulse_attack else (thorn_line_contact(offset,last_target,airborne) if line_attack else graveguard_contact(offset,last_target,attack_distance))
+						if not strike_done and in_contact and _can_see_player(girl):
+							if not pulse_attack and not line_attack and girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
 								return
 							if girl.has_method("register_confirmed_evade"):
 								girl.call("register_confirmed_evade",self,global_position)
 							girl.call("receive_damage",strike_damage,global_position)
 						strike_done=true
 						state=RECOVER
-						remaining=1.45
+						remaining=1.80 if thorn_sentinel else 1.45
 						attack_visual_hold=0.18
-						COMBAT_JUICE.play(get_tree().current_scene,global_position,"heavy_swing",-18.0)
+						if pulse_attack:
+							PHYSICAL_FEEL.burst(get_parent(),global_position,"slam",1.05,Vector2.ZERO,loot_seed+attack_pattern_count)
+						elif line_attack:
+							# One contact test above; these are cosmetic root eruptions only.
+							for step in range(1,4):
+								PHYSICAL_FEEL.burst(get_parent(),global_position+last_target*float(step)*58.0,"stone",0.45,last_target,loot_seed+step)
+						COMBAT_JUICE.play(get_tree().current_scene,global_position,"ground_slam" if pulse_attack or line_attack else "heavy_swing",-18.0)
 					"occultist":
 						_release_hex_bolt(girl)
 						attack_visual_hold = 0.42
@@ -272,8 +291,34 @@ func _start_feint(offset: Vector2) -> void:
 	feint_side = -1.0 if posmod(attack_pattern_count + loot_seed, 2) == 0 else 1.0
 	last_target = offset.normalized() if offset.length_squared() > 0.001 else Vector2.DOWN
 
+# Phase changes only at the start of a new warning. Never change a tell
+# after it has committed. The wider reach applies only to the next line.
+static func thorn_pattern(index: int,health: float,maximum: float) -> String:
+	if maximum>0.0 and health<=maximum*0.5:
+		return ["cleave","pulse","line"][posmod(index-1,3)]
+	return "pulse" if index%2==0 else "cleave"
+
+func warning_reach() -> float:
+	if thorn_sentinel and archetype=="graveguard" and thorn_pattern(attack_pattern_count+1,hp,maximum_health)=="line":
+		return THORN_LINE_REACH-18.0
+	return attack_distance
+
+static func thorn_line_contact(offset: Vector2,axis: Vector2,airborne: bool) -> bool:
+	if airborne or axis.is_zero_approx():
+		return false
+	var unit: Vector2=axis.normalized()
+	var along: float=offset.dot(unit)
+	return along>=0.0 and along<=THORN_LINE_REACH and absf(offset.cross(unit))<=THORN_LINE_HALF
+
 func _start_warning(offset: Vector2, windup: float) -> void:
 	attack_pattern_count += 1
+	var pattern: String=thorn_pattern(attack_pattern_count,hp,maximum_health) if thorn_sentinel and archetype=="graveguard" else "cleave"
+	thorn_pulse=pattern=="pulse"
+	thorn_line=pattern=="line"
+	if thorn_pulse:
+		windup=maxf(windup,1.30)
+	elif thorn_line:
+		windup=maxf(windup,1.45)
 	state = WARN
 	remaining = windup
 	active_warning_duration = maxf(0.05, windup)
@@ -309,6 +354,9 @@ func _release_hex_bolt(girl: CharacterBody2D) -> void:
 	var target_pos: Vector2 = girl.global_position + Vector2(0, -14)
 	bolt.set("heading", (target_pos - origin).normalized())
 	bolt.set("caster_rid", get_rid())
+	if has_meta("vigil_owner"):
+		bolt.set_meta("vigil_owner",get_meta("vigil_owner"))
+		bolt.add_to_group("vigil_projectile")
 	bolt.set("damage", strike_damage)
 	# Every third occultist bolt has a shallow, readable weaving trajectory.
 	# Still ONE raycast projectile and the exact same per-bolt damage.
@@ -320,6 +368,9 @@ func _release_hex_bolt(girl: CharacterBody2D) -> void:
 # Local obstacle steering rather than always running into the nearest wall.
 # This is deliberately lightweight: rooms have hand-editable collision geometry
 # but no automatically generated navmesh yet.
+static func thorn_pulse_contact(offset: Vector2,airborne: bool) -> bool:
+	return not airborne and offset.length_squared()<=THORN_PULSE_RADIUS*THORN_PULSE_RADIUS
+
 static func graveguard_contact(offset: Vector2,axis: Vector2,reach: float) -> bool:
 	return offset.length_squared()<=pow(reach+24.0,2.0) and (offset.length_squared()<1.0 or axis.dot(offset.normalized())>=0.42)
 
@@ -519,6 +570,12 @@ func _draw() -> void:
 		var lean: float = last_target.x*(5.0 if state==WARN else 1.0)
 		var tint: Color = Color("e6c6b7") if stagger_flash>0.0 else Color.WHITE
 		draw_texture_rect(GRAVEGUARD_ART,Rect2(-48+lean,-104,96,109),false,tint)
+		if thorn_sentinel:
+			draw_arc(Vector2(0,-95),24.0,PI,TAU,24,Color("e5c4a0") if hp<=maximum_health*0.5 else Color("c6a9d8"),2.0,true)
+			for i in range(5):
+				var angle: float=PI+float(i)*PI/4.0
+				var p: Vector2=Vector2(0,-95)+Vector2.from_angle(angle)*24.0
+				draw_line(p,p+Vector2.from_angle(angle)*7.0,Color("c6a9d8"),1.8,true)
 	elif not _illustrated_enemy():
 		var gray: Color = Color("a1a0a4") if archetype == "mourner" else (Color("8c7a76") if archetype == "blade_hunter" else (Color("706b80") if archetype == "occultist" else Color("77767d")))
 		if stagger_flash > 0.0:
@@ -576,7 +633,19 @@ func _draw() -> void:
 		var warning_color: Color = Color(0.88, 0.44, 0.39, 0.57 + pulse)
 		var sweep: float = acos(0.42) if archetype=="graveguard" else PI if archetype == "warder" else (0.57 if archetype == "bell_keeper" else (0.38 if archetype == "blade_hunter" else 1.1))
 		var angle: float = last_target.angle()
-		draw_arc(Vector2.ZERO, attack_distance + (24.0 if archetype=="graveguard" else (35.0 if archetype == "warder" else 0.0)), -PI if archetype == "warder" else angle - sweep, PI if archetype == "warder" else angle + sweep, 52, warning_color, 3.0, true)
+		if thorn_sentinel and thorn_line:
+			var normal: Vector2=Vector2(-last_target.y,last_target.x)*THORN_LINE_HALF
+			var end: Vector2=last_target*THORN_LINE_REACH
+			draw_colored_polygon(PackedVector2Array([normal,end+normal,end-normal,-normal]),Color(0.52,0.22,0.40,0.10+tell_progress*0.10))
+			draw_line(normal,end+normal,Color("c499d9"),2.0,true)
+			draw_line(-normal,end-normal,Color("c499d9"),2.0,true)
+			draw_line(Vector2.ZERO,end*tell_progress,warning_color,3.0,true)
+		elif thorn_sentinel and thorn_pulse:
+			draw_circle(Vector2.ZERO,THORN_PULSE_RADIUS,Color(0.52,0.22,0.40,0.07+tell_progress*0.06))
+			draw_arc(Vector2.ZERO,THORN_PULSE_RADIUS,0.0,TAU,64,Color("c499d9"),3.0,true)
+			draw_arc(Vector2.ZERO,THORN_PULSE_RADIUS*tell_progress,0.0,TAU,48,warning_color,1.5,true)
+		else:
+			draw_arc(Vector2.ZERO, attack_distance + (24.0 if archetype=="graveguard" else (35.0 if archetype == "warder" else 0.0)), -PI if archetype == "warder" else angle - sweep, PI if archetype == "warder" else angle + sweep, 52, warning_color, 3.0, true)
 		# The thin inner sweep closes as the real windup reaches its release;
 		# a different tint per archetype makes attack timing readable.
 		var tell_color: Color = Color("b7a1ed") if archetype == "occultist" else (Color("efc88f") if archetype == "warder" else Color("edb0a2"))
