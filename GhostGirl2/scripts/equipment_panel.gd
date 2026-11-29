@@ -67,6 +67,16 @@ func _ready() -> void:
 		swatch.offset_bottom = -7.0
 		swatch.visible = false
 		button.add_child(swatch)
+		button.resized.connect(_resize_prismatic_slot.bind(button))
+
+func _resize_prismatic_slot(button: Button) -> void:
+	var frame: ColorRect=button.get_node_or_null("PrismaticSlot") as ColorRect
+	if not is_instance_valid(frame):
+		return
+	frame.size=(button.size-Vector2(4,4)).max(Vector2.ONE)
+	var mat: ShaderMaterial=frame.material as ShaderMaterial
+	if mat!=null:
+		mat.set_shader_parameter("slot_size",frame.size)
 
 func bind_inventory(value: Node) -> void:
 	inventory = value
