@@ -88,6 +88,9 @@ func _ready() -> void:
 	stage.add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	model = MODEL.new()
+	# Painted weapon layers may have negative relative z values; keep the
+	# whole display model above the decorative backing.
+	model.z_index=4
 	stage.add_child(model)
 	stage.resized.connect(_position_model)
 	stage.gui_input.connect(_stage_input)
