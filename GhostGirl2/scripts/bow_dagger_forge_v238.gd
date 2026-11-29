@@ -58,6 +58,7 @@ static func span(name: String, face: String, frame: int) -> PackedVector2Array:
 
 static func bow_span(body: AnimatedSprite2D, name: String, face: String, frame: int, heading: Vector2) -> PackedVector2Array:
 	var points: PackedVector2Array = span(name, face, frame)
+	points=preload("res://scripts/cardinal_ranged_frames_v302.gd").retarget(body,name,frame,points,0 if face=="left" else 1,HAND.direction(face),32.0)
 	return AIM.aimed_span(body, points, heading) if name.begins_with("attack_") else points
 
 static func limbs(grip: Vector2, axis: Vector2, base: String, width_scale: float) -> Array[PackedVector2Array]:

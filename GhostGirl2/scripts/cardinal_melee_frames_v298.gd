@@ -18,7 +18,8 @@ const STEMS: Array[String] = [
 	"attack_dagger_pierce_", "attack_dagger_heavy_pierce_", "attack_nocturne_dagger_pierce_", "attack_nocturne_dagger_heavy_pierce_",
 	"attack_spear_pierce_", "attack_spear_heavy_pierce_", "attack_briarwake_spear_pierce_", "attack_briarwake_spear_heavy_pierce_",
 	"attack_scythe_light_", "attack_scythe_heavy_", "attack_halberd_light_", "attack_halberd_heavy_", "attack_maul_light_", "attack_maul_heavy_", "attack_ashglass_maul_light_", "attack_ashglass_maul_heavy_",
-	"attack_twinblade_light_", "attack_twinblade_heavy_", "attack_rosemirror_twinblade_light_", "attack_rosemirror_twinblade_heavy_"
+	"attack_twinblade_light_", "attack_twinblade_heavy_", "attack_rosemirror_twinblade_light_", "attack_rosemirror_twinblade_heavy_",
+	"attack_forge_dagger_pierce_", "attack_forge_dagger_heavy_pierce_", "attack_rapier_pierce_", "attack_rapier_heavy_pierce_", "attack_axe_light_", "attack_axe_heavy_"
 ]
 
 static func face_for(clip: String) -> String:

@@ -249,13 +249,17 @@ func get_weapon_span(animation_name: String, frame_index: int) -> PackedVector2A
 	var melee = preload("res://scripts/cardinal_melee_frames_v298.gd")
 	if _is_equipped(animation_name) and melee.sample_for(body,animation_name,frame_index)!=-2:
 		var length: float = 67.0
-		var upright: bool = animation_name.contains("spear_") or animation_name.contains("twinblade")
+		var upright: bool = animation_name.contains("spear_") or animation_name.contains("twinblade") or animation_name.contains("rapier_") or animation_name.contains("axe_")
 		if animation_name.contains("dagger_"):
 			length=DAGGER_THRUST.SINGLE_LENGTH
 		elif animation_name.contains("spear_"):
 			length=74.0
 		elif animation_name.contains("twinblade"):
 			length=76.0
+		elif animation_name.contains("rapier_"):
+			length=84.0
+		elif animation_name.contains("axe_"):
+			length=68.0
 		span=melee.single_span(body,animation_name,frame_index,span,length,upright)
 	if span.size()==2 and player!=null and animation_name.begins_with("attack_seraph_scythe_"):
 		var face: String = preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(animation_name)
@@ -372,7 +376,7 @@ func _authored_weapon_span(animation_name: String, frame_index: int) -> PackedVe
 	if not _is_equipped(animation_name):
 		return empty
 	if animation_name.contains("crossbow_"):
-		return CROSSBOW_V236.span(animation_name, animation_name.get_slice("_", animation_name.get_slice_count("_") - 1), frame_index)
+		return CROSSBOW_V236.body_span(body,animation_name, animation_name.get_slice("_", animation_name.get_slice_count("_") - 1), frame_index)
 	if animation_name.contains("sword_modular_"):
 		var face: String = animation_name.get_slice("_", animation_name.get_slice_count("_") - 1)
 		return single_sword_span(animation_name, face, frame_index)
@@ -498,7 +502,7 @@ func _draw() -> void:
 		var colors: Array[Color] = held.glow_gradient_colors()
 		if base == "blackthorn_crossbow_v236":
 			var face: String = animation_name.get_slice("_", animation_name.get_slice_count("_") - 1)
-			var off: PackedVector2Array = CROSSBOW_V236.offhand_span(animation_name, face, body.frame, tangent)
+			var off: PackedVector2Array = CROSSBOW_V236.body_offhand_span(body,animation_name, face, body.frame, tangent)
 			if CLEAN_CARRY.applies(body,animation_name):
 				var wrist: Vector2 = CLEAN_CARRY.grip(animation_name,body.frame,1-CLEAN_CARRY.lead_hand(animation_name))
 				off=PackedVector2Array() if wrist==Vector2.INF else PackedVector2Array([wrist,wrist+tangent*32.0])
