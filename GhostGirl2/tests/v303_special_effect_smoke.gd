@@ -133,7 +133,7 @@ func _verify() -> void:
 	popup.call("display_item",ordinary,item,false)
 	assert(current_border.visible and equipped_border.visible)
 	assert(current_panel.material==null and equipped_panel.material is ShaderMaterial)
-	assert(is_equal_approx(float(equipped_panel.material.get_shader_parameter("power")),FRAME.tier_power(2)))
+	assert(is_equal_approx(float((equipped_panel.material as ShaderMaterial).get_shader_parameter("power")),FRAME.tier_power(2)))
 	ordinary.rainbow_skin=true
 	assert(not ordinary.is_prismatic() and MARKUP.special_title(ordinary).is_empty())
 	ordinary.rainbow_skin=false
@@ -159,7 +159,7 @@ func _verify() -> void:
 		popup.call("display_item",item,ordinary,false)
 		assert(current_border.get("_colors")==item.glow_gradient_colors())
 		for index in range(6):
-			assert(current_panel.material.get_shader_parameter("palette_%d"%index)==item.glow_gradient_colors()[index])
+			assert((current_panel.material as ShaderMaterial).get_shader_parameter("palette_%d"%index)==item.glow_gradient_colors()[index])
 		assert(item.set_debug_palette_preview(""))
 		assert(item.glow_gradient_colors()==genuine and item.debug_border_tier==-1)
 		var detached: GhostItemInstance=ordinary.debug_preview_copy()
@@ -173,6 +173,20 @@ func _verify() -> void:
 		assert(MARKUP.special_title(ordinary).is_empty() and CHOICES.effect_scale(ordinary)>0.0)
 		popup.call("display_item",ordinary,null,false)
 		assert(current_border.get("_prismatic"))
+		assert(ordinary.set_debug_palette_preview(""))
+		popup.call("display_item",ordinary,null,false)
+		assert(current_panel.material==null and equipped_panel.material==null)
+		# Two different palettes must not share mutable material parameters.
+		assert(ordinary.set_debug_palette_preview("777888",1))
+		popup.call("display_item",item,ordinary,false)
+		var left: ShaderMaterial=current_panel.material as ShaderMaterial
+		var right: ShaderMaterial=equipped_panel.material as ShaderMaterial
+		assert(left!=null and right!=null and left!=right)
+		for index in range(6):
+			assert(left.get_shader_parameter("palette_%d"%index)==item.glow_gradient_colors()[index])
+			assert(right.get_shader_parameter("palette_%d"%index)==ordinary.glow_gradient_colors()[index])
+		popup.call("display_item",item,null,false)
+		assert(equipped_panel.material==null and current_panel.material==left)
 		assert(ordinary.set_debug_palette_preview(""))
 		var lab: ConfirmationDialog=preload("res://scripts/ui/debug_item_lab.gd").new()
 		root.add_child(lab)
