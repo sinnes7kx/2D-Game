@@ -7,12 +7,15 @@ const SHADOW = preload("res://scripts/atmosphere_textures_v278.gd")
 const ART: Dictionary = {
 	"iron":preload("res://assets/world/arena_v279/iron_penitent.svg"),
 	"bell":preload("res://assets/world/arena_v279/bell_widow.svg"),
-	"astral":preload("res://assets/world/arena_v279/astral_inquisitor.svg")
+	"astral":preload("res://assets/world/arena_v279/astral_inquisitor.svg"),
+	"gravebound":preload("res://assets/world/arena_v279/gravebound_executioner.svg")
 }
+const EXECUTIONER_CLEAVER: Texture2D = preload("res://assets/world/arena_v279/gravebound_cleaver.svg")
 const DATA: Dictionary = {
 	"iron":{"title":"THE IRON PENITENT","hp":320.0,"speed":112.0,"color":Color("d6af91"),"reward":"res://items/hollowbell_maul_v277.tres","hint":"Circle behind the shield or break its guard with heavy blows."},
 	"bell":{"title":"THE BELL WIDOW","hp":390.0,"speed":102.0,"color":Color("dab1cf"),"reward":"res://items/frostveil_bow_v277.tres","hint":"Jump the ground pulses. Punish the recovery."},
-	"astral":{"title":"THE ASTRAL INQUISITOR","hp":440.0,"speed":142.0,"color":Color("aebff4"),"reward":"res://items/mourning_star_crossbow_v277.tres","hint":"Hook the exposed channel; evade the locked beam."}
+	"astral":{"title":"THE ASTRAL INQUISITOR","hp":440.0,"speed":142.0,"color":Color("aebff4"),"reward":"res://items/mourning_star_crossbow_v277.tres","hint":"Hook the exposed channel; evade the locked beam."},
+	"gravebound":{"title":"THE GRAVEBOUND EXECUTIONER","hp":420.0,"speed":116.0,"color":Color("d4a18a"),"reward":"res://items/gravebell_maul_v170.tres","hint":"Circle the cleaver, jump the stomp, and punish the long recovery."}
 }
 const FLOOR: Rect2 = Rect2(155,205,1490,860)
 const SEEK: int = 0
@@ -64,7 +67,7 @@ func _ready() -> void:
 	collision_layer=16
 	collision_mask=2
 	add_to_group("enemies")
-	set_meta("arrow_impact_material","metal" if boss_id=="iron" else "magic")
+	set_meta("arrow_impact_material","metal" if boss_id in ["iron","gravebound"] else "magic")
 	var feet: CollisionShape2D = CollisionShape2D.new()
 	var shape: CircleShape2D = CircleShape2D.new()
 	shape.radius=36.0
@@ -95,6 +98,9 @@ static func hit_region(kind: String, origin: Vector2, axis: Vector2, mark: Vecto
 		"bell_sweep": return d<=170.0 and (d<1.0 or axis.dot(offset.normalized())>=-0.18)
 		"astral_beam": return d<=1050.0 and axis.dot(offset)>=0.0 and absf(offset.cross(axis))<=43.0
 		"astral_seal": return point.distance_to(mark)<=118.0
+		"grave_cleave": return d<=195.0 and (d<1.0 or axis.dot(offset.normalized())>=0.10)
+		"grave_stomp": return not airborne and d<=218.0
+		"grave_chop": return d<=350.0 and axis.dot(offset)>=0.0 and absf(offset.cross(axis))<=48.0
 	return false
 
 static func wave_crossed(before: float, after: float) -> bool:
@@ -125,6 +131,13 @@ static func pattern(id: String, stage: int, index: int, distance: float) -> Arra
 				result.assign(["astral_seal","astral_seal","astral_beam"])
 			else:
 				result.assign(["astral_beam"] if index%2==0 else ["astral_seal"])
+		"gravebound":
+			if distance>210.0:
+				result.assign(["grave_chop","grave_cleave"] if stage==2 else ["grave_chop"])
+			elif stage==2:
+				result.assign(["grave_cleave","grave_stomp","grave_chop"] if index%2==0 else ["grave_stomp","grave_cleave"])
+			else:
+				result.assign(["grave_cleave"] if index%2==0 else ["grave_stomp"])
 	return result
 
 static func champion_pattern(id: String, stage: int, index: int, distance: float) -> Array[String]:
@@ -141,6 +154,11 @@ static func champion_pattern(id: String, stage: int, index: int, distance: float
 				result.append("bell_sweep")
 		"astral":
 			result.assign(["astral_seal","astral_seal","astral_seal","astral_beam"] if stage==2 else ["astral_seal","astral_beam"])
+		"gravebound":
+			if distance>210.0:
+				result.assign(["grave_chop","grave_chop","grave_stomp"] if stage==2 else ["grave_chop","grave_cleave"])
+			else:
+				result.assign(["grave_cleave","grave_stomp","grave_cleave","grave_chop"] if stage==2 else ["grave_cleave","grave_stomp"])
 	return result
 
 static func guard_factor(id: String, state: int, facing: Vector2, attacker_offset: Vector2) -> float:
@@ -206,7 +224,7 @@ func _physics_process(delta: float) -> void:
 		var aim: Vector2 = offset.normalized() if distance>1.0 else direction
 		# A shield cannot instantly track a player circling its flank.
 		direction=Vector2.from_angle(rotate_toward(direction.angle(),aim.angle(),delta*(2.1 if boss_id=="iron" else 5.0)))
-		var distance_gate: float = 470.0 if boss_id=="iron" else (490.0 if boss_id=="bell" else 540.0)
+		var distance_gate: float = 335.0 if boss_id=="gravebound" else (470.0 if boss_id=="iron" else (490.0 if boss_id=="bell" else 540.0))
 		var walk: Vector2 = Vector2.ZERO
 		if boss_id=="astral" and distance<215.0:
 			walk=-aim
@@ -250,6 +268,9 @@ func _next_followup() -> void:
 		"bell_wave": total=0.88
 		"astral_beam": total=1.65
 		"astral_seal": total=0.85
+		"grave_cleave": total=0.96
+		"grave_stomp": total=1.12
+		"grave_chop": total=1.30
 		_: total=0.78
 	if champion and attack!="astral_beam":
 		total*=0.90
@@ -265,7 +286,7 @@ func _finish_step() -> void:
 			timer*=0.85
 		return
 	mode=RECOVER
-	timer=1.65 if boss_id=="bell" else (1.45 if boss_id=="iron" else 1.8)
+	timer=1.95 if boss_id=="gravebound" else (1.65 if boss_id=="bell" else (1.45 if boss_id=="iron" else 1.8))
 	if champion:
 		timer*=0.92
 	opening="EXPOSED · PUNISH"
@@ -332,12 +353,13 @@ func _damage_player(amount: float) -> void:
 func _resolve() -> void:
 	release_left=0.24
 	FX.burst(get_parent(),global_position+Vector2(0,-12),"slam" if boss_id!="astral" else "stone",0.9,direction,attack_index+279)
-	AUDIO.play(get_parent(),global_position,"spell_release_heavy" if boss_id=="astral" else "ground_slam",-14.0)
+	var cue: String = "spell_release_heavy" if boss_id=="astral" else ("axe_impact" if boss_id=="gravebound" and attack!="grave_stomp" else "ground_slam")
+	AUDIO.play(get_parent(),global_position,cue,-14.0)
 	FX.rumble(global_position,5.5)
 	var airborne: bool = float(player.get("jump_time_left"))>0.0
 	if not hit_region(attack,global_position,direction,target_point,player.global_position,airborne):
 		return
-	var damage: float = 15.0 if boss_id=="iron" else (18.0 if boss_id=="bell" else 16.0)
+	var damage: float = (22.0 if attack=="grave_chop" else (18.0 if attack=="grave_stomp" else 19.0)) if boss_id=="gravebound" else (15.0 if boss_id=="iron" else (18.0 if boss_id=="bell" else 16.0))
 	if phase==2:
 		damage*=1.14
 	_damage_player(damage)
@@ -417,10 +439,17 @@ func _draw() -> void:
 	draw_texture_rect(SHADOW.shadow(),Rect2(-68,-19,136,38),false,Color(0.03,0.02,0.05,0.68))
 	var tex: Texture2D = ART[boss_id]
 	var bob: float = sin(age*3.0)*(3.0 if boss_id=="astral" else 1.2)
-	var lean: float = direction.x*(4.0 if mode==TELL else 1.5)
+	var lean: float = direction.x*(9.0 if boss_id=="gravebound" and mode==TELL else (4.0 if mode==TELL else 1.5))
 	var tint: Color = Color.WHITE.lerp(ink,0.55) if flash>0.0 else Color.WHITE
 	var stride: float = sin(age*15.0)*3.0 if mode==CHARGE else 0.0
-	draw_texture_rect(tex,Rect2(-78+lean,-160+bob+stride,156,160),false,tint)
+	var bounds: Rect2=Rect2(-92+lean,-188+bob+stride,184,188) if boss_id=="gravebound" else Rect2(-78+lean,-160+bob+stride,156,160)
+	draw_texture_rect(tex,bounds,false,tint)
+	if boss_id=="gravebound":
+		var grip: Vector2=Vector2(43.0+lean,-76.0+bob+stride)
+		var pose: float=executioner_angle(attack,mode,timer,total,release_left,direction)
+		draw_set_transform(grip,pose)
+		draw_texture_rect(EXECUTIONER_CLEAVER,Rect2(-16,-86,43,99),false,tint)
+		draw_set_transform(Vector2.ZERO)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL] and poise>0.0:
 		draw_arc(Vector2(0,-95),39.0,-PI*0.5,-PI*0.5+TAU*clampf(poise/65.0,0.0,1.0),32,Color("f2c695"),2.6,true)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL]:
@@ -432,6 +461,24 @@ func _draw() -> void:
 	if boss_id=="astral" and mode==TELL and attack=="astral_beam":
 		draw_arc(Vector2(0,-88),48.0,0.0,TAU,32,Color("d8c6ff"),2.0,true)
 		draw_circle(Vector2(0,-88),6.0,Color("f4e3ff"))
+
+# Render-only cleaver rotation about the painted gauntlet. Damage regions
+# remain the same locked ground-space tells and resolve once.
+static func executioner_angle(kind: String,state: int,left: float,duration: float,release: float,axis: Vector2) -> float:
+	var side: float = -1.0 if axis.x<0.0 else 1.0
+	var rest: float = 0.32*side
+	var wind: float = -1.10*side if kind=="grave_cleave" else -0.55*side
+	var strike: float = 1.78*side if kind=="grave_cleave" else 1.30*side
+	if kind=="grave_stomp":
+		wind=-0.28*side
+		strike=0.56*side
+	if state==TELL:
+		var t: float=clampf(1.0-left/maxf(0.01,duration),0.0,1.0)
+		return lerpf(rest,wind,smoothstep(0.0,0.82,t))
+	if release>0.0 and state in [RECOVER,INTERVAL]:
+		var t: float=clampf(1.0-release/0.24,0.0,1.0)
+		return lerpf(wind,strike,smoothstep(0.0,0.45,t)) if t<=0.45 else lerpf(strike,rest,smoothstep(0.45,1.0,t))
+	return rest
 
 func _draw_tell(ink: Color,a: float) -> void:
 	var fill: Color = Color(ink.r,ink.g,ink.b,a*0.36)
@@ -447,21 +494,22 @@ func _draw_tell(ink: Color,a: float) -> void:
 			draw_colored_polygon(PackedVector2Array([normal*55.0,finish+normal*55.0,finish-normal*55.0,-normal*55.0]),fill)
 			draw_line(normal*55.0,finish+normal*55.0,edge,2.4,true)
 			draw_line(-normal*55.0,finish-normal*55.0,edge,2.4,true)
-		"bell_pulse":
-			draw_circle(Vector2.ZERO,245.0,fill)
-			draw_arc(Vector2.ZERO,245.0,0,TAU,72,edge,2.4,true)
-			draw_arc(Vector2.ZERO,245.0*(1.0-clampf(timer/maxf(0.01,total),0.0,1.0)),0,TAU,64,edge,2.0,true)
-		"shield_sweep","bell_sweep":
-			var radius: float = 160.0 if attack=="shield_sweep" else 170.0
-			var angle: float = acos(0.25) if attack=="shield_sweep" else acos(-0.18)
+		"bell_pulse","grave_stomp":
+			var radius: float = 218.0 if attack=="grave_stomp" else 245.0
+			draw_circle(Vector2.ZERO,radius,fill)
+			draw_arc(Vector2.ZERO,radius,0,TAU,72,edge,2.4,true)
+			draw_arc(Vector2.ZERO,radius*(1.0-clampf(timer/maxf(0.01,total),0.0,1.0)),0,TAU,64,edge,2.0,true)
+		"shield_sweep","bell_sweep","grave_cleave":
+			var radius: float = 195.0 if attack=="grave_cleave" else (160.0 if attack=="shield_sweep" else 170.0)
+			var angle: float = acos(0.10) if attack=="grave_cleave" else (acos(0.25) if attack=="shield_sweep" else acos(-0.18))
 			var points: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
 			for i in range(41):
 				points.append(Vector2.from_angle(direction.angle()+lerpf(-angle,angle,float(i)/40.0))*radius)
 			draw_colored_polygon(points,fill)
 			draw_arc(Vector2.ZERO,radius,direction.angle()-angle,direction.angle()+angle,40,edge,2.5,true)
-		"shield_lance","astral_beam":
-			var length: float = 285.0 if attack=="shield_lance" else 1050.0
-			var width: float = 39.0 if attack=="shield_lance" else 43.0
+		"shield_lance","astral_beam","grave_chop":
+			var length: float = 350.0 if attack=="grave_chop" else (285.0 if attack=="shield_lance" else 1050.0)
+			var width: float = 48.0 if attack=="grave_chop" else (39.0 if attack=="shield_lance" else 43.0)
 			draw_colored_polygon(PackedVector2Array([normal*width,direction*length+normal*width,direction*length-normal*width,-normal*width]),fill)
 			draw_line(normal*width,direction*length+normal*width,edge,2.0,true)
 			draw_line(-normal*width,direction*length-normal*width,edge,2.0,true)

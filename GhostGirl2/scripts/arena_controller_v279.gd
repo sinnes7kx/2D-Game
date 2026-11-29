@@ -2,7 +2,7 @@ extends Node2D
 ## Persistent victory/claim flags use the existing inventory save dictionary.
 ## No normal monster drops or new save files; replays are for mastery.
 const BOSS = preload("res://scripts/arena_boss_v279.gd")
-const ORDER: Array[String] = ["iron","bell","astral"]
+const ORDER: Array[String] = ["iron","bell","astral","gravebound"]
 var world: Node
 var active_boss: CharacterBody2D
 var pending_id: String = ""
@@ -176,6 +176,12 @@ func _physics_process(delta: float) -> void:
 			hint="CHANNEL EXPOSED · Q HOOK OR EVADE"
 		elif state==BOSS.TELL and attack=="astral_seal":
 			hint="ASTRAL SEAL · KEEP MOVING"
+		elif state==BOSS.TELL and attack=="grave_stomp":
+			hint="GRAVE STOMP · JUMP OR RETREAT"
+		elif state==BOSS.TELL and attack=="grave_chop":
+			hint="OVERHEAD CHOP · SIDESTEP"
+		elif state==BOSS.TELL and attack=="grave_cleave":
+			hint="CLEAVER SWEEP · FLANK OR EVADE"
 		elif str(active_boss.get("boss_id"))=="iron":
 			hint="GUARDED · FLANK OR BREAK GUARD"
 		var status: String = ("II  ·  " if phase==2 else "")+hint

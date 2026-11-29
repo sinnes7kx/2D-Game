@@ -13,7 +13,7 @@ func _verify() -> void:
 	assert(room.has_node("Gameplay/ArenaController"))
 	assert(room.has_node("Gameplay/Portals/lanternhaven"))
 	assert(room.has_node("SpawnPoints/From_lanternhaven"))
-	assert(room.get_node("Gameplay/Challenges").get_child_count()==3)
+	assert(room.get_node("Gameplay/Challenges").get_child_count()==4)
 	assert(room.get_node("PaintedRoom").texture.get_size()==Vector2(1800,1250))
 	var town: Node2D = TOWN.instantiate()
 	assert(town.has_node("Gameplay/Portals/colosseum"))
@@ -22,6 +22,8 @@ func _verify() -> void:
 	var ids: Dictionary = {}
 	for id in ARENA.ORDER:
 		assert(BOSS.DATA.has(id))
+		assert(room.has_node("Gameplay/Challenges/"+id))
+		assert(BOSS.ART[id]!=null)
 		assert(not ids.has(ARENA.victory_key(id)))
 		ids[ARENA.victory_key(id)]=true
 		assert(ARENA.victory_key(id)!=ARENA.reward_key(id))
@@ -46,6 +48,13 @@ func _verify() -> void:
 	assert(not BOSS.hit_region("astral_beam",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(450,44),false))
 	assert(BOSS.hit_region("astral_seal",Vector2.ZERO,Vector2.RIGHT,Vector2(450,0),Vector2(450,100),false))
 	assert(not BOSS.hit_region("shield_sweep",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(-100,0),false))
+	assert(BOSS.hit_region("grave_cleave",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(190,0),false))
+	assert(not BOSS.hit_region("grave_cleave",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(-100,0),false))
+	assert(BOSS.hit_region("grave_stomp",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(218,0),false))
+	assert(not BOSS.hit_region("grave_stomp",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(218,0),true))
+	assert(not BOSS.hit_region("grave_stomp",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(219,0),false))
+	assert(BOSS.hit_region("grave_chop",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(300,48),false))
+	assert(not BOSS.hit_region("grave_chop",Vector2.ZERO,Vector2.RIGHT,Vector2.ZERO,Vector2(300,49),false))
 	room.free()
 	print("v2.79 colosseum links, boss resources, reward skills, guard and telegraph checks PASS")
 	quit(0)
