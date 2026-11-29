@@ -10,6 +10,7 @@ const ART: Dictionary = {
 	"astral":preload("res://assets/world/arena_v279/astral_inquisitor.svg"),
 	"gravebound":preload("res://assets/world/arena_v279/gravebound_executioner.svg")
 }
+const EXECUTIONER_CLEAVER: Texture2D = preload("res://assets/world/arena_v279/gravebound_cleaver.svg")
 const DATA: Dictionary = {
 	"iron":{"title":"THE IRON PENITENT","hp":320.0,"speed":112.0,"color":Color("d6af91"),"reward":"res://items/hollowbell_maul_v277.tres","hint":"Circle behind the shield or break its guard with heavy blows."},
 	"bell":{"title":"THE BELL WIDOW","hp":390.0,"speed":102.0,"color":Color("dab1cf"),"reward":"res://items/frostveil_bow_v277.tres","hint":"Jump the ground pulses. Punish the recovery."},
@@ -352,7 +353,8 @@ func _damage_player(amount: float) -> void:
 func _resolve() -> void:
 	release_left=0.24
 	FX.burst(get_parent(),global_position+Vector2(0,-12),"slam" if boss_id!="astral" else "stone",0.9,direction,attack_index+279)
-	AUDIO.play(get_parent(),global_position,"spell_release_heavy" if boss_id=="astral" else "ground_slam",-14.0)
+	var cue: String = "spell_release_heavy" if boss_id=="astral" else ("axe_impact" if boss_id=="gravebound" and attack!="grave_stomp" else "ground_slam")
+	AUDIO.play(get_parent(),global_position,cue,-14.0)
 	FX.rumble(global_position,5.5)
 	var airborne: bool = float(player.get("jump_time_left"))>0.0
 	if not hit_region(attack,global_position,direction,target_point,player.global_position,airborne):
@@ -442,6 +444,12 @@ func _draw() -> void:
 	var stride: float = sin(age*15.0)*3.0 if mode==CHARGE else 0.0
 	var bounds: Rect2=Rect2(-92+lean,-188+bob+stride,184,188) if boss_id=="gravebound" else Rect2(-78+lean,-160+bob+stride,156,160)
 	draw_texture_rect(tex,bounds,false,tint)
+	if boss_id=="gravebound":
+		var grip: Vector2=Vector2(43.0+lean,-76.0+bob+stride)
+		var pose: float=executioner_angle(attack,mode,timer,total,release_left,direction)
+		draw_set_transform(grip,pose)
+		draw_texture_rect(EXECUTIONER_CLEAVER,Rect2(-16,-86,43,99),false,tint)
+		draw_set_transform(Vector2.ZERO)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL] and poise>0.0:
 		draw_arc(Vector2(0,-95),39.0,-PI*0.5,-PI*0.5+TAU*clampf(poise/65.0,0.0,1.0),32,Color("f2c695"),2.6,true)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL]:
@@ -453,6 +461,24 @@ func _draw() -> void:
 	if boss_id=="astral" and mode==TELL and attack=="astral_beam":
 		draw_arc(Vector2(0,-88),48.0,0.0,TAU,32,Color("d8c6ff"),2.0,true)
 		draw_circle(Vector2(0,-88),6.0,Color("f4e3ff"))
+
+# Render-only cleaver rotation about the painted gauntlet. Damage regions
+# remain the same locked ground-space tells and resolve once.
+static func executioner_angle(kind: String,state: int,left: float,duration: float,release: float,axis: Vector2) -> float:
+	var side: float = -1.0 if axis.x<0.0 else 1.0
+	var rest: float = 0.32*side
+	var wind: float = -1.10*side if kind=="grave_cleave" else -0.55*side
+	var strike: float = 1.78*side if kind=="grave_cleave" else 1.30*side
+	if kind=="grave_stomp":
+		wind=-0.28*side
+		strike=0.56*side
+	if state==TELL:
+		var t: float=clampf(1.0-left/maxf(0.01,duration),0.0,1.0)
+		return lerpf(rest,wind,smoothstep(0.0,0.82,t))
+	if release>0.0 and state in [RECOVER,INTERVAL]:
+		var t: float=clampf(1.0-release/0.24,0.0,1.0)
+		return lerpf(wind,strike,smoothstep(0.0,0.45,t)) if t<=0.45 else lerpf(strike,rest,smoothstep(0.45,1.0,t))
+	return rest
 
 func _draw_tell(ink: Color,a: float) -> void:
 	var fill: Color = Color(ink.r,ink.g,ink.b,a*0.36)
