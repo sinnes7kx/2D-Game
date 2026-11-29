@@ -23,6 +23,8 @@ var special_effect_v303: int = -1 # -1 legacy/uninitialized, 0 none, 1..8 catego
 var effect_palette_code_v303: String = ""
 var _effect_dot_cache_key: String = ""
 var _effect_dot_cache: Array[Color] = []
+var _preview_palette_cache_key: String = ""
+var _preview_palette_cache: Array[Color] = []
 # In-memory debug inspection only. Intentionally omitted from save dictionaries,
 # cosmetic snapshots and normal RNG; never changes genuine rare rolls.
 var debug_visual_override: int = -1
@@ -298,6 +300,7 @@ func save_cosmetic_look() -> bool:
 
 func restore_cosmetic_look(index: int) -> bool:
 	debug_visual_override = -1
+	debug_palette_code = ""
 	if index < 0 or index >= saved_cosmetic_looks.size():
 		return false
 	var snapshot: Dictionary = saved_cosmetic_looks[index]
@@ -348,6 +351,7 @@ func reroll_cosmetic_seed() -> int:
 
 func apply_cosmetic_uid(uid: String) -> void:
 	debug_visual_override = -1
+	debug_palette_code = ""
 	if get_slot() == "none" or not COSMETIC_RNG.is_valid_uid(uid):
 		return
 	apply_cosmetic_seed(COSMETIC_RNG.appearance_stream(uid))
@@ -377,7 +381,11 @@ func has_six_white_glow() -> bool:
 
 func glow_gradient_colors() -> Array[Color]:
 	if OS.is_debug_build() and SPECIAL_ROLL.valid_code(debug_palette_code):
-		return SPECIAL_ROLL.colors(debug_palette_code,drop_effect_identity()+":preview")
+		var key: String=drop_effect_identity()+":"+debug_palette_code
+		if _preview_palette_cache_key!=key:
+			_preview_palette_cache_key=key
+			_preview_palette_cache=SPECIAL_ROLL.colors(debug_palette_code,drop_effect_identity()+":preview")
+		return _preview_palette_cache.duplicate()
 	if rainbow_skin and not has_special_effect():
 		return [Color("ff426d"), Color("ffce55"), Color("79ff9e"), Color("4cdefe"), Color("9b70ff"), Color("ff75d9")]
 	return effect_dot_colors()
@@ -398,12 +406,12 @@ func bow_art_style() -> String:
 	return "thornrose"
 
 func bow_limb_gradient_colors() -> Array[Color]:
-	if rainbow_skin or has_special_effect():
+	if rainbow_skin or has_special_effect() or (OS.is_debug_build() and SPECIAL_ROLL.valid_code(debug_palette_code)):
 		return glow_gradient_colors()
 	return COSMETIC_RNG.gradient_for_channel(cosmetic_uid, visual_seed(), "bow-limbs:" + effect_palette_channel(), gradient_version)
 
 func bow_string_gradient_colors() -> Array[Color]:
-	if rainbow_skin or has_special_effect():
+	if rainbow_skin or has_special_effect() or (OS.is_debug_build() and SPECIAL_ROLL.valid_code(debug_palette_code)):
 		return glow_gradient_colors()
 	return COSMETIC_RNG.gradient_for_channel(cosmetic_uid, visual_seed(), "bow-string:" + effect_palette_channel(), gradient_version)
 
