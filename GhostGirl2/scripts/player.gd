@@ -1257,6 +1257,8 @@ func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO) ->
 	rally_time_left = 3.0
 	health = maxf(0.0, health - amount)
 	world.ui.set_health(health, maximum_health())
+	if amount>0.0 and world.ui.has_method("set_expression"):
+		world.ui.call("set_expression","crying" if health<=maximum_health()*0.20 else "worried",1.3 if health<=maximum_health()*0.20 else 0.75)
 	if health <= 0.0:
 		world.return_after_defeat()
 
@@ -2292,6 +2294,8 @@ func _begin_attack(heavy: bool) -> void:
 		attack_duration *= heavy_commitment(active_attack_style)
 	attack_duration /= maxf(0.5, 1.0 + _stat("attack_speed_pct") / 100.0)
 	attack_time_left = attack_duration
+	if heavy and heavy_commitment(active_attack_style)>1.0 and world.ui.has_method("set_expression"):
+		world.ui.call("set_expression","focused",attack_duration)
 	twinblade_weapon_v272=combo_item if heavy and active_attack_style=="twinblade" and active_special_v261.is_empty() else null
 	twinblade_second_v272=twinblade_weapon_v272!=null
 	twinblade_reward_v272=false
