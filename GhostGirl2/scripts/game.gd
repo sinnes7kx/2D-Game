@@ -277,6 +277,9 @@ func _ready() -> void:
 	var grade: CanvasLayer = preload("res://scripts/gothic_grade_v277.gd").new()
 	grade.name="GothicGradeV277"
 	add_child(grade)
+	var score: AudioStreamPlayer=preload("res://scripts/world/continuous_score_v315.gd").new()
+	score.name="ContinuousScoreV315"
+	add_child(score)
 	player.world = self
 	preload("res://scripts/direction_controller_v245.gd").install_controller()
 	reticle.player = player
