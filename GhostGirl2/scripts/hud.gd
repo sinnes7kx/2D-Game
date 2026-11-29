@@ -1,4 +1,6 @@
 extends CanvasLayer
+const UI_SKIN = preload("res://scripts/ui/painted_hud.gd")
+var painted_hud: Node
 const COLLECTOR_LENS = preload("res://scripts/collector_lens_v179.gd")
 const COMBAT_JUICE = preload("res://scripts/combat_juice_v194.gd")
 const SILK_V226 = preload("res://scripts/silk_motion_v226.gd")
@@ -76,6 +78,10 @@ func _ready() -> void:
 	health_meter.visible = false
 	stamina_meter.visible = false
 	portrait.texture = EMOTIONS["neutral"]
+	painted_hud=UI_SKIN.new()
+	painted_hud.name="PaintedHUD"
+	add_child(painted_hud)
+	painted_hud.call("setup",self)
 	fps_readout = Label.new()
 	fps_readout.name = "FPSReadoutV223"
 	fps_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,6 +118,7 @@ func _build_codex_bar() -> void:
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.name = "CodexUtilityBar"
 	$Overlay.add_child(bar)
+	bar.theme=preload("res://scripts/gothic_ui_v273.gd").shared_theme()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	bar.offset_left = 20.0
 	bar.offset_right = 224.0
@@ -142,6 +149,8 @@ func bind_inventory(value: Node) -> void:
 	inventory_data = value
 	if is_instance_valid(codex_panel):
 		codex_panel.set("inventory",value)
+	if is_instance_valid(painted_hud):
+		painted_hud.call("bind_inventory",value)
 	if inventory_panel.has_method("bind_inventory"):
 		inventory_panel.call("bind_inventory", value)
 	if equipment_panel.has_method("bind_inventory"):
@@ -236,7 +245,7 @@ func _process(delta: float) -> void:
 			pickup_toast.visible = false
 	if location_time > 0.0:
 		location_time -= delta
-		location_label.modulate.a = clampf(location_time / 1.2, 0.0, 0.74)
+		location_label.modulate.a = 1.0
 	if expression_time > 0.0:
 		expression_time -= delta
 		if expression_time <= 0.0:
@@ -474,6 +483,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			if opening:
 				inventory_panel.call("refresh")
 				equipment_panel.call("refresh")
+				painted_hud.call_deferred("layout_inventory")
 			_hide_item_hover()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE and cursor_item_index >= 0:
@@ -515,7 +525,17 @@ func _hide_item_hover() -> void:
 func set_location(label_text: String) -> void:
 	location_label.text = label_text
 	location_time = 3.5
-	location_label.modulate.a = 0.74
+	location_label.modulate.a = 1.0
+
+func set_map_room(view: Node2D,actor: Node2D) -> void:
+	if is_instance_valid(painted_hud):
+		painted_hud.call("bind_room",view,actor)
+
+func close_inventory_view() -> void:
+	_cancel_cursor_item()
+	inventory_panel.hide()
+	equipment_panel.hide()
+	_hide_item_hover()
 
 func set_prompt(label_text: String) -> void:
 	prompt_label.text = label_text
@@ -537,7 +557,9 @@ func get_joystick_vector() -> Vector2:
 func set_health(current: float, maximum: float) -> void:
 	health_meter.max_value = maximum
 	health_meter.value = current
-	health_meter.visible = current < maximum
+	health_meter.visible = true
+	if is_instance_valid(painted_hud):
+		painted_hud.call("update_meter",false,current,maximum)
 
 func is_menu_open() -> bool:
 	return (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
@@ -545,10 +567,14 @@ func is_menu_open() -> bool:
 func set_stamina(current: float, maximum: float) -> void:
 	stamina_meter.max_value = maximum
 	stamina_meter.value = current
-	stamina_meter.visible = current < maximum - 0.5
+	stamina_meter.visible = true
+	if is_instance_valid(painted_hud):
+		painted_hud.call("update_meter",true,current,maximum)
 
 func set_dew(current: int, maximum: int) -> void:
-	dew_label.text = "V  EMBER DEW  %d/%d" % [current, maximum]
+	dew_label.text = "N  ·  EMBER DEW  %d/%d" % [current, maximum]
+	if is_instance_valid(painted_hud):
+		painted_hud.call("update_dew",current,maximum)
 
 func set_lock_target(target_name: String) -> void:
 	lock_label.text = "L  TARGET  ·  " + target_name if not target_name.is_empty() else ""
@@ -561,6 +587,7 @@ func _open_eye_editor(item: GhostItemInstance) -> void:
 		_cancel_cursor_item()
 	inventory_panel.show()
 	equipment_panel.show()
+	painted_hud.call_deferred("layout_inventory")
 	inventory_panel.call("focus_eye_item", item)
 	# The old pinned hover must not cover the newly opened eye controls.
 	tooltip_pinned = false
