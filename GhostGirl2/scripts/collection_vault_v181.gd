@@ -57,7 +57,7 @@ func _ready() -> void:
 	style.content_margin_right = 18
 	style.content_margin_top = 16
 	style.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel", preload("res://scripts/gothic_material_v274.gd").plate(Color("1b131f"),Color("a08056"),18,true))
+	panel.add_theme_stylebox_override("panel", preload("res://scripts/gothic_material_v274.gd").plate(Color("100d12"),Color("a08056"),18,true))
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation",10)
 	panel.add_child(layout)
@@ -74,7 +74,7 @@ func _ready() -> void:
 	header_title = title
 	title.text = "❦  THE COLLECTION VAULT"
 	title.add_theme_font_size_override("font_size", 23)
-	title.add_theme_color_override("font_color", Color("dfc38e"))
+	preload("res://scripts/gothic_ui_v273.gd").title(title)
 	layout.add_child(title)
 	count_label = Label.new()
 	layout.add_child(count_label)

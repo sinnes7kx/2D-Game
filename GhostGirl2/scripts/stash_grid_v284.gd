@@ -2,6 +2,8 @@ extends Control
 signal item_hovered(item: Variant,equipped: Variant)
 signal item_hover_cleared
 ## Two physical grids; the cursor reserves its source until a valid drop.
+const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
+const UI = preload("res://scripts/gothic_ui_v273.gd")
 const CELL: float = 32.0
 const STASH_ORIGIN: Vector2 = Vector2(0,30)
 const BAG_ORIGIN: Vector2 = Vector2(410,30)
@@ -152,7 +154,7 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if inventory==null:
 		return
-	var font: Font = get_theme_default_font()
+	var font: Font = UI.title_font()
 	draw_string(font,Vector2(0,20),"STASH   %d / %d"%[stash_page+1,inventory.STASH_PAGES],HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("d9bd90"))
 	draw_string(font,Vector2(410,20),"BACKPACK   %d / %d"%[bag_page+1,inventory.GRID_PAGES],HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("d9bd90"))
 	for stash in [true,false]:
@@ -163,8 +165,7 @@ func _draw() -> void:
 		for y in range(rows):
 			for x in range(cols):
 				var r: Rect2 = Rect2(origin+Vector2(x,y)*CELL,Vector2.ONE*(CELL-1))
-				draw_rect(r,Color("18141e"))
-				draw_rect(r,Color("51434d"),false,1)
+				MATERIAL.draw_slot(self,r)
 		var items: Array = inventory.vault if stash else inventory.contents
 		for i in range(items.size()):
 			var item: GhostItemInstance = items[i]
@@ -191,11 +192,12 @@ func _draw() -> void:
 
 func _draw_item(item: GhostItemInstance,rect: Rect2,opacity: float=1.0) -> void:
 	var ink: Color = item.quality_color()
-	draw_rect(rect,Color(ink.r,ink.g,ink.b,0.13*opacity))
-	draw_rect(rect,Color(ink.r,ink.g,ink.b,0.85*opacity),false,1.3)
+	MATERIAL.draw_slot(self,rect,ink,opacity,item==hovered and held==null)
 	if item.definition.icon!=null:
 		var tex: Texture2D = item.definition.icon
 		var original: Vector2 = tex.get_size()
 		var factor: float = minf((rect.size.x-6)/maxf(1,original.x),(rect.size.y-6)/maxf(1,original.y))
 		var dimensions: Vector2 = original*factor
-		draw_texture_rect(tex,Rect2(rect.get_center()-dimensions*0.5,dimensions),false,Color(1,1,1,opacity))
+		draw_texture_rect(tex,Rect2(rect.get_center()-dimensions*0.5,dimensions),false,Color(1,1,1,opacity*item.weapon_opacity()))
+	MATERIAL.draw_palette_trim(self,rect,item,opacity)
+	MATERIAL.draw_sockets(self,rect,item,opacity)
