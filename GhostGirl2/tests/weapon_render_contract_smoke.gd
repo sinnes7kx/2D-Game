@@ -76,13 +76,37 @@ func _initialize() -> void:
 		RENDER.bow_light(bow)
 		assert(bow.cosmetic_snapshot()==snapshot and bow.all_stats()==stats)
 	bow.glow_level_override=0
-	assert(RENDER.bow_light(bow).x==0.0 and RENDER.bow_light(bow).y==0.0)
+	assert(RENDER.bow_light(bow)==Vector3.ZERO)
+	bow.glow_level_override=5
+	FX.set_intensity(0.0)
+	assert(RENDER.bow_light(bow)==Vector3.ZERO)
+	FX.set_intensity(1.0)
+	bow.glow_level_override=0
 	assert(RENDER.melee_model_glow(bow)==0.0)
 	var light_node: Node2D=WAND_LIGHT.new()
 	root.add_child(light_node)
 	wand.glow_level_override=4
 	light_node.call("set_pose",wand,visible,false,0.1)
 	assert(light_node.visible and is_equal_approx(float(light_node.get("strength")),0.4))
+	# Changing a purchased skin on the same instance must invalidate held
+	# light, including when its ordinary seed and signature do not change.
+	wand.special_effect_v303=0
+	wand.rainbow_skin=false
+	light_node.call("set_pose",wand,visible,false,0.1)
+	var before_key: String=wand.presentation_key()
+	var before_stats: Dictionary=wand.all_stats()
+	wand.rainbow_skin=true
+	assert(wand.presentation_key()!=before_key)
+	light_node.call("set_pose",wand,visible,false,0.1)
+	assert(light_node.get("palette")==wand.glow_gradient_colors())
+	assert(bool(light_node.get("look").get("rainbow",false)))
+	assert(wand.all_stats()==before_stats)
+	var rainbow_key: String=wand.presentation_key()
+	wand.collector_favorite=not wand.collector_favorite
+	assert(wand.presentation_key()==rainbow_key)
+	wand.debug_forge_guard=3
+	assert(wand.presentation_key()!=rainbow_key)
+	wand.debug_forge_guard=-1
 	wand.glow_level_override=0
 	light_node.call("set_pose",wand,visible,false,0.1)
 	assert(not light_node.visible)
@@ -94,6 +118,7 @@ func _initialize() -> void:
 	assert(palette_fx.color_at(colors,regular,0.35,0.0)==palette_fx.color_at(colors,regular,0.35,4.0))
 	var prism: Dictionary = {"prism": true, "palette_speed": 0.2}
 	assert(palette_fx.color_at(colors,prism,0.35,0.0)!=palette_fx.color_at(colors,prism,0.35,1.0))
+	bow.special_effect_v303 = 0 # Explicit ordinary-item fixture, independent of drop odds.
 	bow.rainbow_skin = true
 	assert(bow.glow_gradient_colors().size()==6 and bool(bow.collector_appearance()["prism"]))
 	assert(bow.all_stats()==stats)
