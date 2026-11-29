@@ -76,6 +76,20 @@ func _verify() -> void:
 	if inv._serialize_item(item, Vector2i.ZERO) != original:
 		_fail("Preview/palette changes touched the collectible item save")
 		return
+	# Index zero can become a completely different item when a drop is
+	# inserted, sorted or removed while the inspection controls are open.
+	var other: GhostItemInstance=GhostItemGenerator.create(resource,210025,"normal")
+	panel.call("_select_socket")
+	inv.contents.push_front(other)
+	inv.grid_positions.push_front(Vector2i(4,0))
+	inv.contents_changed.emit()
+	assert(panel.call("selected_item_for_inspection")==item)
+	assert(int(panel.get("selected_index"))==1 and int(panel.get("pending_gear_index"))==1)
+	inv.contents.erase(item)
+	inv.grid_positions.remove_at(1)
+	inv.contents_changed.emit()
+	assert(panel.call("selected_item_for_inspection")==null)
+	assert(int(panel.get("selected_index"))==-1 and int(panel.get("pending_gear_index"))==-1)
 	eye_node.free()
 	panel.free()
 	inv.free()
