@@ -114,10 +114,10 @@ static func draw_weapon(canvas: Node2D, grip: Vector2, tip: Vector2, profile: Di
 		return
 	var scale: float = weapon_scale(base)
 	canvas.draw_set_transform(grip, 0.0, Vector2.ONE * scale)
-	_draw_local(canvas, Vector2.ZERO, tip - grip, profile, loaded, base, cocking, look, colors, phase)
+	_draw_local(canvas, Vector2.ZERO, tip - grip, profile, loaded, base, cocking, look, colors, phase,glow_scale)
 	canvas.draw_set_transform(Vector2.ZERO)
 
-static func _draw_local(canvas: Node2D, grip: Vector2, tip: Vector2, profile: Dictionary, loaded: bool, base: String, cocking: float, look: Dictionary, colors: Array[Color], phase: float) -> void:
+static func _draw_local(canvas: Node2D, grip: Vector2, tip: Vector2, profile: Dictionary, loaded: bool, base: String, cocking: float, look: Dictionary, colors: Array[Color], phase: float,glow_scale: float=1.0) -> void:
 	if profile.is_empty() or grip.distance_squared_to(tip) < 4.0:
 		return
 	var axis: Vector2 = (tip - grip).normalized()
@@ -182,10 +182,11 @@ static func _draw_local(canvas: Node2D, grip: Vector2, tip: Vector2, profile: Di
 	var cord: PackedVector2Array = PackedVector2Array([left,notch,right])
 	canvas.draw_polyline(cord,Color("282329"),1.4,true)
 	canvas.draw_polyline(cord,Color("bdb2be"),0.72,true)
-	if not look.is_empty() and not colors.is_empty() and FX_LEVEL.intensity > 0.0:
-		FX.draw_edge(canvas, limbs, colors, look, phase, 0.85)
-		FX.draw_signature(canvas, limbs, colors, look, phase)
-		preload("res://scripts/weapon_particle_paths_v244.gd").draw_pattern(canvas, mount, n, Vector2(width + 4.0, 9.0), colors, look, phase)
+	if not look.is_empty() and not colors.is_empty() and FX_LEVEL.intensity > 0.0 and glow_scale>0.0:
+		FX.draw_edge(canvas, limbs, colors, look, phase, 0.85*glow_scale)
+		FX.draw_edge(canvas,cord,colors,look,phase,0.45*glow_scale,false)
+		FX.draw_edge(canvas,PackedVector2Array([grip+axis*5.0-n*1.05,tip-n*1.05]),colors,look,phase,0.55*glow_scale,false)
+		preload("res://scripts/weapon_particle_paths_v244.gd").draw_pattern(canvas, mount, n, Vector2(width + 4.0, 9.0), colors, look, phase,glow_scale)
 	if loaded:
 		canvas.draw_line(notch, tip+axis*5.0, metal.lightened(0.28), 1.5, true)
 		canvas.draw_line(tip+axis*2.0-n*1.7, tip+axis*5.0, metal, 1.4, true)
