@@ -32,10 +32,22 @@ void fragment() {
 	else p=2.0*dims.x+dims.y+(1.0-r.y)*dims.y;
 	float u=p/(2.0*(dims.x+dims.y));
 	float t=TIME/8.0+phase;
-	vec3 ink=palette_at(u-t);
-	float shine=pow(0.5+0.5*cos(6.2831853*(u-t*1.6)),7.0);
-	float core=1.0-smoothstep(0.6,1.9,d);
-	float halo=(1.0-smoothstep(1.0,4.0,d))*0.22;
-	vec3 tint=mix(ink,vec3(1.0),0.17+shine*0.26);
-	COLOR=vec4(tint,clamp(core*(0.62+0.34*shine)+halo,0.0,1.0));
+	// Limit the expensive palette and glint math to a narrow border band.
+	if (d>7.5) {
+		COLOR=vec4(0.0);
+	} else {
+		vec3 ink=palette_at(u-t);
+		float shine=pow(0.5+0.5*cos(6.2831853*(u-t*1.6)),9.0);
+		float second=pow(0.5+0.5*cos(6.2831853*(u-t*1.6+0.47)),14.0);
+		float crest=max(shine,second*0.7);
+		float cell=floor(u*14.0);
+		float spark_time=TIME*0.58+phase*7.0+cell*0.618;
+		float sparkle=pow(max(0.0,sin(spark_time*6.2831853)),18.0);
+		float spark_distance=abs(fract(u*14.0)-0.5)*2.0;
+		float star=(1.0-smoothstep(0.025,0.22,spark_distance))*(1.0-smoothstep(0.6,6.8,d))*sparkle;
+		float core=1.0-smoothstep(1.0,2.7,d);
+		float halo=(1.0-smoothstep(1.0,7.5,d))*(0.14+crest*0.36);
+		vec3 tint=mix(ink,vec3(1.0),0.18+crest*0.47+star*0.22);
+		COLOR=vec4(tint,clamp(core*(0.76+0.24*crest)+halo+star*0.7,0.0,1.0));
+	}
 }
