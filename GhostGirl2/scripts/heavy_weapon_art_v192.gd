@@ -114,8 +114,12 @@ static func draw_heavy(canvas: Node2D, grip: Vector2, head: Vector2, p: Dictiona
 		canvas.draw_colored_polygon(hook,p["shade"])
 		canvas.draw_polyline(hook,Color(p["shade"]).darkened(0.20),0.85,true)
 		canvas.draw_line(hook[1],hook[2],Color(p["edge"]).lerp(p["metal"],0.40),0.7,true)
-		if glow:
-			FX.draw_edge(canvas,edge,colors,look,phase,0.66*glow_scale)
+		if glow and glow_scale>0.0:
+			FX.draw_edge(canvas,edge,colors,look,phase,0.86*glow_scale)
+			for blade_side in [-1.0,1.0]:
+				var spike_edge: PackedVector2Array=ART.edge_points(head-axis*3.0,head+axis*22.0,3.7,p,blade_side)
+				FX.draw_edge(canvas,spike_edge,colors,look,phase,0.70*glow_scale,false)
+			FX.draw_edge(canvas,PackedVector2Array([hook[1],hook[2]]),colors,look,phase,0.60*glow_scale,false)
 	else:
 		var outline: PackedVector2Array = maul_outline(head,axis,p,ashglass)
 		for i in range(outline.size()):
@@ -147,5 +151,4 @@ static func draw_heavy(canvas: Node2D, grip: Vector2, head: Vector2, p: Dictiona
 			canvas.draw_polyline(closed, Color(halo.r, halo.g, halo.b, FX_LEVEL.alpha(0.22*glow_scale)), 3.5, true)
 			canvas.draw_line(foot, head, Color(halo.r, halo.g, halo.b, FX_LEVEL.alpha(0.085*glow_scale)), 7.0, true)
 			FX.draw_edge(canvas, closed, colors, look, phase, 0.90*glow_scale)
-			FX.draw_signature(canvas, closed, colors, look, phase,glow_scale)
 			BLUNT_V203.draw_seeded_aura(canvas, head, colors, look, phase,glow_scale)
