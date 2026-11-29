@@ -41,7 +41,7 @@ static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vect
 	var wide: float=maxf(left_size.x,right_size.x)
 	var high: float=left_size.y+right_size.y+gap
 	var fit: float=minf(1.0,minf(maxf(1.0,screen.x-28.0)/maxf(1.0,wide),maxf(1.0,screen.y-top-14.0)/maxf(1.0,high)))
-	return {"scale":fit,"left":Vector2(screen.x-14.0-left_size.x*fit,top),"right":Vector2(screen.x-14.0-right_size.x*fit,top+(left_size.y+gap)*fit),"compact":false}
+	return {"scale":fit,"left":Vector2(screen.x-14.0-wide*fit,top),"right":Vector2(screen.x-14.0-wide*fit,top+(left_size.y+gap)*fit),"compact":false}
 
 # Use the inverse canvas transform, not an unscaled rect, for item drops.
 static func contains_screen_point(panel: Control,point: Vector2) -> bool:
@@ -285,13 +285,18 @@ func layout_inventory(opening: bool=false) -> void:
 	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,106))
 	var left_size: Vector2=eq.get_combined_minimum_size()
 	var right_size: Vector2=inv.get_combined_minimum_size()
-	eq.size=left_size
-	inv.size=right_size
+	var width: float=maxf(left_size.x,right_size.x)
+	left_size.x=width
+	right_size.x=width
+	if not eq.size.is_equal_approx(left_size):
+		eq.size=left_size
+	if not inv.size.is_equal_approx(right_size):
+		inv.size=right_size
 	var fit: Dictionary=inventory_layout(dims,left_size,right_size,active_tab)
 	var compact: bool=bool(fit["compact"])
 	tabs.visible=opened and compact
 	action_strip.visible=not opened
-	map_frame.visible=room_bound and not (opened and compact)
+	map_frame.visible=room_bound and not opened
 	(overlay.get_node("LocationLabel") as Control).visible=not (opened and compact)
 	for i in range(tab_buttons.size()):
 		tab_buttons[i].set_pressed_no_signal(i==active_tab)
