@@ -30,6 +30,8 @@ const CHOICES=preload("res://scripts/visual_choices_v216.gd")
 var inspected: GhostItemInstance
 var owned_inventory: Node = null
 var appearance_host: VBoxContainer
+var appearance_scroll: ScrollContainer
+var appearance_page: Button
 
 func bind_inventory(value: Node) -> void:
 	owned_inventory = value
@@ -48,7 +50,7 @@ func _ready() -> void:
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 540)
+	panel.custom_minimum_size = Vector2(940, 540)
 	center.add_child(panel)
 	UI.apply(panel)
 	panel.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("9a7953"),18))
@@ -111,9 +113,28 @@ func _ready() -> void:
 	MARKUP.style_body(info)
 	info.meta_hover_started.connect(_on_skill_hover)
 	info.meta_hover_ended.connect(_on_skill_exit)
-	info.custom_minimum_size = Vector2(310, 350)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.add_child(info)
+	var right: VBoxContainer=VBoxContainer.new()
+	right.custom_minimum_size=Vector2(440,350)
+	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	columns.add_child(right)
+	var page_tabs: HBoxContainer=HBoxContainer.new()
+	right.add_child(page_tabs)
+	var details_page: Button=Button.new()
+	details_page.text="Details"
+	details_page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	page_tabs.add_child(details_page)
+	appearance_page=Button.new()
+	appearance_page.text="Appearance"
+	appearance_page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	appearance_page.toggle_mode=true
+	page_tabs.add_child(appearance_page)
+	info.custom_minimum_size=Vector2(0,0)
+	info.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	right.add_child(info)
+	details_page.pressed.connect(func():
+		appearance_page.set_pressed_no_signal(false)
+		_sync_appearance_page())
+	appearance_page.toggled.connect(func(_pressed: bool): _sync_appearance_page())
 	var controls: HBoxContainer = HBoxContainer.new()
 	controls.add_theme_constant_override("separation", 12)
 	layout.add_child(controls)
@@ -167,21 +188,31 @@ func _ready() -> void:
 	status.add_theme_font_size_override("font_size", 12)
 	status.add_theme_color_override("font_color", Color("b1a5ba"))
 	layout.add_child(status)
-	var appearance_scroll: ScrollContainer=ScrollContainer.new()
-	appearance_scroll.custom_minimum_size=Vector2(0,100)
+	appearance_scroll=ScrollContainer.new()
+	appearance_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	appearance_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	layout.add_child(appearance_scroll)
+	right.add_child(appearance_scroll)
 	appearance_host=VBoxContainer.new()
 	appearance_host.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	appearance_scroll.add_child(appearance_host)
-	appearance_host.visibility_changed.connect(func(): appearance_scroll.visible=appearance_host.visible)
+	appearance_host.visibility_changed.connect(_sync_appearance_page)
 	appearance_scroll.hide()
 	hide()
+
+func _sync_appearance_page() -> void:
+	if not is_instance_valid(appearance_host) or not is_instance_valid(appearance_page):
+		return
+	appearance_page.disabled=not appearance_host.visible
+	var editing: bool=appearance_host.visible and appearance_page.button_pressed
+	appearance_scroll.visible=editing
+	info.visible=not editing
 
 func open_item(value: GhostItemInstance) -> void:
 	if value == null or value.definition == null:
 		return
 	inspected = value
+	appearance_page.set_pressed_no_signal(false)
+	_sync_appearance_page()
 	model.call("set_item", value)
 	heading.text = value.display_name()
 	anomaly_title.hide() # Shared markup displays genuine Prismatic classification once.
