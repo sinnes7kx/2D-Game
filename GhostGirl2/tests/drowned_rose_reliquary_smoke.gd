@@ -36,8 +36,8 @@ func _verify() -> void:
 	assert(painting.call("prepare_art")==ART.available())
 	if ART.available():
 		assert(Vector2i(painting.texture.get_size())==ART.ROOM_SIZE)
-		assert(painting.water_material is ShaderMaterial)
-		assert(painting.water_material.shader==ART.WATER_SHADER)
+		var water: ShaderMaterial=painting.get("water_material") as ShaderMaterial
+		assert(water!=null and water.shader==ART.WATER_SHADER)
 	var outline: CollisionPolygon2D=room.get_node("Collisions/FloodedBalustradesAndWalls/WalkablePerimeter")
 	assert(outline.build_mode==CollisionPolygon2D.BUILD_SEGMENTS)
 	for path in ["SpawnPoints/Default","SpawnPoints/From_crypt_gallery","Gameplay/Portals/crypt_gallery","Gameplay/TreasureChests/WesternOffering","Gameplay/TreasureChests/ChapelCache","Gameplay/HookAnchors/WesternRose","Gameplay/HookAnchors/MoonRose","Gameplay/Enemies/NaveWraith","Gameplay/Enemies/EasternWraith"]:
