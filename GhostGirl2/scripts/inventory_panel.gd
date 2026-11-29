@@ -43,6 +43,8 @@ var palette_test: OptionButton
 
 func _ready() -> void:
 	preload("res://scripts/gothic_ui_v273.gd").apply(self)
+	preload("res://scripts/gothic_ui_v273.gd").title($Layout/Header/Title)
+	$Layout/Subheading.text="BACKPACK  ·  10 × 6  ·  8 PAGES"
 	var material = preload("res://scripts/gothic_material_v274.gd")
 	for well in [$Layout/SlotsWell,$Layout/DetailsWell]:
 		well.add_theme_stylebox_override("panel",material.plate(Color("100e15"),Color("6d553c"),12,true))

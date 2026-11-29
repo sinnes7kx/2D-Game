@@ -81,9 +81,10 @@ func _ready() -> void:
 	well.add_child(stage)
 	var backdrop: TextureRect=TextureRect.new()
 	backdrop.name="EngravedRelicDisplay"
-	backdrop.texture=MATERIAL.DISPLAY_ART
+	backdrop.texture=MATERIAL.painted_plate()
+	backdrop.modulate=Color(0.72,0.68,0.74,0.36)
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	backdrop.stretch_mode=TextureRect.STRETCH_SCALE
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	stage.add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
