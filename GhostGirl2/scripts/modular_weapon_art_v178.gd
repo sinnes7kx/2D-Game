@@ -142,7 +142,12 @@ static func draw_blade(canvas: Node2D, root: Vector2, tip: Vector2, width: float
 			var r0: Vector2=SURFACE.at_edge(right,u)
 			var r1: Vector2=SURFACE.at_edge(right,v)
 			var ink: Color=GhostCosmeticRNGV152.sample_palette(palette,(u+v)*0.5)
-			canvas.draw_colored_polygon(PackedVector2Array([l0,l1,r1,r0]),Color(ink.r,ink.g,ink.b,0.68))
+			var face: PackedVector2Array=PackedVector2Array([l0,l1,r1,r0])
+			if l1.distance_squared_to(r1)<0.001:
+				face=PackedVector2Array([l0,l1,r0])
+			elif l0.distance_squared_to(r0)<0.001:
+				face=PackedVector2Array([l0,l1,r1])
+			canvas.draw_colored_polygon(face,Color(ink.r,ink.g,ink.b,0.68))
 	_draw_forged_bevels(canvas, left, right, p)
 	# Broken highlights read as worn, ground steel, not a neon outline.
 	for i in range(3):
