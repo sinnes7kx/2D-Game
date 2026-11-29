@@ -72,7 +72,7 @@ func _draw() -> void:
 		var u: float = float(i)/72.0
 		var ink: Color = _ink(u)
 		var a: Vector2 = _point(u,1.0)
-		var b: Vector2 = _point(float(i+1)/96.0,1.0)
+		var b: Vector2 = _point(float(i+1)/72.0,1.0)
 		# Do not draw diagonally through a corner; use independent dots there.
 		if absf(a.x-b.x)<0.01 or absf(a.y-b.y)<0.01:
 			draw_line(a,b,Color(ink.r,ink.g,ink.b,0.15*pulse*power),3.0,true)
