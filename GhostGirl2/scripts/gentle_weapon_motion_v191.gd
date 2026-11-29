@@ -133,6 +133,15 @@ static func subframe_span(current: PackedVector2Array, upcoming: PackedVector2Ar
 	return PackedVector2Array([current[0], current[0] + Vector2.from_angle(angle) * span_length])
 
 
+# Hand slots are stable throughout a pose: never borrow the other wrist
+# or interpolate an occluded weapon into view before its body frame changes.
+static func subframe_pair(current: Array,upcoming: Array,progress: float) -> Array:
+	var result: Array = current.duplicate()
+	for hand in range(mini(current.size(),upcoming.size())):
+		if current[hand] is PackedVector2Array and upcoming[hand] is PackedVector2Array:
+			result[hand]=subframe_span(current[hand],upcoming[hand],progress)
+	return result
+
 # Preserve weighted animation phase when switching directional walk clips.
 static func is_walk_clip(name: String) -> bool:
 	return name.begins_with("walk_") or name.contains("_walk_")
