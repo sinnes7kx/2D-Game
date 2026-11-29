@@ -1,5 +1,6 @@
 extends SceneTree
 const ROLL = preload("res://scripts/special_effect_roll_v303.gd")
+const LIGHT = preload("res://scripts/anomalous_steel_fx_v180.gd")
 const MARKUP = preload("res://scripts/item_rich_text.gd")
 const CHOICES = preload("res://scripts/visual_choices_v216.gd")
 const POPUP = preload("res://scenes/item_compare_popup.tscn")
@@ -44,6 +45,10 @@ func _verify() -> void:
 	assert(item.collector_appearance()["special_effect"]==6)
 	assert(item.collector_appearance()["glow_motif"]==5)
 	assert(CHOICES.effect_scale(item)>0.0)
+	var stable_look: Dictionary = item.collector_appearance()
+	var palette: Array[Color] = item.effect_dot_colors()
+	assert(not bool(stable_look.get("prism",false)))
+	assert(LIGHT.color_at(palette,stable_look,0.42,0.0).is_equal_approx(LIGHT.color_at(palette,stable_look,0.42,9.0)))
 	var saved_colors: Array[Color] = item.effect_dot_colors()
 	item.apply_cosmetic_uid("0123456789abcdef0123456789abcdef")
 	assert(item.special_effect_v303==6 and item.effect_dot_colors()==saved_colors)
@@ -80,6 +85,21 @@ func _verify() -> void:
 	item.restore_special_effect({"effect_palette_code_v303":"777777","special_effect_v303":3})
 	assert(item.is_prismatic() and MARKUP.special_title(item)=="Prismatic")
 	assert(item.special_effect_name()=="Arcs")
+	# An old regional tint must not contaminate the six-dot palette.
+	var prism_look: Dictionary = item.collector_appearance()
+	var prism_palette: Array[Color] = item.effect_dot_colors()
+	assert(bool(prism_look.get("prism",false)))
+	for time in [0.0,1.3,5.6,20.0]:
+		var clean: Dictionary = prism_look.duplicate()
+		clean["region_rank"]=0
+		var regional: Dictionary = prism_look.duplicate()
+		regional["region_rank"]=3
+		regional["region_color"]=Color.RED
+		regional["region_shadow"]=Color.GREEN
+		assert(LIGHT.color_at(prism_palette,clean,0.42,time).is_equal_approx(LIGHT.color_at(prism_palette,regional,0.42,time)))
+	for category in range(1,9):
+		item.restore_special_effect({"effect_palette_code_v303":"777777","special_effect_v303":category})
+		assert(item.is_prismatic() and int(item.collector_appearance()["special_effect"])==category)
 	popup.call("display_item",ordinary,item,false)
 	assert(not current_border.visible and equipped_border.visible)
 	ordinary.rainbow_skin=true
