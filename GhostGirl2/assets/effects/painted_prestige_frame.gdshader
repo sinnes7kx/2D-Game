@@ -58,15 +58,20 @@ void fragment() {
 		vec3 hue=palette_at(u-t);
 		float sweep=pow(0.5+0.5*cos(6.2831853*(u-t*2.0)),6.0);
 		float second=pow(0.5+0.5*cos(6.2831853*(u-t*2.0+0.46)),9.0);
-		float highlight=max(sweep,second*0.52);
+		float highlight=max(sweep,second*0.72);
+		float cell=floor(u*23.0);
+		float spark_phase=TIME*0.48+seed_offset*7.0+cell*0.618;
+		float flash=pow(max(0.0,sin(spark_phase*6.2831853)),16.0);
+		float glitter=(1.0-smoothstep(0.025,0.18,abs(fract(u*23.0)-0.5)))*flash*motion;
 		highlight *= 0.85+0.15*sin(TIME*1.6+seed_offset*6.2831853);
 		float luma=dot(original.rgb,vec3(0.2126,0.7152,0.0722));
 		// Light the actual engraved metal. Dark recesses retain their detail;
 		// alpha and black interior are never replaced by a flat border.
 		float relief=smoothstep(0.025,0.20,luma);
-		vec3 lit=hue*(0.14+0.78*relief+0.46*highlight*relief);
+		vec3 lit=hue*(0.24+0.95*relief+0.72*highlight*relief);
+		lit=mix(lit,vec3(1.0),clamp((highlight*0.38+glitter*0.72)*relief,0.0,0.85));
 		vec3 colored=mix(original.rgb,lit,edge*power*relief);
-		colored+=hue*(edge*power*relief*highlight*0.13);
+		colored+=hue*(edge*power*relief*(highlight*0.28+glitter*0.35));
 		COLOR=vec4(clamp(colored,vec3(0.0),vec3(1.0)),original.a);
 	} else {
 		COLOR=original;
