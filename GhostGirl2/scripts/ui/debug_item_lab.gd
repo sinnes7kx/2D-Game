@@ -4,6 +4,13 @@ signal item_spawned(item: GhostItemInstance)
 signal spawn_failed(message: String)
 signal palette_applied(item: GhostItemInstance)
 const ROLL=preload("res://scripts/special_effect_roll_v303.gd")
+const PREVIEW=preload("res://scripts/ui/palette_workshop_preview.gd")
+var original_view: Control
+var candidate_view: Control
+var sample: GhostItemInstance
+var sample_path: String=""
+var sample_quality: String=""
+var preview_pending: bool=false
 const COLOR_NAMES: Array[String]=["White","Crimson","Amber","Gold","Green","Jade","Cyan","Blue","Violet","Orchid","Rose","Silver"]
 var editing_item: GhostItemInstance
 var color_fields: Array[OptionButton]=[]
@@ -39,7 +46,12 @@ func _ready() -> void:
 	dialog_hide_on_ok=false
 	var box: VBoxContainer=VBoxContainer.new()
 	box.custom_minimum_size=Vector2(470,0)
-	add_child(box)
+	var scroll: ScrollContainer=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size=Vector2(490,300)
+	add_child(scroll)
+	box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
 	warning=Label.new()
 	warning.text="Testing session: all inventory, ground drops and story changes after spawning are unsaved. Relaunch to restore the last saved collection. Unsaved progress will be lost. Test items are not genuine drops."
 	warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -95,7 +107,9 @@ func _ready() -> void:
 		for color_index in range(COLOR_NAMES.size()):
 			choice.add_icon_item(swatches[color_index],"%d · %s"%[i+1,COLOR_NAMES[color_index]])
 		choice.select(7)
-		choice.item_selected.connect(func(_index: int): use_custom.button_pressed=true)
+		choice.item_selected.connect(func(_index: int):
+			use_custom.button_pressed=true
+			_queue_preview())
 		grid.add_child(choice)
 		color_fields.append(choice)
 	var presets: HBoxContainer=HBoxContainer.new()
@@ -111,11 +125,22 @@ func _ready() -> void:
 	box.add_child(border_mode)
 	border_mode.item_selected.connect(func(index: int):
 		if index>0:
-			use_custom.button_pressed=true)
+			use_custom.button_pressed=true
+		_queue_preview())
+	var previews: HBoxContainer=HBoxContainer.new()
+	box.add_child(previews)
+	original_view=PREVIEW.new()
+	candidate_view=PREVIEW.new()
+	previews.add_child(original_view)
+	previews.add_child(candidate_view)
 	status=Label.new()
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(status)
 	search.text_changed.connect(_filter)
+	choices.item_selected.connect(func(_index: int): _queue_preview())
+	quality.item_selected.connect(func(_index: int): _queue_preview())
+	use_custom.toggled.connect(func(_pressed: bool): _queue_preview())
+	visibility_changed.connect(_on_visibility_changed)
 	confirmed.connect(_spawn)
 
 func open_lab(source: Node) -> void:
@@ -123,6 +148,8 @@ func open_lab(source: Node) -> void:
 		return
 	inventory=source
 	editing_item=null
+	sample=null
+	sample_path=""
 	spawn_options.show()
 	warning.show()
 	ok_button_text="Spawn test item"
@@ -134,7 +161,8 @@ func open_lab(source: Node) -> void:
 		for path in paths:
 			labels[path]=definition_label(path)
 	_filter(search.text)
-	popup_centered(Vector2i(530,460))
+	popup_centered_clamped(Vector2i(560,640),0.90)
+	_queue_preview()
 	search.grab_focus()
 
 func _filter(query: String) -> void:
@@ -155,6 +183,7 @@ func _filter(query: String) -> void:
 	get_ok_button().disabled=matches.is_empty()
 	if not matches.is_empty():
 		choices.select(0)
+	_queue_preview()
 
 # In the editor, read just the resource text; avoid loading every item's
 # icon when the workshop opens. Exported resources can use filename fallback.
@@ -170,6 +199,7 @@ func _preset(code: String) -> void:
 	var selected_code: String=code if ROLL.valid_code(code) else ROLL.palette_code(GhostCosmeticRNGV152.fresh_uid())
 	for i in range(6):
 		color_fields[i].select(ROLL.DIGITS.find(selected_code.substr(i,1)))
+	_queue_preview()
 
 func _selected_code() -> String:
 	if not use_custom.button_pressed:
@@ -193,7 +223,53 @@ func open_editor(source: Node,item: GhostItemInstance) -> void:
 	use_custom.button_pressed=item.has_debug_palette_preview()
 	border_mode.select(clampi(item.debug_border_tier+1,0,3))
 	get_ok_button().disabled=false
-	popup_centered(Vector2i(530,260))
+	popup_centered_clamped(Vector2i(560,460),0.90)
+	_queue_preview()
+
+func _on_visibility_changed() -> void:
+	if visible:
+		_queue_preview()
+	else:
+		original_view.call("clear_sample")
+		candidate_view.call("clear_sample")
+		sample=null
+		sample_path=""
+
+func _queue_preview() -> void:
+	if not visible or preview_pending:
+		return
+	preview_pending=true
+	call_deferred("_refresh_preview")
+
+func _ensure_sample() -> GhostItemInstance:
+	if editing_item!=null:
+		return editing_item
+	if choices.selected<0 or choices.selected>=matches.size():
+		return null
+	var path: String=matches[choices.selected]
+	var rank: String=quality.get_item_text(quality.selected).to_lower()
+	if sample!=null and path==sample_path and rank==sample_quality:
+		return sample
+	var definition: GhostItemData=load(path) as GhostItemData
+	sample=inventory.make_palette_test_sample(definition,rank)
+	sample_path=path
+	sample_quality=rank
+	return sample
+
+func _refresh_preview() -> void:
+	preview_pending=false
+	if not visible or not is_instance_valid(inventory):
+		return
+	var source: GhostItemInstance=_ensure_sample()
+	if source==null:
+		original_view.call("clear_sample")
+		candidate_view.call("clear_sample")
+		return
+	var original: GhostItemInstance=source.debug_preview_copy()
+	var candidate: GhostItemInstance=source.debug_preview_copy()
+	candidate.set_debug_palette_preview(_selected_code(),border_mode.selected-1)
+	original_view.call("show_sample",original,"CURRENT" if editing_item!=null else "SAMPLE")
+	candidate_view.call("show_sample",candidate,"PREVIEW")
 
 func _spawn() -> void:
 	if not OS.is_debug_build() or not is_instance_valid(inventory):
@@ -214,10 +290,11 @@ func _spawn() -> void:
 	if definition==null:
 		spawn_failed.emit("Not an item definition.")
 		return
+	var first: GhostItemInstance=_ensure_sample()
 	var made: int=0
 	var last: GhostItemInstance
 	for i in range(int(count_field.value)):
-		var item: GhostItemInstance=inventory.spawn_palette_test_item(definition,quality.get_item_text(quality.selected).to_lower(),false)
+		var item: GhostItemInstance=inventory.spawn_palette_test_item(definition,quality.get_item_text(quality.selected).to_lower(),false,first.item_seed if i==0 and first!=null else 0,first.cosmetic_uid if i==0 and first!=null else "")
 		if item==null:
 			break
 		item.set_debug_palette_preview(code,tier)
@@ -232,4 +309,7 @@ func _spawn() -> void:
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
 	item_spawned.emit(last)
-	status.text="Spawned %d / %d · unsaved test copies"%[made,int(count_field.value)]
+	status.text="Spawned %d / %d · first copy matches preview"%[made,int(count_field.value)]
+	sample=null
+	sample_path=""
+	_queue_preview()

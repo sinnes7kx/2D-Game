@@ -15,7 +15,7 @@ func spend_rainbow(item: GhostItemInstance) -> bool:
 		return false
 	rainbow_balance -= 1
 	item.rainbow_skin = true
-	if not save_game():
+	if not _commit_inventory_edit():
 		rainbow_balance += 1
 		item.rainbow_skin = false
 		return false
@@ -27,7 +27,7 @@ func grant_rainbow(amount: int = 1) -> bool:
 	if amount <= 0 or rainbow_balance > 1000000 - amount:
 		return false
 	rainbow_balance += amount
-	if not save_game():
+	if not _commit_inventory_edit():
 		rainbow_balance -= amount
 		return false
 	contents_changed.emit()
@@ -241,7 +241,7 @@ func place_or_swap_v284(index: int,page: int,col: int,row: int,persist: bool=tru
 	if other>=0:
 		grid_positions[other]=grid_positions[index]
 	grid_positions[index]=Vector2i(col,page*GRID_ROWS+row)
-	if persist and not save_game():
+	if persist and not _commit_inventory_edit():
 		grid_positions=before
 		return false
 	contents_changed.emit()
@@ -323,7 +323,7 @@ func move_stash_v284(item: GhostItemInstance,pos: Vector2i,persist: bool=true) -
 	if displaced!=null:
 		stash_positions_v284[displaced]=stash_position_v284(item)
 	stash_positions_v284[item]=pos
-	if persist and not save_game():
+	if persist and not _commit_inventory_edit():
 		stash_positions_v284=before
 		return false
 	contents_changed.emit()
@@ -356,7 +356,7 @@ func transfer_grid_v284(item: GhostItemInstance,to_stash: bool,pos: Vector2i,per
 		item.exhibition_slot=-1
 		contents.append(item)
 		grid_positions.append(pos)
-	if persist and not save_game():
+	if persist and not _commit_inventory_edit():
 		contents=old_contents
 		grid_positions=old_grid
 		vault=old_vault
@@ -445,16 +445,23 @@ func take_item_at(index: int) -> GhostItemInstance:
 func is_palette_lab_active() -> bool:
 	return palette_lab_active
 
-func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: bool=false) -> GhostItemInstance:
+# Build the detached sample used by the workshop; no collection mutation.
+func make_palette_test_sample(template: GhostItemData,quality: String,seed_value: int=0,uid: String="") -> GhostItemInstance:
 	if not OS.is_debug_build() or template==null or quality not in ["normal","magic","rare","set","unique"]:
 		return null
-	var item: GhostItemInstance=GhostItemGenerator.create(template,randi_range(1,2147483646),quality)
-	item.apply_cosmetic_uid(GhostCosmeticRNGV152.fresh_uid())
+	var item: GhostItemInstance=GhostItemGenerator.create(template,seed_value if seed_value>0 else randi_range(1,2147483646),quality)
+	item.apply_cosmetic_uid(uid if GhostCosmeticRNGV152.is_valid_uid(uid) else GhostCosmeticRNGV152.fresh_uid())
 	item.stamp_origin("DEBUG PALETTE LAB")
 	item.special_effect_v303=0
 	item.effect_palette_code_v303=""
 	item.birth_roll_code_v1=""
 	item.birth_roll_uid_v1=""
+	return item
+
+func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: bool=false,seed_value: int=0,uid: String="") -> GhostItemInstance:
+	var item: GhostItemInstance=make_palette_test_sample(template,quality,seed_value,uid)
+	if item==null:
+		return null
 	var pos: Vector2i=_first_open(item)
 	if pos.x<0:
 		return null
@@ -551,6 +558,12 @@ func _build_save_data() -> Dictionary:
 	for item in vault:
 		saved_vault.append(_serialize_item(item, stash_position_v284(item)))
 	return {"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
+
+# Local transactions need a successful in-memory commit while testing.
+# Keep the actual disk-write API false in the sandbox; only edit callers
+# may acknowledge a session-local commit, never a durable save.
+func _commit_inventory_edit() -> bool:
+	return true if OS.is_debug_build() and palette_lab_active else save_game()
 
 func save_game() -> bool:
 	if palette_lab_active:
@@ -934,7 +947,7 @@ func deliver_relic_samples_v282(persist: bool = true, ids: Array[String] = RELIC
 		added_flags.append(key)
 	if added_flags.is_empty():
 		return result
-	if persist and not save_game():
+	if persist and not _commit_inventory_edit():
 		vault.resize(old_vault)
 		contents.resize(old_contents)
 		grid_positions.resize(old_positions)
@@ -964,7 +977,7 @@ func vault_store(index: int, persist: bool = true) -> bool:
 	var equipment_before: Dictionary = equipment.duplicate(true)
 	vault.append(item)
 	_remove_item_at(index)
-	if persist and not save_game():
+	if persist and not _commit_inventory_edit():
 		vault.pop_back()
 		contents.insert(index, item)
 		grid_positions.insert(index, position_before)
@@ -986,7 +999,7 @@ func vault_withdraw(index: int, persist: bool = true) -> bool:
 	vault.remove_at(index)
 	contents.append(item)
 	grid_positions.append(pos)
-	if persist and not save_game():
+	if persist and not _commit_inventory_edit():
 		contents.pop_back()
 		grid_positions.pop_back()
 		vault.insert(index, item)
@@ -1001,7 +1014,7 @@ func set_collector_flag(item: GhostItemInstance, flag: String, value: bool) -> b
 		return false
 	var old: bool = bool(item.get(flag))
 	item.set(flag, value)
-	if not save_game():
+	if not _commit_inventory_edit():
 		item.set(flag, old)
 		return false
 	contents_changed.emit()
@@ -1046,7 +1059,7 @@ func set_exhibition(item: GhostItemInstance, slot: int, persist: bool = true) ->
 	if replaced != null:
 		replaced.exhibition_slot = -1
 	item.exhibition_slot = slot
-	if persist and not save_game():
+	if persist and not _commit_inventory_edit():
 		item.exhibition_slot = previous
 		if replaced != null:
 			replaced.exhibition_slot = slot

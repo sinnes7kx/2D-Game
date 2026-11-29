@@ -382,6 +382,25 @@ func white_stop_mask() -> int:
 func has_six_white_glow() -> bool:
 	return is_prismatic() and effect_palette_code_v303=="000000"
 
+# A detached view resource for the laboratory. All scalar appearance
+# fields are copied, mutable arrays/dictionaries are duplicated, and the
+# shared immutable item definition is only read. Never insert into inventory.
+func debug_preview_copy() -> GhostItemInstance:
+	if not OS.is_debug_build():
+		return null
+	var result: GhostItemInstance=GhostItemInstance.new()
+	for info in get_property_list():
+		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE)==0:
+			continue
+		var field: String=str(info["name"])
+		if field.begins_with("_"):
+			continue
+		var value: Variant=get(field)
+		if value is Array or value is Dictionary:
+			value=value.duplicate(true)
+		result.set(field,value)
+	return result
+
 func has_debug_palette_preview() -> bool:
 	return OS.is_debug_build() and SPECIAL_ROLL.valid_code(debug_palette_code)
 
