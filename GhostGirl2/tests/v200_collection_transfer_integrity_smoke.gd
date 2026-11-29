@@ -81,6 +81,8 @@ func _verify() -> void:
     recovered.free()
     inv.free()
     _verify_reward_claims(template)
+    _verify_full_pack(template)
+    _verify_removal_and_socket(template)
     print("v2.00 M0 PASS: deposit/withdraw rollback, exhibition, seed, look, stats and protected vault roundtrip")
     quit(0)
 
@@ -118,6 +120,54 @@ func _verify_reward_claims(template: GhostItemData) -> void:
     assert(restored.contents.size()==2 and restored.contents[1].cosmetic_uid==sample.cosmetic_uid)
     assert(restored.contents[1].all_stats()==sample.all_stats())
     restored.free()
+    bag.free()
+
+func _verify_full_pack(template: GhostItemData) -> void:
+    var bag: ClaimInventory=ClaimInventory.new()
+    bag.accept_write=true
+    var gem: GhostItemData=preload("res://items/moon_gem.tres")
+    for row in range(INVENTORY.GRID_ROWS*INVENTORY.GRID_PAGES):
+        for col in range(INVENTORY.GRID_COLUMNS):
+            var item: GhostItemInstance=GhostItemGenerator.create(gem,100+row*INVENTORY.GRID_COLUMNS+col,"normal")
+            assert(bag.get_item_size(item)==Vector2i.ONE)
+            bag.contents.append(item)
+            bag.grid_positions.append(Vector2i(col,row))
+    var before: Dictionary=bag._build_save_data()
+    assert(bag.claim_loot(template,"full_test",821,"rare")==null)
+    assert(bag.writes==0 and not bag.has_collected("full_test"))
+    assert(bag.last_add_failure.begins_with("NO FITTING SPACE"))
+    assert(bag._build_save_data()==before)
+    bag.free()
+
+func _verify_removal_and_socket(template: GhostItemData) -> void:
+    var bag: ClaimInventory=ClaimInventory.new()
+    var gem: GhostItemInstance=GhostItemGenerator.create(preload("res://items/moon_gem.tres"),501,"normal")
+    var gear: GhostItemInstance=bag.generate_find(template,502,"rare","moonthorn_woods")
+    gear.sockets=1
+    gear.socketed.clear()
+    bag.contents.assign([gem,gear])
+    bag.grid_positions.assign([Vector2i.ZERO,Vector2i(2,0)])
+    bag.equipment["sword"]=1
+    var before: Dictionary=bag._build_save_data()
+    var events: Array[String]=[]
+    bag.contents_changed.connect(func(): events.append("contents"))
+    bag.equipment_changed.connect(func(): events.append("equipment"))
+    assert(not bag.destroy_item_at(0))
+    assert(bag.take_item_at(1)==null)
+    assert(not bag.socket_at(1,0))
+    assert(bag.writes==3 and bag._build_save_data()==before and events.is_empty())
+    assert(bag.get_equipped("sword")==gear and bag.contents[0]==gem and gear.socketed.is_empty())
+    bag.accept_write=true
+    assert(bag.socket_at(1,0))
+    assert(bag.writes==4 and bag.contents==[gear] and bag.get_equipped("sword")==gear)
+    assert(gear.socketed.size()==1 and gear.socketed[0]["id"]==gem.definition.item_id)
+    assert(bag.attempted["items"].size()==1 and bag.attempted["equipment"]["sword"]==0)
+    assert(events==["contents","equipment"])
+    bag.accept_write=false
+    var socketed: Dictionary=bag._build_save_data()
+    assert(bag.take_item_at(0)==null and bag._build_save_data()==socketed)
+    bag.accept_write=true
+    assert(bag.take_item_at(0)==gear and bag.contents.is_empty() and bag.get_equipped("sword")==null)
     bag.free()
 
 func _fail(message: String) -> void:

@@ -1345,12 +1345,13 @@ func drop_inventory_item(index: int) -> bool:
 	ground.set("dropped_instance", item)
 	var drop_id: String = "%d_%d" % [Time.get_ticks_usec(), randi()]
 	ground.set("persistent_drop_id", drop_id)
-	add_child(ground)
-	ground.global_position = point
 	var removed: GhostItemInstance = inventory.take_item_at(index)
 	if removed == null:
-		ground.queue_free()
+		ground.free()
+		ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "TREASURE NOT DROPPED")
 		return false
+	add_child(ground)
+	ground.global_position = point
 	ground_records.append(_ground_record(removed, drop_id, room, point))
 	_save_ground_records()
 	removed_room_items.append(ground)
@@ -1562,22 +1563,18 @@ func _give_eclipse_dance_trial_v262() -> void:
 	if inventory.has_collected("v262_eclipse_dance_trial"):
 		ui.show_pickup("ECLIPSE TRIAL ALREADY CLAIMED · OPEN I")
 		return
-	var item: GhostItemInstance = inventory.add_loot(preload("res://items/eclipse_twinblade_v170.tres"),262137,"unique")
+	var item: GhostItemInstance = inventory.claim_loot(preload("res://items/eclipse_twinblade_v170.tres"),"v262_eclipse_dance_trial",262137,"unique")
 	if item == null:
 		ui.show_pickup(inventory.last_add_failure)
 		return
-	inventory.collected_pickups["v262_eclipse_dance_trial"] = true
-	inventory.save_game()
 	ui.show_pickup("ECLIPSE'S HUNGER · EQUIP · SHIFT + MOUSE2",Color("d8b7c8"))
 
 func _give_stiletto_trial_v265() -> void:
 	if inventory.has_collected("v265_stiletto_trial"):
 		ui.show_pickup("STILETTO TRIAL ALREADY CLAIMED · OPEN INVENTORY")
 		return
-	var item: GhostItemInstance = inventory.add_loot(preload("res://items/nocturne_stiletto_v171.tres"),265137,"unique")
+	var item: GhostItemInstance = inventory.claim_loot(preload("res://items/nocturne_stiletto_v171.tres"),"v265_stiletto_trial",265137,"unique")
 	if item == null:
 		ui.show_pickup(inventory.last_add_failure)
 		return
-	inventory.collected_pickups["v265_stiletto_trial"] = true
-	inventory.save_game()
 	ui.show_pickup("THE QUIET DEATH · EQUIP · SHIFT + MOUSE2",Color("d8b7c8"))

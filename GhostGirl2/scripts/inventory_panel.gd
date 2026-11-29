@@ -244,6 +244,8 @@ func _on_slot_pressed(index: int) -> void:
 			_clear()
 			refresh()
 			notice.text = "%s socketed into %s" % [socketed_name, gear_name]
+		elif not inventory.last_add_failure.is_empty():
+			notice.text=inventory.last_add_failure
 		return
 	selected_index = index
 	slots.call("set_selected", index)
@@ -548,7 +550,7 @@ func _confirm_delete() -> void:
 	var idx: int = inventory.contents.find(pending_delete_item)
 	pending_delete_item = null
 	if idx < 0 or not inventory.destroy_item_at(idx):
-		notice.text = "Could not destroy that item"
+		notice.text = inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "Could not destroy that item"
 		return
 	_clear()
 	notice.text = "Item destroyed"

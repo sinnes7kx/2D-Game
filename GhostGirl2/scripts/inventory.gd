@@ -464,14 +464,10 @@ func can_drop(index: int) -> bool:
 	return item != null and item.definition != null and item.definition.item_class != "quest" and not item.collector_locked
 
 func take_item_at(index: int) -> GhostItemInstance:
+	last_add_failure=""
 	if not can_drop(index):
 		return null
-	var item: GhostItemInstance = get_item(index)
-	_remove_item_at(index)
-	contents_changed.emit()
-	equipment_changed.emit()
-	save_game()
-	return item
+	return _commit_removal(index)
 
 func is_palette_lab_active() -> bool:
 	return palette_lab_active
@@ -520,15 +516,11 @@ func can_destroy(index: int) -> bool:
 	return true
 
 func destroy_item_at(index: int) -> bool:
-	if not can_destroy(index):
-		return false
-	_remove_item_at(index)
-	contents_changed.emit()
-	equipment_changed.emit()
-	save_game()
-	return true
+	last_add_failure=""
+	return can_destroy(index) and _commit_removal(index)!=null
 
 func socket_at(gear_index: int, component_index: int) -> bool:
+	last_add_failure=""
 	var gear: GhostItemInstance = get_item(gear_index)
 	var component: GhostItemInstance = get_item(component_index)
 	if gear == null or component == null or gear_index == component_index:
@@ -537,15 +529,33 @@ func socket_at(gear_index: int, component_index: int) -> bool:
 		return false
 	if component.definition == null or component.collector_locked or component.definition.item_class not in ["gem", "rune"]:
 		return false
-	gear.socketed.append({
-		"id": component.definition.item_id, "name": component.definition.display_name,
-		"stat": component.definition.socket_bonus_id, "value": component.definition.socket_bonus_value
-	})
-	_remove_item_at(component_index)
+	return _commit_removal(component_index,gear)!=null
+
+# A destructive edit is not complete until the same inventory file records
+# it. Socketing includes both the consumed component and the altered gear.
+func _commit_removal(index: int,socket_target: GhostItemInstance=null) -> GhostItemInstance:
+	var item: GhostItemInstance=get_item(index)
+	if item==null:
+		return null
+	var pos: Vector2i=get_position(index)
+	var previous_equipment: Dictionary=equipment.duplicate()
+	if socket_target!=null:
+		socket_target.socketed.append({
+			"id":item.definition.item_id,"name":item.definition.display_name,
+			"stat":item.definition.socket_bonus_id,"value":item.definition.socket_bonus_value
+		})
+	_remove_item_at(index)
+	if not _commit_inventory_edit():
+		contents.insert(index,item)
+		grid_positions.insert(index,pos)
+		equipment=previous_equipment
+		if socket_target!=null:
+			socket_target.socketed.pop_back()
+		last_add_failure="SAVE UNAVAILABLE · TREASURE UNCHANGED"
+		return null
 	contents_changed.emit()
 	equipment_changed.emit()
-	save_game()
-	return true
+	return item
 
 func _remove_item_at(index: int) -> void:
 	contents.remove_at(index)
