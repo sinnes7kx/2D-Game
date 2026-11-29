@@ -472,8 +472,14 @@ func _draw() -> void:
 	if item.weapon_style() in ["crossbow","rapier","axe"] or item.uses_forge_bow() or str(item.definition.item_id)=="seraph_reaper_v292":
 		return
 	var visible_clip: String = str(body.animation)
-	if item.get_slot() == "wand" and not WAND_ANCHORS_V216.is_wand_pose(visible_clip):
-		return
+	if item.get_slot() == "wand":
+		if not WAND_ANCHORS_V216.is_wand_pose(visible_clip):
+			return
+		# The shared physical light owns genuine drop effects; do not stack
+		# the old rarity motifs and floating signature over the same wand.
+		var held_light: Node2D = body.get_node_or_null("WandHeldLight") as Node2D
+		if item.has_special_effect() and is_instance_valid(held_light) and held_light.visible:
+			return
 	if item.weapon_style() == "blade" and not (visible_clip.begins_with("sword_") or visible_clip.begins_with("attack_sword_")):
 		return
 	# Modular heavy weapons own their actual edge/rim glow; do not double it.
