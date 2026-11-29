@@ -1,6 +1,7 @@
 extends CanvasLayer
 const UI_SKIN = preload("res://scripts/ui/painted_hud.gd")
 var painted_hud: Node
+var palette_lab_banner: Label
 const COLLECTOR_LENS = preload("res://scripts/collector_lens_v179.gd")
 const COMBAT_JUICE = preload("res://scripts/combat_juice_v194.gd")
 const SILK_V226 = preload("res://scripts/silk_motion_v226.gd")
@@ -146,7 +147,25 @@ func _open_codex_section(section: String) -> void:
 	codex_panel.call("show_section",section)
 
 func bind_inventory(value: Node) -> void:
+	if is_instance_valid(inventory_data) and inventory_data.contents_changed.is_connected(_refresh_palette_lab_banner):
+		inventory_data.contents_changed.disconnect(_refresh_palette_lab_banner)
 	inventory_data = value
+	if OS.is_debug_build() and value!=null:
+		if palette_lab_banner==null:
+			palette_lab_banner=Label.new()
+			palette_lab_banner.text="PALETTE LAB · NO SAVING · RELAUNCH TO RESTORE"
+			palette_lab_banner.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			palette_lab_banner.add_theme_color_override("font_color",Color("e5bd91"))
+			palette_lab_banner.add_theme_font_size_override("font_size",12)
+			palette_lab_banner.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			$Overlay.add_child(palette_lab_banner)
+			palette_lab_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+			palette_lab_banner.offset_left=-200
+			palette_lab_banner.offset_right=200
+			palette_lab_banner.offset_top=8
+			palette_lab_banner.offset_bottom=30
+		value.contents_changed.connect(_refresh_palette_lab_banner)
+		_refresh_palette_lab_banner()
 	if is_instance_valid(codex_panel):
 		codex_panel.set("inventory",value)
 	if is_instance_valid(painted_hud):
@@ -157,6 +176,10 @@ func bind_inventory(value: Node) -> void:
 		equipment_panel.call("bind_inventory", value)
 	if collector_lens != null and collector_lens.has_method("bind_inventory"):
 		collector_lens.call("bind_inventory", value)
+
+func _refresh_palette_lab_banner() -> void:
+	if is_instance_valid(palette_lab_banner):
+		palette_lab_banner.visible=is_instance_valid(inventory_data) and inventory_data.is_palette_lab_active()
 
 func set_vigil_status(in_moor: bool, gathered: int, completed: bool) -> void:
 	vigil_label.visible = in_moor

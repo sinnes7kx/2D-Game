@@ -105,21 +105,13 @@ func _draw() -> void:
 		var rarity: Color = item.quality_color()
 		var selected: bool = index == selected_index
 		var held: bool = index == cursor_index
-		MATERIAL.draw_slot(self,bounds,rarity,0.67 if held else 1.0,selected or (hover_index==index and not held))
+		MATERIAL.draw_item_well(self,bounds,rarity,0.67 if held else 1.0,selected or (hover_index==index and not held))
 		if not held and item.definition != null and item.definition.icon != null:
 			var shown_icon: Texture2D = _display_icon(item)
-			var source_size: Vector2 = Vector2(shown_icon.get_size())
-			var available: Vector2 = bounds.size - Vector2(12, 22)
-			var factor: float = minf(available.x / maxf(1.0, source_size.x), available.y / maxf(1.0, source_size.y))
-			var image_size: Vector2 = source_size * factor
-			draw_texture_rect(shown_icon, Rect2(bounds.position + (bounds.size - image_size) * 0.5 - Vector2(0, 5), image_size), false, Color(1, 1, 1, item.weapon_opacity()))
+			MATERIAL.draw_item_icon(self,shown_icon,bounds)
 		if held:
 			draw_string(get_theme_default_font(), bounds.position + Vector2(5, bounds.size.y * 0.5), "HELD", HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x - 8, 12, Color(0.96, 0.82, 0.66))
-		else:
-			var name: String = item.definition.display_name if item.definition != null else "ITEM"
-			if name.length() > 9:
-				name = name.substr(0, 8) + "…"
-			draw_string(get_theme_default_font(), bounds.position + Vector2(4, bounds.size.y - 8), name, HORIZONTAL_ALIGNMENT_LEFT, bounds.size.x - 8, 10, rarity)
+		# Names remain in the full hover tooltip; the grid prioritizes art.
 		if not held:
 			MATERIAL.draw_palette_trim(self,bounds,item)
 		MATERIAL.draw_sockets(self,bounds,item,0.67 if held else 1.0)

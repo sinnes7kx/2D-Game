@@ -196,7 +196,7 @@ static func single_span(clip: String,frame: int,length: float,upright: bool=fals
 			forward=Vector2.UP
 		axis=forward.rotated(0.42 if side<0.0 else -0.42)
 	elif clip.begins_with("forge_bow_"):
-		axis=Vector2(side*0.70,-0.45 if clip.ends_with("_back") else 0.45).normalized()
+		axis=Vector2(side*0.92,-0.40 if clip.ends_with("_back") else 0.40).normalized()
 	return PackedVector2Array([anchor,anchor+axis*length])
 
 # Each cardinal row is installed as a complete unit. The original diagonal

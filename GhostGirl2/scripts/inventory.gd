@@ -60,6 +60,8 @@ var unresolved_vault: Array[Dictionary] = []
 # Unavailable or overflow backpack records remain recoverable, not playable.
 var unresolved_backpack: Array[Dictionary] = []
 var save_block_reason: String = ""
+# Process-lifetime sandbox; a scene reload cannot re-enable saving.
+static var palette_lab_active: bool=false
 var migration_backup_source: String = ""
 
 func _ready() -> void:
@@ -440,6 +442,33 @@ func take_item_at(index: int) -> GhostItemInstance:
 	save_game()
 	return item
 
+func is_palette_lab_active() -> bool:
+	return palette_lab_active
+
+func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: bool=false) -> GhostItemInstance:
+	if not OS.is_debug_build() or template==null or quality not in ["normal","magic","rare","set","unique"]:
+		return null
+	var item: GhostItemInstance=GhostItemGenerator.create(template,randi_range(1,2147483646),quality)
+	item.apply_cosmetic_uid(GhostCosmeticRNGV152.fresh_uid())
+	item.stamp_origin("DEBUG PALETTE LAB")
+	item.special_effect_v303=0
+	item.effect_palette_code_v303=""
+	item.birth_roll_code_v1=""
+	item.birth_roll_uid_v1=""
+	var pos: Vector2i=_first_open(item)
+	if pos.x<0:
+		return null
+	# Set the guard before emitting any signals or equipping the new item.
+	# Nothing created during this run can overwrite the real inventory.
+	palette_lab_active=true
+	contents.append(item)
+	grid_positions.append(pos)
+	if equip_now:
+		equip_at(contents.size()-1)
+	contents_changed.emit()
+	equipment_changed.emit()
+	return item
+
 func add_existing_item(item: GhostItemInstance) -> GhostItemInstance:
 	last_add_failure = ""
 	if item == null or item.definition == null:
@@ -524,6 +553,8 @@ func _build_save_data() -> Dictionary:
 	return {"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
 
 func save_game() -> bool:
+	if palette_lab_active:
+		return false
 	if not save_block_reason.is_empty():
 		return false
 	if not _backup_migration_source():
@@ -710,6 +741,8 @@ func _restore_save_data(data: Dictionary) -> bool:
 	return true
 
 func recovery_notice() -> String:
+	if palette_lab_active:
+		return "PALETTE LAB · UNSAVED SESSION · RELAUNCH TO RESTORE"
 	if not save_block_reason.is_empty():
 		return save_block_reason
 	if not unresolved_backpack.is_empty():

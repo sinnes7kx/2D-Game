@@ -53,7 +53,8 @@ static func span(name: String, face: String, frame: int) -> PackedVector2Array:
 		return PackedVector2Array()
 	var axis: Vector2 = HAND.direction(face)
 	if not name.begins_with("attack_"):
-		axis = axis.rotated(0.75 if face == "left" else -0.75)
+		var angle: float=0.40 if name.contains("forge_bow_") else 0.75
+		axis = axis.rotated(angle if face == "left" else -angle)
 	return PackedVector2Array([grip, grip + axis * (32.0 if name.contains("forge_bow_") else HAND.SINGLE_LENGTH)])
 
 static func bow_span(body: AnimatedSprite2D, name: String, face: String, frame: int, heading: Vector2) -> PackedVector2Array:
