@@ -3,7 +3,26 @@ const CROSS = preload("res://scripts/crossbow_v236.gd")
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
 const JUICE = preload("res://scripts/combat_juice_v194.gd")
 const GAME = preload("res://scripts/game.gd")
+const RECOVERY=preload("res://scripts/combat/ranged_recovery.gd")
+const EMBED=preload("res://scripts/embedded_arrow_v272.gd")
+
 func _initialize() -> void:
+	assert(is_equal_approx(RECOVERY.BOW_INTERVAL,0.42))
+	assert(is_equal_approx(RECOVERY.crossbow_interval(CROSS.FIRE_TIME-CROSS.RELEASE_AT,CROSS.RELOAD_TIME),1.0))
+	assert(is_equal_approx(RECOVERY.crossbow_interval(CROSS.FIRE_TIME-CROSS.RELEASE_AT,CROSS.HEAVY_RELOAD),1.26))
+	assert(RECOVERY.advance(0.1,0.2)==0.0)
+	for is_bolt in [false,true]:
+		var g: Dictionary=EMBED.embedded_geometry(is_bolt)
+		var tip: Vector2=g["tip"]
+		var tail: Vector2=g["tail"]
+		var neck: Vector2=g["neck"]
+		var root: Vector2=g["feather_root"]
+		var feather: Vector2=g["feather_tail"]
+		assert(tip.x>0 and tail.x<neck.x and neck.x<0 and feather.x<root.x)
+		for index in range(8):
+			var heading: Vector2=Vector2.from_angle(float(index)*TAU/8.0)
+			assert(tail.rotated(heading.angle()).dot(heading)<0)
+			assert(tip.rotated(heading.angle()).dot(heading)>0)
 	for face in ["front", "back", "left", "right"]:
 		for name in ["crossbow_idle_" + face, "crossbow_walk_" + face, "attack_crossbow_fire_" + face, "attack_crossbow_reload_" + face]:
 			for i in range(8):

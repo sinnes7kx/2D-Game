@@ -11,8 +11,11 @@ var local_anchor: Vector2
 var local_axis: Vector2
 
 func bind_surface(value: Object,point: Vector2,heading: Vector2) -> void:
-	direction=heading.normalized()
-	global_position=point-direction*(10.0 if bolt else 17.0)
+	direction=heading.normalized() if not heading.is_zero_approx() else Vector2.RIGHT
+	# Origin is the actual contact point. The tip penetrates slightly;
+	# the visible shaft and fletching extend back toward the shooter.
+	global_position=point
+	global_rotation=direction.angle()
 	if value is Node2D:
 		surface=weakref(value)
 		local_anchor=value.to_local(global_position)
@@ -37,21 +40,30 @@ func _process(delta: float) -> void:
 		var axis: Vector2 = (attached.to_global(local_anchor+local_axis)-global_position).normalized()
 		if not direction.is_equal_approx(axis):
 			direction=axis
+			global_rotation=direction.angle()
 			queue_redraw()
 	if burning or age>ENV.EMBED_SECONDS-2.0:
 		queue_redraw()
 
+static func embedded_geometry(is_bolt: bool) -> Dictionary:
+	var length: float=24.0 if is_bolt else 40.0
+	return {"tip":Vector2(2.0,0.0),"neck":Vector2(-5.0,0.0),"tail":Vector2(-length,0.0),"feather_root":Vector2(-length+10.0,0.0),"feather_tail":Vector2(-length+1.0,4.0 if is_bolt else 5.0)}
+
 func _draw() -> void:
 	var a: float = clampf((ENV.EMBED_SECONDS-age)/2.0,0.0,1.0)
-	var length_scale: float = 0.58 if bolt else 1.0
-	var n: Vector2 = direction.orthogonal()
-	var shaft: Color = Color(tint.r,tint.g,tint.b,a)
-	draw_line(-direction*20.0*length_scale,direction*17.0*length_scale,shaft,2.1,true)
-	draw_line(direction*17.0*length_scale,direction*22.0*length_scale,shaft,2.8,true)
+	var geometry: Dictionary=embedded_geometry(bolt)
+	var tip: Vector2=geometry["tip"]
+	var neck: Vector2=geometry["neck"]
+	var tail: Vector2=geometry["tail"]
+	var root: Vector2=geometry["feather_root"]
+	var feather: Vector2=geometry["feather_tail"]
+	var shaft: Color=Color(tint.r,tint.g,tint.b,a)
+	draw_line(tail,neck,shaft,2.1,true)
+	draw_colored_polygon(PackedVector2Array([tip,neck+Vector2(0,2.8),neck-Vector2(0,2.8)]),shaft.lightened(0.15))
 	for side in [-1.0,1.0]:
-		draw_line(-direction*17.0*length_scale,-direction*10.0*length_scale+n*5.0*side,shaft,1.6,true)
+		draw_colored_polygon(PackedVector2Array([root,Vector2(feather.x,feather.y*side),tail]),shaft.darkened(0.12))
 	if burning and age<5.0:
 		var f: float = (1.0-age/5.0)*a
-		var point: Vector2 = direction*16.0*length_scale
+		var point: Vector2 = neck
 		draw_circle(point,5.0+sin(age*12.0),Color(1.0,0.42,0.13,0.23*f))
 		draw_line(point,point+Vector2(sin(age*9.0)*2.0,-7.0),Color(1.0,0.75,0.33,0.85*f),1.6,true)

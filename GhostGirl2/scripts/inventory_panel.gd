@@ -72,7 +72,7 @@ func _ready() -> void:
 	socket_button.pressed.connect(_select_socket)
 	destroy_button.pressed.connect(_request_delete)
 	$Layout/DetailsWell/DetailsVBox/SeedRow/RerollSeed.pressed.connect(_reroll_selected_seed)
-	$Layout/DetailsWell/DetailsVBox/SeedRow/RerollSeed.visible=OS.is_debug_build()
+	$Layout/DetailsWell/DetailsVBox/SeedRow/RerollSeed.hide()
 	if OS.is_debug_build():
 		palette_test=OptionButton.new()
 		for name_text in ["Palette test","Six blue","Three blue / three violet","Clear preview","Custom six-color palette…"]:
@@ -395,7 +395,7 @@ func _appearance_preview(item: GhostItemInstance, look: Dictionary) -> Texture2D
 func _refresh_seed_controls(item: Variant) -> void:
 	seed_row.visible = item != null and item.get_slot() != "none"
 	if is_instance_valid(palette_test):
-		palette_test.visible=seed_row.visible
+		palette_test.hide()
 	if not seed_row.visible:
 		return
 	var current_look: Dictionary = item.cosmetic_snapshot()
