@@ -101,8 +101,12 @@ static func playback_rate(frames: SpriteFrames, name: String, seconds: float) ->
 	if frames == null or not frames.has_animation(name):
 		return 1.0
 	var weight: float = 0.0
-	for i in range(frames.get_frame_count(name)):
-		weight += frames.get_frame_duration(name, i)
+	var prefix: PackedFloat64Array = timing_prefix(frames,name)
+	if not prefix.is_empty():
+		weight = prefix[-1]
+	else:
+		for i in range(frames.get_frame_count(name)):
+			weight += frames.get_frame_duration(name, i)
 	return maxf(0.001, weight) / (maxf(0.08, seconds) * maxf(0.001, frames.get_animation_speed(name)))
 
 # Only independently drawn weapons may move between body keyframes.
@@ -153,12 +157,37 @@ static func _walk_family(name: String) -> String:
 			return name.trim_suffix("_" + suffix)
 	return name
 
+# A prepared resource already holds exact cumulative frame weights. Reuse
+# them for action rates and pose seeking, with the original uncached fallback.
+static func timing_prefix(frames: SpriteFrames,name: String) -> PackedFloat64Array:
+	if frames==null or not frames.has_animation(name):
+		return PackedFloat64Array()
+	var tables: Dictionary = frames.get_meta(TIMING_META,{})
+	var prefix: PackedFloat64Array = tables.get(name,PackedFloat64Array())
+	if prefix.size()!=frames.get_frame_count(name)+1 or prefix.is_empty() or prefix[-1]<=0.0:
+		return PackedFloat64Array()
+	return prefix
+
 static func seek_phase(body: AnimatedSprite2D, phase: float, looping: bool = true) -> void:
 	if body == null or body.sprite_frames == null:
 		return
 	var frames: SpriteFrames = body.sprite_frames
 	var count: int = frames.get_frame_count(body.animation)
 	if count <= 0:
+		return
+	var prefix: PackedFloat64Array = timing_prefix(frames,str(body.animation))
+	if not prefix.is_empty():
+		var target: float = (fposmod(phase,1.0) if looping else clampf(phase,0.0,1.0))*prefix[-1]
+		var low: int = 0
+		var high: int = count-1
+		while low<high:
+			var middle: int = (low+high)>>1
+			if target<prefix[middle+1]:
+				high=middle
+			else:
+				low=middle+1
+		var weight: float = prefix[low+1]-prefix[low]
+		body.set_frame_and_progress(low,clampf((target-prefix[low])/maxf(0.001,weight),0.0,1.0))
 		return
 	var total: float = 0.0
 	for i in range(count):
