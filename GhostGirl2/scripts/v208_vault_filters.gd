@@ -80,10 +80,10 @@ static func filtered(items: Array, family: String = "all", quality: String = "al
 				4: # Genuine collector appearance, then intrinsic quality.
 					if a["collector_rank"]!=b["collector_rank"]:
 						return int(a["collector_rank"])>int(b["collector_rank"])
-					var rank_x: int = int(QUALITY_ORDER.get(x.quality,-1))
-					var rank_y: int = int(QUALITY_ORDER.get(y.quality,-1))
-					if rank_x!=rank_y:
-						return rank_x>rank_y
+					var quality_x: int = int(QUALITY_ORDER.get(x.quality,-1))
+					var quality_y: int = int(QUALITY_ORDER.get(y.quality,-1))
+					if quality_x!=quality_y:
+						return quality_x>quality_y
 			return int(a["index"]) < int(b["index"])
 		)
 	var filtered_items: Array[GhostItemInstance] = []

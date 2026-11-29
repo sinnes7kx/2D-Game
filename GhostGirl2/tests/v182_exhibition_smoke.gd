@@ -57,7 +57,7 @@ func _verify() -> void:
 	assert(model.get("item")!=view and model.get("item")!=second)
 	assert(model.get("item").is_prismatic())
 	assert(is_equal_approx(float(model.get("elapsed")),2.0))
-	assert(str(stand.call("display_provenance",second)).contains("Prismatic"))
+	assert(str(stand.get("provenance").text).contains("Prismatic"))
 	if not inv.vault_withdraw(1, false) or inv.exhibition_item(0) != null or model.get("item") != null or second.exhibition_slot != -1:
 		_fail("Withdrawal left phantom weapon in exhibition")
 		return

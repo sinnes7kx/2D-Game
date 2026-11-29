@@ -104,6 +104,10 @@ func get_blade_spans(animation_name: String, frame_index: int) -> Array:
 		if GENTLE.modular_idle(animation_name):
 			for hand in range(carried.size()):
 				carried[hand] = GENTLE.smooth(body,animation_name,carried[hand],hand)
+		elif diagonal.is_modular_combat_v294(animation_name):
+			var fraction: float = GENTLE.attack_fraction(body,animation_name,frame_index)
+			if fraction>0.0:
+				carried=GENTLE.subframe_pair(carried,diagonal.paired_attack_spans(animation_name,frame_index+1,length*ATTACK_BLADE_LENGTH_SCALE),fraction)
 		return carried
 	# Both [grip, tip] spans in Ghost-local 256×220 pixel coordinates.
 	# Frame-authored independent movements, no mirrored full-body art.
@@ -135,8 +139,7 @@ func get_blade_spans(animation_name: String, frame_index: int) -> Array:
 		var fraction: float = GENTLE.attack_fraction(body, animation_name, frame_index)
 		if fraction > 0.0:
 			var upcoming: Array = authored_blade_spans(face, action, frame_index + 1)
-			for hand in range(mini(spans.size(), upcoming.size())):
-				spans[hand] = GENTLE.subframe_span(spans[hand], upcoming[hand], fraction)
+			spans=GENTLE.subframe_pair(spans,upcoming,fraction)
 	spans=preload("res://scripts/cardinal_melee_frames_v298.gd").paired_spans(body,animation_name,frame_index,spans,Vector2(18.0,54.0).length()*IDLE_BLADE_LENGTH_SCALE)
 	return spans
 

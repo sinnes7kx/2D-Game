@@ -28,7 +28,7 @@ func _process(_delta: float) -> void:
 	var active: bool = bool(rig.call("is_active", animation_name))
 	if active and (preload("res://scripts/ghost_diagonal_art_v247.gd").is_guard_clip(animation_name) or RENDER.light_redraw(self,body) or animation_name.begins_with("attack_") or GENTLE.modular_idle(animation_name) or MODULAR.surface_is_animated(self, body, blade_index)):
 		queue_redraw()
-	if animation_name != last_animation or body.frame != last_frame or active != last_active:
+	if RENDER.presentation_changed(self,body) or animation_name != last_animation or body.frame != last_frame or active != last_active:
 		last_animation = animation_name
 		last_frame = body.frame
 		last_active = active
