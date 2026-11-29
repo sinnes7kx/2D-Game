@@ -96,6 +96,10 @@ func get_blade_spans(animation_name: String, frame_index: int) -> Array:
 		if GENTLE.modular_idle(animation_name):
 			for hand in range(carried.size()):
 				carried[hand] = GENTLE.smooth(body,animation_name,carried[hand],hand)
+		elif diagonal.is_modular_combat_v294(animation_name):
+			var fraction: float = GENTLE.attack_fraction(body,animation_name,frame_index)
+			if fraction>0.0:
+				carried=GENTLE.subframe_pair(carried,diagonal.paired_dagger_attack_spans(animation_name,frame_index+1,BLADE_LENGTH),fraction)
 		return carried
 	var idle: bool = GENTLE.modular_idle(animation_name)
 	var spans: Array = _authored_blade_spans(animation_name, 0 if idle else frame_index)
@@ -106,8 +110,7 @@ func get_blade_spans(animation_name: String, frame_index: int) -> Array:
 		var fraction: float = GENTLE.attack_fraction(body, animation_name, frame_index)
 		if fraction > 0.0:
 			var upcoming: Array = _authored_blade_spans(animation_name, frame_index + 1)
-			for hand in range(mini(spans.size(), upcoming.size())):
-				spans[hand] = GENTLE.subframe_span(spans[hand], upcoming[hand], fraction)
+			spans=GENTLE.subframe_pair(spans,upcoming,fraction)
 	if is_active(animation_name):
 		spans=preload("res://scripts/cardinal_melee_frames_v298.gd").paired_spans(body,animation_name,frame_index,spans,BLADE_LENGTH)
 	return spans

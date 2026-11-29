@@ -46,8 +46,7 @@ func _process(delta: float) -> void:
 			scythe_glow.call("clear_pose")
 	if not visible:
 		return
-	var next: String = SURFACE.key(item) + ":%d:%d:%d:%d" % [item.debug_color_mode, item.debug_glow_motif, item.debug_forge_guard, item.debug_forge_grip]
-	next += ":" + str(item.rainbow_skin)
+	var next: String = item.presentation_key()
 	if next != key:
 		key = next
 		look = item.collector_appearance()
@@ -81,6 +80,11 @@ func _draw() -> void:
 		scythe_glow.call("clear_pose")
 	if idle:
 		points = GENTLE.smooth(body, name_now, points)
+	elif diagonal:
+		var fraction: float = GENTLE.attack_fraction(body,name_now,body.frame)
+		if fraction>0.0:
+			var upcoming: PackedVector2Array = SCYTHE.span(name_now,body.frame+1,guides) if style=="scythe" else HEAVY.span(name_now,body.frame+1,guides)
+			points=GENTLE.subframe_span(points,upcoming,fraction)
 	points = RENDER.guard_span(body, points)
 	if points.size() == 2:
 		var side: float = -1.0 if name_now.ends_with("_left") else 1.0

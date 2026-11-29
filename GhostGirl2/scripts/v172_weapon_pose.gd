@@ -176,8 +176,7 @@ func _process(_delta: float) -> void:
 		var inventory: Node = world.get("inventory") as Node if world != null else null
 		var held: GhostItemInstance = inventory.get_equipped("sword") if inventory != null else null
 		if held != null and held.uses_forge_bow():
-			var key: String = "%s:%s:%s:%s:%s" % [held.get_instance_id(), held.cosmetic_uid, held.visual_seed(), held.gradient_version, held.effect_palette_channel()]
-			key += ":" + str(held.rainbow_skin)
+			var key: String = held.presentation_key()
 			if key != forge_palette_key:
 				forge_palette_key = key
 				forge_limb_colors = held.bow_limb_gradient_colors()
@@ -190,7 +189,7 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 	# Explicitly redraw when leaving an attack, or its last weapon image
 	# would remain visible during walking/idle until the next attack.
-	if animation_now != last_animation or body.frame != last_frame:
+	if RENDER.presentation_changed(self,body) or animation_now != last_animation or body.frame != last_frame:
 		last_animation = animation_now
 		last_frame = body.frame
 		var rear_bow: bool = (animation_now.begins_with("attack_forge_bow_") or animation_now.begins_with("attack_crossbow_") or animation_now.begins_with("attack_forge_dagger_") or animation_now.begins_with("attack_rapier_") or animation_now.begins_with("attack_axe_") or animation_now.begins_with("attack_seraph_scythe_") or animation_now.begins_with("forge_bow_") or animation_now.begins_with("crossbow_") or animation_now.begins_with("rapier_") or animation_now.begins_with("axe_") or animation_now.begins_with("seraph_scythe_")) and preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(animation_now).begins_with("back")
@@ -322,7 +321,9 @@ func _base_weapon_span_v288(animation_name: String, frame_index: int) -> PackedV
 	if _is_equipped(animation_name) and (animation_name.contains("rapier_") or animation_name.contains("axe_") or animation_name.contains("seraph_scythe_")):
 		var diagonal_v283 = preload("res://scripts/ghost_diagonal_art_v247.gd")
 		if diagonal_v283.is_modular_combat_v294(animation_name):
-			return MODELS_V283.diagonal_attack_span(animation_name,frame_index)
+			var current: PackedVector2Array = MODELS_V283.diagonal_attack_span(animation_name,frame_index)
+			var fraction: float = GENTLE.attack_fraction(body,animation_name,frame_index)
+			return GENTLE.subframe_span(current,MODELS_V283.diagonal_attack_span(animation_name,frame_index+1),fraction) if fraction>0.0 else current
 		if not diagonal_v283.diagonal_name(animation_name).is_empty():
 			return diagonal_v283.carried_span(animation_name,frame_index,84.0 if animation_name.contains("rapier_") else 68.0,true)
 		return MODELS_V283.span(animation_name,animation_name.get_slice("_",animation_name.get_slice_count("_")-1),frame_index)
@@ -338,7 +339,9 @@ func _base_weapon_span_v288(animation_name: String, frame_index: int) -> PackedV
 				return FORGE_V238.span(animation_name,diagonal.cardinal_for_clip(animation_name),frame_index)
 			if animation_name.contains("sword_modular_") or animation_name.begins_with("attack_sword_") or animation_name.contains("twinblade") or animation_name.contains("_spear_") or animation_name.contains("_dagger_"):
 				var length: float = 76.0 if animation_name.contains("twinblade") else (74.0 if animation_name.contains("_spear_") else (DAGGER_THRUST.SINGLE_LENGTH if animation_name.contains("_dagger_") else 60.0))
-				return diagonal.melee_span(animation_name,frame_index,length)
+				var current: PackedVector2Array = diagonal.melee_span(animation_name,frame_index,length)
+				var fraction: float = GENTLE.attack_fraction(body,animation_name,frame_index)
+				return GENTLE.subframe_span(current,diagonal.melee_span(animation_name,frame_index+1,length),fraction) if fraction>0.0 else current
 		if not diagonal.diagonal_name(animation_name).is_empty() and animation_name.begins_with("crossbow_"):
 			return diagonal.crossbow_span(animation_name,frame_index)
 		if not diagonal.diagonal_name(animation_name).is_empty() and (animation_name.begins_with("spear_") or animation_name.begins_with("briarwake_spear_")):

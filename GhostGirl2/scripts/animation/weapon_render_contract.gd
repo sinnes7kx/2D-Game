@@ -145,6 +145,17 @@ static func owns_straight_core(body: AnimatedSprite2D,item: GhostItemInstance,cl
 	var rig: Node=body.get_node_or_null("WeaponPoseV172")
 	return rig!=null and rig.has_method("_is_equipped") and bool(rig.call("_is_equipped",clip)) and single_span(body,clip,body.frame).size()==2
 
+# Static opaque geometry still needs a redraw when the equipped item changes,
+# even with global FX disabled and no new sprite frame.
+static func presentation_changed(owner: Node,body: AnimatedSprite2D) -> bool:
+	var item: GhostItemInstance = equipped(body)
+	var key: String = item.presentation_key() if item!=null else ""
+	var old: String = str(owner.get_meta("shared_presentation_key",""))
+	if key==old:
+		return false
+	owner.set_meta("shared_presentation_key",key)
+	return true
+
 # One clearing redraw when light becomes disabled, then no idle FX redraw.
 static func light_redraw(owner: Node,body: AnimatedSprite2D) -> bool:
 	var enabled: bool = effect_scale(equipped(body))>0.0 and FX.intensity>0.0
