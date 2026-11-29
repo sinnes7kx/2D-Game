@@ -281,6 +281,7 @@ func _ready() -> void:
 	score.name="ContinuousScoreV315"
 	add_child(score)
 	player.world = self
+	player.add_to_group("town_resident_visitor_v318")
 	preload("res://scripts/direction_controller_v245.gd").install_controller()
 	reticle.player = player
 	ui.bind_inventory(inventory)
