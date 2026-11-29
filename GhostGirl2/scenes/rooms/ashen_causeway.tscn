@@ -440,3 +440,29 @@ chest_id = "v18_causeway_weight_coffer"
 loot_data = ExtResource("itemrune")
 loot_seed = 1818002
 guaranteed_quality = "magic"
+
+[node name="GraveguardWest" parent="Gameplay/Enemies" instance=ExtResource("hunter")]
+position = Vector2(1380, 620)
+archetype = "graveguard"
+maximum_health = 62.0
+move_speed = 76.0
+notice_range = 330.0
+attack_distance = 122.0
+windup_duration = 1.05
+strike_damage = 12.0
+loot_seed = 3041701
+loot_quality = "random"
+loot_template = ExtResource("v16_weapon")
+
+[node name="GraveguardEast" parent="Gameplay/Enemies" instance=ExtResource("hunter")]
+position = Vector2(2200, 600)
+archetype = "graveguard"
+maximum_health = 62.0
+move_speed = 76.0
+notice_range = 330.0
+attack_distance = 122.0
+windup_duration = 1.05
+strike_damage = 12.0
+loot_seed = 3041702
+loot_quality = "random"
+loot_template = ExtResource("itemwand")
