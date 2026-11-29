@@ -14,6 +14,8 @@ var clouds: Array[Dictionary] = []
 var sparks: Array[Dictionary] = []
 
 static func particle_budget(count: int, low: bool) -> int:
+    if count<=0:
+        return 0
     return maxi(1,roundi(float(count)*0.60)) if low else count
 
 static func spark_direction(heading: Vector2, variation: float) -> Vector2:
@@ -37,7 +39,7 @@ func _ready() -> void:
     var smoke_count: int = 1 if effect_kind in ["poise","metal","brace"] else (2 if effect_kind in ["hurt", "flesh"] else (5 if effect_kind in ["wood", "stone", "crate", "slam"] else 3))
     for i in range(particle_budget(smoke_count,low)):
         clouds.append({"origin": Vector2(rng.randf_range(-15.0, 15.0), rng.randf_range(-8.0, 8.0)), "rise": Vector2(rng.randf_range(-21.0, 21.0), rng.randf_range(-24.0, -12.0)), "size": rng.randf_range(12.0, 22.0) * intensity, "delay": rng.randf_range(0.0, 0.17)})
-    for i in range(particle_budget(6,low)):
+    for i in range(particle_budget(0 if effect_kind=="brace" else 6,low)):
         sparks.append({"angle": rng.randf_range(-PI,PI), "distance": rng.randf_range(9.0,31.0)*intensity})
 
 func _process(delta: float) -> void:
@@ -71,7 +73,7 @@ func _draw() -> void:
         var t: float = age - float(cloud["delay"])
         if t < 0.0:
             continue
-        var p: float = clampf(t / lifetime, 0.0, 1.0)
+        var p: float = clampf(t / maxf(0.01,lifetime-float(cloud["delay"])), 0.0, 1.0)
         var opacity: float = pow(1.0 - p, 1.8) * (0.27 if not blood else 0.10)
         var smoke_pos: Vector2 = cloud["origin"] + cloud["rise"] * t
         var smoke_radius: float = float(cloud["size"]) * (0.57 + p * 1.5)
