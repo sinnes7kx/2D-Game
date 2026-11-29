@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Static instance seeds and transforms, GPU-driven animation. No redraw loops.
 const SHADER=preload("res://assets/effects/v311/weather_instances.gdshader")
