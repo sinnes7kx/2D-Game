@@ -14,10 +14,10 @@ var content: RichTextLabel
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	offset_left = -290.0
-	offset_right = 290.0
-	offset_top = -205.0
-	offset_bottom = 205.0
+	offset_left = -390.0
+	offset_right = 390.0
+	offset_top = -235.0
+	offset_bottom = 235.0
 	preload("res://scripts/gothic_ui_v273.gd").apply(self)
 	var stack: VBoxContainer = VBoxContainer.new()
 	add_child(stack)
@@ -88,15 +88,21 @@ func _build_settings(stack: VBoxContainer) -> void:
 	note.text="Presentation only · your collection and combat rules are unchanged."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(note)
+	var grid: GridContainer=GridContainer.new()
+	grid.columns=2
+	grid.add_theme_constant_override("h_separation",24)
+	grid.add_theme_constant_override("v_separation",12)
+	rows.add_child(grid)
 	for action in SETTINGS:
 		var row: HBoxContainer=HBoxContainer.new()
-		rows.add_child(row)
+		row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		grid.add_child(row)
 		var label: Label=Label.new()
 		label.text=SETTINGS[action]
 		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		row.add_child(label)
 		var button: Button=Button.new()
-		button.custom_minimum_size.x=150.0
+		button.custom_minimum_size=Vector2(120,40)
 		button.text="—"
 		button.pressed.connect(_request_setting.bind(str(action)))
 		row.add_child(button)
