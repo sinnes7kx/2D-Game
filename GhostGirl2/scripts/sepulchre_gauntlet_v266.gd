@@ -147,7 +147,7 @@ func _process(delta: float) -> void:
 			phase = WARNING
 			warning = 2.0
 			_prepare_wave()
-			game.ui.show_pickup("THE NEXT BELL · TWO SECONDS",Color("bfb2d0"))
+			game.ui.show_pickup("THE NEXT WAVE · TWO SECONDS" if woodland_vigil else "THE NEXT BELL · TWO SECONDS",Color("bfb2d0"))
 	queue_redraw()
 
 # Sample distinct wells without replacement. Preview and actual spawns use
@@ -203,6 +203,7 @@ func _spawn_wave(game: Node) -> void:
 				enemy.set("strike_damage",14.0)
 				enemy.set("windup_duration",1.12)
 		# Spawn points are editor nodes; no random positions inside collision.
+		enemy.position=to_local(point)
 		add_child(enemy)
 		enemy.global_position = point
 		if kind!="wraith":
