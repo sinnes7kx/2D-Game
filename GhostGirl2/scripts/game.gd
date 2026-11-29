@@ -908,6 +908,10 @@ func _enter_room(next_room: String) -> void:
 	if next_view==null:
 		push_warning("Invalid room scene: "+next_room)
 		return
+	if not next_view.has_node("SpawnPoints/Default") or not next_view.has_node("PaintedRoom"):
+		next_view.free()
+		push_warning("Room missing required nodes: "+next_room)
+		return
 	ui.call("close_town_stash")
 	var previous_room: String = room
 	if player.carrying != null:

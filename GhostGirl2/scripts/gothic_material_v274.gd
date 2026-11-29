@@ -19,7 +19,8 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 			var patina: float = -0.035*absf(fissure)+0.018*sin(float(x)*0.21+fissure*4.0)
 			var light: float = (0.50-float(y)/95.0)*0.105
 			var weave: float = sin(float(x)*1.57)*sin(float(y)*1.57)*0.012
-			var c: Color = bg.lightened(maxf(0.0,light+grain+weave+patina)) if light+grain+weave>=0.0 else bg.darkened(-light-grain-weave)
+			var tone: float = light+grain+weave+patina
+			var c: Color = bg.lightened(tone) if tone>=0.0 else bg.darkened(-tone)
 			var lit: bool = x<128-x and x<=y or y<=x and y<96-y
 			if edge==0: c=Color("09070c")
 			elif edge==1: c=metal.darkened(0.54)
