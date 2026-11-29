@@ -16,41 +16,36 @@ func _verify() -> void:
 	assert(template!=null)
 	assert(ROLL.matched("777777") and ROLL.matched("000000"))
 	assert(not ROLL.matched("777778") and not ROLL.valid_code("gggggg"))
-	assert(ROLL.roll("fixture","normal","sword","777777")==0)
-	assert(ROLL.roll("fixture","magic","sword","777777")==0)
+	assert(ROLL.PRISMATIC_ODDS==4096)
 	assert(ROLL.roll("fixture","unique","none","777777")==0)
-	assert(ROLL.roll("fixture","rare","sword","777777")>0)
-	var total: Dictionary = {"rare":0,"set":0,"unique":0}
-	var categories: Dictionary = {}
-	for i in range(10000):
-		var key: String = "fixture:"+str(i)
-		var code: String = ROLL.palette_code(key)
+	var total: int=0
+	for i in range(32768):
+		var key: String="fixture:"+str(i)
+		var code: String=ROLL.palette_code(key)
+		var category: int=ROLL.roll(key,"normal","sword",code)
 		assert(ROLL.valid_code(code))
-		assert(ROLL.roll(key,"normal","sword",code)==0)
-		assert(ROLL.roll(key,"magic","sword",code)==0)
-		for quality in total:
-			var category: int = ROLL.roll(key,quality,"sword",code)
-			if category>0:
-				total[quality]+=1
-				categories[category]=true
-	assert(total["rare"]>=140 and total["rare"]<=270)
-	assert(total["set"]>=220 and total["set"]<=390)
-	assert(total["unique"]>=310 and total["unique"]<=500)
-	assert(categories.size()==8)
+		for quality in ["magic","rare","set","unique"]:
+			assert(ROLL.roll(key,quality,"sword",code)==category)
+		assert(ROLL.roll(key,"rare","sword","777777")==category)
+		assert((category>0)==(ROLL.ticket(key,"prismatic-drop-v304")%4096==0))
+		if category>0:
+			total+=1
+	assert(total>0 and total<32)
 	var item: GhostItemInstance = GhostItemGenerator.create(template,303001,"rare")
 	var stats: Dictionary = item.all_stats()
 	var damage: float = item.weapon_damage()
 	item.restore_special_effect({"effect_palette_code_v303":"789a10","special_effect_v303":6})
-	assert(item.has_special_effect() and not item.is_prismatic())
-	assert(item.special_effect_name()=="Ribbons")
+	assert(item.has_special_effect() and item.is_prismatic())
+	assert(item.special_effect_name()=="Prismatic")
 	assert(item.glow_gradient_colors()==item.effect_dot_colors())
 	assert(item.collector_appearance()["special_effect"]==6)
 	assert(item.collector_appearance()["glow_motif"]==5)
 	assert(CHOICES.effect_scale(item)>0.0)
 	var stable_look: Dictionary = item.collector_appearance()
 	var palette: Array[Color] = item.effect_dot_colors()
-	assert(not bool(stable_look.get("prism",false)))
-	assert(LIGHT.color_at(palette,stable_look,0.42,0.0).is_equal_approx(LIGHT.color_at(palette,stable_look,0.42,9.0)))
+	assert(bool(stable_look.get("prism",false)))
+	assert(stable_look["material"]==6 and stable_look["particle_tier"]==6)
+	assert(palette==item.glow_gradient_colors())
 	var saved_colors: Array[Color] = item.effect_dot_colors()
 	item.apply_cosmetic_uid("0123456789abcdef0123456789abcdef")
 	assert(item.special_effect_v303==6 and item.effect_dot_colors()==saved_colors)
@@ -83,11 +78,14 @@ func _verify() -> void:
 	popup.call("display_item",item,ordinary,false)
 	var first_view: SubViewport=lazy_views[0]["viewport"]
 	assert(is_instance_valid(first_view))
+	assert(first_view.render_target_update_mode==SubViewport.UPDATE_ALWAYS)
+	assert(lazy_views[0]["model"].is_processing())
 	var first_key: String=lazy_views[0]["key"]
 	popup.call("display_item",item,ordinary,true)
 	assert(lazy_views[0]["viewport"]==first_view and lazy_views[0]["key"]==first_key)
 	popup.hide()
 	assert(not popup.is_processing() and first_view.render_target_update_mode==SubViewport.UPDATE_DISABLED)
+	assert(not lazy_views[0]["model"].is_processing())
 	popup.call("display_item",item,ordinary,false)
 	var current_border: Control = popup.get("_current_glitter")
 	var equipped_border: Control = popup.get("_equipped_glitter")
@@ -100,7 +98,7 @@ func _verify() -> void:
 	assert(not current_border.is_processing() and not equipped_border.is_processing())
 	for index in range(6):
 		assert(painted.get_shader_parameter("palette_%d"%index)==item.glow_gradient_colors()[index])
-	assert(is_equal_approx(float(painted.get_shader_parameter("power")),FRAME.tier_power(1)))
+	assert(is_equal_approx(float(painted.get_shader_parameter("power")),FRAME.tier_power(2)))
 	assert(FRAME.tier_power(2)>FRAME.tier_power(1) and FRAME.tier_power(1)>FRAME.tier_power(0))
 	var original_text_material: Material=popup.get("current_body").material
 	assert(original_text_material==null and not popup.get("current_body").use_parent_material)
@@ -110,7 +108,7 @@ func _verify() -> void:
 	assert(current_panel.material==painted)
 	assert(MARKUP.weapon_category("bow")=="BOW" and MARKUP.weapon_category("crossbow")=="CROSSBOW")
 	assert(MARKUP.weapon_category("scythe")=="SCYTHE" and MARKUP.weapon_category("maul")=="BLUNT WEAPON")
-	assert(MARKUP.special_title(item).is_empty())
+	assert(MARKUP.special_title(item)=="Prismatic")
 	assert(MARKUP.item_info(item,false).count("●")==6)
 	item.restore_special_effect({"effect_palette_code_v303":"777777","special_effect_v303":3})
 	assert(item.is_prismatic() and MARKUP.special_title(item)=="Prismatic")
@@ -121,10 +119,12 @@ func _verify() -> void:
 		var accessory: GhostItemInstance=GhostItemGenerator.create(load(str(fixture[0])) as GhostItemData,int(fixture[1]),"rare")
 		var prior_stats: Dictionary=accessory.all_stats()
 		assert(accessory.effect_palette_code_v303==str(fixture[2]))
+		# Existing collected matching-color Prismatic items remain valid.
+		accessory.restore_special_effect({"effect_palette_code_v303":str(fixture[2]),"special_effect_v303":3})
 		assert(accessory.is_prismatic() and accessory.has_rare_seeded_appearance())
 		assert(accessory.prestige_appearance_tier(0)==6 and accessory.all_stats()==prior_stats)
 		assert(accessory.glow_gradient_colors().size()==6)
-	assert(item.special_effect_name()=="Arcs")
+	assert(item.special_effect_name()=="Prismatic")
 	# An old regional tint must not contaminate the six-dot palette.
 	var prism_look: Dictionary = item.collector_appearance()
 	var prism_palette: Array[Color] = item.effect_dot_colors()
@@ -148,6 +148,18 @@ func _verify() -> void:
 	assert(not ordinary.is_prismatic() and MARKUP.special_title(ordinary).is_empty())
 	ordinary.rainbow_skin=false
 	assert(CHOICES.effect_scale(ordinary)==0.0)
+	# A monochrome weapon still carries a moving luminance crest.
+	assert(absf(LIGHT.edge_shimmer(0.25,0.0,6,true)-LIGHT.edge_shimmer(0.25,1.0,6,true))>0.15)
+	assert(absf(LIGHT.edge_shimmer(0.25,0.0,2,false)-LIGHT.edge_shimmer(0.25,1.0,2,false))>0.10)
+	if OS.is_debug_build():
+		ordinary.debug_collector_tier=6
+		assert(ordinary.visual_border_tier()==2 and CHOICES.effect_scale(ordinary)>0.0)
+		assert(not ordinary.is_prismatic() and not ordinary.has_special_effect())
+		ordinary.glow_level_override=0
+		assert(CHOICES.effect_scale(ordinary)==0.0)
+		ordinary.glow_level_override=-1
+		ordinary.debug_collector_tier=-1
+		assert(ordinary.visual_border_tier()==0 and CHOICES.effect_scale(ordinary)==0.0)
 	if OS.is_debug_build():
 		var genuine: Array[Color]=item.effect_dot_colors()
 		var original_stats: Dictionary=item.all_stats()
@@ -178,7 +190,7 @@ func _verify() -> void:
 		assert(not ordinary.has_debug_palette_preview())
 		detached.socketed.append({"stat":"vitality_pct","value":2.0})
 		assert(detached.socketed.size()==ordinary.socketed.size()+1)
-		assert(LENS.preview_tier(ordinary)==1)
+		assert(LENS.preview_tier(ordinary)==2)
 		assert(ordinary.set_debug_palette_preview("777777",2))
 		assert(is_equal_approx(CHOICES.effect_scale(ordinary),0.70))
 		ordinary.glow_level_override=0

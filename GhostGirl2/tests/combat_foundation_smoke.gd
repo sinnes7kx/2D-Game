@@ -4,6 +4,7 @@ const MOTION = preload("res://scripts/combat/grounded_motion.gd")
 const GENTLE = preload("res://scripts/gentle_weapon_motion_v191.gd")
 const PLAYER = preload("res://scripts/player.gd")
 const JUICE = preload("res://scripts/combat_juice_v194.gd")
+const WEAPON_RENDER=preload("res://scripts/animation/weapon_render_contract.gd")
 const BURST = preload("res://scripts/impact_burst_v149.gd")
 const RELICS = preload("res://scripts/relic_mechanics_v288.gd")
 
@@ -13,9 +14,13 @@ func _initialize() -> void:
 		var heavy: Dictionary=JUICE.melee_contact(style,true,false,false,false)
 		assert(float(heavy["hold"])>float(light["hold"]))
 		assert(float(heavy["kick"])>float(light["kick"]))
-		assert(float(heavy["hold"])<=0.105)
+		assert(float(heavy["hold"])<=0.125)
 		assert(JUICE.melee_contact(style,true,false,true,false)["cue"]=="parry")
-	for cue in ["heavy_blade_hit","polearm_impact","crushing_impact"]:
+	for style in ["maul","axe","halberd","scythe"]:
+		assert(PLAYER.weapon_weight_speed(style)<1.0 and PLAYER.heavy_commitment(style)>1.0)
+	assert(PLAYER.weapon_weight_speed("dagger")==1.0 and PLAYER.heavy_commitment("dagger")==1.0)
+	assert(PLAYER.weapon_weight_speed("maul")<PLAYER.weapon_weight_speed("scythe"))
+	for cue in ["heavy_blade_hit","polearm_impact","crushing_impact","player_hurt","player_hurt_heavy"]:
 		var sample: AudioStreamWAV=JUICE._render(cue)
 		assert(sample.mix_rate==JUICE.RATE and sample.data.size()>0)
 	assert(JUICE.contact_cue("maul",true,false,false,true,"metal",true)=="armor_heavy_hit")
@@ -31,6 +36,13 @@ func _initialize() -> void:
 	assert(not JUICE.nearer_contact(Vector2.ZERO,Vector2(-20,0),Vector2(20,0)))
 	assert(BURST.particle_budget(0,true)==0 and BURST.particle_budget(0,false)==0)
 	assert(BURST.particle_budget(10,true)==6)
+	var shaft: PackedVector2Array=PackedVector2Array([Vector2.ZERO,Vector2(70,0)])
+	var fitted: PackedVector2Array=WEAPON_RENDER.fit_two_wrist_shaft(shaft,Vector2(10,4),Vector2(35,4))
+	assert(is_equal_approx(fitted[0].y,4.0) and is_equal_approx(fitted[1].y,4.0))
+	assert(is_equal_approx(fitted[0].distance_to(fitted[1]),70.0))
+	assert(WEAPON_RENDER.fit_two_wrist_shaft(shaft,Vector2.INF,Vector2.ZERO)==shaft)
+	assert(WEAPON_RENDER.fit_two_wrist_shaft(shaft,Vector2.ZERO,Vector2(0,30))==shaft)
+	assert(WEAPON_RENDER.fit_two_wrist_shaft(shaft,Vector2.ZERO,Vector2(90,0))==shaft)
 	# Original balance fixture: light reach, heavy reach, light multiplier,
 	# heavy multiplier, light dot, heavy dot, poise. Independent of new module.
 	var expected: Dictionary = {

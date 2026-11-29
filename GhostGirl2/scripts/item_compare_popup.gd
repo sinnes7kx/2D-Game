@@ -4,6 +4,7 @@ const ITEM_MARKUP = preload("res://scripts/item_rich_text.gd")
 const ANOMALY_TITLE = preload("res://scripts/anomalous_title_v252.gd")
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
+const LIVE_GLOW=preload("res://scripts/visual_choices_v216.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
 const SINGLE_WIDTH: float = 272.0
 const COLUMN_GAP: float = 8.0
@@ -125,6 +126,7 @@ func _set_preview(index: int, value: Variant) -> void:
         view["key"]=""
         if is_instance_valid(view["viewport"]):
             view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED
+            view["model"].set_process(false)
             view["model"].call("set_item",null)
         return
     if value.get_slot() in ["sword","wand"]:
@@ -137,9 +139,16 @@ func _set_preview(index: int, value: Variant) -> void:
             art.texture=viewport.get_texture()
             viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
             view["key"]=key
+        var animated: bool=LIVE_GLOW.effect_scale(value)>0.0
+        model.set_process(animated)
+        if animated:
+            viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+        elif viewport.render_target_update_mode==SubViewport.UPDATE_ALWAYS:
+            viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
     else:
         if is_instance_valid(view["viewport"]):
             view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED
+            view["model"].set_process(false)
             view["model"].call("set_item",null)
         view["key"]=""
         art.texture=value.definition.icon
@@ -151,6 +160,7 @@ func _visibility_changed() -> void:
         for view in _previews:
             if is_instance_valid(view["viewport"]):
                 view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED
+                view["model"].set_process(false)
                 view["key"]="" # next show must render even if the last request was hidden
 
 func display_item(item: Variant, equipped: Variant = null, _advanced: bool = false) -> void:

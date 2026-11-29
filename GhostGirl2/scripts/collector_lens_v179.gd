@@ -29,6 +29,7 @@ const PALETTE_ROLL=preload("res://scripts/special_effect_roll_v303.gd")
 const CHOICES=preload("res://scripts/visual_choices_v216.gd")
 var inspected: GhostItemInstance
 var owned_inventory: Node = null
+var appearance_host: VBoxContainer
 
 func bind_inventory(value: Node) -> void:
 	owned_inventory = value
@@ -166,6 +167,15 @@ func _ready() -> void:
 	status.add_theme_font_size_override("font_size", 12)
 	status.add_theme_color_override("font_color", Color("b1a5ba"))
 	layout.add_child(status)
+	var appearance_scroll: ScrollContainer=ScrollContainer.new()
+	appearance_scroll.custom_minimum_size=Vector2(0,100)
+	appearance_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(appearance_scroll)
+	appearance_host=VBoxContainer.new()
+	appearance_host.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	appearance_scroll.add_child(appearance_host)
+	appearance_host.visibility_changed.connect(func(): appearance_scroll.visible=appearance_host.visible)
+	appearance_scroll.hide()
 	hide()
 
 func open_item(value: GhostItemInstance) -> void:
@@ -257,7 +267,7 @@ func _install_palette_controls(layout: VBoxContainer) -> void:
 
 static func preview_tier(item: GhostItemInstance) -> int:
 	# A test reroll must show light even on a naturally unlit item.
-	return 2 if item!=null and item.visual_border_tier()==2 else 1
+	return 2 if item!=null else 0
 
 func _reroll_palette() -> void:
 	if not OS.is_debug_build() or not _owns_inspected():

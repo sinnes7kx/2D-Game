@@ -596,6 +596,8 @@ func _physics_process(delta: float) -> void:
 		var phase: float = 1.0 - attack_time_left / maxf(attack_duration, 0.01)
 		var thrust: float = sin(clampf(phase / 0.58, 0.0, 1.0) * PI)
 		velocity = attack_direction * (92.0 if active_attack_style == "halberd" else (98.0 if active_attack_style == "scythe" else (105.0 if world.inventory.get_equipped("sword") != null else 65.0))) * thrust
+		if heavy_attack and not active_lunge and active_special_v261.is_empty():
+			velocity *= 1.0 / heavy_commitment(active_attack_style)
 		if active_lunge and not attack_hit_done and not dagger_charge_active:
 			velocity += attack_direction * (380.0 if active_special_v261 == "penitent_plunge" else 240.0) * thrust
 		move_and_slide()
@@ -678,7 +680,7 @@ func _physics_process(delta: float) -> void:
 	var moving: bool = direction.length_squared() > 0.01
 	var sprinting: bool = moving and not menu_open and Input.is_action_pressed("sprint") and stamina > 12.0
 	var speed_bonus: float = world.inventory.get_stat_total("move_speed_pct") if world.inventory != null else 0.0
-	var desired_speed: float = (SPRINT_SPEED if sprinting else WALK_SPEED) * (1.0 + speed_bonus / 100.0)
+	var desired_speed: float = (SPRINT_SPEED if sprinting else WALK_SPEED) * (1.0 + speed_bonus / 100.0) * weapon_weight_speed(_weapon_style())
 	# Shallow moor water impedes grounded movement; Moonfall's temporary ice
 	# restores normal footing. Jumping, dodging and the rose hook are unaffected.
 	desired_speed = GROUNDED.terrain_speed(self,desired_speed)
@@ -871,6 +873,23 @@ func _weapon_style() -> String:
 		return "unarmed"
 	var sword: GhostItemInstance = world.inventory.get_equipped("sword")
 	return sword.weapon_style() if sword != null else "unarmed"
+
+# Weapon weight is independent of rarity and cosmetic seeds.
+static func weapon_weight_speed(style: String) -> float:
+	match style:
+		"maul": return 0.88
+		"halberd": return 0.90
+		"axe": return 0.92
+		"scythe": return 0.94
+		_: return 1.0
+
+static func heavy_commitment(style: String) -> float:
+	match style:
+		"maul": return 1.32
+		"halberd": return 1.22
+		"axe": return 1.25
+		"scythe": return 1.18
+		_: return 1.0
 
 func _bow_art_style() -> String:
 	if world == null or world.inventory == null:
@@ -1218,7 +1237,11 @@ func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO) ->
 	camera_push = hurt_direction * clampf(3.0 + amount * 0.17, 4.5, 9.5)
 	hurt_recoil_left = 0.19
 	landing_recoil_left = 0.0
-	PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -29), "hurt", 0.9 + minf(0.6, amount / 48.0), hurt_direction, roundi(amount * 21.0))
+	if amount > 0.0:
+		PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -29), "hurt", 1.15 + minf(0.75, amount / 48.0), hurt_direction, roundi(amount * 21.0))
+		COMBAT_JUICE.play(get_tree().current_scene,global_position,"player_hurt_heavy" if amount>=20.0 else "player_hurt",-14.0)
+		if amount>=20.0:
+			PHYSICAL_FEEL.pool(get_tree().current_scene,global_position,roundi(amount*43.0),0.46,Color("621e32"))
 	collision_mask |= JUMPABLE_BARRIER_MASK
 	_play_action_frames("hurt_" + facing_name, hurt_recoil_left)
 	backstep_counter_armed = false
@@ -1238,6 +1261,8 @@ func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO) ->
 	rally_time_left = 3.0
 	health = maxf(0.0, health - amount)
 	world.ui.set_health(health, maximum_health())
+	if amount>0.0 and world.ui.has_method("set_expression"):
+		world.ui.call("set_expression","crying" if health<=maximum_health()*0.20 else "worried",1.3 if health<=maximum_health()*0.20 else 0.75)
 	if health <= 0.0:
 		world.return_after_defeat()
 
@@ -2014,7 +2039,7 @@ static func charge_target_velocity(direction: Vector2, walk_speed: float) -> Vec
 
 func _charge_walk(delta: float) -> void:
 	var direction: Vector2 = _movement_input()
-	var speed: float = WALK_SPEED*(1.0+_stat("move_speed_pct")/100.0)
+	var speed: float = WALK_SPEED*(1.0+_stat("move_speed_pct")/100.0)*weapon_weight_speed(_weapon_style())
 	speed=GROUNDED.terrain_speed(self,speed)
 	velocity=GROUNDED.charge_velocity(velocity,direction,speed,delta)
 
@@ -2268,8 +2293,12 @@ func _begin_attack(heavy: bool) -> void:
 		attack_hit_threshold = 0.40
 		active_finisher = false
 		relic_commit_v288("penitent_plunge", 3.0)
-	attack_duration /= 1.0 + _stat("attack_speed_pct") / 100.0
+	if heavy and active_special_v261.is_empty():
+		attack_duration *= heavy_commitment(active_attack_style)
+	attack_duration /= maxf(0.5, 1.0 + _stat("attack_speed_pct") / 100.0)
 	attack_time_left = attack_duration
+	if heavy and heavy_commitment(active_attack_style)>1.0 and world.ui.has_method("set_expression"):
+		world.ui.call("set_expression","focused",attack_duration)
 	twinblade_weapon_v272=combo_item if heavy and active_attack_style=="twinblade" and active_special_v261.is_empty() else null
 	twinblade_second_v272=twinblade_weapon_v272!=null
 	twinblade_reward_v272=false
@@ -2524,6 +2553,8 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			PHYSICAL_FEEL.burst(get_tree().current_scene,target_point,target_surface,0.86 if heavy_attack or jump_attack_active else 0.42,attack_direction,sword.visual_seed() if sword!=null else 1)
 		elif jump_attack_active or blunt_contact:
 			PHYSICAL_FEEL.burst(get_tree().current_scene, candidate.global_position + Vector2(0, -14), "slam", 1.40 if jump_attack_active else 0.92, attack_direction, sword.visual_seed() if sword != null else 1)
+		if target_surface == "flesh" and not blunt_contact and not jump_attack_active:
+			PHYSICAL_FEEL.burst(get_tree().current_scene,target_point,"flesh",0.85 if heavy_attack else 0.46,attack_direction,roundi(target_point.x*13.0))
 		if not blunt_contact and sword != null and target_surface == "flesh":
 			_spawn_blade_blood(candidate.global_position + Vector2(0.0, -32.0), fx_color, fx_accent, fx_impact, fx_tier, sword.visual_seed() if sword != null else 0)
 			# Daggers already have a physical blade and dedicated tip glow;

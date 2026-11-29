@@ -124,6 +124,45 @@ static func draw_owned_paths(canvas: Node2D,body: AnimatedSprite2D,paths: Array[
 	var look: Dictionary = canvas.get_meta("shared_edge_look",{})
 	draw_light(canvas,paths,colors,look,phase,effect_scale(item))
 
+# Geometry-only: fit the shaft through both visible measured wrists if
+# the pose permits a real two-handed grip. Never invent or mirror a hand.
+static func fit_two_wrist_shaft(span: PackedVector2Array,first: Vector2,second: Vector2) -> PackedVector2Array:
+	if span.size()!=2 or not first.is_finite() or not second.is_finite():
+		return span
+	var length: float=span[0].distance_to(span[1])
+	var spacing: float=first.distance_to(second)
+	if length<12.0 or spacing<8.0 or spacing>minf(52.0,length*0.72):
+		return span
+	var intended: Vector2=(span[1]-span[0]).normalized()
+	var axis: Vector2=(second-first).normalized()
+	var rear: Vector2=first
+	if axis.dot(intended)<0.0:
+		axis=-axis
+		rear=second
+	if axis.dot(intended)<0.66:
+		return span # incompatible body pose: keep measured primary grip
+	var grip: Vector2=rear+axis*minf(12.0,spacing*0.35)
+	return PackedVector2Array([grip,grip+axis*length])
+
+static func heavy_two_hand_span(body: AnimatedSprite2D,clip: String,frame: int,span: PackedVector2Array) -> PackedVector2Array:
+	if body==null or not clip.begins_with("attack_") or not clip.contains("_heavy_"):
+		return span
+	if not (clip.contains("axe_") or clip.contains("maul_") or clip.contains("halberd_") or clip.contains("scythe_")):
+		return span
+	var first: Vector2=Vector2.INF
+	var second: Vector2=Vector2.INF
+	if not DIAGONAL.diagonal_name(clip).is_empty():
+		first=DIAGONAL.hand_wrist(clip,frame,0)
+		second=DIAGONAL.hand_wrist(clip,frame,1)
+	else:
+		var melee=preload("res://scripts/cardinal_melee_frames_v298.gd")
+		var sample: int=melee.sample_for(body,clip,frame)
+		if sample!=-2:
+			var face: String=melee.face_for(clip)
+			first=melee.sample_wrist(face,sample,0)
+			second=melee.sample_wrist(face,sample,1)
+	return fit_two_wrist_shaft(span,first,second)
+
 static func preview_span(style: String,hand: int=0) -> PackedVector2Array:
 	var x: float = (-17.0 if hand==0 else 17.0) if style in ["dual_sword","dual_dagger"] else 0.0
 	match style:

@@ -1,6 +1,7 @@
 extends RefCounted
 ## v303: immutable drop-only cosmetic roll. No gameplay RNG is consumed.
-const CHANCE: Dictionary = {"rare":200,"set":300,"unique":400}
+const PRISMATIC_ODDS: int = 4096
+const ELIGIBLE_QUALITIES: Array[String] = ["normal","magic","rare","set","unique"]
 const PALETTE: Array[Color] = [
 	Color("ffffff"),Color("e95061"),Color("e89a52"),Color("e7ca63"),
 	Color("91d663"),Color("46c69d"),Color("55d9e6"),Color("5593eb"),
@@ -10,7 +11,7 @@ const DIGITS: String = "0123456789ab"
 const EFFECT_NAMES: Array[String] = ["Glow","Pulse","Arcs","Motes","Zigzag","Ribbons","Sparks","Soft flare"]
 
 static func eligible(quality: String,slot: String) -> bool:
-	return CHANCE.has(quality) and slot!="none"
+	return quality in ELIGIBLE_QUALITIES and slot!="none"
 
 static func digest(identity: String,domain: String) -> PackedByteArray:
 	return ("ghostgirl-v303:"+domain+":"+identity).sha256_buffer()
@@ -39,7 +40,7 @@ static func matched(code: String) -> bool:
 static func roll(identity: String,quality: String,slot: String,code: String) -> int:
 	if not eligible(quality,slot):
 		return 0
-	if not matched(code) and ticket(identity,"effect-ticket")%10000>=int(CHANCE[quality]):
+	if ticket(identity,"prismatic-drop-v304")%PRISMATIC_ODDS!=0:
 		return 0
 	return 1+ticket(identity,"effect-category")%EFFECT_NAMES.size()
 

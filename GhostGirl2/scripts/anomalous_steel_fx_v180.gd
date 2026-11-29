@@ -50,6 +50,14 @@ static func color_at(colors: Array[Color], look: Dictionary, t: float, time: flo
 		ink = ink.lerp(local.lerp(dusk, wave), 0.18 + 0.08 * float(look["region_rank"]))
 	return ink
 
+# Brightness motion remains visible even when all six palette stops match.
+# Continuous render-time phase; independent of physical sprite frame changes.
+static func edge_shimmer(u: float,time: float,tier: int,prismatic: bool) -> float:
+	var speed: float=0.24 if prismatic else (0.16+float(clampi(tier,0,6))*0.012)
+	var crest: float=pow(0.5+0.5*cos((u-time*speed)*TAU),4.0)
+	var secondary: float=pow(0.5+0.5*cos((u-time*speed+0.48)*TAU),5.0)
+	return 0.48+0.67*crest+0.18*secondary
+
 static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Color], look: Dictionary, time: float, strength: float = 1.0, details: bool = true) -> void:
 	if path.size() < 2 or FX_LEVEL.intensity <= 0.0:
 		return
@@ -72,14 +80,11 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 			var ink: Color = color_at(colors, look, u, time)
 			# Layered soft bloom and a bright metal-following core. Independent of
 			# particle motion; no flat opaque rectangle over the weapon.
-			var shimmer: float = 0.90 + 0.10 * sin(time * 1.3 + u * TAU)
-			if not protected_top:
-				var crest: float = pow(maxf(0.0,cos((u-time*(0.11+float(tier)*0.018))*TAU)),9.0)
-				shimmer = (0.50 + float(tier)*0.075) + crest*0.60
+			var shimmer: float = edge_shimmer(u,time,tier,protected_top)
 			var core: Color = ink.lerp(Color.WHITE, 0.34)
 			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.025 * power)), 8.0, true)
 			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.075 * power)), 5.0, true)
-			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.19 * power)), 2.8, true)
+			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.19 * power * shimmer)), 2.8, true)
 			canvas.draw_line(a, b, Color(core.r, core.g, core.b, FX_LEVEL.edge_alpha(canvas, 0.48 * power * shimmer)), 1.05, true)
 	if not details:
 		return

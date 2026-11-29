@@ -3,11 +3,13 @@ extends Node
 ## RNG, no persistent ownership changes. At most one bed and one local drip.
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const ROOT: String="res://assets/audio/ambience/"
+const FALLBACK_SCORE: String="res://assets/audio/rose_chime_nocturne_v305.wav"
 var room_key: String=""
 var landmarks: Node2D
 var bed: AudioStreamPlayer
 var drip: AudioStreamPlayer2D
 var gain: float=0.0
+var using_fallback_score: bool=false
 
 static func bed_kind(key: String) -> String:
 	if key in ["drowned_rose_reliquary","weeping_brook","lily_pond","hollow_veil_moor"]:
@@ -31,13 +33,30 @@ static func loop_for(kind: String) -> AudioStreamOggVorbis:
 	owned.loop=true
 	return owned
 
+# Never replace a supplied room ambience loop. The original, quiet chime
+# composition is only used when the room has no imported audio bed.
+static func fallback_score() -> AudioStreamWAV:
+	if not ResourceLoader.exists(FALLBACK_SCORE,"AudioStreamWAV"):
+		return null
+	var stream: AudioStreamWAV=load(FALLBACK_SCORE) as AudioStreamWAV
+	if stream==null:
+		return null
+	var owned: AudioStreamWAV=stream.duplicate() as AudioStreamWAV
+	owned.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	owned.loop_begin=0
+	owned.loop_end=roundi(owned.get_length()*owned.mix_rate)
+	return owned
+
 func setup(key: String,root: Node2D) -> void:
 	room_key=key
 	landmarks=root
 
 func _ready() -> void:
 	SETTINGS.ensure_loaded()
-	var stream: AudioStreamOggVorbis=loop_for(bed_kind(room_key))
+	var stream: AudioStream=loop_for(bed_kind(room_key))
+	if stream==null:
+		stream=fallback_score()
+		using_fallback_score=stream!=null
 	if stream!=null:
 		bed=AudioStreamPlayer.new()
 		bed.name="RoomBed"
@@ -67,7 +86,7 @@ func _process(delta: float) -> void:
 	var audible: bool=gain>0.005 or target>0.0
 	var volume: float=linear_to_db(maxf(0.001,gain))
 	if bed!=null:
-		bed.volume_db=-14.0+volume
+		bed.volume_db=(-17.0 if using_fallback_score else -14.0)+volume
 		if audible and not bed.playing:
 			bed.play()
 		elif not audible and bed.playing:

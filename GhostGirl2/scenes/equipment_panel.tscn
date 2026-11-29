@@ -58,7 +58,7 @@ border_width_bottom = 1
 border_color = Color(0.24, 0.21, 0.23, 0.88)
 
 [node name="EquipmentPanel" type="PanelContainer" unique_id=1791698616]
-custom_minimum_size = Vector2(454, 610)
+custom_minimum_size = Vector2(454, 0)
 theme_override_styles/panel = SubResource("IronPanel")
 script = ExtResource("1_controller")
 

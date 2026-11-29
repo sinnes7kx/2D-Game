@@ -2,6 +2,7 @@ extends CanvasLayer
 const UI_SKIN = preload("res://scripts/ui/painted_hud.gd")
 var painted_hud: Node
 var palette_lab_banner: Label
+var debug_admin: PanelContainer
 const COLLECTOR_LENS = preload("res://scripts/collector_lens_v179.gd")
 const COMBAT_JUICE = preload("res://scripts/combat_juice_v194.gd")
 const SILK_V226 = preload("res://scripts/silk_motion_v226.gd")
@@ -53,6 +54,7 @@ var drop_click_guard: int = 0
 var pickup_time: float = 0.0
 var location_time: float = 0.0
 var expression_time: float = 0.0
+var expression_textures: Dictionary = {}
 var fps_readout: Label
 var fps_refresh_left: float = 0.0
 var fps_peak_ms: float = 0.0
@@ -80,7 +82,8 @@ func _ready() -> void:
 	pickup_toast.visible = false
 	health_meter.visible = false
 	stamina_meter.visible = false
-	portrait.texture = EMOTIONS["neutral"]
+	_load_expression_atlas()
+	portrait.texture = expression_textures["neutral"]
 	painted_hud=UI_SKIN.new()
 	painted_hud.name="PaintedHUD"
 	add_child(painted_hud)
@@ -116,6 +119,43 @@ func _ready() -> void:
 	item_compare_popup.z_index=180
 	inventory_panel.connect("vault_requested", Callable(self, "_open_collection_vault"))
 	_build_codex_bar()
+	_build_debug_admin()
+	inventory_panel.call("install_auxiliary_controls",debug_admin.get_node("Controls") if is_instance_valid(debug_admin) else null,collector_lens.get("appearance_host"))
+
+func _build_debug_admin() -> void:
+	if not OS.is_debug_build():
+		return
+	var bar: HBoxContainer=$Overlay.get_node("CodexUtilityBar")
+	bar.offset_right=344.0
+	var toggle: Button=Button.new()
+	toggle.text="Debug / Admin"
+	toggle.focus_mode=Control.FOCUS_NONE
+	bar.add_child(toggle)
+	debug_admin=PanelContainer.new()
+	debug_admin.name="DebugAdminMenu"
+	debug_admin.z_index=95
+	$Overlay.add_child(debug_admin)
+	debug_admin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	debug_admin.offset_left=20.0
+	debug_admin.offset_right=410.0
+	debug_admin.offset_top=-365.0
+	debug_admin.offset_bottom=-62.0
+	var controls: VBoxContainer=VBoxContainer.new()
+	controls.name="Controls"
+	debug_admin.add_child(controls)
+	var heading: Label=Label.new()
+	heading.text="DEBUG / ADMIN · TEST ONLY"
+	controls.add_child(heading)
+	var close: Button=Button.new()
+	close.text="Close"
+	close.pressed.connect(debug_admin.hide)
+	controls.add_child(close)
+	debug_admin.hide()
+	toggle.pressed.connect(func():
+		if not debug_admin.visible:
+			_cancel_cursor_item()
+			_hide_item_hover()
+		debug_admin.visible=not debug_admin.visible)
 
 func _build_codex_bar() -> void:
 	var bar: HBoxContainer = HBoxContainer.new()
@@ -320,7 +360,7 @@ func _process(delta: float) -> void:
 	if expression_time > 0.0:
 		expression_time -= delta
 		if expression_time <= 0.0:
-			portrait.texture = EMOTIONS["neutral"]
+			portrait.texture = expression_textures["neutral"]
 
 func has_cursor_item() -> bool:
 	return cursor_item_index >= 0 or drop_click_guard > 0
@@ -432,6 +472,10 @@ func _build_controls_window() -> void:
 	controls_window.hide()
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(debug_admin) and debug_admin.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+		debug_admin.hide()
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(controls_window) and controls_window.visible:
 		if event is InputEventKey and event.pressed and not event.echo and (event.physical_keycode==KEY_H or event.keycode==KEY_ESCAPE):
 			controls_window.hide()
@@ -617,10 +661,28 @@ func set_prompt(label_text: String) -> void:
 func set_carrying(active: bool) -> void:
 	carrying_label.visible = active
 
+# Exact crops from the supplied expression sheet; retain old artwork if
+# the optional PNG has not yet been imported into the Godot project.
+func _load_expression_atlas() -> void:
+	expression_textures=EMOTIONS.duplicate()
+	var path: String="res://assets/ui/expressions_v304.png"
+	if not ResourceLoader.exists(path,"Texture2D"):
+		return
+	var sheet: Texture2D=load(path) as Texture2D
+	if sheet==null or sheet.get_size()!=Vector2(1200,576):
+		return
+	var names: Array[String]=["neutral","surprised","crying","worried","gentle_surprise","angry","focused","smiling","half_blink","full_blink"]
+	for i in range(names.size()):
+		var tile: AtlasTexture=AtlasTexture.new()
+		tile.atlas=sheet
+		tile.region=Rect2(float(i%5)*240.0,float(floori(float(i)/5.0))*288.0,240.0,288.0)
+		tile.filter_clip=true
+		expression_textures[names[i]]=tile
+
 func set_expression(name: String, duration: float = 0.0) -> void:
-	if not EMOTIONS.has(name):
+	if not expression_textures.has(name):
 		name = "neutral"
-	portrait.texture = EMOTIONS[name]
+	portrait.texture = expression_textures.get(name,EMOTIONS["neutral"])
 	expression_time = duration
 
 func get_joystick_vector() -> Vector2:
@@ -637,6 +699,8 @@ func set_health(current: float, maximum: float) -> void:
 # Equipment and backpack are nonmodal for walking only. Modal inspectors,
 # settings, vault, text fields and the debug laboratory retain their locks.
 func allows_inventory_walk() -> bool:
+	if is_instance_valid(debug_admin) and debug_admin.visible:
+		return false
 	if not is_instance_valid(equipment_panel) or not equipment_panel.visible:
 		return false
 	if (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible):
@@ -651,7 +715,7 @@ func is_gameplay_paused() -> bool:
 	return is_menu_open() and not allows_inventory_walk()
 
 func is_menu_open() -> bool:
-	return (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
+	return (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
 
 func set_ranged_recovery(remaining: float,ranged: bool) -> void:
 	if is_instance_valid(painted_hud):
@@ -680,6 +744,7 @@ func _open_eye_editor(item: GhostItemInstance) -> void:
 		_cancel_cursor_item()
 	painted_hud.call("open_inventory",0)
 	inventory_panel.call("focus_eye_item", item)
+	_open_collector_lens(item)
 	# The old pinned hover must not cover the newly opened eye controls.
 	tooltip_pinned = false
 	if is_instance_valid(item_compare_popup):
@@ -695,6 +760,7 @@ func _open_collector_lens(item: GhostItemInstance) -> void:
 	if cursor_item_index >= 0:
 		_cancel_cursor_item()
 	_hide_item_hover()
+	inventory_panel.call("focus_item_for_inspection",item)
 	collector_lens.call("open_item", item)
 
 func _open_collection_vault(item: GhostItemInstance) -> void:

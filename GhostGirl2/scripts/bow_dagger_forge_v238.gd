@@ -70,6 +70,9 @@ static func limbs(grip: Vector2, axis: Vector2, base: String, width_scale: float
 	for side in [-1.0, 1.0]:
 		var a: Vector2 = n * side
 		var points: PackedVector2Array = PackedVector2Array([grip, grip + a * half * 0.26 + axis * 2.0, grip + a * half * 0.58 - axis * (5.0 if recurve else 3.0), grip + a * half * 0.84 - axis * (12.0 if recurve else 9.0), grip + a * half - axis * (8.0 if recurve else 17.0)])
+		if recurve:
+			for i in range(points.size()):
+				points[i]=grip+(points[i]-grip)*1.35
 		result.append(points)
 	return result
 

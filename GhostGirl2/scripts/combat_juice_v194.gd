@@ -333,11 +333,11 @@ static func melee_contact(style: String,heavy: bool,plunge: bool,counter: bool,b
     if plunge:
         return {"cue":"crushing_impact" if blunt else "heavy_blade_hit","hold":0.089,"kick":8.3,"push":6.5}
     if blunt or style in ["maul","mace","morningstar","flail"]:
-        return {"cue":"crushing_impact" if heavy else "blunt_hit","hold":0.095 if heavy else 0.052,"kick":6.3 if heavy else 3.2,"push":4.8 if heavy else 2.4}
+        return {"cue":"crushing_impact" if heavy else "blunt_hit","hold":0.125 if heavy else 0.052,"kick":7.4 if heavy else 3.2,"push":4.8 if heavy else 2.4}
     if style=="axe":
-        return {"cue":"axe_impact","hold":0.090 if heavy else 0.050,"kick":5.8 if heavy else 2.8,"push":4.5 if heavy else 2.1}
+        return {"cue":"axe_impact","hold":0.115 if heavy else 0.050,"kick":6.8 if heavy else 2.8,"push":4.5 if heavy else 2.1}
     if style in ["scythe","halberd","spear"]:
-        return {"cue":"polearm_impact","hold":0.080 if heavy else 0.044,"kick":5.0 if heavy else 2.4,"push":4.0 if heavy else 1.9}
+        return {"cue":"polearm_impact","hold":(0.085 if style=="spear" else 0.108) if heavy else 0.044,"kick":(5.0 if style=="spear" else 6.3) if heavy else 2.4,"push":4.0 if heavy else 1.9}
     if style=="rapier":
         return {"cue":"rapier_impact","hold":0.055 if heavy else 0.034,"kick":3.0 if heavy else 1.6,"push":2.5 if heavy else 1.5}
     return {"cue":"heavy_blade_hit" if heavy else "blade_hit","hold":0.065 if heavy else 0.040,"kick":3.9 if heavy else 2.1,"push":3.5 if heavy else 1.8}
@@ -373,6 +373,8 @@ static func nearer_contact(origin: Vector2,current: Vector2,candidate: Vector2) 
     return a<b or (a==b and (candidate.x<current.x or (candidate.x==current.x and candidate.y<current.y)))
 
 static func _render(kind: String) -> AudioStreamWAV:
+    if kind in ["player_hurt","player_hurt_heavy"]:
+        return _render_foley(kind)
     if kind in ["throw_charge","throw_ready","throw_release","throw_impact"]:
         return _render_throw_v276(kind)
     if kind in ["axe_impact", "rapier_impact", "blunt_hit", "blade_hit", "heavy_blade_hit", "polearm_impact", "crushing_impact", "armor_heavy_hit", "armor_light_hit", "masonry_heavy_hit", "unarmed_heavy_hit", "dagger_contact", "polearm_heavy_impact", "crossbow_fire", "crossbow_reload", "bow_release", "ground_slam", "combo_finisher", "evade"]:
@@ -485,6 +487,12 @@ static func _render_foley(kind: String) -> AudioStreamWAV:
     var clicks: float = 0.0
     var ring: float = 0.025
     match kind:
+        "player_hurt", "player_hurt_heavy":
+            duration = 0.28 if kind=="player_hurt_heavy" else 0.17
+            fundamental = 85.0 if kind=="player_hurt_heavy" else 155.0
+            mass = 0.55 if kind=="player_hurt_heavy" else 0.32
+            grit = 0.62
+            ring = 0.0
         "blunt_hit", "ground_slam":
             duration = 0.34
             fundamental = 74.0

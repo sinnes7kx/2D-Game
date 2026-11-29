@@ -33,23 +33,15 @@ var active_tab: int=0 # backpack first
 var layout_busy: bool=false
 var room_bound: bool=false
 
-# Wide displays keep both panels side by side. At smaller sizes switch
-# between full-size pages rather than shrinking all text and item targets.
-static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vector2,tab: int=0) -> Dictionary:
+# Equipment and backpack share a right-side vertical column. A common scale
+# keeps slot sizes consistent and preserves transformed pointer coordinates.
+static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vector2,_tab: int=0) -> Dictionary:
 	var gap: float=8.0
-	var top: float=120.0
-	var total: float=left_size.x+right_size.x+gap
-	var high: float=maxf(left_size.y,right_size.y)
-	var fit: float=minf(1.0,minf(maxf(1.0,screen.x*0.88)/maxf(1.0,total),maxf(1.0,screen.y-top-16.0)/maxf(1.0,high)))
-	var compact: bool=fit<0.88
-	if compact:
-		top=58.0
-		var active_size: Vector2=right_size if tab==0 else left_size
-		fit=minf(1.0,minf(maxf(1.0,screen.x-28.0)/maxf(1.0,active_size.x),maxf(1.0,screen.y-top-14.0)/maxf(1.0,active_size.y)))
-		var x: float=maxf(8.0,screen.x-14.0-active_size.x*fit)
-		return {"scale":fit,"left":Vector2(x,top),"right":Vector2(x,top),"compact":true}
-	var x: float=maxf(8.0,screen.x-14.0-total*fit)
-	return {"scale":fit,"left":Vector2(x,top),"right":Vector2(x+(left_size.x+gap)*fit,top),"compact":false}
+	var top: float=22.0
+	var wide: float=maxf(left_size.x,right_size.x)
+	var high: float=left_size.y+right_size.y+gap
+	var fit: float=minf(1.0,minf(maxf(1.0,screen.x-28.0)/maxf(1.0,wide),maxf(1.0,screen.y-top-14.0)/maxf(1.0,high)))
+	return {"scale":fit,"left":Vector2(screen.x-14.0-left_size.x*fit,top),"right":Vector2(screen.x-14.0-right_size.x*fit,top+(left_size.y+gap)*fit),"compact":false}
 
 # Use the inverse canvas transform, not an unscaled rect, for item drops.
 static func contains_screen_point(panel: Control,point: Vector2) -> bool:
@@ -291,8 +283,10 @@ func layout_inventory(opening: bool=false) -> void:
 	var dims: Vector2=hud.get_viewport().get_visible_rect().size
 	var bar_width: float=minf(630.0,maxf(280.0,dims.x-24.0))
 	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,106))
-	var left_size: Vector2=eq.size.max(eq.get_combined_minimum_size())
-	var right_size: Vector2=inv.size.max(inv.get_combined_minimum_size())
+	var left_size: Vector2=eq.get_combined_minimum_size()
+	var right_size: Vector2=inv.get_combined_minimum_size()
+	eq.size=left_size
+	inv.size=right_size
 	var fit: Dictionary=inventory_layout(dims,left_size,right_size,active_tab)
 	var compact: bool=bool(fit["compact"])
 	tabs.visible=opened and compact
