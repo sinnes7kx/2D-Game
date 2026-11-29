@@ -54,6 +54,7 @@ var drop_click_guard: int = 0
 var pickup_time: float = 0.0
 var location_time: float = 0.0
 var expression_time: float = 0.0
+var expression_textures: Dictionary = {}
 var fps_readout: Label
 var fps_refresh_left: float = 0.0
 var fps_peak_ms: float = 0.0
@@ -81,7 +82,8 @@ func _ready() -> void:
 	pickup_toast.visible = false
 	health_meter.visible = false
 	stamina_meter.visible = false
-	portrait.texture = EMOTIONS["neutral"]
+	_load_expression_atlas()
+	portrait.texture = expression_textures["neutral"]
 	painted_hud=UI_SKIN.new()
 	painted_hud.name="PaintedHUD"
 	add_child(painted_hud)
@@ -358,7 +360,7 @@ func _process(delta: float) -> void:
 	if expression_time > 0.0:
 		expression_time -= delta
 		if expression_time <= 0.0:
-			portrait.texture = EMOTIONS["neutral"]
+			portrait.texture = expression_textures["neutral"]
 
 func has_cursor_item() -> bool:
 	return cursor_item_index >= 0 or drop_click_guard > 0
@@ -659,10 +661,28 @@ func set_prompt(label_text: String) -> void:
 func set_carrying(active: bool) -> void:
 	carrying_label.visible = active
 
+# Exact crops from the supplied expression sheet; retain old artwork if
+# the optional PNG has not yet been imported into the Godot project.
+func _load_expression_atlas() -> void:
+	expression_textures=EMOTIONS.duplicate()
+	var path: String="res://assets/ui/expressions_v304.png"
+	if not ResourceLoader.exists(path,"Texture2D"):
+		return
+	var sheet: Texture2D=load(path) as Texture2D
+	if sheet==null or sheet.get_size()!=Vector2(1200,576):
+		return
+	var names: Array[String]=["neutral","surprised","crying","worried","gentle_surprise","angry","focused","smiling","half_blink","full_blink"]
+	for i in range(names.size()):
+		var tile: AtlasTexture=AtlasTexture.new()
+		tile.atlas=sheet
+		tile.region=Rect2(float(i%5)*240.0,float(floori(float(i)/5.0))*288.0,240.0,288.0)
+		tile.filter_clip=true
+		expression_textures[names[i]]=tile
+
 func set_expression(name: String, duration: float = 0.0) -> void:
-	if not EMOTIONS.has(name):
+	if not expression_textures.has(name):
 		name = "neutral"
-	portrait.texture = EMOTIONS[name]
+	portrait.texture = expression_textures.get(name,EMOTIONS["neutral"])
 	expression_time = duration
 
 func get_joystick_vector() -> Vector2:
