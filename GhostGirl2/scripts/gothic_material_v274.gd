@@ -41,10 +41,10 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 
 static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
-	style.texture=painted_plate()
-	style.modulate_color=Color.WHITE.lerp(edge.lightened(0.52),0.38).lerp(bg.lightened(0.68),0.22)
-	style.axis_stretch_horizontal=StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	style.axis_stretch_vertical=StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	style.texture=kit_texture("wide")
+	style.modulate_color=Color.WHITE.lerp(edge.lightened(0.52),0.22).lerp(bg.lightened(0.68),0.12)
+	style.axis_stretch_horizontal=StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	style.axis_stretch_vertical=StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_texture_margin(side,8.0)
 		style.set_content_margin(side,float(pad))
@@ -57,7 +57,7 @@ static var _slot_draw_styles: Dictionary = {}
 
 static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
-	style.texture=painted_plate()
+	style.texture=kit_texture("slot")
 	style.modulate_color=tint
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_texture_margin(side,8.0)
@@ -124,22 +124,65 @@ static var _painted_plate: AtlasTexture
 static var _meter_fills: Dictionary = {}
 
 static func painted_plate() -> Texture2D:
-	if _painted_plate==null:
-		_painted_plate=AtlasTexture.new()
-		_painted_plate.atlas=HUD_ATLAS
-		_painted_plate.region=Rect2(0,0,128,96)
-		_painted_plate.filter_clip=true
-	return _painted_plate
+	return kit_texture("panel")
 
 static func meter_fill(stamina: bool) -> StyleBoxTexture:
 	if not _meter_fills.has(stamina):
-		var region: AtlasTexture=AtlasTexture.new()
-		region.atlas=HUD_ATLAS
-		region.region=Rect2(64 if stamina else 0,96,64,16)
-		region.filter_clip=true
+		var region: AtlasTexture=kit_texture("stamina" if stamina else "health")
 		var style: StyleBoxTexture=StyleBoxTexture.new()
 		style.texture=region
 		for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
 			style.set_content_margin(side,0.0)
 		_meter_fills[stamina]=style
 	return _meter_fills[stamina]
+
+# Seven independent painted components from the owner-approved transparent
+# Gothic fantasy UI kit. All artwork is imported raster, not generated at
+# startup; preserve alpha at the silhouette and never bake item information.
+const APPROVED_KIT = preload("res://assets/ui/gothic/approved_gothic_kit.webp")
+const KIT_REGIONS: Dictionary = {
+	"panel":Rect2(0,0,144,272),
+	"wide":Rect2(144,0,176,72),
+	"slot":Rect2(144,72,112,112),
+	"rose":Rect2(144,184,176,55),
+	"health":Rect2(144,240,176,19),
+	"stamina":Rect2(144,260,176,19),
+	"hotbar":Rect2(0,280,320,96),
+	"stone":Rect2(32,64,80,164)
+}
+static var _kit_textures: Dictionary = {}
+
+static func kit_texture(kind: String) -> AtlasTexture:
+	if not _kit_textures.has(kind):
+		var region: AtlasTexture=AtlasTexture.new()
+		region.atlas=APPROVED_KIT
+		region.region=KIT_REGIONS.get(kind,KIT_REGIONS["wide"])
+		region.filter_clip=true
+		_kit_textures[kind]=region
+	return _kit_textures[kind]
+
+# Long panels keep the original rose-corner artwork, not a tiled ornament.
+# Content margins protect headings and item text from the carved border.
+static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
+	var style: StyleBoxTexture=StyleBoxTexture.new()
+	style.texture=kit_texture("panel")
+	style.modulate_color=Color.WHITE.lerp(edge.lightened(0.50),0.17).lerp(bg.lightened(0.72),0.10)
+	style.set_texture_margin(SIDE_LEFT,15.0)
+	style.set_texture_margin(SIDE_RIGHT,15.0)
+	style.set_texture_margin(SIDE_TOP,40.0)
+	style.set_texture_margin(SIDE_BOTTOM,17.0)
+	style.set_content_margin(SIDE_LEFT,float(maxi(15,pad)))
+	style.set_content_margin(SIDE_RIGHT,float(maxi(15,pad)))
+	style.set_content_margin(SIDE_TOP,float(maxi(40,pad)))
+	style.set_content_margin(SIDE_BOTTOM,float(maxi(17,pad)))
+	return style
+
+# Baked frame has six empty cells; controls and text remain live children.
+static func hotbar_style() -> StyleBoxTexture:
+	var style: StyleBoxTexture=StyleBoxTexture.new()
+	style.texture=kit_texture("hotbar")
+	style.set_content_margin(SIDE_LEFT,60.0)
+	style.set_content_margin(SIDE_RIGHT,60.0)
+	style.set_content_margin(SIDE_TOP,35.0)
+	style.set_content_margin(SIDE_BOTTOM,18.0)
+	return style

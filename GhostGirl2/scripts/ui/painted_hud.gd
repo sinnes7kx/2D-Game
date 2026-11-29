@@ -76,18 +76,19 @@ func setup(controller: CanvasLayer) -> void:
 	overlay.theme=THEME.shared_theme()
 	var portrait: TextureRect=overlay.get_node("ExpressionPortrait") as TextureRect
 	var face_frame: PanelContainer=_plate("PortraitFrame")
+	face_frame.add_theme_stylebox_override("panel",MATERIAL.slot_style(Color.WHITE,4.0))
 	overlay.add_child(face_frame)
 	overlay.move_child(face_frame,portrait.get_index())
 	_rect(face_frame,Control.PRESET_TOP_LEFT,Rect2(13,10,89,101))
 	_rect(portrait,Control.PRESET_TOP_LEFT,Rect2(20,15,75,90))
 	portrait.modulate=Color.WHITE
 	var rose: TextureRect=TextureRect.new()
-	rose.texture=MATERIAL.ROSE_TRIM
+	rose.texture=MATERIAL.kit_texture("rose")
 	rose.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	rose.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rose.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(rose)
-	_rect(rose,Control.PRESET_TOP_LEFT,Rect2(61,1,50,28))
+	_rect(rose,Control.PRESET_TOP_LEFT,Rect2(13,0,89,28))
 	var hp: ProgressBar=overlay.get_node("HealthMeter") as ProgressBar
 	var sp: ProgressBar=overlay.get_node("StaminaMeter") as ProgressBar
 	for bar in [hp,sp]:
@@ -111,8 +112,8 @@ func setup(controller: CanvasLayer) -> void:
 	location.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	location.modulate.a=1.0
 	_rect(overlay.get_node("VigilStatus") as Control,Control.PRESET_TOP_LEFT,Rect2(17,114,500,24))
-	_rect(overlay.get_node("ContextHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-122,360,26))
-	_rect(overlay.get_node("LockHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-147,360,24))
+	_rect(overlay.get_node("ContextHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-154,360,26))
+	_rect(overlay.get_node("LockHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-179,360,24))
 	_rect(overlay.get_node("CarryingHint") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-78,285,22))
 	_rect(overlay.get_node("PickupToast") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-106,375,24))
 	map_frame=_plate("MapFrame")
@@ -126,7 +127,8 @@ func setup(controller: CanvasLayer) -> void:
 	action_strip=_plate("ActionStrip")
 	var strip: PanelContainer=action_strip
 	overlay.add_child(strip)
-	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-222,-85,444,75))
+	strip.add_theme_stylebox_override("panel",MATERIAL.hotbar_style())
+	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-270,-126,540,119))
 	var row: HBoxContainer=HBoxContainer.new()
 	row.alignment=BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -136,7 +138,10 @@ func setup(controller: CanvasLayer) -> void:
 		var cell: PanelContainer=PanelContainer.new()
 		cell.custom_minimum_size=Vector2(65,59)
 		cell.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		cell.add_theme_stylebox_override("panel",MATERIAL.slot_style())
+		var clear: StyleBoxEmpty=StyleBoxEmpty.new()
+		for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+			clear.set_content_margin(side,2.0)
+		cell.add_theme_stylebox_override("panel",clear)
 		row.add_child(cell)
 		var stack: VBoxContainer=VBoxContainer.new()
 		stack.mouse_filter=Control.MOUSE_FILTER_IGNORE

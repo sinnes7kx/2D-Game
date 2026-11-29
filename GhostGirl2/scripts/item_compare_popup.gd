@@ -185,7 +185,7 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
         lines = maxi(lines, equipped_body.text.count("\n") + 2)
     var screen: Vector2 = get_viewport_rect().size
     var allowed_height: float = maxf(220.0, screen.y - 24.0)
-    var desired_height: float = minf(allowed_height, clampf(180.0 + lines * 21.0, 265.0, 650.0))
+    var desired_height: float = minf(allowed_height, clampf(220.0 + lines * 21.0, 305.0, 690.0))
     var desired_width: float = DOUBLE_WIDTH if comparing else SINGLE_WIDTH
     desired_width = minf(desired_width, maxf(180.0, screen.x - 20.0))
     custom_minimum_size = Vector2.ZERO
@@ -232,7 +232,7 @@ func _on_equipped_dot_exit(_meta: Variant) -> void:
 
 func _quality_border(panel: PanelContainer, item: Variant) -> void:
     var metal: Color = Color("7c6347").lerp(item.quality_color(),0.55)
-    panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),metal,10,true))
+    panel.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),metal,12))
 
 func _rare_details(item: Variant) -> String:
     var lines: Array[String] = ["RARE SEEDED APPEARANCE", "Cosmetic seed: %d" % item.cosmetic_seed_number()]

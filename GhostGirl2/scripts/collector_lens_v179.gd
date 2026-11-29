@@ -43,7 +43,7 @@ func _ready() -> void:
 	panel.custom_minimum_size = Vector2(760, 540)
 	center.add_child(panel)
 	UI.apply(panel)
-	panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("9a7953"),18,true))
+	panel.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("9a7953"),18))
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 10)
 	panel.add_child(layout)
@@ -81,7 +81,7 @@ func _ready() -> void:
 	well.add_child(stage)
 	var backdrop: TextureRect=TextureRect.new()
 	backdrop.name="EngravedRelicDisplay"
-	backdrop.texture=MATERIAL.painted_plate()
+	backdrop.texture=MATERIAL.kit_texture("stone")
 	backdrop.modulate=Color(0.72,0.68,0.74,0.36)
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode=TextureRect.STRETCH_SCALE

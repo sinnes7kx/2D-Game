@@ -72,7 +72,7 @@ static func shared_theme() -> Theme:
 static func apply(target: Control) -> void:
 	target.theme=shared_theme()
 	if target is PanelContainer:
-		target.add_theme_stylebox_override("panel",MATERIAL.plate(Color("17111b"),Color("947650"),18,true))
+		target.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("17111b"),Color("947650"),18))
 
 static func title(label: Label) -> void:
 	label.add_theme_font_override("font",title_font())
