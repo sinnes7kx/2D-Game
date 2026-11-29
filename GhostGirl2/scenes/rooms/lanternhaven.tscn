@@ -659,6 +659,8 @@ route_offsets = PackedVector2Array(0, 0, 92, 0, 92, 78)
 walking_speed = 23.0
 dwell_seconds = 8.0
 initial_dwell = 4.0
+stop_directions = PackedStringArray("front", "right", "back")
+stop_seconds = PackedFloat32Array(9, 5, 12)
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Mirelle"]
 texture = ExtResource("v317_mirelle")
@@ -684,6 +686,8 @@ route_offsets = PackedVector2Array(0, 0, 100, 0, 100, 82)
 walking_speed = 30.0
 dwell_seconds = 10.0
 initial_dwell = 7.0
+stop_directions = PackedStringArray("left", "front", "back")
+stop_seconds = PackedFloat32Array(12, 6, 9)
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Edrin"]
 texture = ExtResource("v317_edrin")
@@ -709,6 +713,8 @@ route_offsets = PackedVector2Array(0, 0, -80, 0, -80, 65)
 walking_speed = 27.0
 dwell_seconds = 6.0
 initial_dwell = 2.0
+stop_directions = PackedStringArray("right", "back", "front")
+stop_seconds = PackedFloat32Array(5, 8, 6)
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Yselle"]
 texture = ExtResource("v317_yselle")
@@ -734,6 +740,8 @@ route_offsets = PackedVector2Array(0, 0, 130, 0, 130, 65)
 walking_speed = 21.0
 dwell_seconds = 12.0
 initial_dwell = 9.0
+stop_directions = PackedStringArray("front", "left", "right")
+stop_seconds = PackedFloat32Array(12, 7, 10)
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Vesper"]
 texture = ExtResource("v317_vesper")

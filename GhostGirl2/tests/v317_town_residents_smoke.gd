@@ -26,6 +26,7 @@ func _verify() -> void:
 		if npc == null or not npc.is_in_group("interactable") or not npc.is_in_group("town_resident_v317") or npc.is_in_group("enemy"):
 			_fail("Friendly interaction registration")
 			return
+		npc.call("_face", Vector2.DOWN)
 		var art: Sprite2D = npc.get_node("Art") as Sprite2D
 		var feet: CollisionShape2D = npc.get_node("Feet") as CollisionShape2D
 		var label: String = str(npc.get("resident_name"))
@@ -38,6 +39,11 @@ func _verify() -> void:
 		var side: Texture2D = npc.get("side_art") as Texture2D
 		var back: Texture2D = npc.get("back_art") as Texture2D
 		var route: PackedVector2Array = npc.get("route_offsets")
+		var gazes: PackedStringArray = npc.get("stop_directions")
+		var stops: PackedFloat32Array = npc.get("stop_seconds")
+		if gazes.size() != route.size() or stops.size() != route.size() or float(npc.call("_stop_duration", 0)) != stops[0]:
+			_fail("Resident stop schedule")
+			return
 		if side == null or back == null or side == back or side == art.texture or back == art.texture or side.get_size() != Vector2(128, 144) or back.get_size() != Vector2(128, 144) or route.size() != 3 or route[0] != Vector2.ZERO:
 			_fail("Directional artwork or local route missing")
 			return
@@ -113,11 +119,14 @@ func _verify() -> void:
 		_fail("Resident did not pause for visitor")
 		return
 	guest.free()
+	if OS.get_environment("GHOSTGIRL_REQUIRE_PAINTED_NPCS") == "1" and painted_count != 4:
+		_fail("Painted release requires all four real NPC atlases")
+		return
 	town.free()
 	if not get_nodes_in_group("town_resident_v317").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.19 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
+	print("v3.20 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
 	quit(0)
 
 func _fail(message: String) -> void:
