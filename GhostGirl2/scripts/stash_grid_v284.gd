@@ -199,4 +199,5 @@ func _draw_item(item: GhostItemInstance,rect: Rect2,opacity: float=1.0) -> void:
 		var factor: float = minf((rect.size.x-6)/maxf(1,original.x),(rect.size.y-6)/maxf(1,original.y))
 		var dimensions: Vector2 = original*factor
 		draw_texture_rect(tex,Rect2(rect.get_center()-dimensions*0.5,dimensions),false,Color(1,1,1,opacity*item.weapon_opacity()))
+	MATERIAL.draw_palette_trim(self,rect,item,opacity)
 	MATERIAL.draw_sockets(self,rect,item,opacity)
