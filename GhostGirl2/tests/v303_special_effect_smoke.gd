@@ -78,8 +78,8 @@ func _verify() -> void:
 	popup.call("display_item",item,ordinary,false)
 	var first_view: SubViewport=lazy_views[0]["viewport"]
 	assert(is_instance_valid(first_view))
-	assert(first_view.render_target_update_mode==SubViewport.UPDATE_ALWAYS)
-	assert(lazy_views[0]["model"].is_processing())
+	assert(first_view.render_target_update_mode==SubViewport.UPDATE_ONCE)
+	assert(not lazy_views[0]["model"].is_processing())
 	var first_key: String=lazy_views[0]["key"]
 	popup.call("display_item",item,ordinary,true)
 	assert(lazy_views[0]["viewport"]==first_view and lazy_views[0]["key"]==first_key)
@@ -178,6 +178,8 @@ func _verify() -> void:
 		assert(str(preview_save["effect_palette_code_v303"])==original_record)
 		inv.free()
 		assert(item.collector_appearance()["blade_palette"]==item.glow_gradient_colors())
+		var profile: Dictionary=preload("res://scripts/modular_weapon_art_v178.gd").profile(item.collector_appearance())
+		assert(profile["surface_colors"]==item.glow_gradient_colors())
 		popup.call("display_item",item,ordinary,false)
 		assert(current_border.get("_colors")==item.glow_gradient_colors())
 		for index in range(6):
