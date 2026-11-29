@@ -79,19 +79,23 @@ func _ready() -> void:
 	var grid: GridContainer=GridContainer.new()
 	grid.columns=3
 	box.add_child(grid)
+	var swatches: Array[Texture2D]=[]
+	for ink in ROLL.PALETTE:
+		var icon: GradientTexture2D=GradientTexture2D.new()
+		var gradient: Gradient=Gradient.new()
+		gradient.set_color(0,ink)
+		gradient.set_color(1,ink)
+		icon.gradient=gradient
+		icon.width=12
+		icon.height=12
+		swatches.append(icon)
 	for i in range(6):
 		var choice: OptionButton=OptionButton.new()
 		choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		for color_index in range(COLOR_NAMES.size()):
-			var icon: GradientTexture2D=GradientTexture2D.new()
-			var gradient: Gradient=Gradient.new()
-			gradient.set_color(0,ROLL.PALETTE[color_index])
-			gradient.set_color(1,ROLL.PALETTE[color_index])
-			icon.gradient=gradient
-			icon.width=12
-			icon.height=12
-			choice.add_icon_item(icon,"%d · %s"%[i+1,COLOR_NAMES[color_index]])
+			choice.add_icon_item(swatches[color_index],"%d · %s"%[i+1,COLOR_NAMES[color_index]])
 		choice.select(7)
+		choice.item_selected.connect(func(_index: int): use_custom.button_pressed=true)
 		grid.add_child(choice)
 		color_fields.append(choice)
 	var presets: HBoxContainer=HBoxContainer.new()
@@ -105,6 +109,9 @@ func _ready() -> void:
 	for name in ["Natural border","Subtle shimmer","Special shimmer","Prismatic preview"]:
 		border_mode.add_item(name)
 	box.add_child(border_mode)
+	border_mode.item_selected.connect(func(index: int):
+		if index>0:
+			use_custom.button_pressed=true)
 	status=Label.new()
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(status)
@@ -120,6 +127,8 @@ func open_lab(source: Node) -> void:
 	warning.show()
 	ok_button_text="Spawn test item"
 	status.text=""
+	use_custom.button_pressed=false
+	border_mode.select(0)
 	if paths.is_empty():
 		paths=collect_paths("res://items")
 		for path in paths:
