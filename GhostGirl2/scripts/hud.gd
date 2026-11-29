@@ -35,6 +35,8 @@ var controls_window: PanelContainer
 var inventory_panel: PanelContainer
 var equipment_panel: PanelContainer
 var item_compare_popup: Control
+const HOVER_DELAY: float=0.11
+var hover_pending: float=-1.0
 var hovered_item: Variant = null
 var hovered_equipped: Variant = null
 var hover_ctrl_down: bool = false
@@ -208,6 +210,8 @@ func _on_presentation_setting(action: String) -> void:
 			ATMOSPHERE_MENU.cycle()
 		"ambience":
 			ATMOSPHERE_MENU.cycle_audio()
+		"music":
+			ATMOSPHERE_MENU.cycle_music()
 		"grade":
 			if is_instance_valid(grade) and grade.has_method("cycle"):
 				grade.call("cycle")
@@ -230,6 +234,7 @@ func _on_presentation_setting(action: String) -> void:
 		"graphics":PERF_V230.label(),
 		"atmosphere":ATMOSPHERE_MENU.NAMES[ATMOSPHERE_MENU.preset],
 		"ambience":ATMOSPHERE_MENU.AUDIO_NAMES[ATMOSPHERE_MENU.audio_preset],
+		"music":ATMOSPHERE_MENU.AUDIO_NAMES[ATMOSPHERE_MENU.music_preset],
 		"cloth":"On" if SILK_V226.enabled else "Off",
 		"shake":"%d%%"%roundi(COMBAT_JUICE.shake_level*100.0),
 		"sound":"%d%%"%roundi(COMBAT_JUICE.sound_level*100.0),
@@ -331,6 +336,11 @@ func _process(delta: float) -> void:
 			var draw_calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			fps_readout.text = "%s  ·  %d FPS\nAvg %.1f ms  ·  Peak %.1f ms\nDraws: %d  ·  Tex: %.0f MiB" % [PERF_V230.label(), roundi(fps), 1000.0 / maxf(1.0, fps), fps_peak_ms, draw_calls, texture_mib]
 			fps_peak_ms = 0.0
+	if hover_pending>=0.0:
+		hover_pending-=delta
+		if hover_pending<=0.0:
+			hover_pending=-1.0
+			_present_pending_hover()
 	# ALT locks the tooltip at its last position so its star and color
 	# details can be inspected without the panel chasing the pointer.
 	if item_compare_popup != null and item_compare_popup.visible:
@@ -635,14 +645,27 @@ func _show_item_hover(item: Variant, equipped: Variant) -> void:
 		return
 	hovered_item = item
 	hovered_equipped = equipped if item != null and equipped != null and equipped != item and item.get_slot() == equipped.get_slot() else null
+	hover_pending=-1.0
+	item_compare_popup.hide()
+	if item!=null:
+		if Input.is_key_pressed(KEY_ALT) or Input.is_key_pressed(KEY_CTRL):
+			_present_pending_hover()
+		else:
+			hover_pending=HOVER_DELAY
+
+func _present_pending_hover() -> void:
+	if hovered_item==null or not is_instance_valid(item_compare_popup):
+		return
+	var item: Variant=hovered_item
 	hover_ctrl_down = Input.is_key_pressed(KEY_CTRL)
 	hover_alt_down = Input.is_key_pressed(KEY_ALT)
-	if (is_menu_open() or (is_instance_valid(collection_vault) and collection_vault.visible)) and cursor_item_index < 0:
+	if (inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collection_vault) and collection_vault.visible)) and cursor_item_index < 0:
 		tooltip_pinned = hover_alt_down
 		item_compare_popup.call("set_pinned", tooltip_pinned)
 		item_compare_popup.call("display_item", item, hovered_equipped if hover_ctrl_down else null, hover_alt_down)
 
 func _hide_item_hover() -> void:
+	hover_pending=-1.0
 	hovered_item = null
 	hovered_equipped = null
 	if is_instance_valid(item_compare_popup):

@@ -33,6 +33,32 @@ func _verify() -> void:
 	assert(score.loop_mode==AudioStreamWAV.LOOP_FORWARD and score.loop_begin==0)
 	assert(score.loop_end==roundi(score.get_length()*score.mix_rate))
 	SETTINGS.audio_preset=2
+	SETTINGS.music_preset=0
+	assert(SETTINGS.music_strength()==0.0 and SETTINGS.audio_strength()==1.0)
+	var continuous: AudioStreamPlayer=preload("res://scripts/world/continuous_score_v315.gd").new()
+	root.add_child(continuous)
+	assert(continuous.stream!=null and continuous.stream_paused)
+	var temporary_room: Node2D=Node2D.new()
+	root.add_child(temporary_room)
+	var local_sound: Node=AUDIO.new()
+	local_sound.call("setup","lanternhaven",temporary_room)
+	temporary_room.add_child(local_sound)
+	assert(not local_sound.get("using_fallback_score"))
+	temporary_room.free()
+	assert(is_instance_valid(continuous) and continuous.is_in_group("continuous_score_v315"))
+	SETTINGS.music_preset=2
+	continuous.call("_process",0.4)
+	assert(not continuous.stream_paused and continuous.get("gain")>0.0)
+	continuous.call("set_room","lanternhaven")
+	continuous.call("_process",1.0)
+	assert(continuous.get("current_town") and continuous.stream.get_length()>42.0 and continuous.stream.get_length()<43.0)
+	continuous.call("_process",0.5)
+	assert(continuous.get("gain")>0.0)
+	continuous.call("set_room","westwood_road")
+	continuous.call("_process",1.0)
+	assert(not continuous.get("current_town") and continuous.stream.get_length()>32.0 and continuous.stream.get_length()<33.0)
+	continuous.free()
+	SETTINGS.audio_preset=2
 	assert(SETTINGS.audio_strength()==1.0)
 	SETTINGS.audio_preset=0
 	assert(SETTINGS.audio_strength()==0.0)
