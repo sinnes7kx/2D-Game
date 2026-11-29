@@ -37,6 +37,9 @@ func _initialize() -> void:
     var fitted: Rect2=MATERIAL.icon_fit(well,cropped)
     assert(well.encloses(fitted) and fitted.size.y>120.0)
     assert(MATERIAL.icon_region(icon_texture)==cropped)
+    assert(is_zero_approx(MATERIAL.icon_rotation(well,cropped)))
+    assert(is_equal_approx(MATERIAL.icon_rotation(well,Rect2(0,0,104,16)),-PI*0.5))
+    assert(is_zero_approx(MATERIAL.icon_rotation(Rect2(0,0,40,40),Rect2(0,0,104,16))))
     for width in [29.0,40.0,92.0,184.0]:
         var bounds: Rect2=Rect2(10,20,width,45)
         for count in range(5):

@@ -229,10 +229,31 @@ static func icon_fit(bounds: Rect2,source: Rect2) -> Rect2:
 	var dimensions: Vector2=source.size*factor
 	return Rect2(bounds.get_center()-dimensions*0.5,dimensions)
 
+# A landscape blade in a 1x3 cell otherwise shrinks to the cell width.
+# Rotate only the inventory representation when doing so gives a materially
+# larger silhouette. Never mutate the source icon or the item footprint.
+static func icon_rotation(bounds: Rect2,source: Rect2) -> float:
+	if not source.has_area() or bounds.size.y<bounds.size.x*1.35 or source.size.x<source.size.y*1.20:
+		return 0.0
+	var available: Vector2=(bounds.size-Vector2(5,8)).max(Vector2.ONE)
+	var normal: float=minf(available.x/source.size.x,available.y/source.size.y)
+	var turned: float=minf(available.x/source.size.y,available.y/source.size.x)
+	return -PI*0.5 if turned>normal*1.20 else 0.0
+
 static func draw_item_icon(canvas: CanvasItem,tex: Texture2D,bounds: Rect2,opacity: float=1.0) -> void:
 	if tex==null:
 		return
 	var source: Rect2=icon_region(tex)
 	if not source.has_area():
 		return
-	canvas.draw_texture_rect_region(tex,icon_fit(bounds,source),source,Color(1,1,1,opacity),false,true)
+	var angle: float=icon_rotation(bounds,source)
+	var ink: Color=Color(1,1,1,opacity)
+	if is_zero_approx(angle):
+		canvas.draw_texture_rect_region(tex,icon_fit(bounds,source),source,ink,false,true)
+	else:
+		var available: Vector2=(bounds.size-Vector2(5,8)).max(Vector2.ONE)
+		var factor: float=minf(available.x/source.size.y,available.y/source.size.x)
+		var dimensions: Vector2=source.size*factor
+		canvas.draw_set_transform(bounds.get_center(),angle)
+		canvas.draw_texture_rect_region(tex,Rect2(-dimensions*0.5,dimensions),source,ink,false,true)
+		canvas.draw_set_transform(Vector2.ZERO)

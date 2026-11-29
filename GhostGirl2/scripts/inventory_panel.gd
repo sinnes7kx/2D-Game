@@ -434,6 +434,7 @@ func _toggle_mythic_preview() -> void:
 	notice.text = "PRISMATIC PREVIEW · NOT SAVED" if item.debug_visual_override == 4 else "Prismatic test cleared"
 
 func _select_test_spawn(item: GhostItemInstance) -> void:
+	pending_gear_index=-1
 	var index: int=inventory.contents.find(item)
 	if index<0:
 		return

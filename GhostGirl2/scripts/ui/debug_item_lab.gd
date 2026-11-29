@@ -29,7 +29,7 @@ func _ready() -> void:
 	box.custom_minimum_size=Vector2(470,0)
 	add_child(box)
 	var warning: Label=Label.new()
-	warning.text="Testing session: all inventory, ground drops and story changes after spawning are unsaved. Relaunch the game to restore your normal collection. Test items are not genuine drops."
+	warning.text="Testing session: all inventory, ground drops and story changes after spawning are unsaved. Relaunch to restore the last saved collection. Unsaved progress will be lost. Test items are not genuine drops."
 	warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	warning.add_theme_color_override("font_color",Color("e5bd91"))
 	box.add_child(warning)
