@@ -24,6 +24,13 @@ func _initialize() -> void:
     var slot_tint: StyleBoxTexture=MATERIAL.slot_style(Color.RED)
     assert(slot.texture==slot_tint.texture and slot!=slot_tint)
     assert(slot.modulate_color==Color.WHITE and slot_tint.modulate_color==Color.RED)
+    for width in [29.0,40.0,92.0,184.0]:
+        var bounds: Rect2=Rect2(10,20,width,45)
+        for count in range(5):
+            var rings: PackedVector2Array=MATERIAL.socket_positions(bounds,count)
+            assert(rings.size()==count)
+            for point in rings:
+                assert(bounds.grow(-4.0).has_point(point))
     assert(MATERIAL.SLOT_ART.get_size()==Vector2(64,64))
     assert(MATERIAL.DISPLAY_ART.get_size()==Vector2(320,320))
     var backpack: Control=preload("res://scripts/inventory_grid.gd").new()
