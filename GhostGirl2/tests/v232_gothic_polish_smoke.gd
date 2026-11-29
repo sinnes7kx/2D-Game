@@ -63,6 +63,18 @@ func _initialize() -> void:
             assert(previous.end.x<cell.position.x)
         previous=cell
     assert(HUD_SKIN.ACTIONS==["attack_light","attack_heavy","hook_object","hook_anchor","use_dew","inventory"])
+    var meter_source: Rect2=MATERIAL.KIT_REGIONS["health"]
+    for i in range(101):
+        var ratio: float=float(i)/100.0
+        var clips: Dictionary=METER.fill_regions(Rect2(0,0,224,22),meter_source,ratio)
+        var dest: Rect2=clips["dest"]
+        var crop: Rect2=clips["source"]
+        assert(is_equal_approx(dest.size.x,218.0*ratio))
+        assert(is_equal_approx(crop.size.x,meter_source.size.x*ratio))
+        assert(dest.position==Vector2(3,3) and crop.position==meter_source.position)
+        assert(dest.size.y==16.0 and crop.size.y==meter_source.size.y)
+    assert(METER.fill_regions(Rect2(0,0,224,22),meter_source,-1.0)["dest"].size.x==0.0)
+    assert(METER.fill_regions(Rect2(0,0,224,22),meter_source,2.0)["dest"].size.x==218.0)
     var source: Rect2=MATERIAL.KIT_REGIONS["health"]
     for i in range(101):
         var ratio: float=float(i)/100.0

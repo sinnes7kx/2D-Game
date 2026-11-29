@@ -36,24 +36,109 @@ const ROOMS = {
 # Retain only the most recently visited packed rooms; startup no longer
 # forces every painted room and its dependencies into memory.
 const ROOM_CACHE_LIMIT: int = 3
+const WARM_POLICY=preload("res://scripts/world/room_warm_policy.gd")
+const PERF_PROFILE=preload("res://scripts/performance_profiles_v230.gd")
+var warm_id: String=""
+var warm_origin: String=""
+var warm_attempted: Dictionary={}
+var prefetched_rooms: Dictionary={}
+var room_visit: int=0
+var warm_visit: int=-1
+var warm_scan_left: float=0.0
+var room_load_source: String="cold"
+var room_timings: Array[Dictionary]=[]
 var room_cache: Dictionary = {}
 var room_cache_order: Array[String] = []
+
+func _cache_room(id: String,packed: PackedScene) -> void:
+	WARM_POLICY.touch_cache(room_cache,room_cache_order,id,packed,ROOM_CACHE_LIMIT)
+	for key in prefetched_rooms.keys():
+		if not room_cache.has(key):
+			prefetched_rooms.erase(key)
+
+# Keep at most one threaded request alive. The main thread only retrieves
+# completed requests, unless the player actually enters that destination.
+func _finish_room_warm(wait_for_destination: bool=false) -> PackedScene:
+	if warm_id.is_empty():
+		return null
+	var id: String=warm_id
+	var path: String=ROOMS[id]
+	var status: int=ResourceLoader.load_threaded_get_status(path)
+	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS and not wait_for_destination:
+		return null
+	var packed: PackedScene=null
+	if status in [ResourceLoader.THREAD_LOAD_LOADED,ResourceLoader.THREAD_LOAD_IN_PROGRESS,ResourceLoader.THREAD_LOAD_FAILED]:
+		packed=ResourceLoader.load_threaded_get(path) as PackedScene
+	if packed!=null:
+		if wait_for_destination or (room==warm_origin and room_visit==warm_visit and PERF_PROFILE.profile!=PERF_PROFILE.Profile.LOW):
+			_cache_room(id,packed)
+			if not wait_for_destination:
+				prefetched_rooms[id]=true
+	warm_id=""
+	warm_origin=""
+	warm_visit=-1
+	return packed
+
+func _tick_room_warm(delta: float) -> void:
+	warm_scan_left-=delta
+	if warm_scan_left>0.0:
+		return
+	warm_scan_left=WARM_POLICY.SCAN_INTERVAL
+	if not warm_id.is_empty():
+		_finish_room_warm()
+		return
+	# Low mode favors memory and avoids speculative disk work.
+	if PERF_PROFILE.profile==PERF_PROFILE.Profile.LOW or not is_instance_valid(player):
+		return
+	var candidates: Array=[]
+	for portal in portals.values():
+		if not is_instance_valid(portal) or not portal.is_visible_in_tree():
+			continue
+		candidates.append({"id":str(portal.get("destination")),"opened":bool(portal.get("opened")),"position":portal.global_position})
+	var id: String=WARM_POLICY.nearest_destination(candidates,ROOMS,room_cache,warm_attempted,room,player.global_position)
+	if id.is_empty():
+		return
+	warm_attempted[id]=true # one request per destination per room visit, even after eviction
+	if ResourceLoader.load_threaded_request(ROOMS[id],"PackedScene",false)==OK:
+		warm_id=id
+		warm_origin=room
+		warm_visit=room_visit
 
 func _packed_room(id: String) -> PackedScene:
 	if not ROOMS.has(id):
 		return null
-	var packed: PackedScene = room_cache.get(id) as PackedScene
+	var packed: PackedScene=room_cache.get(id) as PackedScene
+	room_load_source=("prefetched" if prefetched_rooms.has(id) else "cache") if packed!=null else "cold"
+	prefetched_rooms.erase(id)
+	if packed==null and id==warm_id:
+		var status: int=ResourceLoader.load_threaded_get_status(ROOMS[id])
+		packed=_finish_room_warm(true)
+		if packed!=null:
+			room_load_source="prefetched" if status==ResourceLoader.THREAD_LOAD_LOADED else "prefetch_wait"
 	if packed==null:
 		packed=ResourceLoader.load(ROOMS[id],"PackedScene") as PackedScene
-		if packed==null:
-			return null
-		room_cache[id]=packed
-	room_cache_order.erase(id)
-	room_cache_order.append(id)
-	while room_cache_order.size()>ROOM_CACHE_LIMIT:
-		var oldest: String=room_cache_order.pop_front()
-		room_cache.erase(oldest)
+	if packed!=null:
+		_cache_room(id,packed)
 	return packed
+
+# Drain the outstanding request when this world is destroyed; otherwise a
+# scene restart can leave an orphaned ResourceLoader request. This may wait
+# during teardown, never during ordinary exploration.
+func _exit_tree() -> void:
+	if not warm_id.is_empty():
+		var path: String=ROOMS[warm_id]
+		if ResourceLoader.load_threaded_get_status(path)!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_get(path)
+		warm_id=""
+
+func _record_room_timing(id: String,source: String,load_us: int,instance_us: int,total_us: int) -> void:
+	if not OS.is_debug_build():
+		return
+	var record: Dictionary={"room":id,"source":source,"load_ms":float(load_us)/1000.0,"instance_ms":float(instance_us)/1000.0,"total_ms":float(total_us)/1000.0}
+	room_timings.append(record)
+	if room_timings.size()>12:
+		room_timings.pop_front()
+	print("[Room timing] ",JSON.stringify(record))
 
 const SWORD_LOOT_TABLE = [
 	preload("res://items/dusk_needle.tres"),
@@ -553,6 +638,7 @@ func _has_weight(plate: Node2D, candidates: Array) -> bool:
 	return false
 
 func _process(_delta: float) -> void:
+	_tick_room_warm(_delta)
 	current_target = _choose_target()
 	if current_target == null:
 		var switch_hint: String = _rose_switch_hint()
@@ -898,21 +984,28 @@ func _touch_memory(id: String) -> void:
 		memories[id].awakened = true
 		ui.set_expression("smiling", 5.0)
 
-func _enter_room(next_room: String) -> void:
+func _enter_room(next_room: String) -> bool:
 	if not ROOMS.has(next_room):
-		return
+		return false
+	var started: int=Time.get_ticks_usec()
 	var packed: PackedScene = _packed_room(next_room)
+	var loaded: int=Time.get_ticks_usec()
+	var source: String=room_load_source
 	if packed==null:
 		push_warning("Could not load room: "+next_room)
-		return
-	var next_view: Node2D=packed.instantiate() as Node2D
+		return false
+	var instance: Node=packed.instantiate()
+	var next_view: Node2D=instance as Node2D
 	if next_view==null:
+		if instance!=null:
+			instance.free()
 		push_warning("Invalid room scene: "+next_room)
-		return
-	if not next_view.has_node("SpawnPoints/Default") or not next_view.has_node("PaintedRoom"):
+		return false
+	if not (next_view.get_node_or_null("SpawnPoints/Default") is Marker2D) or not (next_view.get_node_or_null("PaintedRoom") is Sprite2D):
 		next_view.free()
 		push_warning("Room missing required nodes: "+next_room)
-		return
+		return false
+	var instantiated: int=Time.get_ticks_usec()
 	ui.call("close_town_stash")
 	var previous_room: String = room
 	if player.carrying != null:
@@ -934,6 +1027,9 @@ func _enter_room(next_room: String) -> void:
 	add_child(room_view)
 	move_child(room_view, 0)
 	room = next_room
+	room_visit+=1
+	warm_attempted.clear()
+	warm_scan_left=0.5
 	player.velocity = Vector2.ZERO
 	var spawn: Marker2D = room_view.get_node_or_null("SpawnPoints/From_" + previous_room) as Marker2D
 	if spawn == null:
@@ -945,6 +1041,8 @@ func _enter_room(next_room: String) -> void:
 	_spawn_saved_ground_records()
 	_update_camera_limits()
 	player.snap_render_after_teleport()
+	_record_room_timing(next_room,source,loaded-started,instantiated-loaded,Time.get_ticks_usec()-started)
+	return true
 
 func _update_camera_limits() -> void:
 	var painted: Sprite2D = room_view.get_node("PaintedRoom") as Sprite2D
@@ -1333,7 +1431,9 @@ func _activate_shrine(shrine: Node2D) -> void:
 	shrine.set("activated", true)
 	# Re-enter the same authored room: enemies respawn and loose ground drops
 	# clear, while opened chests and discovered secrets remain saved.
-	_enter_room(room)
+	if not _enter_room(room):
+		ui.show_pickup("COULD NOT RELOAD ROOM")
+		return
 	player.global_position = last_shrine_point + Vector2(0.0, 73.0)
 	player.snap_render_after_teleport()
 	player.health = player.maximum_health()
@@ -1350,8 +1450,11 @@ func _activate_shrine(shrine: Node2D) -> void:
 func return_after_defeat() -> void:
 	var arena_defeat: bool = room=="colosseum"
 	var place: String = "lanternhaven" if arena_defeat else (last_shrine_room if ROOMS.has(last_shrine_room) else "moonwake_crypt")
-	_enter_room(place)
-	if not arena_defeat and last_shrine_point != Vector2.ZERO:
+	if not _enter_room(place):
+		# Recover safely in the current room rather than using a foreign shrine coordinate.
+		player.global_position=(room_view.get_node("SpawnPoints/Default") as Marker2D).global_position
+		player.snap_render_after_teleport()
+	elif not arena_defeat and last_shrine_point != Vector2.ZERO:
 		player.global_position = last_shrine_point + Vector2(0.0, 74.0)
 		player.snap_render_after_teleport()
 	player.health = player.maximum_health()

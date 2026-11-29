@@ -37,7 +37,7 @@ static func effect_scale(item: GhostItemInstance) -> float:
 		return 0.0
 	if level>=0:
 		return GLOW_LEVELS[level]
-	return 1.0 if item.has_special_effect() or item.rainbow_skin or (OS.is_debug_build() and item.debug_visual_override>0) else 0.0
+	return 1.0 if item.has_special_effect() or item.rainbow_skin or (OS.is_debug_build() and (item.debug_visual_override>0 or (item.has_debug_palette_preview() and item.debug_border_tier>0))) else 0.0
 
 static func opacity(item: GhostItemInstance, natural_opacity: float = 0.20) -> float:
 	var level: int = chosen_glow_level(item)

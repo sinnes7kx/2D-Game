@@ -75,19 +75,15 @@ func _ready() -> void:
 	$Layout/DetailsWell/DetailsVBox/SeedRow/RerollSeed.visible=OS.is_debug_build()
 	if OS.is_debug_build():
 		palette_test=OptionButton.new()
-		for name_text in ["Palette test","Six blue","Three blue / three violet","Clear preview"]:
+		for name_text in ["Palette test","Six blue","Three blue / three violet","Clear preview","Custom six-color palette…"]:
 			palette_test.add_item(name_text)
 		palette_test.item_selected.connect(_test_palette_preset)
 		seed_row.get_parent().add_child(palette_test)
 		palette_test.hide()
-		spawn_lab=preload("res://scripts/ui/debug_item_lab.gd").new()
-		add_child(spawn_lab)
-		spawn_lab.connect("item_spawned",_select_test_spawn)
-		spawn_lab.connect("spawn_failed",func(message: String): notice.text=message)
 		var spawn_button: Button=Button.new()
 		spawn_button.text="TEST SPAWN"
 		spawn_button.focus_mode=Control.FOCUS_NONE
-		spawn_button.pressed.connect(func(): spawn_lab.call("open_lab",inventory))
+		spawn_button.pressed.connect(_open_spawn_lab)
 		$Layout/Actions.add_child(spawn_button)
 	$Layout/DetailsWell/DetailsVBox/SeedRow/SaveSeed.pressed.connect(_save_selected_seed)
 	saved_seeds.item_selected.connect(_restore_selected_seed)
@@ -433,6 +429,31 @@ func _toggle_mythic_preview() -> void:
 	_show_details(selected_index)
 	notice.text = "PRISMATIC PREVIEW · NOT SAVED" if item.debug_visual_override == 4 else "Prismatic test cleared"
 
+func _ensure_spawn_lab() -> bool:
+	if not OS.is_debug_build() or inventory==null:
+		return false
+	if not is_instance_valid(spawn_lab):
+		spawn_lab=preload("res://scripts/ui/debug_item_lab.gd").new()
+		add_child(spawn_lab)
+		spawn_lab.connect("item_spawned",_select_test_spawn)
+		spawn_lab.connect("palette_applied",_on_palette_applied)
+		spawn_lab.connect("spawn_failed",func(message: String): notice.text=message)
+	return true
+
+func _open_spawn_lab() -> void:
+	if _ensure_spawn_lab():
+		cursor_cancel_requested.emit()
+		spawn_lab.call("open_lab",inventory)
+
+func _on_palette_applied(item: GhostItemInstance) -> void:
+	if inventory==null:
+		return
+	inventory.contents_changed.emit()
+	inventory.equipment_changed.emit()
+	if inventory.get_item(selected_index)==item:
+		_show_details(selected_index)
+	notice.text="Palette preview · not saved"
+
 func _select_test_spawn(item: GhostItemInstance) -> void:
 	pending_gear_index=-1
 	var index: int=inventory.contents.find(item)
@@ -450,7 +471,13 @@ func _test_palette_preset(index: int) -> void:
 	var item: GhostItemInstance=_selected_cosmetic_item()
 	if item==null:
 		return
-	item.debug_palette_code=["","777777","777888",""][index]
+	if index==4:
+		if _ensure_spawn_lab():
+			cursor_cancel_requested.emit()
+			spawn_lab.call("open_editor",inventory,item)
+		palette_test.select(0)
+		return
+	item.set_debug_palette_preview(["","777777","777888",""][index],-1)
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
 	_show_details(selected_index)
@@ -463,7 +490,7 @@ func _reroll_selected_seed() -> void:
 	if item == null:
 		return
 	var roll=preload("res://scripts/special_effect_roll_v303.gd")
-	item.debug_palette_code=roll.palette_code(GhostCosmeticRNGV152.fresh_uid())
+	item.set_debug_palette_preview(roll.palette_code(GhostCosmeticRNGV152.fresh_uid()),item.debug_border_tier)
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
 	notice.text = "Palette preview · not saved"
