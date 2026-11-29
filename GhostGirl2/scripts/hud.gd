@@ -413,7 +413,7 @@ func _input(event: InputEvent) -> void:
 	if is_menu_open():
 		# Inventory and equipment own their mouse input; only clicks on bare
 		# world space (outside both windows) may release a carried treasure.
-		if inventory_panel.get_global_rect().has_point(mouse_event.position) or equipment_panel.get_global_rect().has_point(mouse_event.position):
+		if UI_SKIN.contains_screen_point(inventory_panel,mouse_event.position) or UI_SKIN.contains_screen_point(equipment_panel,mouse_event.position) or UI_SKIN.contains_screen_point(painted_hud.get("tabs") as Control,mouse_event.position):
 			return
 	_drop_selected_item(cursor_item_index)
 	get_viewport().set_input_as_handled()
@@ -475,24 +475,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_TAB or event.physical_keycode in [KEY_I, KEY_B]:
 			# A single Diablo-like view contains equipment and backpack together.
-			var opening: bool = not (inventory_panel.visible and equipment_panel.visible)
-			if not opening:
-				_cancel_cursor_item()
-			inventory_panel.visible = opening
-			equipment_panel.visible = opening
+			var opening: bool = not (inventory_panel.visible or equipment_panel.visible)
 			if opening:
-				inventory_panel.call("refresh")
-				equipment_panel.call("refresh")
-				painted_hud.call_deferred("layout_inventory")
-			_hide_item_hover()
+				painted_hud.call("open_inventory",0)
+				dismiss_item_hover()
+			else:
+				close_inventory_view()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE and cursor_item_index >= 0:
 			_cancel_cursor_item()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE and is_menu_open():
-			inventory_panel.hide()
-			equipment_panel.hide()
-			_hide_item_hover()
+			close_inventory_view()
 			get_viewport().set_input_as_handled()
 		elif event.physical_keycode == KEY_H:
 			if not is_menu_open() and not has_cursor_item():
@@ -531,11 +525,16 @@ func set_map_room(view: Node2D,actor: Node2D) -> void:
 	if is_instance_valid(painted_hud):
 		painted_hud.call("bind_room",view,actor)
 
+func dismiss_item_hover() -> void:
+	tooltip_pinned=false
+	_hide_item_hover()
+
 func close_inventory_view() -> void:
 	_cancel_cursor_item()
 	inventory_panel.hide()
 	equipment_panel.hide()
-	_hide_item_hover()
+	dismiss_item_hover()
+	painted_hud.call("layout_inventory")
 
 func set_prompt(label_text: String) -> void:
 	prompt_label.text = label_text
@@ -585,9 +584,7 @@ func _open_eye_editor(item: GhostItemInstance) -> void:
 		return
 	if cursor_item_index >= 0:
 		_cancel_cursor_item()
-	inventory_panel.show()
-	equipment_panel.show()
-	painted_hud.call_deferred("layout_inventory")
+	painted_hud.call("open_inventory",0)
 	inventory_panel.call("focus_eye_item", item)
 	# The old pinned hover must not cover the newly opened eye controls.
 	tooltip_pinned = false

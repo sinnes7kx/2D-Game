@@ -16,6 +16,9 @@ var _equipped_item: Variant = null
 var _current_glitter: Control
 var _equipped_glitter: Control
 var _previews: Array[Dictionary] = []
+var _last_mouse: Vector2=Vector2.INF
+var _last_popup_size: Vector2=Vector2.ZERO
+var _last_screen: Vector2=Vector2.ZERO
 
 @onready var current_panel: PanelContainer = $Columns/Current
 @onready var equipped_panel: PanelContainer = $Columns/Equipped
@@ -73,6 +76,8 @@ func _ready() -> void:
     equipped_body.meta_hover_ended.connect(_on_equipped_dot_exit)
     _previews.append(_make_preview(current_panel,current_body))
     _previews.append(_make_preview(equipped_panel,equipped_body))
+    visibility_changed.connect(_visibility_changed)
+    set_process(visible)
 
 # A small one-shot viewport uses the exact Collector Lens weapon model.
 # Nonweapons use their actual definition icon. No invented stock art.
@@ -86,9 +91,17 @@ func _make_preview(panel: PanelContainer, body: RichTextLabel) -> Dictionary:
     var layout: Node=panel.get_node("Layout")
     layout.add_child(art)
     layout.move_child(art,body.get_index())
+    return {"art":art,"viewport":null,"model":null,"key":""}
+
+func _ensure_model(view: Dictionary) -> void:
+    if is_instance_valid(view["model"]):
+        return
+    var art: TextureRect=view["art"]
     var viewport: SubViewport=SubViewport.new()
     viewport.size=Vector2i(168,112)
     viewport.transparent_bg=true
+    viewport.disable_3d=true
+    viewport.gui_disable_input=true
     viewport.world_2d=World2D.new()
     viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
     art.add_child(viewport)
@@ -97,27 +110,45 @@ func _make_preview(panel: PanelContainer, body: RichTextLabel) -> Dictionary:
     model.position=Vector2(84,56)
     model.scale=Vector2.ONE*0.88
     model.set_process(false)
-    return {"art":art,"viewport":viewport,"model":model}
+    view["viewport"]=viewport
+    view["model"]=model
 
 func _set_preview(index: int, value: Variant) -> void:
     var view: Dictionary=_previews[index]
     var art: TextureRect=view["art"]
-    var viewport: SubViewport=view["viewport"]
-    var model: Node2D=view["model"]
     art.visible=value!=null and value.definition!=null
     if not art.visible:
-        viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
-        model.call("set_item",null)
         art.texture=null
+        view["key"]=""
+        if is_instance_valid(view["viewport"]):
+            view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED
+            view["model"].call("set_item",null)
         return
     if value.get_slot() in ["sword","wand"]:
-        model.call("set_item",value)
-        art.texture=viewport.get_texture()
-        viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+        _ensure_model(view)
+        var viewport: SubViewport=view["viewport"]
+        var model: Node2D=view["model"]
+        var key: String=value.presentation_key()
+        if view["key"]!=key or art.texture==null:
+            model.call("set_item",value)
+            art.texture=viewport.get_texture()
+            viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+            view["key"]=key
     else:
-        viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
-        model.call("set_item",null)
+        if is_instance_valid(view["viewport"]):
+            view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED
+            view["model"].call("set_item",null)
+        view["key"]=""
         art.texture=value.definition.icon
+
+func _visibility_changed() -> void:
+    set_process(is_visible_in_tree())
+    _last_mouse=Vector2.INF
+    if not is_visible_in_tree():
+        for view in _previews:
+            if is_instance_valid(view["viewport"]):
+                view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED
+                view["key"]="" # next show must render even if the last request was hidden
 
 func display_item(item: Variant, equipped: Variant = null, _advanced: bool = false) -> void:
     if item == null:
@@ -227,10 +258,19 @@ func _sync_glitter() -> void:
             border.size=panel.size
 
 func _process(_delta: float) -> void:
-    if visible:
+    if not visible:
+        return
+    var mouse: Vector2=get_viewport().get_mouse_position()
+    var screen: Vector2=get_viewport_rect().size
+    if size!=_last_popup_size or screen!=_last_screen or (not pinned and mouse!=_last_mouse):
         if not pinned:
             _place_popup()
+        else:
+            position=position.clamp(Vector2(10,10),(screen-size-Vector2(10,10)).max(Vector2(10,10)))
         _sync_glitter()
+        _last_popup_size=size
+        _last_screen=screen
+        _last_mouse=mouse
 
 func _place_popup() -> void:
     var screen: Vector2 = get_viewport_rect().size
