@@ -12,7 +12,7 @@ var local_axis: Vector2
 
 func bind_surface(value: Object,point: Vector2,heading: Vector2) -> void:
 	direction=heading.normalized()
-	global_position=point-direction*(10.0 if bolt else 17.0)
+	global_position=point-direction*(22.0*(0.58 if bolt else 1.0)-3.0)
 	if value is Node2D:
 		surface=weakref(value)
 		local_anchor=value.to_local(global_position)
@@ -49,7 +49,9 @@ func _draw() -> void:
 	draw_line(-direction*20.0*length_scale,direction*17.0*length_scale,shaft,2.1,true)
 	draw_line(direction*17.0*length_scale,direction*22.0*length_scale,shaft,2.8,true)
 	for side in [-1.0,1.0]:
-		draw_line(-direction*17.0*length_scale,-direction*10.0*length_scale+n*5.0*side,shaft,1.6,true)
+		draw_line(-direction*18.0*length_scale+n*5.0*side,-direction*8.0*length_scale,shaft,1.6,true)
+	# Explicit forward-facing arrowhead, partly embedded in the surface.
+	draw_colored_polygon(PackedVector2Array([direction*22.0*length_scale,direction*15.0*length_scale+n*3.0,direction*15.0*length_scale-n*3.0]),shaft)
 	if burning and age<5.0:
 		var f: float = (1.0-age/5.0)*a
 		var point: Vector2 = direction*16.0*length_scale
