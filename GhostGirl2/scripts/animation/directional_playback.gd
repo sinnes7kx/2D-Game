@@ -55,7 +55,12 @@ static func retarget_request(current: String,cardinal: String) -> String:
 	return current.trim_suffix(suffix)+cardinal
 
 static func play_locomotion(body: AnimatedSprite2D,clip: String) -> void:
-	if body==null or not has_clip(body.sprite_frames,clip) or str(body.animation)==clip:
+	if body==null or not has_clip(body.sprite_frames,clip):
+		return
+	if str(body.animation)==clip:
+		# Recover paused looping locomotion, but never restart completed one-shots.
+		if not body.is_playing() and body.sprite_frames.get_animation_loop(clip):
+			resume_action(body,1.0)
 		return
 	var phase: float = MOTION.phase_of(body) if MOTION.same_locomotion_family(str(body.animation),clip) else -1.0
 	body.play(clip)
