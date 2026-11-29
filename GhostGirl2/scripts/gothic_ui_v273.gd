@@ -37,6 +37,13 @@ static func apply(target: Control) -> void:
 	t.set_constant("v_separation","ItemList",7)
 	t.set_constant("h_separation","ItemList",12)
 	t.set_color("font_selected_color","ItemList",Color("f4d8ac"))
+	t.set_stylebox("panel","PopupMenu",MATERIAL.plate(Color("100c13"),Color("96714b"),9,true))
+	t.set_stylebox("hover","PopupMenu",MATERIAL.plate(Color("30202a"),Color("a98655"),5))
+	t.set_color("font_color","PopupMenu",Color("e0cbbb"))
+	t.set_stylebox("panel","TooltipPanel",MATERIAL.plate(Color("0d0a11"),Color("8b6a48"),9,true))
+	t.set_color("font_color","TooltipLabel",Color("e7d8c6"))
+	t.set_stylebox("panel","PanelContainer",MATERIAL.plate(Color("17111b"),Color("947650"),9,true))
+	t.set_stylebox("panel","Panel",MATERIAL.plate(Color("17111b"),Color("947650"),9,true))
 	target.theme=t
 
 static func frame(target: Control) -> void:

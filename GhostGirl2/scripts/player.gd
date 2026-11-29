@@ -2555,17 +2555,16 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 	if struck or struck_world:
 		# Only confirmed creature or world contact holds the active frame;
 		# misses never incur hitstop or resource gain.
-		hitstop_left = (0.105 if counter_hit and struck else (0.089 if jump_attack_active else (0.065 if heavy_attack else 0.040)))
-		if struck and active_attack_style=="axe":
-			hitstop_left=maxf(hitstop_left,0.090 if heavy_attack else 0.050)
+		var contact: Dictionary=COMBAT_JUICE.melee_contact(active_attack_style,heavy_attack,jump_attack_active,counter_hit and struck,sword!=null and sword.physical_damage_kind()=="blunt")
+		# Keep the existing action clock; only the confirmed-contact pause
+		# and local presentation differentiate weapon mass.
+		hitstop_left=float(contact["hold"])
+		if struck:
+			camera_kick=maxf(camera_kick,float(contact["kick"]))
+			camera_push=attack_direction*float(contact["push"])
 		body_art.pause()
 		_play_action_sfx(RIPOSTE_SFX if counter_hit and struck else HIT_SFX)
-		var contact_cue: String = "parry" if counter_hit and struck else ("blunt_hit" if active_attack_style == "maul" else ("blade_hit" if sword != null and struck else "hit"))
-		if struck and not counter_hit:
-			if active_attack_style=="axe":
-				contact_cue="axe_impact"
-			elif active_attack_style=="rapier":
-				contact_cue="rapier_impact"
+		var contact_cue: String = str(contact["cue"]) if sword!=null and struck or counter_hit and struck else "hit"
 		COMBAT_JUICE.play(get_tree().current_scene, global_position, contact_cue, -14.0 if counter_hit and struck else -16.5)
 		if struck_world and not struck:
 			camera_kick = maxf(camera_kick, 4.5 if jump_attack_active else 3.0)
