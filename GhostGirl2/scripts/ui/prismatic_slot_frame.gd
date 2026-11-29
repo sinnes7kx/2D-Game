@@ -27,8 +27,11 @@ static func bind(parent: Control,key: String,bounds: Rect2,item: Variant) -> boo
 	frame.size=bounds.size
 	var mat: ShaderMaterial=frame.material as ShaderMaterial
 	mat.set_shader_parameter("slot_size",bounds.size)
-	for i in range(6):
-		mat.set_shader_parameter("palette_"+str(i),colors[i])
-	mat.set_shader_parameter("phase",float(posmod(item.item_seed,1000))/1000.0)
+	var key_now: String=str(colors)+":"+str(item.item_seed)
+	if str(frame.get_meta("palette_key",""))!=key_now:
+		frame.set_meta("palette_key",key_now)
+		for i in range(6):
+			mat.set_shader_parameter("palette_"+str(i),colors[i])
+		mat.set_shader_parameter("phase",float(posmod(item.item_seed,1000))/1000.0)
 	frame.show()
 	return true
