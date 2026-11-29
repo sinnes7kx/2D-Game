@@ -5,6 +5,7 @@ uniform float strength=0.1;
 uniform float phase_offset=0.0;
 uniform float moonbeam=0.0;
 uniform float dust_amount=1.0;
+uniform float ember_amount=0.0;
 
 float rand_cell(vec2 p) {
 	return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
@@ -30,5 +31,18 @@ void fragment(){
 	mote.x+=0.12*sin(t*0.65+seed*6.28);
 	float dot_shape=1.0-smoothstep(0.018,0.08,length(f-mote));
 	float glimmer=dot_shape*step(0.65,seed)*radial*(0.55+0.45*sin(t+seed*6.28))*dust_amount;
-	COLOR=vec4(ink.rgb,strength*(haze+glimmer*0.8));
+	float ember=0.0;
+	if (ember_amount>0.001) {
+		vec2 fire_grid=uv*vec2(7.0,12.0)+vec2(0.0,t*0.85);
+		vec2 fire_cell=floor(fire_grid);
+		float key=rand_cell(fire_cell+vec2(19.0,8.0));
+		vec2 fuv=fract(fire_grid);
+		vec2 center_at=vec2(0.5+0.22*sin(t*0.8+key*6.28),0.25+key*0.5);
+		float spark=1.0-smoothstep(0.018,0.07,length((fuv-center_at)*vec2(1.0,0.8)));
+		float plume=(1.0-smoothstep(0.08,0.39,abs(uv.x-0.5)))*smoothstep(0.05,0.28,uv.y)*(1.0-smoothstep(0.7,1.0,uv.y));
+		ember=spark*step(0.78,key)*plume*(0.6+0.4*sin(t*2.0+key*6.28))*ember_amount;
+	}
+	float base=haze+glimmer*0.8;
+	vec3 tint=mix(ink.rgb,vec3(1.0,0.64,0.28),ember/max(0.001,base+ember));
+	COLOR=vec4(tint,strength*(base+ember*2.0));
 }
