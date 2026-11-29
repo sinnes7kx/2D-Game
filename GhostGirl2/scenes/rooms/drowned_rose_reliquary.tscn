@@ -1,13 +1,15 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/reliquary_painting.gd" id="art"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/world/reliquary_release.gd" id="release"]
-[ext_resource type="Script" path="res://scripts/rose_gate.gd" id="gate"]
+[ext_resource type="Script" path="res://scripts/world/reliquary_gate_art.gd" id="gate"]
 [ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
 [ext_resource type="PackedScene" path="res://scenes/rose_wraith.tscn" id="wraith"]
 [ext_resource type="Resource" path="res://items/vesper_rapier.tres" id="reward"]
 [ext_resource type="Resource" path="res://items/moon_gem.tres" id="gem"]
+
+[ext_resource type="PackedScene" path="res://scenes/ambience/water_ambience.tscn" id="water"]
 
 [sub_resource type="RectangleShape2D" id="GateShape"]
 size = Vector2(530, 36)
@@ -125,6 +127,8 @@ chest_path = NodePath("../TreasureChests/ChapelCache")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Gameplay/ReliquaryGate"]
 shape = SubResource("GateShape")
 
+[node name="GateArt" type="Sprite2D" parent="Gameplay/ReliquaryGate"]
+
 [node name="Enemies" type="Node2D" parent="Gameplay"]
 
 [node name="NaveWraith" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
@@ -146,3 +150,26 @@ drop_data = ExtResource("gem")
 drop_quality = "random"
 
 [node name="Effects" type="Node2D" parent="Gameplay"]
+
+[node name="AtmosphereAnchors" type="Node2D" parent="."]
+
+[node name="MoonPoolNave" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(1650, 630)
+
+[node name="MoonPoolChapel" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(2850, 450)
+
+[node name="WarmPoolWest" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(540, 610)
+
+[node name="WarmPoolOffering" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(1030, 1040)
+
+[node name="DripPool" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(2920, 1120)
+
+[node name="WestWater" parent="Gameplay/Effects" instance=ExtResource("water")]
+position = Vector2(170, 1050)
+
+[node name="EastWater" parent="Gameplay/Effects" instance=ExtResource("water")]
+position = Vector2(3150, 1550)

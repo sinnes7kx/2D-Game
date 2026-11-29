@@ -1014,7 +1014,7 @@ func _enter_room(next_room: String) -> bool:
 		next_view.free()
 		push_warning("Room missing required nodes: "+next_room)
 		return false
-	if next_room=="drowned_rose_reliquary" and not bool(next_view.get_node("PaintedRoom").call("prepare_art")):
+	if next_room=="drowned_rose_reliquary" and (not bool(next_view.get_node("PaintedRoom").call("prepare_art")) or not bool(next_view.get_node("Gameplay/ReliquaryGate").call("prepare_art"))):
 		next_view.free()
 		ui.show_pickup("THE RELIQUARY ARTWORK IS NOT INSTALLED")
 		return false

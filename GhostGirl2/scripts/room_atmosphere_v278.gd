@@ -2,6 +2,7 @@ extends Node2D
 ## Room-owned presentation. Existing editable lamp/shrine markers are the
 ## only sources. The nearest bounded pool lights actual world CanvasItems.
 const SETTINGS = preload("res://scripts/atmosphere_settings_v278.gd")
+const SOUNDSCAPE=preload("res://scripts/world/room_soundscape.gd")
 const TEXTURES = preload("res://scripts/atmosphere_textures_v278.gd")
 const PERF = preload("res://scripts/performance_profiles_v230.gd")
 const MIST = preload("res://assets/effects/world_mist_v278.gdshader")
@@ -27,11 +28,14 @@ var initialized: bool = false
 static func readability_radius(key: String) -> float:
 	match key:
 		"colosseum": return 250.0
+		"drowned_rose_reliquary": return 250.0
 		"lanternhaven": return 180.0
 		"westwood_road", "moonthorn_woods": return 210.0
 		_: return 170.0
 
 static func profile(key: String) -> Dictionary:
+	if key=="drowned_rose_reliquary":
+		return {"ink":Color("858ba7"),"far":0.095,"near":0.035,"drift":3.2}
 	if key in WET_ROOMS and key!="moonthorn_woods":
 		return {"ink":Color("85899f"),"far":0.115,"near":0.062,"drift":8.0}
 	if key=="colosseum":
@@ -91,6 +95,10 @@ func _ready() -> void:
 		halos.append(halo)
 	initialized=true
 	_refresh()
+	var soundscape: Node=SOUNDSCAPE.new()
+	soundscape.name="RoomSoundscape"
+	soundscape.call("setup",room_key,room_root)
+	add_child(soundscape)
 	if room_key=="lanternhaven":
 		var details: Node2D = preload("res://scripts/lanternhaven_atmosphere_v290.gd").new()
 		details.name="LanternhavenLivingAirV290"
@@ -139,7 +147,7 @@ func _collect_anchors() -> void:
 	anchors.clear()
 	for node in room_root.find_children("*","Node2D",true,false):
 		var source: Node2D = node as Node2D
-		if source is Marker2D and source.get_parent().name=="AtmosphereV292" and (str(source.name).begins_with("MoonPool") or str(source.name).begins_with("WarmPool")):
+		if source is Marker2D and source.get_parent().name in ["AtmosphereV292","AtmosphereAnchors"] and (str(source.name).begins_with("MoonPool") or str(source.name).begins_with("WarmPool")):
 			var warm: bool = str(source.name).begins_with("WarmPool")
 			anchors.append({"source":source,"offset":Vector2.ZERO,"color":Color("ffc88e") if warm else Color("b8c5ff"),"diameter":380.0 if warm else 440.0,"energy":0.18 if warm else 0.24,"phase":float(anchors.size())*1.713})
 			continue

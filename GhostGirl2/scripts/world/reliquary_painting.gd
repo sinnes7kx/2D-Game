@@ -6,7 +6,7 @@ const ART_PATH: String="res://assets/world/drowned_rose_reliquary.webp"
 const ROOM_SIZE: Vector2i=Vector2i(3344,1882)
 
 static func available() -> bool:
-	return ResourceLoader.exists(ART_PATH,"Texture2D")
+	return ResourceLoader.exists(ART_PATH,"Texture2D") and ResourceLoader.exists("res://assets/world/drowned_rose_gate.webp","Texture2D")
 
 func prepare_art() -> bool:
 	if texture!=null:

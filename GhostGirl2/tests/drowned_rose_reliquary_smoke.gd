@@ -39,6 +39,10 @@ func _verify() -> void:
 	west.restore_secret(bag)
 	moon.restore_secret(bag)
 	assert(not gate.open and not chest.is_in_group("interactable"))
+	if ART.available():
+		assert(gate.call("prepare_art"))
+		assert(gate.get_node("GateArt").visible)
+		assert(Vector2i(gate.get_node("GateArt").texture.get_size())==Vector2i(1060,354))
 	await process_frame
 	assert(not gate.get_node("CollisionShape2D").disabled)
 	bag.allow_save=false
@@ -52,6 +56,7 @@ func _verify() -> void:
 	assert(bag.writes==2)
 	moon.on_hook_latched()
 	assert(gate.open and chest.is_in_group("interactable") and bag.writes==3)
+	assert(not gate.get_node("GateArt").visible)
 	await process_frame
 	assert(gate.get_node("CollisionShape2D").disabled)
 	var snapshot: Dictionary=JSON.parse_string(JSON.stringify(bag._build_save_data()))
