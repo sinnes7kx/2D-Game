@@ -120,7 +120,8 @@ func _initialize() -> void:
 				for i in range(8):
 					duration+=frames.get_frame_duration(clip,i)
 				assert(is_equal_approx(duration,15.5))
-				assert(ART.combat_clip_v294(stem+"front",face,frames)==clip)
+				var expected_clip: String=stem+"front" if ART.prefer_original_heavy(stem+"front",clip,face,frames) else clip
+				assert(ART.combat_clip_v294(stem+"front",face,frames)==expected_clip)
 				assert(ART.missing_combat_clips_v293(frames).has(clip))
 				for i in range(8):
 					if stem.contains("dual_sword"):
