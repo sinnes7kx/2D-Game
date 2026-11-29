@@ -7,6 +7,13 @@ const MOVE_BRAKE: float = 2700.0
 const TURN_ACCELERATION: float = 1900.0
 const CHARGE_WALK_FACTOR: float = 0.45
 
+# Only motion away from aim is penalized; lateral and forward travel are unchanged.
+static func facing_speed_factor(direction: Vector2, heading: Vector2) -> float:
+	if direction.is_zero_approx() or heading.is_zero_approx():
+		return 1.0
+	var retreat: float=maxf(0.0,-direction.normalized().dot(heading.normalized()))
+	return 1.0-0.18*retreat
+
 static func walking_velocity(current: Vector2, direction: Vector2, speed: float, delta: float) -> Vector2:
 	var moving: bool = direction.length_squared() > 0.01
 	var target: Vector2 = direction.normalized() * speed if moving else Vector2.ZERO
