@@ -54,6 +54,7 @@ quick_tests=(
   v250_weapon_mods_smoke.gd
   v252_anomalous_wisp_smoke.gd
   v266_sepulchre_smoke.gd
+  drowned_rose_reliquary_smoke.gd
 )
 full_tests=(
   v174_animation_smoke.gd

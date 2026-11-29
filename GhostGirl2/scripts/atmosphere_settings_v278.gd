@@ -4,6 +4,8 @@ const PERF = preload("res://scripts/performance_profiles_v230.gd")
 const CONFIG: String = "user://ghost_girl_atmosphere_v278.cfg"
 const NAMES: Array[String] = ["OFF","SUBTLE","CINEMATIC"]
 static var preset: int = 2
+static var audio_preset: int=2
+const AUDIO_NAMES: Array[String]=["Off","50%","100%"]
 static var revision: int = 0
 static var loaded: bool = false
 
@@ -14,15 +16,31 @@ static func ensure_loaded() -> void:
 	var config: ConfigFile = ConfigFile.new()
 	if config.load(CONFIG)==OK:
 		preset=clampi(int(config.get_value("graphics","atmosphere",2)),0,2)
+		audio_preset=clampi(int(config.get_value("audio","ambience",2)),0,2)
 
 static func cycle() -> String:
 	ensure_loaded()
 	preset=(preset+1)%NAMES.size()
 	revision+=1
-	var config: ConfigFile = ConfigFile.new()
-	config.set_value("graphics","atmosphere",preset)
-	config.save(CONFIG)
+	_write()
 	return NAMES[preset]
+
+static func cycle_audio() -> String:
+	ensure_loaded()
+	audio_preset=(audio_preset+1)%AUDIO_NAMES.size()
+	_write()
+	return AUDIO_NAMES[audio_preset]
+
+static func audio_strength() -> float:
+	ensure_loaded()
+	return float([0.0,0.5,1.0][audio_preset])
+
+static func _write() -> void:
+	var config: ConfigFile=ConfigFile.new()
+	config.load(CONFIG)
+	config.set_value("graphics","atmosphere",preset)
+	config.set_value("audio","ambience",audio_preset)
+	config.save(CONFIG)
 
 static func strength() -> float:
 	ensure_loaded()

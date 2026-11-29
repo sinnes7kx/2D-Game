@@ -158,6 +158,8 @@ func _on_presentation_setting(action: String) -> void:
 			PERF_V230.cycle()
 		"atmosphere":
 			ATMOSPHERE_MENU.cycle()
+		"ambience":
+			ATMOSPHERE_MENU.cycle_audio()
 		"grade":
 			if is_instance_valid(grade) and grade.has_method("cycle"):
 				grade.call("cycle")
@@ -179,6 +181,7 @@ func _on_presentation_setting(action: String) -> void:
 	var values: Dictionary={
 		"graphics":PERF_V230.label(),
 		"atmosphere":ATMOSPHERE_MENU.NAMES[ATMOSPHERE_MENU.preset],
+		"ambience":ATMOSPHERE_MENU.AUDIO_NAMES[ATMOSPHERE_MENU.audio_preset],
 		"cloth":"On" if SILK_V226.enabled else "Off",
 		"shake":"%d%%"%roundi(COMBAT_JUICE.shake_level*100.0),
 		"sound":"%d%%"%roundi(COMBAT_JUICE.sound_level*100.0),
