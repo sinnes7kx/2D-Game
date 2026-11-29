@@ -105,7 +105,7 @@ static func draw_sockets(canvas: CanvasItem,rect: Rect2,item: Variant,opacity: f
 # Static collector accent. Tooltips own animated glitter; the grid never
 # schedules continuous redraws merely because rare items are visible.
 static func draw_palette_trim(canvas: CanvasItem,rect: Rect2,item: Variant,opacity: float=1.0) -> void:
-	if item==null or not (item.has_special_effect() or item.rainbow_skin):
+	if item==null or not (item.has_special_effect() or item.rainbow_skin or item.has_debug_palette_preview()):
 		return
 	var colors: Array[Color]=item.glow_gradient_colors()
 	if colors.size()!=6 or rect.size.x<12.0:
@@ -114,7 +114,7 @@ static func draw_palette_trim(canvas: CanvasItem,rect: Rect2,item: Variant,opaci
 	var width: float=(rect.size.x-10.0)/6.0
 	for i in range(6):
 		var ink: Color=colors[i]
-		ink.a=opacity*(0.85 if item.is_prismatic() else 0.58)
+		ink.a=opacity*(0.85 if item.visual_border_tier()==2 else 0.58)
 		canvas.draw_line(start+Vector2(float(i)*width,0),start+Vector2(float(i+1)*width,0),ink,1.3,true)
 
 # Actual raster crops from the approved gameplay mockup, not a baked HUD.
@@ -181,10 +181,8 @@ static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
 static func hotbar_style() -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=kit_texture("hotbar")
-	style.set_content_margin(SIDE_LEFT,60.0)
-	style.set_content_margin(SIDE_RIGHT,60.0)
-	style.set_content_margin(SIDE_TOP,35.0)
-	style.set_content_margin(SIDE_BOTTOM,18.0)
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		style.set_content_margin(side,0.0)
 	return style
 
 # Blackened occupied wells avoid a stretched ornate frame on every tall

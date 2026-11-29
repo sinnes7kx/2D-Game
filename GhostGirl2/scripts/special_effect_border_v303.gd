@@ -28,8 +28,9 @@ func bind(item: Variant,active: bool) -> void:
 		set_process(false)
 		return
 	_colors=colors
-	_prismatic=item.is_prismatic()
-	_special=item.has_special_effect() or item.rainbow_skin
+	var tier: int=item.visual_border_tier()
+	_prismatic=tier==2
+	_special=tier>=1
 	_seed_phase=float(ROLL.ticket(item.drop_effect_identity(),"border-phase")%1000)/1000.0*TAU
 	show()
 	_refresh_visibility()

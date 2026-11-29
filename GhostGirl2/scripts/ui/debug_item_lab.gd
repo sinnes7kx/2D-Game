@@ -2,6 +2,18 @@ extends ConfirmationDialog
 ## Debug-only item laboratory. No production item or save is minted.
 signal item_spawned(item: GhostItemInstance)
 signal spawn_failed(message: String)
+signal palette_applied(item: GhostItemInstance)
+const ROLL=preload("res://scripts/special_effect_roll_v303.gd")
+const COLOR_NAMES: Array[String]=["White","Crimson","Amber","Gold","Green","Jade","Cyan","Blue","Violet","Orchid","Rose","Silver"]
+var editing_item: GhostItemInstance
+var color_fields: Array[OptionButton]=[]
+var use_custom: CheckButton
+var border_mode: OptionButton
+var count_field: SpinBox
+var status: Label
+var warning: Label
+var spawn_options: VBoxContainer
+var labels: Dictionary={}
 var inventory: Node
 var search: LineEdit
 var choices: OptionButton
@@ -24,30 +36,78 @@ static func collect_paths(folder: String) -> Array[String]:
 func _ready() -> void:
 	title="Palette laboratory · DEBUG ONLY"
 	ok_button_text="Spawn test item"
-	dialog_hide_on_ok=true
+	dialog_hide_on_ok=false
 	var box: VBoxContainer=VBoxContainer.new()
 	box.custom_minimum_size=Vector2(470,0)
 	add_child(box)
-	var warning: Label=Label.new()
+	warning=Label.new()
 	warning.text="Testing session: all inventory, ground drops and story changes after spawning are unsaved. Relaunch to restore the last saved collection. Unsaved progress will be lost. Test items are not genuine drops."
 	warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	warning.add_theme_color_override("font_color",Color("e5bd91"))
 	box.add_child(warning)
+	spawn_options=VBoxContainer.new()
+	box.add_child(spawn_options)
 	search=LineEdit.new()
 	search.placeholder_text="Search item name or ID (e.g. Seraph)"
-	box.add_child(search)
+	spawn_options.add_child(search)
 	choices=OptionButton.new()
 	choices.fit_to_longest_item=false
-	box.add_child(choices)
+	spawn_options.add_child(choices)
 	quality=OptionButton.new()
 	for name in ["normal","magic","rare","set","unique"]:
 		quality.add_item(name.capitalize())
 	quality.select(2)
-	box.add_child(quality)
+	spawn_options.add_child(quality)
 	equip_choice=CheckBox.new()
 	equip_choice.text="Equip immediately if wearable"
 	equip_choice.button_pressed=true
-	box.add_child(equip_choice)
+	spawn_options.add_child(equip_choice)
+	var count_row: HBoxContainer=HBoxContainer.new()
+	spawn_options.add_child(count_row)
+	var quantity: Label=Label.new()
+	quantity.text="Copies"
+	count_row.add_child(quantity)
+	count_field=SpinBox.new()
+	count_field.min_value=1
+	count_field.max_value=8
+	count_field.step=1
+	count_field.value=1
+	count_row.add_child(count_field)
+	use_custom=CheckButton.new()
+	use_custom.text="Apply a temporary custom palette"
+	box.add_child(use_custom)
+	var grid: GridContainer=GridContainer.new()
+	grid.columns=3
+	box.add_child(grid)
+	for i in range(6):
+		var choice: OptionButton=OptionButton.new()
+		choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		for color_index in range(COLOR_NAMES.size()):
+			var icon: GradientTexture2D=GradientTexture2D.new()
+			var gradient: Gradient=Gradient.new()
+			gradient.set_color(0,ROLL.PALETTE[color_index])
+			gradient.set_color(1,ROLL.PALETTE[color_index])
+			icon.gradient=gradient
+			icon.width=12
+			icon.height=12
+			choice.add_icon_item(icon,"%d · %s"%[i+1,COLOR_NAMES[color_index]])
+		choice.select(7)
+		grid.add_child(choice)
+		color_fields.append(choice)
+	var presets: HBoxContainer=HBoxContainer.new()
+	box.add_child(presets)
+	for spec in [["Random",""],["6 blue","777777"],["3 + 3","777888"]]:
+		var button: Button=Button.new()
+		button.text=spec[0]
+		button.pressed.connect(_preset.bind(str(spec[1])))
+		presets.add_child(button)
+	border_mode=OptionButton.new()
+	for name in ["Natural border","Subtle shimmer","Special shimmer","Prismatic preview"]:
+		border_mode.add_item(name)
+	box.add_child(border_mode)
+	status=Label.new()
+	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(status)
 	search.text_changed.connect(_filter)
 	confirmed.connect(_spawn)
 
@@ -55,19 +115,26 @@ func open_lab(source: Node) -> void:
 	if not OS.is_debug_build() or source==null:
 		return
 	inventory=source
+	editing_item=null
+	spawn_options.show()
+	warning.show()
+	ok_button_text="Spawn test item"
+	status.text=""
 	if paths.is_empty():
 		paths=collect_paths("res://items")
+		for path in paths:
+			labels[path]=definition_label(path)
 	_filter(search.text)
-	popup_centered(Vector2i(500,280))
+	popup_centered(Vector2i(530,460))
 	search.grab_focus()
 
 func _filter(query: String) -> void:
 	choices.clear()
 	matches.clear()
-	var tokens: PackedStringArray=query.strip_edges().to_lower().replace("_"," ").split(" ",false)
+	var tokens: PackedStringArray=query.strip_edges().to_lower().replace("_"," ").replace("'","").split(" ",false)
 	for path in paths:
-		var label: String=path.get_file().get_basename().replace("_"," ")
-		var normalized: String=label.to_lower()
+		var label: String=str(labels.get(path,path.get_file().get_basename().replace("_"," ")))
+		var normalized: String=(label+" "+path.get_file().get_basename()).to_lower().replace("_"," ").replace("'","")
 		var valid: bool=true
 		for token in tokens:
 			if not normalized.contains(token):
@@ -80,15 +147,80 @@ func _filter(query: String) -> void:
 	if not matches.is_empty():
 		choices.select(0)
 
+# In the editor, read just the resource text; avoid loading every item's
+# icon when the workshop opens. Exported resources can use filename fallback.
+static func definition_label(path: String) -> String:
+	if FileAccess.file_exists(path):
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			if line.begins_with("display_name = "):
+				return line.trim_prefix("display_name = ").strip_edges().trim_prefix('"').trim_suffix('"')
+	return path.get_file().get_basename().replace("_"," ")
+
+func _preset(code: String) -> void:
+	use_custom.button_pressed=true
+	var selected_code: String=code if ROLL.valid_code(code) else ROLL.palette_code(GhostCosmeticRNGV152.fresh_uid())
+	for i in range(6):
+		color_fields[i].select(ROLL.DIGITS.find(selected_code.substr(i,1)))
+
+func _selected_code() -> String:
+	if not use_custom.button_pressed:
+		return ""
+	var result: String=""
+	for field in color_fields:
+		result+=ROLL.DIGITS.substr(clampi(field.selected,0,11),1)
+	return result
+
+func open_editor(source: Node,item: GhostItemInstance) -> void:
+	if not OS.is_debug_build() or source==null or item==null or item.get_slot()=="none":
+		return
+	inventory=source
+	editing_item=item
+	spawn_options.hide()
+	warning.hide()
+	ok_button_text="Apply preview"
+	status.text="Temporary appearance only · "+item.display_name()
+	var code: String=item.debug_palette_code if item.has_debug_palette_preview() else item.effect_palette_code_v303
+	_preset(code if ROLL.valid_code(code) else ROLL.palette_code(item.drop_effect_identity()))
+	use_custom.button_pressed=item.has_debug_palette_preview()
+	border_mode.select(clampi(item.debug_border_tier+1,0,3))
+	get_ok_button().disabled=false
+	popup_centered(Vector2i(530,260))
+
 func _spawn() -> void:
-	if not OS.is_debug_build() or inventory==null or choices.selected<0 or choices.selected>=matches.size():
+	if not OS.is_debug_build() or not is_instance_valid(inventory):
+		return
+	var code: String=_selected_code()
+	var tier: int=border_mode.selected-1
+	if editing_item!=null:
+		if not inventory.contents.has(editing_item):
+			status.text="Item no longer in backpack."
+			return
+		if editing_item.set_debug_palette_preview(code,tier):
+			palette_applied.emit(editing_item)
+			hide()
+		return
+	if choices.selected<0 or choices.selected>=matches.size():
 		return
 	var definition: GhostItemData=load(matches[choices.selected]) as GhostItemData
 	if definition==null:
 		spawn_failed.emit("Not an item definition.")
 		return
-	var item: GhostItemInstance=inventory.spawn_palette_test_item(definition,quality.get_item_text(quality.selected).to_lower(),equip_choice.button_pressed)
-	if item==null:
-		spawn_failed.emit("No room for test item. Free a fitting backpack space.")
+	var made: int=0
+	var last: GhostItemInstance
+	for i in range(int(count_field.value)):
+		var item: GhostItemInstance=inventory.spawn_palette_test_item(definition,quality.get_item_text(quality.selected).to_lower(),false)
+		if item==null:
+			break
+		item.set_debug_palette_preview(code,tier)
+		last=item
+		made+=1
+	if last==null:
+		status.text="No fitting space."
+		spawn_failed.emit(status.text)
 		return
-	item_spawned.emit(item)
+	if equip_choice.button_pressed:
+		inventory.equip_at(inventory.contents.find(last))
+	inventory.contents_changed.emit()
+	inventory.equipment_changed.emit()
+	item_spawned.emit(last)
+	status.text="Spawned %d / %d · unsaved test copies"%[made,int(count_field.value)]
