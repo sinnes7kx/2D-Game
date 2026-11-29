@@ -28,6 +28,8 @@ static func is_polished_source(path: String) -> bool:
 				return true
 			if path=="res://assets/ghost/cardinal_actions_v299/jump_%s_%02d.png" % [face,index] or path=="res://assets/ghost/cardinal_actions_v299/dodge_%s_%02d.png" % [face,index] or path=="res://assets/ghost/cardinal_actions_v299/heavy_%s_%02d.png" % [face,index]:
 				return true
+			if index==4 and path=="res://assets/ghost/cardinal_actions_v299/light_impact_%s_04.png" % face:
+				return true
 			if path=="res://assets/ghost/combat_v14/attack_unarmed_light_%s_%02d.png" % [face,index]:
 				return true
 	return false

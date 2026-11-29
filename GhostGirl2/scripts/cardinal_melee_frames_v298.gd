@@ -2,13 +2,15 @@ extends RefCounted
 ## Only normal cardinal melee clips already using the original clean-body
 ## source are eligible. Cardinal heavy air variants may share the same exact
 ## source; no atlas, diagonal, ranged, or special body swap.
-## No new painted poses: sample 4 has the baked crescent, so reuse the safe
-## neighboring sample 3 on that beat. Preserve the existing attack clock.
+## Original sample 4's baked crescent is excluded from modular weapon poses.
+## Prefer the separately restored impact body; fall back to source sample 3
+## if that asset is missing or invalid. Preserve the existing attack clock.
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
 const CARRY = preload("res://scripts/cardinal_paired_carry_v296.gd")
 const RECOVERED = preload("res://scripts/cardinal_heavy_recovery_v301.gd")
 const META: String = "v298_melee_body_samples"
 const ROOT: String = "res://assets/ghost/combat_v14/attack_unarmed_light_"
+const CLEAN_IMPACT: int = 16
 const STEMS: Array[String] = [
 	"attack_sword_modular_light_", "attack_sword_modular_heavy_", "attack_sword_modular_counter_",
 	"attack_dual_sword_light_a_", "attack_dual_sword_light_b_", "attack_dual_sword_light_c_", "attack_dual_sword_heavy_", "attack_dual_sword_riposte_",
@@ -41,6 +43,8 @@ static func idle_clip(clip: String,face: String) -> String:
 	return ""
 
 static func source_path(face: String,index: int) -> String:
+	if index==CLEAN_IMPACT:
+		return RECOVERED.ROOT+"light_impact_%s_04.png" % face
 	if index>=8:
 		return RECOVERED.path_for(face,index-8)
 	return CARRY.ROOT+"idle_%s_00.png" % face if index==-1 else ROOT+"%s_%02d.png" % [face,index]
@@ -48,7 +52,7 @@ static func source_path(face: String,index: int) -> String:
 static func texture_sample(tile: Texture2D,face: String) -> int:
 	if tile==null or tile.get_size()!=Vector2(256,220):
 		return -2
-	for i in range(-1,16):
+	for i in range(-1,CLEAN_IMPACT+1):
 		if tile.resource_path==source_path(face,i):
 			return i
 	return -2
@@ -75,9 +79,15 @@ static func install(frames: SpriteFrames) -> int:
 		if samples.size()!=8:
 			continue # Never apply wrist guides to an unrecognized pose.
 		var desired: Array[int] = samples.duplicate()
+		var impact_path: String = source_path(face,CLEAN_IMPACT)
+		var impact: Texture2D = load(impact_path) as Texture2D if ResourceLoader.exists(impact_path,"Texture2D") else null
+		var has_impact: bool = texture_sample(impact,face)==CLEAN_IMPACT
 		for i in range(8):
-			if samples[i]==4:
-				desired[i]=3
+			# Legacy safe sequences repeated sample 3 at the impact beat.
+			# Restore only that known 3,3,5 sequence or an actual sample 4.
+			var held_impact: bool = i==4 and samples[3]==3 and samples[4]==3 and samples[5]==5
+			if samples[i]==4 or held_impact:
+				desired[i]=CLEAN_IMPACT if has_impact else 3
 			elif i in [0,7] and samples[i] in [0,7]:
 				desired[i]=-1
 		var tiles: Array[Texture2D] = []
@@ -116,6 +126,13 @@ static func sample_for(body: AnimatedSprite2D,clip: String,frame: int) -> int:
 static func applies(body: AnimatedSprite2D,clip: String) -> bool:
 	return is_instance_valid(body) and sample_for(body,clip,body.frame)!=-2
 
+static func sample_wrist(face: String,sample: int,hand: int) -> Vector2:
+	if sample==CLEAN_IMPACT:
+		return HAND.hand_anchor(face,4,hand)
+	if sample>=8:
+		return RECOVERED.wrist(face,sample-8,hand)
+	return HAND.hand_anchor(face,sample,hand)
+
 static func reanchor(legacy: PackedVector2Array,grip: Vector2) -> PackedVector2Array:
 	if grip==Vector2.INF or legacy.size()!=2:
 		return PackedVector2Array()
@@ -129,7 +146,7 @@ static func single_span(body: AnimatedSprite2D,clip: String,frame: int,legacy: P
 	if sample==-1:
 		return CARRY.single_span(idle_clip(clip,face),0,length,upright)
 	var hand: int = 0 if face=="left" else 1
-	var grip: Vector2 = RECOVERED.wrist(face,sample-8,hand) if sample>=8 else HAND.hand_anchor(face,sample,hand)
+	var grip: Vector2 = sample_wrist(face,sample,hand)
 	return reanchor(legacy,grip)
 
 static func paired_spans(body: AnimatedSprite2D,clip: String,frame: int,legacy: Array,length: float) -> Array:
@@ -142,7 +159,7 @@ static func paired_spans(body: AnimatedSprite2D,clip: String,frame: int,legacy: 
 	var spans: Array = []
 	for hand in range(2):
 		var span: PackedVector2Array = legacy[hand] if hand<legacy.size() else PackedVector2Array()
-		var grip: Vector2 = RECOVERED.wrist(face,sample-8,hand) if sample>=8 else HAND.hand_anchor(face,sample,hand)
+		var grip: Vector2 = sample_wrist(face,sample,hand)
 		spans.append(reanchor(span,grip))
 	return spans
 
