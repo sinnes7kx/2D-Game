@@ -47,6 +47,12 @@ static func fallback_score() -> AudioStreamWAV:
 	owned.loop_end=roundi(owned.get_length()*owned.mix_rate)
 	return owned
 
+func _has_scene_score() -> bool:
+	for score in get_tree().get_nodes_in_group("continuous_score_v315"):
+		if is_instance_valid(score) and not score.is_queued_for_deletion() and score.get_viewport()==get_viewport():
+			return true
+	return false
+
 func setup(key: String,root: Node2D) -> void:
 	room_key=key
 	landmarks=root
@@ -54,7 +60,7 @@ func setup(key: String,root: Node2D) -> void:
 func _ready() -> void:
 	SETTINGS.ensure_loaded()
 	var stream: AudioStream=loop_for(bed_kind(room_key))
-	if stream==null:
+	if stream==null and not _has_scene_score():
 		stream=fallback_score()
 		using_fallback_score=stream!=null
 	if stream!=null:
