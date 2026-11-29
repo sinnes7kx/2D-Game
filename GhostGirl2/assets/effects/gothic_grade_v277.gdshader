@@ -6,6 +6,11 @@ uniform float vignette : hint_range(0.0,0.5) = 0.17;
 uniform float atmosphere : hint_range(0.0,0.2) = 0.042;
 uniform float bloom_amount : hint_range(0.0,0.15) = 0.0;
 uniform float lens_amount : hint_range(0.0,0.15) = 0.05;
+uniform vec3 room_tint=vec3(1.0);
+uniform vec2 ripple_center=vec2(-2.0);
+uniform float ripple_radius=100.0;
+uniform float ripple_phase=0.0;
+uniform float ripple_strength=0.0;
 
 vec3 highlight_at(vec2 uv) {
 	vec3 c = texture(scene_tex, clamp(uv,vec2(0.0),vec2(1.0))).rgb;
@@ -15,6 +20,16 @@ vec3 highlight_at(vec2 uv) {
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
+	if (ripple_strength>0.001) {
+		vec2 delta_px=(uv-ripple_center)/SCREEN_PIXEL_SIZE;
+		float dist=length(delta_px);
+		float radius=max(1.0,ripple_radius);
+		float ring=exp(-pow((dist/radius-(0.22+0.65*ripple_phase))*5.0,2.0));
+		float edge_fade=1.0-smoothstep(radius*0.86,radius,dist);
+		vec2 heading=delta_px/max(dist,1.0);
+		float wave=sin(dist*0.105-ripple_phase*15.0);
+		uv=clamp(uv+heading*SCREEN_PIXEL_SIZE*wave*ring*edge_fade*ripple_strength,vec2(0.0),vec2(1.0));
+	}
 	vec3 src = texture(scene_tex, uv).rgb;
 	float lum = dot(src, vec3(0.2126,0.7152,0.0722));
 	vec3 graded = mix(vec3(lum),src,0.94);
@@ -24,6 +39,7 @@ void fragment() {
 	float light = smoothstep(0.38,0.92,lum);
 	graded += vec3(0.012,0.018,0.034)*shadow;
 	graded += vec3(0.037,0.025,0.009)*light;
+	graded *= mix(room_tint,vec3(1.0),smoothstep(0.45,0.95,lum)*0.55);
 	float haze = (1.0-smoothstep(0.0,0.85,lum))*atmosphere;
 	graded = mix(graded,vec3(0.24,0.26,0.34),haze);
 	// Screen-space light diffusion, using the same existing backbuffer copy.
