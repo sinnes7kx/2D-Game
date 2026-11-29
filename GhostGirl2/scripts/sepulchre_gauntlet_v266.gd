@@ -14,7 +14,13 @@ const REPEAT_REWARDS = [
 	preload("res://items/briarwake_trident_v171.tres"),
 	preload("res://items/rosemirror_twinblade_v170.tres")
 ]
+const VIGIL_REWARDS = [
+	preload("res://items/vesper_recurve_bow_v238.tres"),
+	preload("res://items/moonwarden_spear_v169.tres"),
+	preload("res://items/roseglass_dagger_v169.tres")
+]
 enum {WAITING, WARNING, BATTLE, CLEARED}
+@export var woodland_vigil: bool=false
 @export_range(1,3) var depth: int = 1
 var phase: int = WAITING
 var wave: int = 0
@@ -48,6 +54,16 @@ static func recipe(level: int, round_index: int) -> Array[String]:
 				2: return ["elite_bell_keeper","blade_hunter"]
 				_: return ["elite_graveguard","occultist","warder"]
 
+# A voluntary surface hunt, not a fourth depth or progression lock.
+static func vigil_recipe(round_index: int) -> Array[String]:
+	match clampi(round_index,1,3):
+		1: return ["wraith","mourner","wraith"]
+		2: return ["blade_hunter","occultist","mourner"]
+		_: return ["elite_thorn_sentinel","wraith"]
+
+func _lineup(round_index: int) -> Array[String]:
+	return vigil_recipe(round_index) if woodland_vigil else recipe(depth,round_index)
+
 func _ready() -> void:
 	add_to_group("interactable")
 	add_to_group("sepulchre_v266")
@@ -66,10 +82,10 @@ func on_seal_awakened() -> void:
 
 func prompt_text() -> String:
 	match phase:
-		WAITING: return "E  AWAKEN THE SEPULCHRE" if awakened_seals >= REQUIRED_SEALS else "FIND THE RITUAL SEALS · %d / %d" % [awakened_seals, REQUIRED_SEALS]
+		WAITING: return ("E  BEGIN MOONTHORN VIGIL" if woodland_vigil else "E  AWAKEN THE SEPULCHRE") if awakened_seals >= REQUIRED_SEALS else "FIND THE RITUAL SEALS · %d / %d" % [awakened_seals, REQUIRED_SEALS]
 		WARNING: return "THE BELLS AWAKEN"
 		BATTLE: return "DEFEAT THE GUARDIANS"
-		CLEARED: return "E  CLAIM DEPTH REWARD" if not reward_claimed else "DEPTH CLEARED · DESCEND OR RETURN"
+		CLEARED: return ("E  CLAIM VIGIL REWARD" if woodland_vigil else "E  CLAIM DEPTH REWARD") if not reward_claimed else ("VIGIL CLEARED · RETURN TO RESET" if woodland_vigil else "DEPTH CLEARED · DESCEND OR RETURN")
 	return ""
 
 func interact() -> String:
@@ -92,7 +108,7 @@ func interact() -> String:
 	_prepare_wave()
 	set_process(true)
 	queue_redraw()
-	return "DEPTH %d · THREE WAVES" % depth
+	return "MOONTHORN VIGIL · THREE WAVES" if woodland_vigil else "DEPTH %d · THREE WAVES" % depth
 
 func _process(delta: float) -> void:
 	var game: Node = _game()
@@ -107,7 +123,7 @@ func _process(delta: float) -> void:
 		hud_delay -= delta
 		if hud_delay <= 0.0:
 			hud_delay = 0.18
-			game.ui.set_echo_trial_progress(true,"DEPTH %d · %s" % [depth,TITLES[depth-1]],maxi(1,wave),3,elapsed,hit_count)
+			game.ui.set_echo_trial_progress(true,"MOONTHORN VIGIL" if woodland_vigil else "DEPTH %d · %s" % [depth,TITLES[depth-1]],maxi(1,wave),3,elapsed,hit_count)
 	if phase == WARNING:
 		warning -= delta
 		if warning <= 0.0:
@@ -123,7 +139,7 @@ func _process(delta: float) -> void:
 			if descent != null:
 				descent.set("opened",true)
 			game.ui.set_echo_trial_progress(false)
-			game.ui.show_pickup("DEPTH CLEARED · CLAIM THE ALTAR REWARD",Color("e6cc98"))
+			game.ui.show_pickup("VIGIL CLEARED · CLAIM THE ALTAR REWARD" if woodland_vigil else "DEPTH CLEARED · CLAIM THE ALTAR REWARD",Color("e6cc98"))
 			set_process(false)
 		else:
 			game.player.stamina = minf(game.player.MAX_STAMINA,game.player.stamina+22.0)
@@ -151,11 +167,11 @@ static func well_order(seed_value: int, count: int, needed: int) -> Array[int]:
 
 func _prepare_wave() -> void:
 	var markers: Node = get_node("../SpawnWells")
-	pending_wells = well_order(run_seed+depth*100+wave+1,markers.get_child_count(),recipe(depth,wave+1).size())
+	pending_wells = well_order(run_seed+depth*100+wave+1,markers.get_child_count(),_lineup(wave+1).size())
 
 func _spawn_wave(game: Node) -> void:
 	wave += 1
-	var lineup: Array[String] = recipe(depth,wave)
+	var lineup: Array[String] = _lineup(wave)
 	var markers: Node = get_node("../SpawnWells")
 	for i in range(mini(lineup.size(),pending_wells.size())):
 		var kind: String = lineup[i]
@@ -169,17 +185,23 @@ func _spawn_wave(game: Node) -> void:
 			enemy.set("aggro_radius",1800.0)
 			enemy.set("drop_data",null)
 		else:
-			enemy.set("archetype",kind.trim_prefix("elite_"))
+			var sentinel: bool=kind=="elite_thorn_sentinel"
+			enemy.set("archetype","graveguard" if sentinel else kind.trim_prefix("elite_"))
+			enemy.set("thorn_sentinel",sentinel)
 			enemy.set("is_elite",elite)
 			enemy.set("maximum_health",(95.0+depth*48.0) if elite else (40.0+depth*13.0))
 			enemy.set("strike_damage",(13.0+depth*3.0) if elite else (7.0+depth*2.0))
 			enemy.set("move_speed",85.0+depth*6.0)
 			enemy.set("notice_range",1800.0)
 			enemy.set("loot_template",null)
-			if kind.trim_prefix("elite_")=="graveguard":
+			if kind.trim_prefix("elite_")=="graveguard" or sentinel:
 				enemy.set("move_speed",76.0+depth*4.0)
 				enemy.set("attack_distance",125.0)
 				enemy.set("windup_duration",1.02)
+			if sentinel:
+				enemy.set("maximum_health",160.0)
+				enemy.set("strike_damage",14.0)
+				enemy.set("windup_duration",1.12)
 		# Spawn points are editor nodes; no random positions inside collision.
 		add_child(enemy)
 		enemy.global_position = point
@@ -189,11 +211,20 @@ func _spawn_wave(game: Node) -> void:
 		enemies.append(enemy)
 	pending_wells.clear()
 	phase = BATTLE
-	game.ui.show_pickup(("GUARDIAN AWAKENS" if wave==3 else "WAVE %d / 3" % wave),Color("d4b8c5"))
+	game.ui.show_pickup(("THORN SENTINEL AWAKENS" if woodland_vigil else "GUARDIAN AWAKENS") if wave==3 else "WAVE %d / 3" % wave,Color("d4b8c5"))
 
 func _claim_reward(game: Node) -> String:
 	if reward_claimed:
-		return "REWARD CLAIMED · RETURN OR DESCEND"
+		return "REWARD CLAIMED · RETURN TO RESET" if woodland_vigil else "REWARD CLAIMED · RETURN OR DESCEND"
+	if woodland_vigil:
+		# One ordinary rare base per complete run. No exclusive unique,
+		# per-kill drops, persistent unlock or genuine rarity override.
+		var reward: GhostItemInstance=game.inventory.add_loot(VIGIL_REWARDS[posmod(run_seed,VIGIL_REWARDS.size())],run_seed,"rare","moonthorn_woods")
+		if reward==null:
+			return str(game.inventory.last_add_failure)
+		reward_claimed=true
+		queue_redraw()
+		return reward.quality.to_upper()+" · "+reward.display_name()
 	var flag: String = "v266_sepulchre_depth_%d_reward" % depth
 	var first: bool = not game.inventory.has_collected(flag)
 	var template: GhostItemData = FIRST_REWARDS[depth-1] if first else REPEAT_REWARDS[posmod(run_seed,REPEAT_REWARDS.size())]
