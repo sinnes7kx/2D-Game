@@ -22,6 +22,7 @@ const FORGE_V238 = preload("res://scripts/bow_dagger_forge_v238.gd")
 const ART = preload("res://scripts/modular_weapon_art_v178.gd")
 const MODELS_V283 = preload("res://scripts/weapon_models_v283.gd")
 var item: GhostItemInstance
+var presentation_key: String = ""
 var look: Dictionary = {}
 var profiles: Array[Dictionary] = []
 var gradients: Array[Color] = []
@@ -42,6 +43,7 @@ func set_glow_preview_override(level_index: int) -> void:
 func set_item(value: GhostItemInstance) -> void:
 	glow_preview_override = -1
 	item = value
+	presentation_key = item.presentation_key() if item != null else ""
 	self_modulate.a = item.weapon_opacity() if item != null else 1.0
 	look = item.collector_appearance() if item != null else {}
 	if item != null and look.is_empty():
@@ -54,7 +56,6 @@ func set_item(value: GhostItemInstance) -> void:
 				look["color_mode"] = item.debug_color_mode
 			if item.debug_glow_motif >= 0:
 				look["glow_motif"] = item.debug_glow_motif
-	if item != null:
 		look.merge(item.effect_palette_motion(), true)
 	profiles.clear()
 	for hand in range(2):
@@ -67,6 +68,13 @@ func set_item(value: GhostItemInstance) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	if item != null and presentation_key != item.presentation_key():
+		# Refresh derived materials and palettes without restarting the preview clock.
+		var previous_elapsed: float = elapsed
+		var previous_override: int = glow_preview_override
+		set_item(item)
+		elapsed = previous_elapsed
+		glow_preview_override = previous_override
 	if last_fx_revision != FX_LEVEL.revision:
 		last_fx_revision = FX_LEVEL.revision
 		if is_instance_valid(painted_preview) and painted_preview.material is ShaderMaterial:
@@ -75,7 +83,7 @@ func _process(delta: float) -> void:
 			(bow_painted_mask.material as ShaderMaterial).set_shader_parameter("fx_intensity", FX_LEVEL.intensity)
 		queue_redraw()
 	if is_instance_valid(bow_body_glow) and item != null:
-		bow_body_glow.visible = item.weapon_style() == "bow" and glow_enabled and FX_LEVEL.intensity > 0.0 and CHOICES_V216.bow_body_visible(item)
+		bow_body_glow.visible = is_instance_valid(bow_painted_mask) and bow_painted_mask.visible and item.weapon_style() == "bow" and not item.uses_forge_bow() and glow_enabled and FX_LEVEL.intensity > 0.0 and CHOICES_V216.bow_body_visible(item)
 		var mode: int = CHOICES_V216.bow_mode(item)
 		bow_body_glow.modulate.a = clampf(CHOICES_V216.opacity(item, 0.14) * (1.0 if mode == 3 else 0.8) * FX_LEVEL.intensity, 0.0, 1.0)
 	if is_visible_in_tree() and item != null and (glow_enabled or (is_modular() and int(look.get("surface_mode", 0)) >= 2)):
