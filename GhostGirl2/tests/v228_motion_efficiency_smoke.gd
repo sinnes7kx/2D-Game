@@ -51,6 +51,21 @@ func _verify() -> void:
 		_fail("Timing cache did not invalidate")
 		return
 	MOTION.prepare_timing(frames)
+	# Independent weapon axes may interpolate, but the body owns the wrist.
+	var grip: Vector2 = Vector2(17,-9)
+	var a: PackedVector2Array = PackedVector2Array([grip,grip+Vector2.RIGHT*60.0])
+	var b: PackedVector2Array = PackedVector2Array([Vector2(-30,20),Vector2(-30,-40)])
+	var missing: PackedVector2Array = PackedVector2Array()
+	for i in range(101):
+		var t: float = float(i)/100.0
+		var span: PackedVector2Array = MOTION.subframe_span(a,b,t)
+		assert(span[0]==grip and is_equal_approx(span[0].distance_to(span[1]),60.0))
+		assert(span[1].is_equal_approx(grip+Vector2.RIGHT.rotated(-PI*0.5*t)*60.0))
+		var pair: Array = MOTION.subframe_pair([a,missing],[b,b],t)
+		assert(pair[0]==span and pair[1].is_empty())
+		pair=MOTION.subframe_pair([missing,a],[b,missing],t)
+		assert(pair[0].is_empty() and pair[1]==a)
+		assert(MOTION.subframe_pair([a,missing],[],t)==[a,missing])
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = load("res://assets/equipment/dress_palette.gdshader")
 	body.material = material
