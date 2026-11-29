@@ -33,6 +33,7 @@ func _ready() -> void:
 func _refresh_visibility() -> void:
 	if not is_visible_in_tree():
 		set_process(false)
+		geometry_dirty=true
 		return
 	if geometry_dirty:
 		_rebuild_geometry()
