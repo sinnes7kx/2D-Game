@@ -33,6 +33,7 @@ var last_recovery_notice: String = ""
 @onready var seed_display: TextureRect = $Layout/DetailsWell/DetailsVBox/SeedRow/SeedDisplay
 @onready var saved_seeds: OptionButton = $Layout/DetailsWell/DetailsVBox/SeedRow/SavedSeeds
 var test_mythic: OptionButton
+var palette_test: OptionButton
 @onready var equip_button: Button = $Layout/Actions/EquipSelected
 @onready var socket_button: Button = $Layout/Actions/SocketSelected
 @onready var destroy_button: Button = $Layout/Actions/DestroySelected
@@ -68,6 +69,14 @@ func _ready() -> void:
 	socket_button.pressed.connect(_select_socket)
 	destroy_button.pressed.connect(_request_delete)
 	$Layout/DetailsWell/DetailsVBox/SeedRow/RerollSeed.pressed.connect(_reroll_selected_seed)
+	$Layout/DetailsWell/DetailsVBox/SeedRow/RerollSeed.visible=OS.is_debug_build()
+	if OS.is_debug_build():
+		palette_test=OptionButton.new()
+		for name_text in ["Palette test","Six blue","Three blue / three violet","Clear preview"]:
+			palette_test.add_item(name_text)
+		palette_test.item_selected.connect(_test_palette_preset)
+		seed_row.get_parent().add_child(palette_test)
+		palette_test.hide()
 	$Layout/DetailsWell/DetailsVBox/SeedRow/SaveSeed.pressed.connect(_save_selected_seed)
 	saved_seeds.item_selected.connect(_restore_selected_seed)
 	# Upgrade older locally saved scenes before assigning the typed reference.
@@ -375,6 +384,8 @@ func _appearance_preview(item: GhostItemInstance, look: Dictionary) -> Texture2D
 
 func _refresh_seed_controls(item: Variant) -> void:
 	seed_row.visible = item != null and item.get_slot() != "none"
+	if is_instance_valid(palette_test):
+		palette_test.visible=seed_row.visible
 	if not seed_row.visible:
 		return
 	var current_look: Dictionary = item.cosmetic_snapshot()
@@ -410,15 +421,29 @@ func _toggle_mythic_preview() -> void:
 	_show_details(selected_index)
 	notice.text = "PRISMATIC PREVIEW · NOT SAVED" if item.debug_visual_override == 4 else "Prismatic test cleared"
 
+func _test_palette_preset(index: int) -> void:
+	if not OS.is_debug_build() or index==0:
+		return
+	var item: GhostItemInstance=_selected_cosmetic_item()
+	if item==null:
+		return
+	item.debug_palette_code=["","777777","777888",""][index]
+	inventory.contents_changed.emit()
+	inventory.equipment_changed.emit()
+	_show_details(selected_index)
+	palette_test.select(0)
+
 func _reroll_selected_seed() -> void:
+	if not OS.is_debug_build():
+		return
 	var item: GhostItemInstance = _selected_cosmetic_item()
 	if item == null:
 		return
-	item.reroll_cosmetic_seed()
-	inventory.save_game()
+	var roll=preload("res://scripts/special_effect_roll_v303.gd")
+	item.debug_palette_code=roll.palette_code(GhostCosmeticRNGV152.fresh_uid())
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
-	notice.text = "New colors · stats unchanged"
+	notice.text = "Palette preview · not saved"
 	_show_details(selected_index)
 
 func _save_selected_seed() -> void:
@@ -499,6 +524,8 @@ func _clear() -> void:
 		slots.call("set_selected", -1)
 	if is_instance_valid(seed_row):
 		seed_row.visible = false
+	if is_instance_valid(palette_test):
+		palette_test.hide()
 	if is_instance_valid(cosmetic_radio_panel):
 		cosmetic_radio_panel.hide()
 	if is_instance_valid(eye_editor):
