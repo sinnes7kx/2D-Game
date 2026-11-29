@@ -8,6 +8,7 @@ var inventory
 @onready var summary: RichTextLabel = $Layout/Details
 const UI = preload("res://scripts/gothic_ui_v273.gd")
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
+const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
 const PREVIEW = preload("res://scripts/equipment_preview_v1924.gd")
 const FX_SETTING = preload("res://scripts/fx_intensity_v1924.gd")
 var live_preview: SubViewportContainer
@@ -96,6 +97,7 @@ func refresh() -> void:
 		button.tooltip_text = ""
 		button.disabled = item == null
 		button.modulate = Color.WHITE
+		SLOT_FRAME.bind(button,"PrismaticSlot",Rect2(Vector2(2,2),button.size-Vector2(4,4)),item)
 		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE if item==null else Color.WHITE.lerp(item.quality_color(),0.20)))
 		# Full item details use the HUD's cursor-following tooltip. Prevent a
 		# second Godot-native button tooltip from overlapping it.
