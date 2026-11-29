@@ -4,6 +4,8 @@ const HAND = preload("res://scripts/dagger_thrust_v186.gd")
 const BLUNT = preload("res://scripts/blunt_weapon_family_v203.gd")
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const UI = preload("res://scripts/gothic_ui_v273.gd")
+const HUD_SKIN = preload("res://scripts/ui/painted_hud.gd")
+const MAP = preload("res://scripts/ui/room_minimap.gd")
 const HEAD = preload("res://scripts/head_cosmetics_v202.gd")
 
 func _initialize() -> void:
@@ -31,6 +33,22 @@ func _initialize() -> void:
             assert(rings.size()==count)
             for point in rings:
                 assert(bounds.grow(-4.0).has_point(point))
+    assert(MATERIAL.HUD_ATLAS.get_size()==Vector2(128,112))
+    assert(MATERIAL.ROSE_TRIM.get_size()==Vector2(96,54))
+    assert(MATERIAL.painted_plate().get_size()==Vector2(128,96))
+    assert(MATERIAL.meter_fill(false)!=MATERIAL.meter_fill(true))
+    assert(MATERIAL.meter_fill(false).texture.get_size()==Vector2(64,16))
+    assert(MATERIAL.meter_fill(false)==MATERIAL.meter_fill(false))
+    for dims in [Vector2(1280,720),Vector2(1648,928),Vector2(1920,1080)]:
+        var fit: Dictionary=HUD_SKIN.inventory_layout(dims,Vector2(454,614),Vector2(664,650))
+        assert(float(fit["scale"])>0.0 and float(fit["scale"])<=1.0)
+        var left: Vector2=fit["left"]
+        var right: Vector2=fit["right"]
+        assert(left.x>=0.0)
+        assert(right.x+664.0*float(fit["scale"])<=dims.x)
+        assert(right.y+650.0*float(fit["scale"])<=dims.y)
+    assert(MAP.project_point(Vector2(50,25),Rect2(0,0,100,50),Rect2(10,20,200,100))==Vector2(110,70))
+    assert(MAP.project_point(Vector2(-20,100),Rect2(0,0,100,50),Rect2(10,20,200,100))==Vector2(10,120))
     assert(MATERIAL.SLOT_ART.get_size()==Vector2(64,64))
     assert(MATERIAL.DISPLAY_ART.get_size()==Vector2(320,320))
     var backpack_script: Script=load("res://scripts/inventory_grid.gd")

@@ -91,11 +91,11 @@ func setup(controller: CanvasLayer) -> void:
 	location.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	location.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	location.modulate.a=1.0
-	_rect(overlay.get_node("VigilStatus"),Control.PRESET_TOP_LEFT,Rect2(17,114,500,24))
-	_rect(overlay.get_node("ContextHint"),Control.PRESET_CENTER_BOTTOM,Rect2(-180,-122,360,26))
-	_rect(overlay.get_node("LockHint"),Control.PRESET_CENTER_BOTTOM,Rect2(-180,-147,360,24))
-	_rect(overlay.get_node("CarryingHint"),Control.PRESET_BOTTOM_LEFT,Rect2(19,-78,285,22))
-	_rect(overlay.get_node("PickupToast"),Control.PRESET_BOTTOM_LEFT,Rect2(19,-106,375,24))
+	_rect(overlay.get_node("VigilStatus") as Control,Control.PRESET_TOP_LEFT,Rect2(17,114,500,24))
+	_rect(overlay.get_node("ContextHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-122,360,26))
+	_rect(overlay.get_node("LockHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-147,360,24))
+	_rect(overlay.get_node("CarryingHint") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-78,285,22))
+	_rect(overlay.get_node("PickupToast") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-106,375,24))
 	var map_frame: PanelContainer=_plate("MapFrame")
 	overlay.add_child(map_frame)
 	_rect(map_frame,Control.PRESET_TOP_RIGHT,Rect2(-228,33,214,84))
@@ -150,6 +150,12 @@ func setup(controller: CanvasLayer) -> void:
 		if inv.visible:
 			call_deferred("layout_inventory"))
 	eq.visibility_changed.connect(func():
+		if eq.visible:
+			call_deferred("layout_inventory"))
+	inv.resized.connect(func():
+		if inv.visible:
+			call_deferred("layout_inventory"))
+	eq.resized.connect(func():
 		if eq.visible:
 			call_deferred("layout_inventory"))
 	hud.get_viewport().size_changed.connect(func(): call_deferred("layout_inventory"))
@@ -207,5 +213,5 @@ func update_dew(current: int,maximum: int) -> void:
 
 func bind_room(view: Node2D,actor: Node2D) -> void:
 	if is_instance_valid(map_view):
-		map_view.get_parent().visible=view!=null
+		(map_view.get_parent() as Control).visible=view!=null
 		map_view.call("bind_room",view,actor)
