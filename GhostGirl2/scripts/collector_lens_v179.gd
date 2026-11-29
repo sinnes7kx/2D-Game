@@ -1,6 +1,6 @@
 extends Control
-## Collector's Lens: modal, read-only inspection. Never equips, rerolls,
-## changes a save or creates a gameplay attack.
+## Collector's Lens: modal inspection and explicitly selected appearance controls.
+## Debug palette previews never modify saved rarity, stats or identity.
 const UI = preload("res://scripts/gothic_ui_v273.gd")
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
@@ -22,6 +22,11 @@ var motion_button: CheckButton
 var options_menu: MenuButton
 var advanced_info: bool = false
 var scythe_glow_choices: OptionButton
+var palette_row: HBoxContainer
+var palette_menu: OptionButton
+var palette_lab: ConfirmationDialog
+const PALETTE_ROLL=preload("res://scripts/special_effect_roll_v303.gd")
+const CHOICES=preload("res://scripts/visual_choices_v216.gd")
 var inspected: GhostItemInstance
 var owned_inventory: Node = null
 var appearance_host: VBoxContainer
@@ -125,18 +130,19 @@ func _ready() -> void:
 	glow_row.name = "ScytheGlowRowV211"
 	layout.add_child(glow_row)
 	var glow_caption: Label = Label.new()
-	glow_caption.text = "SCYTHE AURA · SAVED STYLE"
+	glow_caption.text = "WEAPON GLOW · SAVED STYLE"
 	glow_caption.add_theme_font_size_override("font_size", 12)
 	glow_row.add_child(glow_caption)
 	scythe_glow_choices = OptionButton.new()
 	scythe_glow_choices.name = "ScytheGlowPreviewV211"
-	scythe_glow_choices.tooltip_text = "Choose Natural, Off or 70% aura; original seed unchanged"
+	scythe_glow_choices.tooltip_text = "Choose Natural, Off or 70% glow; original seed unchanged"
 	scythe_glow_choices.add_item("Natural (seeded)")
 	scythe_glow_choices.add_item("Off")
 	scythe_glow_choices.add_item("70% glow")
 	scythe_glow_choices.item_selected.connect(_select_scythe_glow)
 	glow_row.add_child(scythe_glow_choices)
 	glow_row.hide()
+	_install_palette_controls(layout)
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls.add_child(spacer)
@@ -185,7 +191,9 @@ func open_item(value: GhostItemInstance) -> void:
 	_refresh_info()
 	glow_button.disabled = false
 	motion_button.disabled = false
-	scythe_glow_choices.get_parent().visible = value.weapon_style() == "scythe"
+	scythe_glow_choices.get_parent().visible = value.get_slot() in ["sword","wand"]
+	palette_row.visible=OS.is_debug_build() and _owns_inspected() and value.get_slot()!="none"
+	palette_menu.select(0)
 	scythe_glow_choices.select(glow_choice_index(value.glow_level_override))
 	scythe_glow_choices.disabled = owned_inventory == null or not (owned_inventory.contents.has(value) or owned_inventory.vault.has(value))
 	glow_button.set_pressed_no_signal(true)
@@ -202,6 +210,8 @@ func open_item(value: GhostItemInstance) -> void:
 
 func close_lens() -> void:
 	_on_skill_exit(null)
+	if is_instance_valid(palette_lab):
+		palette_lab.hide()
 	hide()
 	inspected = null
 	prestige_frame.call("bind",null,false)
@@ -211,7 +221,7 @@ static func glow_choice_index(level: int) -> int:
 	return 0 if level<0 else (1 if level==0 else 2)
 
 func _select_scythe_glow(index: int) -> void:
-	if inspected == null or inspected.weapon_style() != "scythe" or owned_inventory == null:
+	if inspected == null or inspected.get_slot() not in ["sword","wand"] or owned_inventory == null:
 		return
 	# Only an exact owned instance in backpack or vault can be personalized.
 	if not (owned_inventory.contents.has(inspected) or owned_inventory.vault.has(inspected)):
@@ -228,8 +238,69 @@ func _select_scythe_glow(index: int) -> void:
 	model.queue_redraw()
 	owned_inventory.contents_changed.emit()
 	owned_inventory.equipment_changed.emit()
-	var current: int = SCYTHE_GLOW.rolled_level(inspected)
-	status.text = "Saved scythe aura · %d%% · original seed unchanged" % (current * 10)
+	var current: float = CHOICES.effect_scale(inspected)
+	status.text = "Saved weapon glow · %d%% · original seed unchanged" % roundi(current*100.0)
+	_refresh_info()
+
+func _owns_inspected() -> bool:
+	return is_instance_valid(owned_inventory) and inspected!=null and (owned_inventory.contents.has(inspected) or owned_inventory.vault.has(inspected))
+
+func _install_palette_controls(layout: VBoxContainer) -> void:
+	palette_row=HBoxContainer.new()
+	palette_row.name="InspectPaletteWorkshop"
+	layout.add_child(palette_row)
+	var label: Label=Label.new()
+	label.text="Palette preview · TEST ONLY"
+	palette_row.add_child(label)
+	var reroll: Button=Button.new()
+	reroll.text="Reroll"
+	reroll.focus_mode=Control.FOCUS_NONE
+	reroll.pressed.connect(_reroll_palette)
+	palette_row.add_child(reroll)
+	palette_menu=OptionButton.new()
+	for name_text in ["Palette…","Six blue · Prismatic","Three blue / three violet","Clear preview","Custom six-color palette…"]:
+		palette_menu.add_item(name_text)
+	palette_menu.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	palette_menu.item_selected.connect(_palette_selected)
+	palette_row.add_child(palette_menu)
+	palette_row.hide()
+
+static func preview_tier(item: GhostItemInstance) -> int:
+	# A test reroll must show light even on a naturally unlit item.
+	return 2 if item!=null else 0
+
+func _reroll_palette() -> void:
+	if not OS.is_debug_build() or not _owns_inspected():
+		return
+	inspected.set_debug_palette_preview(PALETTE_ROLL.palette_code(GhostCosmeticRNGV152.fresh_uid()),preview_tier(inspected))
+	_refresh_palette(inspected)
+
+func _palette_selected(index: int) -> void:
+	palette_menu.select(0)
+	if not OS.is_debug_build() or not _owns_inspected() or index<=0:
+		return
+	match index:
+		1: inspected.set_debug_palette_preview("777777",2)
+		2: inspected.set_debug_palette_preview("777888",1)
+		3: inspected.set_debug_palette_preview("")
+		4:
+			if not is_instance_valid(palette_lab):
+				palette_lab=preload("res://scripts/ui/debug_item_lab.gd").new()
+				add_child(palette_lab)
+				palette_lab.connect("palette_applied",_refresh_palette)
+			palette_lab.call("open_editor",owned_inventory,inspected)
+			return
+	_refresh_palette(inspected)
+
+func _refresh_palette(value: GhostItemInstance) -> void:
+	if not OS.is_debug_build() or value!=inspected or not _owns_inspected():
+		return
+	owned_inventory.contents_changed.emit()
+	owned_inventory.equipment_changed.emit()
+	# The model sees presentation_key change and updates all physical paths.
+	_refresh_info()
+	model.queue_redraw()
+	status.text="Temporary palette · original roll unchanged" if value.has_debug_palette_preview() else "Original palette restored"
 
 func _toggle_glow(active: bool) -> void:
 	model.set("glow_enabled", active)

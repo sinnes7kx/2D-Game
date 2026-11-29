@@ -717,6 +717,10 @@ func is_gameplay_paused() -> bool:
 func is_menu_open() -> bool:
 	return (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
 
+func set_ranged_recovery(remaining: float,ranged: bool) -> void:
+	if is_instance_valid(painted_hud):
+		painted_hud.call("update_ranged_recovery",remaining,ranged)
+
 func set_stamina(current: float, maximum: float) -> void:
 	stamina_meter.max_value = maximum
 	stamina_meter.value = current

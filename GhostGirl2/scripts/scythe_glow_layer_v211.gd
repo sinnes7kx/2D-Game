@@ -25,6 +25,9 @@ func _ready() -> void:
 static func rolled_level(item: GhostItemInstance) -> int:
 	if item == null or item.definition == null or item.weapon_style() != "scythe":
 		return 0
+	# Explicit debug effect preview can illuminate any original scythe.
+	if OS.is_debug_build() and item.has_debug_palette_preview() and item.debug_border_tier>0:
+		return 7
 	# Explicit owner-selected glow overrides the default roll, never its seed.
 	if item.glow_level_override >= 0:
 		return CHOICES.normalized_glow_level(item.glow_level_override)

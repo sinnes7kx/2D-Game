@@ -224,8 +224,8 @@ func open_editor(source: Node,item: GhostItemInstance) -> void:
 	status.text="Temporary appearance only · "+item.display_name()
 	var code: String=item.debug_palette_code if item.has_debug_palette_preview() else item.effect_palette_code_v303
 	_preset(code if ROLL.valid_code(code) else ROLL.palette_code(item.drop_effect_identity()))
-	use_custom.button_pressed=item.has_debug_palette_preview()
-	border_mode.select(clampi(item.debug_border_tier+1,0,3))
+	use_custom.button_pressed=true
+	border_mode.select(clampi(item.debug_border_tier+1,0,3) if item.has_debug_palette_preview() else (3 if item.is_prismatic() else 2))
 	get_ok_button().disabled=false
 	popup_centered_clamped(Vector2i(560,460),0.90)
 	_queue_preview()
@@ -287,8 +287,8 @@ func _spawn() -> void:
 	var code: String=_selected_code()
 	var tier: int=border_mode.selected-1
 	if editing_item!=null:
-		if not inventory.contents.has(editing_item):
-			status.text="Item no longer in backpack."
+		if not (inventory.contents.has(editing_item) or inventory.vault.has(editing_item)):
+			status.text="Item is no longer owned."
 			return
 		if editing_item.set_debug_palette_preview(code,tier):
 			palette_applied.emit(editing_item)
