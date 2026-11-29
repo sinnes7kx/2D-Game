@@ -19,6 +19,7 @@ var _previews: Array[Dictionary] = []
 var _last_mouse: Vector2=Vector2.INF
 var _last_popup_size: Vector2=Vector2.ZERO
 var _last_screen: Vector2=Vector2.ZERO
+var _desired_popup_size: Vector2=Vector2.ZERO
 
 @onready var current_panel: PanelContainer = $Columns/Current
 @onready var equipped_panel: PanelContainer = $Columns/Equipped
@@ -192,7 +193,9 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     var panel_width: float = (desired_width - COLUMN_GAP) * 0.5 if comparing else desired_width
     current_panel.custom_minimum_size.x = panel_width
     equipped_panel.custom_minimum_size.x = panel_width
+    _desired_popup_size=Vector2(DOUBLE_WIDTH if comparing else SINGLE_WIDTH,clampf(220.0 + lines * 21.0,305.0,690.0))
     size = Vector2(desired_width, desired_height)
+    _fit_screen(screen)
     var first_show: bool = not visible
     show()
     _sync_glitter()
@@ -262,6 +265,8 @@ func _process(_delta: float) -> void:
         return
     var mouse: Vector2=get_viewport().get_mouse_position()
     var screen: Vector2=get_viewport_rect().size
+    if screen!=_last_screen and _desired_popup_size.x>0.0:
+        _fit_screen(screen)
     if size!=_last_popup_size or screen!=_last_screen or (not pinned and mouse!=_last_mouse):
         if not pinned:
             _place_popup()
@@ -271,6 +276,20 @@ func _process(_delta: float) -> void:
         _last_popup_size=size
         _last_screen=screen
         _last_mouse=mouse
+
+# A pinned comparison remains within the viewport after resizing. Shrink
+# only the artwork well before the independently scrollable stat body.
+func _fit_screen(screen: Vector2) -> void:
+    var comparing: bool=equipped_panel.visible
+    var w: float=minf(_desired_popup_size.x,maxf(180.0,screen.x-20.0))
+    var h: float=minf(_desired_popup_size.y,maxf(180.0,screen.y-24.0))
+    var width: float=(w-COLUMN_GAP)*0.5 if comparing else w
+    current_panel.custom_minimum_size.x=width
+    equipped_panel.custom_minimum_size.x=width
+    for view in _previews:
+        var art: TextureRect=view["art"]
+        art.custom_minimum_size.y=clampf(h*0.19,40.0,104.0)
+    size=Vector2(w,h)
 
 func _place_popup() -> void:
     var screen: Vector2 = get_viewport_rect().size

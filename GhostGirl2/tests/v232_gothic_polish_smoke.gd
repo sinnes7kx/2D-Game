@@ -6,6 +6,7 @@ const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const UI = preload("res://scripts/gothic_ui_v273.gd")
 const HUD_SKIN = preload("res://scripts/ui/painted_hud.gd")
 const MAP = preload("res://scripts/ui/room_minimap.gd")
+const METER = preload("res://scripts/ui/painted_meter.gd")
 const HEAD = preload("res://scripts/head_cosmetics_v202.gd")
 
 func _initialize() -> void:
@@ -54,6 +55,26 @@ func _initialize() -> void:
     assert(MATERIAL.slot_style().texture.get_size()==Vector2(112,112))
     assert(MATERIAL.kit_texture("rose").get_size()==Vector2(176,55))
     assert(MATERIAL.hotbar_style().texture.get_size()==Vector2(320,96))
+    var previous: Rect2=Rect2()
+    for i in range(6):
+        var cell: Rect2=HUD_SKIN.action_cell(i)
+        assert(Rect2(0,0,1,1).encloses(cell))
+        if i>0:
+            assert(previous.end.x<cell.position.x)
+        previous=cell
+    assert(HUD_SKIN.ACTIONS==["attack_light","attack_heavy","hook_object","hook_anchor","use_dew","inventory"])
+    var source: Rect2=MATERIAL.KIT_REGIONS["health"]
+    for i in range(101):
+        var ratio: float=float(i)/100.0
+        var clips: Dictionary=METER.fill_regions(Rect2(0,0,224,22),source,ratio)
+        var dest: Rect2=clips["dest"]
+        var crop: Rect2=clips["source"]
+        assert(is_equal_approx(dest.size.x,218.0*ratio))
+        assert(is_equal_approx(crop.size.x,source.size.x*ratio))
+        assert(dest.position==Vector2(3,3) and crop.position==source.position)
+        assert(dest.size.y==16.0 and crop.size.y==source.size.y)
+    assert(METER.fill_regions(Rect2(0,0,224,22),source,-1.0)["dest"].size.x==0.0)
+    assert(METER.fill_regions(Rect2(0,0,224,22),source,2.0)["dest"].size.x==218.0)
     var tall: StyleBoxTexture=MATERIAL.panel_style(Color.BLACK,Color.WHITE,10)
     assert(tall.texture==MATERIAL.painted_plate() and tall.get_content_margin(SIDE_TOP)>=40.0)
     assert(MATERIAL.kit_texture("stone").get_size()==Vector2(80,164))
