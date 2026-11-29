@@ -319,7 +319,10 @@ func _install_stats_toggle() -> void:
 	slots.add_child(appearance_toggle)
 	appearance_toggle.toggled.connect(_set_appearance_expanded)
 	_set_appearance_expanded(false)
-	custom_minimum_size.y=470.0
+	custom_minimum_size.y=0.0
+	$Layout/Subtitle.hide()
+	stats_toggle.add_theme_font_size_override("font_size",18)
+	appearance_toggle.add_theme_font_size_override("font_size",18)
 	item_rect_changed.connect(_place_stats)
 	slots.resized.connect(_place_stats)
 
