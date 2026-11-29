@@ -654,9 +654,11 @@ func collector_appearance() -> Dictionary:
 		look["prism"]=debug_border_tier==2
 		look["prism_colors"]=glow_gradient_colors()
 		look["particle_tier"]=2
+		look["special_effect"]=special_effect_v303 if has_special_effect() else 1
 		look["palette_curve"]=0
 	look["material"]=prestige_appearance_tier(int(look.get("material",0)))
 	look["particle_tier"]=prestige_appearance_tier(int(look.get("particle_tier",0)))
+	look["glow_strength"]=1.0 # The shared effect scale owns the 70% rule.
 	look["blade_palette"]=glow_gradient_colors()
 	return look
 

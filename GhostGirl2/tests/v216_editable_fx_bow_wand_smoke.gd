@@ -28,6 +28,20 @@ func _verify() -> void:
 	for item in [scythe, bow, wand]:
 		inv.contents.append(item)
 		inv.grid_positions.append(Vector2i(inv.contents.size() - 1, 0))
+	if OS.is_debug_build():
+		for style in ["blade","dagger","dual_dagger","spear","maul","axe","rapier","halberd","twinblade","dual_sword","bow","crossbow"]:
+			var fixture: GhostItemData=GhostItemData.new()
+			fixture.item_id="test_"+style
+			fixture.equip_slot="sword"
+			fixture.weapon_style=style
+			var sample: GhostItemInstance=GhostItemGenerator.create(fixture,216007,"normal")
+			assert(CHOICES.effect_scale(sample)==0.0)
+			assert(sample.set_debug_palette_preview("777777",1))
+			assert(is_equal_approx(CHOICES.effect_scale(sample),0.70))
+			assert(sample.collector_appearance()["glow_strength"]==1.0)
+			assert(not sample.has_special_effect())
+			sample.set_debug_palette_preview("")
+			assert(CHOICES.effect_scale(sample)==0.0)
 	var original_stats: Dictionary = bow.all_stats()
 	var original_seed: int = bow.item_seed
 	var original_uid: String = bow.cosmetic_uid

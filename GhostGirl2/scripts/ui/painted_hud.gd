@@ -362,6 +362,16 @@ static func cropped_icon(source: Texture2D) -> Texture2D:
 	result.filter_clip=true
 	return result
 
+func update_ranged_recovery(remaining: float,ranged: bool) -> void:
+	if action_keys.size()<2:
+		return
+	var waiting: bool=ranged and remaining>0.0
+	for i in range(2):
+		var value: String="%.1fs"% (ceilf(remaining*10.0)/10.0) if waiting else action_key(ACTIONS[i])
+		if action_keys[i].text!=value:
+			action_keys[i].text=value
+		weapon_views[i].modulate=Color(0.66,0.66,0.72,0.85) if waiting else Color.WHITE
+
 func update_meter(stamina: bool,current: float,maximum: float) -> void:
 	var label: Label=stamina_text if stamina else hp_text
 	if is_instance_valid(label):

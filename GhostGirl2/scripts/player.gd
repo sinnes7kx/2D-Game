@@ -120,6 +120,8 @@ var crossbow_item: GhostItemInstance = null
 var crossbow_heading: Vector2 = Vector2.RIGHT
 var crossbow_fired: bool = false
 var bow_time_left: float = 0.0
+const RANGED_RECOVERY=preload("res://scripts/combat/ranged_recovery.gd")
+var ranged_shot_cooldown: float=0.0
 var bow_duration: float = 0.0
 var bow_release_done: bool = false
 var bow_charge: bool = false
@@ -412,6 +414,9 @@ func _physics_process(delta: float) -> void:
 	invulnerable_time = maxf(0.0, invulnerable_time - delta)
 	counter_window = maxf(0.0, counter_window - delta)
 	stamina_recovery_left = maxf(0.0, stamina_recovery_left - delta)
+	ranged_shot_cooldown=RANGED_RECOVERY.advance(ranged_shot_cooldown,delta)
+	if world.ui.has_method("set_ranged_recovery"):
+		world.ui.call("set_ranged_recovery",ranged_shot_cooldown,_weapon_style() in ["bow","crossbow"])
 	spell_cooldown = maxf(0.0, spell_cooldown - delta)
 	moonfall_cooldown = maxf(0.0, moonfall_cooldown - delta)
 	astral_cooldown = maxf(0.0, astral_cooldown - delta)
@@ -1136,6 +1141,7 @@ func reset_action_state() -> void:
 	twinblade_second_v272=false
 	_reset_combo_v239()
 	_clear_crossbow()
+	ranged_shot_cooldown=0.0
 	spell_is_moonfall = false
 	special_spell_kind = ""
 	collision_mask |= JUMPABLE_BARRIER_MASK
@@ -1533,7 +1539,8 @@ func _emit_air_wake(kind: String, heading: Vector2) -> void:
 	wake.global_position = global_position + Vector2(0.0, -29.0) + heading.normalized() * 16.0
 
 func _begin_weapon_attack(heavy: bool) -> void:
-	if carrying != null:
+	if carrying != null or (_weapon_style() in ["bow","crossbow"] and ranged_shot_cooldown>0.0):
+		buffered_attack_valid=false
 		return
 	var special_requested_v288: bool = buffered_special_v261 if buffered_attack_valid else _special_modifier_v272()
 	if heavy and special_requested_v288:
@@ -1853,7 +1860,7 @@ func _clear_crossbow() -> void:
 	crossbow_fired = false
 
 func _begin_crossbow(heavy: bool, airborne: bool) -> void:
-	if crossbow_stage != 0 or carrying != null or world == null or world.inventory == null:
+	if crossbow_stage != 0 or ranged_shot_cooldown>0.0 or carrying != null or world == null or world.inventory == null:
 		return
 	var held: GhostItemInstance = world.inventory.get_equipped("sword")
 	var cost: float = _attack_action_cost(heavy)
@@ -1904,6 +1911,7 @@ func _advance_crossbow(delta: float) -> void:
 			_play_action_frames("attack_crossbow_reload_" + facing_name, maxf(0.05, crossbow_left))
 		_sync_crossbow_pose()
 		if crossbow_left <= 0.0:
+			ranged_shot_cooldown=maxf(ranged_shot_cooldown,RANGED_RECOVERY.CROSSBOW_SETTLE)
 			_clear_crossbow()
 			body_art.play()
 
@@ -1913,6 +1921,7 @@ func _launch_crossbow_bolt() -> void:
 	var root: Node = get_tree().current_scene
 	if root == null:
 		return
+	ranged_shot_cooldown=RANGED_RECOVERY.crossbow_interval(CROSSBOW_V236.FIRE_TIME-CROSSBOW_V236.RELEASE_AT,CROSSBOW_V236.HEAVY_RELOAD if crossbow_heavy else CROSSBOW_V236.RELOAD_TIME)
 	var base: String = str(crossbow_item.definition.item_id)
 	var base_count: int = CROSSBOW_V236.bolt_count(base)
 	var mod: String = crossbow_item.active_weapon_mod(world.room == "lanternhaven")
@@ -1960,7 +1969,7 @@ func _launch_crossbow_bolt() -> void:
 func _begin_bow_shot(charged: bool, airborne: bool) -> void:
 	if world == null or world.inventory == null or _weapon_style() != "bow" or carrying != null:
 		return
-	if bow_time_left > 0.0 or bow_draw_active:
+	if bow_time_left > 0.0 or bow_draw_active or ranged_shot_cooldown>0.0:
 		return
 	# Charge stamina is paid once, at the beginning, not every held frame.
 	var cost: float = _attack_action_cost(charged)
@@ -2087,6 +2096,7 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	var equipped: GhostItemInstance = world.inventory.get_equipped("sword")
 	if equipped == null or equipped.weapon_style() != "bow":
 		return
+	ranged_shot_cooldown=RANGED_RECOVERY.BOW_INTERVAL
 	var relic_origin: Vector2 = global_position+Vector2(0,-39)+heading.normalized()*31.0
 	if DIAGONAL_ART_V247.is_painted_bow_combat(str(body_art.animation)) and not equipped.uses_forge_bow():
 		var wrist: Vector2 = DIAGONAL_ART_V247.hand_local(body_art)

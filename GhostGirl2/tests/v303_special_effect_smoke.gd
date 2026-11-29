@@ -178,7 +178,12 @@ func _verify() -> void:
 		assert(not ordinary.has_debug_palette_preview())
 		detached.socketed.append({"stat":"vitality_pct","value":2.0})
 		assert(detached.socketed.size()==ordinary.socketed.size()+1)
+		assert(LENS.preview_tier(ordinary)==1)
 		assert(ordinary.set_debug_palette_preview("777777",2))
+		assert(is_equal_approx(CHOICES.effect_scale(ordinary),0.70))
+		ordinary.glow_level_override=0
+		assert(is_equal_approx(CHOICES.effect_scale(ordinary),0.70))
+		ordinary.glow_level_override=-1
 		assert(ordinary.visual_border_tier()==2 and not ordinary.is_prismatic() and not ordinary.has_special_effect())
 		assert(MARKUP.special_title(ordinary).is_empty() and CHOICES.effect_scale(ordinary)>0.0)
 		popup.call("display_item",ordinary,null,false)
