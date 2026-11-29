@@ -66,6 +66,6 @@ func _draw_four_vows() -> void:
 	draw_polyline(outline,ink,2.0,true)
 	var ids: Array[String]=["iron","bell","astral","gravebound"]
 	for i in range(ids.size()):
-		var p: Vector2=Vector2(-29+float(i%2)*30,-54+float(i/2)*24)
+		var p: Vector2=Vector2(-29+float(i%2)*30,-54+float(floori(float(i)*0.5))*24)
 		draw_texture_rect(BOSS.ART[ids[i]],Rect2(p,Vector2(28,29)),false,Color.WHITE)
 	draw_string(ThemeDB.fallback_font,Vector2(-53,30),"THE FOUR VOWS",HORIZONTAL_ALIGNMENT_CENTER,106.0,13,ink)

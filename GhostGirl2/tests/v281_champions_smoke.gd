@@ -82,6 +82,8 @@ func _verify_gauntlet() -> void:
 			assert(is_equal_approx(float(controller.get("countdown")),4.0))
 			assert(controller.call("busy"))
 		boss.free()
+	# A repeated completion must not fall through to ordinary victory flags.
+	controller.call("_on_victory",ARENA.ORDER[3])
 	assert(controller.get("gauntlet_round")==-1)
 	assert(not controller.call("busy"))
 	assert(is_equal_approx(float(controller.get("gauntlet_last_seconds")),100.0))

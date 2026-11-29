@@ -120,7 +120,7 @@ func interact_gauntlet() -> String:
 	countdown=2.5
 	_prepare_duel_position()
 	hud.visible=true
-	return "FOUR VOWS · FOUR BOSSES · NO AUTOMATIC HEALING"
+	return "FOUR VOWS · NO AUTO HEAL · EXIT TO RETREAT"
 
 func _prepare_duel_position() -> void:
 	world.player.rose_hook.cancel_hook()
@@ -254,6 +254,8 @@ func _spawn() -> void:
 	health_bar.value=health_bar.max_value
 
 func _on_victory(id: String) -> void:
+	if not is_instance_valid(active_boss):
+		return # stale or duplicate defeat notification
 	if gauntlet_round>=0:
 		_advance_gauntlet(id)
 		return
