@@ -136,7 +136,7 @@ func has_special_effect() -> bool:
 	return SPECIAL_ROLL.eligible(quality,get_slot()) and special_effect_v303>0 and special_effect_v303<=SPECIAL_ROLL.EFFECT_NAMES.size()
 
 func is_prismatic() -> bool:
-	return has_special_effect() and SPECIAL_ROLL.matched(effect_palette_code_v303)
+	return has_special_effect()
 
 func effect_dot_colors() -> Array[Color]:
 	var code: String = effect_palette_code_v303
@@ -150,7 +150,7 @@ func effect_dot_colors() -> Array[Color]:
 	return _effect_dot_cache.duplicate()
 
 func special_effect_name() -> String:
-	return SPECIAL_ROLL.EFFECT_NAMES[special_effect_v303-1] if has_special_effect() else ""
+	return "Prismatic" if has_special_effect() else ""
 
 func quality_color() -> Color:
 	return QUALITY_COLORS.get(quality, Color.WHITE)
@@ -778,7 +778,7 @@ func discovery_label() -> String:
 	if is_prismatic():
 		return "PRISMATIC DISCOVERED"
 	if has_special_effect():
-		return "SPECIAL EFFECT DISCOVERED"
+		return "PRISMATIC · GODLIKE DISCOVERED"
 	if get_slot() not in ["sword", "wand"]:
 		return ""
 	if regional_rank == 3:
