@@ -44,12 +44,17 @@ func setup(source: Node) -> void:
 	queue_redraw()
 
 func set_page(next_page: int) -> void:
-	page = clampi(next_page, 0, 7)
+	var next: int=clampi(next_page,0,7)
+	if page==next:
+		return
+	page=next
 	_refresh_prismatic_slots()
 	queue_redraw()
 
 func set_selected(index: int) -> void:
-	selected_index = index
+	if selected_index==index:
+		return
+	selected_index=index
 	queue_redraw()
 
 func set_cursor_item(index: int) -> void:
