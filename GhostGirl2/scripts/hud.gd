@@ -668,17 +668,18 @@ func set_carrying(active: bool) -> void:
 # the optional PNG has not yet been imported into the Godot project.
 func _load_expression_atlas() -> void:
 	expression_textures=EMOTIONS.duplicate()
+	var sheet: Texture2D=preload("res://assets/ui/expressions_v304_compact.webp")
 	var path: String="res://assets/ui/expressions_v304.png"
-	if not ResourceLoader.exists(path,"Texture2D"):
-		return
-	var sheet: Texture2D=load(path) as Texture2D
-	if sheet==null or sheet.get_size()!=Vector2(1200,576):
-		return
+	if ResourceLoader.exists(path,"Texture2D"):
+		var full: Texture2D=load(path) as Texture2D
+		if full!=null and full.get_size()==Vector2(1200,576):
+			sheet=full
+	var cell: Vector2=sheet.get_size()/Vector2(5,2)
 	var names: Array[String]=["neutral","surprised","crying","worried","gentle_surprise","angry","focused","smiling","half_blink","full_blink"]
 	for i in range(names.size()):
 		var tile: AtlasTexture=AtlasTexture.new()
 		tile.atlas=sheet
-		tile.region=Rect2(float(i%5)*240.0,float(floori(float(i)/5.0))*288.0,240.0,288.0)
+		tile.region=Rect2(Vector2(float(i%5),float(floori(float(i)/5.0)))*cell,cell)
 		tile.filter_clip=true
 		expression_textures[names[i]]=tile
 
