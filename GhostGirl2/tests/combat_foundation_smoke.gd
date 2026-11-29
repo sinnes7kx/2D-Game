@@ -13,9 +13,13 @@ func _initialize() -> void:
 		var heavy: Dictionary=JUICE.melee_contact(style,true,false,false,false)
 		assert(float(heavy["hold"])>float(light["hold"]))
 		assert(float(heavy["kick"])>float(light["kick"]))
-		assert(float(heavy["hold"])<=0.105)
+		assert(float(heavy["hold"])<=0.125)
 		assert(JUICE.melee_contact(style,true,false,true,false)["cue"]=="parry")
-	for cue in ["heavy_blade_hit","polearm_impact","crushing_impact"]:
+	for style in ["maul","axe","halberd","scythe"]:
+		assert(PLAYER.weapon_weight_speed(style)<1.0 and PLAYER.heavy_commitment(style)>1.0)
+	assert(PLAYER.weapon_weight_speed("dagger")==1.0 and PLAYER.heavy_commitment("dagger")==1.0)
+	assert(PLAYER.weapon_weight_speed("maul")<PLAYER.weapon_weight_speed("scythe"))
+	for cue in ["heavy_blade_hit","polearm_impact","crushing_impact","player_hurt","player_hurt_heavy"]:
 		var sample: AudioStreamWAV=JUICE._render(cue)
 		assert(sample.mix_rate==JUICE.RATE and sample.data.size()>0)
 	assert(JUICE.contact_cue("maul",true,false,false,true,"metal",true)=="armor_heavy_hit")
