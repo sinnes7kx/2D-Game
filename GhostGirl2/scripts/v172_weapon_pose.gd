@@ -189,7 +189,7 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 	# Explicitly redraw when leaving an attack, or its last weapon image
 	# would remain visible during walking/idle until the next attack.
-	if animation_now != last_animation or body.frame != last_frame:
+	if RENDER.presentation_changed(self,body) or animation_now != last_animation or body.frame != last_frame:
 		last_animation = animation_now
 		last_frame = body.frame
 		var rear_bow: bool = (animation_now.begins_with("attack_forge_bow_") or animation_now.begins_with("attack_crossbow_") or animation_now.begins_with("attack_forge_dagger_") or animation_now.begins_with("attack_rapier_") or animation_now.begins_with("attack_axe_") or animation_now.begins_with("attack_seraph_scythe_") or animation_now.begins_with("forge_bow_") or animation_now.begins_with("crossbow_") or animation_now.begins_with("rapier_") or animation_now.begins_with("axe_") or animation_now.begins_with("seraph_scythe_")) and preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(animation_now).begins_with("back")
