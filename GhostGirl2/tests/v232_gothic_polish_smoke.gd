@@ -5,11 +5,15 @@ const BLUNT = preload("res://scripts/blunt_weapon_family_v203.gd")
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const UI = preload("res://scripts/gothic_ui_v273.gd")
 const HUD_SKIN = preload("res://scripts/ui/painted_hud.gd")
+const HUD = preload("res://scripts/hud.gd")
 const MAP = preload("res://scripts/ui/room_minimap.gd")
 const METER = preload("res://scripts/ui/painted_meter.gd")
 const HEAD = preload("res://scripts/head_cosmetics_v202.gd")
 
 func _initialize() -> void:
+    call_deferred("_verify")
+
+func _verify() -> void:
     var a: StyleBoxTexture=MATERIAL.plate(Color("100c13"),Color("7c6347"),10,true)
     var b: StyleBoxTexture=MATERIAL.plate(Color("100c13"),Color("7c6347"),12,true)
     assert(a.texture==b.texture and a.texture.get_size()==Vector2(176,72))
@@ -43,11 +47,14 @@ func _initialize() -> void:
     codex.call("refresh_menu_values",{"graphics":"Low","sound":"50%"})
     assert(buttons["graphics"].text=="Low" and buttons["sound"].text=="50%")
     assert(buttons["grade"].disabled)
+    var emitted: Array[String]=[]
+    codex.connect("menu_action_requested",func(action: String): emitted.append(action))
+    buttons["sound"].pressed.emit()
+    assert(emitted==["sound"])
     codex.call("show_section","Effects")
     assert(not codex.get("settings_scroll").visible and codex.get("content").visible)
     codex.free()
-    var hud: Script=load("res://scripts/hud.gd")
-    assert(hud._next_level(1.0)==0.5 and hud._next_level(0.5)==0.0 and hud._next_level(0.0)==1.0)
+    assert(HUD._next_level(1.0)==0.5 and HUD._next_level(0.5)==0.0 and HUD._next_level(0.0)==1.0)
     var slot: StyleBoxTexture=MATERIAL.slot_style()
     var slot_tint: StyleBoxTexture=MATERIAL.slot_style(Color.RED)
     assert(slot.texture==slot_tint.texture and slot!=slot_tint)
