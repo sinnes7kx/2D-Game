@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/world/moonthorn_woods.png" id="background"]
 [ext_resource type="Texture2D" path="res://assets/world/layers/moonthorn_woods_foreground.png" id="foreground"]
@@ -27,6 +27,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/headpieces/v202_rose_horns.svg" id="v202_rose_horns_icon"]
 
 [ext_resource type="Script" path="res://scripts/world_puzzle_v202.gd" id="v202_puzzle"]
+
+[ext_resource type="Script" path="res://scripts/sepulchre_gauntlet_v266.gd" id="vigil_trial"]
+[ext_resource type="Script" path="res://scripts/sepulchre_ritual_seal.gd" id="vigil_seal"]
 
 [sub_resource type="RectangleShape2D" id="col0"]
 size = Vector2(3072, 155)
@@ -428,3 +431,40 @@ script = ExtResource("portal")
 interaction_name = "Follow the road to Lanternhaven"
 destination = "westwood_road"
 opened = true
+
+
+[node name="SepulchreAltar" type="Node2D" parent="Gameplay"]
+position = Vector2(860, 850)
+script = ExtResource("vigil_trial")
+woodland_vigil = true
+y_sort_enabled = true
+
+[node name="RitualSeal1" type="Node2D" parent="Gameplay"]
+position = Vector2(580, 735)
+script = ExtResource("vigil_seal")
+seal_name = "Briar seal"
+
+[node name="RitualSeal2" type="Node2D" parent="Gameplay"]
+position = Vector2(1480, 840)
+script = ExtResource("vigil_seal")
+seal_name = "Moonroot seal"
+
+[node name="SpawnWells" type="Node2D" parent="Gameplay"]
+
+[node name="VigilWell1" type="Marker2D" parent="Gameplay/SpawnWells"]
+position = Vector2(455, 690)
+
+[node name="VigilWell2" type="Marker2D" parent="Gameplay/SpawnWells"]
+position = Vector2(725, 680)
+
+[node name="VigilWell3" type="Marker2D" parent="Gameplay/SpawnWells"]
+position = Vector2(1280, 815)
+
+[node name="VigilWell4" type="Marker2D" parent="Gameplay/SpawnWells"]
+position = Vector2(1090, 1120)
+
+[node name="VigilWell5" type="Marker2D" parent="Gameplay/SpawnWells"]
+position = Vector2(550, 965)
+
+[node name="VigilWell6" type="Marker2D" parent="Gameplay/SpawnWells"]
+position = Vector2(1350, 1060)
