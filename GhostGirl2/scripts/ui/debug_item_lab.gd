@@ -44,6 +44,7 @@ static func collect_paths(folder: String) -> Array[String]:
 	return found
 
 func _ready() -> void:
+	theme=preload("res://scripts/gothic_ui_v273.gd").shared_theme()
 	title="Palette laboratory · DEBUG ONLY"
 	ok_button_text="Spawn test item"
 	dialog_hide_on_ok=false

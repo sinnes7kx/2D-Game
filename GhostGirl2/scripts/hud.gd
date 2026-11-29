@@ -6,6 +6,8 @@ const COLLECTOR_LENS = preload("res://scripts/collector_lens_v179.gd")
 const COMBAT_JUICE = preload("res://scripts/combat_juice_v194.gd")
 const SILK_V226 = preload("res://scripts/silk_motion_v226.gd")
 const PERF_V230 = preload("res://scripts/performance_profiles_v230.gd")
+const ATMOSPHERE_MENU=preload("res://scripts/atmosphere_settings_v278.gd")
+const GRADE_MENU=preload("res://scripts/gothic_grade_v277.gd")
 var collector_lens: Control
 const CODEX_PANEL = preload("res://scripts/codex_panel.gd")
 var codex_panel: Control
@@ -139,12 +141,55 @@ func _build_codex_bar() -> void:
 	codex_panel.name = "CodexPanel"
 	$Overlay.add_child(codex_panel)
 	codex_panel.z_index = 85
+	codex_panel.connect("menu_action_requested",_on_presentation_setting)
 
 func _open_codex_section(section: String) -> void:
 	if is_menu_open() or has_cursor_item():
 		return
 	_hide_item_hover()
 	codex_panel.call("show_section",section)
+
+# Reuse existing presentation settings and persistence policy. No new
+# configuration format, save write, gameplay setting or simulation clock.
+func _on_presentation_setting(action: String) -> void:
+	var grade: Node=get_parent().get_node_or_null("GothicGradeV277")
+	match action:
+		"graphics":
+			PERF_V230.cycle()
+		"atmosphere":
+			ATMOSPHERE_MENU.cycle()
+		"grade":
+			if is_instance_valid(grade) and grade.has_method("cycle"):
+				grade.call("cycle")
+		"cloth":
+			SILK_V226.enabled=not SILK_V226.enabled
+		"shake":
+			COMBAT_JUICE.set_shake_level(_next_level(COMBAT_JUICE.shake_level))
+		"sound":
+			COMBAT_JUICE.set_sound_level(_next_level(COMBAT_JUICE.sound_level))
+		"fps":
+			fps_readout.visible=not fps_readout.visible
+			fps_refresh_left=0.0
+			fps_peak_ms=0.0
+		"controls":
+			codex_panel.hide()
+			controls_window.show()
+			return
+	ATMOSPHERE_MENU.ensure_loaded()
+	var values: Dictionary={
+		"graphics":PERF_V230.label(),
+		"atmosphere":ATMOSPHERE_MENU.NAMES[ATMOSPHERE_MENU.preset],
+		"cloth":"On" if SILK_V226.enabled else "Off",
+		"shake":"%d%%"%roundi(COMBAT_JUICE.shake_level*100.0),
+		"sound":"%d%%"%roundi(COMBAT_JUICE.sound_level*100.0),
+		"fps":"On" if fps_readout.visible else "Off"
+	}
+	if is_instance_valid(grade) and grade.has_method("cycle"):
+		values["grade"]=GRADE_MENU.NAMES[clampi(int(grade.get("preset")),0,GRADE_MENU.NAMES.size()-1)]
+	codex_panel.call("refresh_menu_values",values)
+
+static func _next_level(value: float) -> float:
+	return 0.5 if value>0.75 else (0.0 if value>0.25 else 1.0)
 
 func bind_inventory(value: Node) -> void:
 	if is_instance_valid(inventory_data) and inventory_data.contents_changed.is_connected(_refresh_palette_lab_banner):
@@ -478,13 +523,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.physical_keycode == KEY_F8:
-			var shake_next: float = 0.5 if COMBAT_JUICE.shake_level > 0.75 else (0.0 if COMBAT_JUICE.shake_level > 0.25 else 1.0)
+			var shake_next: float = _next_level(COMBAT_JUICE.shake_level)
 			COMBAT_JUICE.set_shake_level(shake_next)
 			show_pickup("CAMERA SHAKE  ·  %d%%" % roundi(shake_next * 100.0))
 			get_viewport().set_input_as_handled()
 			return
 		if event.physical_keycode == KEY_F9:
-			var sound_next: float = 0.5 if COMBAT_JUICE.sound_level > 0.75 else (0.0 if COMBAT_JUICE.sound_level > 0.25 else 1.0)
+			var sound_next: float = _next_level(COMBAT_JUICE.sound_level)
 			COMBAT_JUICE.set_sound_level(sound_next)
 			show_pickup("IMPACT SFX  ·  %d%%" % roundi(sound_next * 100.0))
 			get_viewport().set_input_as_handled()
@@ -510,6 +555,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE and is_menu_open():
 			close_inventory_view()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_ESCAPE and not has_cursor_item():
+			_open_codex_section("Menu")
 			get_viewport().set_input_as_handled()
 		elif event.physical_keycode == KEY_H:
 			if not is_menu_open() and not has_cursor_item():

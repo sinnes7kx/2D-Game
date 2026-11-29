@@ -39,10 +39,17 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 	textures[key]=texture
 	return texture
 
+# Use the requested control state as a brightness input. Preserve the
+# raster patina and keep the warm accent confined to a restrained tint.
+static func plate_tint(bg: Color,edge: Color,deep: bool=false) -> Color:
+	var peak: float=maxf(bg.r,maxf(bg.g,bg.b))
+	var tone: float=clampf(0.39+peak*1.40-(0.06 if deep else 0.0),0.34,0.87)
+	return Color(tone*0.92,tone*0.97,tone*1.04,1.0).lerp(edge.lightened(0.32),0.09)
+
 static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
 	style.texture=kit_texture("wide")
-	style.modulate_color=Color(0.63,0.65,0.71,1.0).lerp(edge.lightened(0.40),0.09)
+	style.modulate_color=plate_tint(bg,edge,deep)
 	style.axis_stretch_horizontal=StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	style.axis_stretch_vertical=StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
