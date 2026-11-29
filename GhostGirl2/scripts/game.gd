@@ -40,7 +40,10 @@ const WARM_POLICY=preload("res://scripts/world/room_warm_policy.gd")
 const PERF_PROFILE=preload("res://scripts/performance_profiles_v230.gd")
 var warm_id: String=""
 var warm_origin: String=""
-var warm_failed: Dictionary={}
+var warm_attempted: Dictionary={}
+var prefetched_rooms: Dictionary={}
+var room_visit: int=0
+var warm_visit: int=-1
 var warm_scan_left: float=0.0
 var room_load_source: String="cold"
 var room_timings: Array[Dictionary]=[]
@@ -49,6 +52,9 @@ var room_cache_order: Array[String] = []
 
 func _cache_room(id: String,packed: PackedScene) -> void:
 	WARM_POLICY.touch_cache(room_cache,room_cache_order,id,packed,ROOM_CACHE_LIMIT)
+	for key in prefetched_rooms.keys():
+		if not room_cache.has(key):
+			prefetched_rooms.erase(key)
 
 # Keep at most one threaded request alive. The main thread only retrieves
 # completed requests, unless the player actually enters that destination.
@@ -64,12 +70,13 @@ func _finish_room_warm(wait_for_destination: bool=false) -> PackedScene:
 	if status in [ResourceLoader.THREAD_LOAD_LOADED,ResourceLoader.THREAD_LOAD_IN_PROGRESS,ResourceLoader.THREAD_LOAD_FAILED]:
 		packed=ResourceLoader.load_threaded_get(path) as PackedScene
 	if packed!=null:
-		if wait_for_destination or (room==warm_origin and PERF_PROFILE.profile!=PERF_PROFILE.Profile.LOW):
+		if wait_for_destination or (room==warm_origin and room_visit==warm_visit and PERF_PROFILE.profile!=PERF_PROFILE.Profile.LOW):
 			_cache_room(id,packed)
-	elif room==warm_origin:
-		warm_failed[id]=true
+			if not wait_for_destination:
+				prefetched_rooms[id]=true
 	warm_id=""
 	warm_origin=""
+	warm_visit=-1
 	return packed
 
 func _tick_room_warm(delta: float) -> void:
@@ -88,20 +95,21 @@ func _tick_room_warm(delta: float) -> void:
 		if not is_instance_valid(portal) or not portal.is_visible_in_tree():
 			continue
 		candidates.append({"id":str(portal.get("destination")),"opened":bool(portal.get("opened")),"position":portal.global_position})
-	var id: String=WARM_POLICY.nearest_destination(candidates,ROOMS,room_cache,warm_failed,room,player.global_position)
+	var id: String=WARM_POLICY.nearest_destination(candidates,ROOMS,room_cache,warm_attempted,room,player.global_position)
 	if id.is_empty():
 		return
+	warm_attempted[id]=true # one request per destination per room visit, even after eviction
 	if ResourceLoader.load_threaded_request(ROOMS[id],"PackedScene",false)==OK:
 		warm_id=id
 		warm_origin=room
-	else:
-		warm_failed[id]=true
+		warm_visit=room_visit
 
 func _packed_room(id: String) -> PackedScene:
 	if not ROOMS.has(id):
 		return null
 	var packed: PackedScene=room_cache.get(id) as PackedScene
-	room_load_source="cache" if packed!=null else "cold"
+	room_load_source=("prefetched" if prefetched_rooms.has(id) else "cache") if packed!=null else "cold"
+	prefetched_rooms.erase(id)
 	if packed==null and id==warm_id:
 		var status: int=ResourceLoader.load_threaded_get_status(ROOMS[id])
 		packed=_finish_room_warm(true)
@@ -112,6 +120,16 @@ func _packed_room(id: String) -> PackedScene:
 	if packed!=null:
 		_cache_room(id,packed)
 	return packed
+
+# Drain the outstanding request when this world is destroyed; otherwise a
+# scene restart can leave an orphaned ResourceLoader request. This may wait
+# during teardown, never during ordinary exploration.
+func _exit_tree() -> void:
+	if not warm_id.is_empty():
+		var path: String=ROOMS[warm_id]
+		if ResourceLoader.load_threaded_get_status(path)!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_get(path)
+		warm_id=""
 
 func _record_room_timing(id: String,source: String,load_us: int,instance_us: int,total_us: int) -> void:
 	if not OS.is_debug_build():
@@ -976,11 +994,14 @@ func _enter_room(next_room: String) -> bool:
 	if packed==null:
 		push_warning("Could not load room: "+next_room)
 		return false
-	var next_view: Node2D=packed.instantiate() as Node2D
+	var instance: Node=packed.instantiate()
+	var next_view: Node2D=instance as Node2D
 	if next_view==null:
+		if instance!=null:
+			instance.free()
 		push_warning("Invalid room scene: "+next_room)
 		return false
-	if not next_view.has_node("SpawnPoints/Default") or not next_view.has_node("PaintedRoom"):
+	if not (next_view.get_node_or_null("SpawnPoints/Default") is Marker2D) or not (next_view.get_node_or_null("PaintedRoom") is Sprite2D):
 		next_view.free()
 		push_warning("Room missing required nodes: "+next_room)
 		return false
@@ -1006,7 +1027,8 @@ func _enter_room(next_room: String) -> bool:
 	add_child(room_view)
 	move_child(room_view, 0)
 	room = next_room
-	warm_failed.clear()
+	room_visit+=1
+	warm_attempted.clear()
 	warm_scan_left=0.5
 	player.velocity = Vector2.ZERO
 	var spawn: Marker2D = room_view.get_node_or_null("SpawnPoints/From_" + previous_room) as Marker2D

@@ -53,6 +53,10 @@ func _verify() -> void:
 	assert(order==["c","a","d"] and not cache.has("b") and cache.size()==3)
 	WARM.touch_cache(cache,order,"b",null,3)
 	assert(order==["c","a","d"])
+	# Eviction must not cause another speculative request during this visit.
+	assert(WARM.nearest_destination(candidates,known,{},{"c":true,"d":true},"a",Vector2.ZERO)=="")
+	var tied: Array=[{"id":"d","opened":true,"position":Vector2(50,0)},{"id":"c","opened":true,"position":Vector2(-50,0)}]
+	assert(WARM.nearest_destination(tied,known,{},{},"a",Vector2.ZERO)=="c")
 	print("v2.30 PASS: visual-only profiles, cadence budgets and bounded room-warm policy")
 	quit(0)
 

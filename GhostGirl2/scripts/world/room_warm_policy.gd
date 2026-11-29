@@ -3,12 +3,12 @@ extends RefCounted
 const RADIUS: float=420.0
 const SCAN_INTERVAL: float=0.25
 
-static func nearest_destination(candidates: Array,known: Dictionary,cached: Dictionary,failed: Dictionary,current: String,position: Vector2) -> String:
+static func nearest_destination(candidates: Array,known: Dictionary,cached: Dictionary,attempted: Dictionary,current: String,position: Vector2) -> String:
 	var best: String=""
 	var distance: float=RADIUS*RADIUS
 	for entry in candidates:
 		var id: String=str(entry.get("id",""))
-		if id==current or not known.has(id) or cached.has(id) or failed.has(id) or not bool(entry.get("opened",false)):
+		if id==current or not known.has(id) or cached.has(id) or attempted.has(id) or not bool(entry.get("opened",false)):
 			continue
 		var point: Vector2=entry.get("position",Vector2.INF)
 		if not point.is_finite():
