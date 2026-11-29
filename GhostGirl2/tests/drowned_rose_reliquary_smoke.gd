@@ -1,0 +1,74 @@
+extends SceneTree
+const ROOM=preload("res://scenes/rooms/drowned_rose_reliquary.tscn")
+const GALLERY=preload("res://scenes/rooms/crypt_gallery.tscn")
+const INVENTORY=preload("res://scripts/inventory.gd")
+const ART=preload("res://scripts/world/reliquary_painting.gd")
+
+class TestInventory:
+	extends "res://scripts/inventory.gd"
+	var allow_save: bool=true
+	var writes: int=0
+	func save_game() -> bool:
+		writes+=1
+		return allow_save
+
+func _initialize() -> void:
+	call_deferred("_verify")
+
+func _verify() -> void:
+	var gallery: Node2D=GALLERY.instantiate() as Node2D
+	assert(gallery.has_node("Gameplay/Portals/drowned_rose_reliquary"))
+	assert(gallery.has_node("SpawnPoints/From_drowned_rose_reliquary"))
+	gallery.free()
+	var bag: TestInventory=TestInventory.new()
+	var room: Node2D=ROOM.instantiate() as Node2D
+	root.add_child(room)
+	var painting: Sprite2D=room.get_node("PaintedRoom")
+	assert(painting.call("prepare_art")==ART.available())
+	if ART.available():
+		assert(Vector2i(painting.texture.get_size())==ART.ROOM_SIZE)
+	var outline: CollisionPolygon2D=room.get_node("Collisions/FloodedBalustradesAndWalls/WalkablePerimeter")
+	assert(outline.build_mode==CollisionPolygon2D.BUILD_SEGMENTS)
+	for path in ["SpawnPoints/Default","SpawnPoints/From_crypt_gallery","Gameplay/Portals/crypt_gallery","Gameplay/TreasureChests/WesternOffering","Gameplay/TreasureChests/ChapelCache","Gameplay/HookAnchors/WesternRose","Gameplay/HookAnchors/MoonRose","Gameplay/Enemies/NaveWraith","Gameplay/Enemies/EasternWraith"]:
+		var node: Node2D=room.get_node(path)
+		assert(Geometry2D.is_point_in_polygon(node.position,outline.polygon),path)
+	var west: Node=room.get_node("Gameplay/HookAnchors/WesternRose")
+	var moon: Node=room.get_node("Gameplay/HookAnchors/MoonRose")
+	var gate: Node=room.get_node("Gameplay/ReliquaryGate")
+	var chest: Node=room.get_node("Gameplay/TreasureChests/ChapelCache")
+	west.restore_secret(bag)
+	moon.restore_secret(bag)
+	assert(not gate.open and not chest.is_in_group("interactable"))
+	bag.allow_save=false
+	west.on_hook_latched()
+	assert(not west.activated and not bag.has_collected(west.discovery_id) and not gate.open)
+	assert(bag.writes==1)
+	bag.allow_save=true
+	west.on_hook_latched()
+	assert(west.activated and bag.has_collected(west.discovery_id) and not gate.open)
+	west.on_hook_latched()
+	assert(bag.writes==2)
+	moon.on_hook_latched()
+	assert(gate.open and chest.is_in_group("interactable") and bag.writes==3)
+	await process_frame
+	assert(gate.get_node("CollisionShape2D").disabled)
+	var snapshot: Dictionary=JSON.parse_string(JSON.stringify(bag._build_save_data()))
+	var restored: TestInventory=TestInventory.new()
+	assert(restored._restore_save_data(snapshot))
+	room.free()
+	room=ROOM.instantiate() as Node2D
+	root.add_child(room)
+	west=room.get_node("Gameplay/HookAnchors/WesternRose")
+	moon=room.get_node("Gameplay/HookAnchors/MoonRose")
+	west.restore_secret(restored)
+	moon.restore_secret(restored)
+	chest=room.get_node("Gameplay/TreasureChests/ChapelCache")
+	assert(room.get_node("Gameplay/ReliquaryGate").open and chest.is_in_group("interactable"))
+	var reward: GhostItemInstance=restored.claim_loot(chest.loot_data,chest.chest_id,chest.loot_seed,chest.guaranteed_quality,"drowned_rose_reliquary")
+	assert(reward!=null and reward.quality=="rare")
+	assert(restored.claim_loot(chest.loot_data,chest.chest_id,chest.loot_seed,chest.guaranteed_quality,"drowned_rose_reliquary")==null)
+	room.free()
+	bag.free()
+	restored.free()
+	print("Drowned Rose: outline, route, two seals, save rollback, restored gate and one-time reward PASS")
+	quit(0)

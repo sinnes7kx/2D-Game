@@ -213,6 +213,19 @@ func _commit_acquired_item(item: GhostItemInstance,pickup_id: String="",ground_i
 	equipment_changed.emit()
 	return item
 
+# A persistent environmental discovery is visible only after its flag
+# has joined the same save policy as the collection.
+func commit_discovery(key: String) -> bool:
+	if key.is_empty() or not save_block_reason.is_empty():
+		return false
+	if has_collected(key):
+		return true
+	collected_pickups[key]=true
+	if not _commit_inventory_edit():
+		collected_pickups.erase(key)
+		return false
+	return true
+
 func has_collected(pickup_id: String) -> bool:
 	return collected_pickups.has(pickup_id)
 

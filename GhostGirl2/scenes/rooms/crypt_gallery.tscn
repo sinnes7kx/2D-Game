@@ -147,6 +147,9 @@ position = Vector2(1190, 1410)
 [node name="From_garden" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(1940, 858)
 
+[node name="From_drowned_rose_reliquary" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1190, 735)
+
 [node name="Gameplay" type="Node2D" parent="."]
 
 [node name="Portals" type="Node2D" parent="Gameplay"]
@@ -164,6 +167,13 @@ script = ExtResource("portal")
 interaction_name = "Step into the moonlit garden"
 destination = "garden"
 opened = true
+
+[node name="drowned_rose_reliquary" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1190, 620)
+script = ExtResource("portal")
+interaction_name = "Descend into the Drowned Rose Reliquary"
+destination = "drowned_rose_reliquary"
+opened = false
 
 [node name="Carryables" type="Node2D" parent="Gameplay"]
 

@@ -3,6 +3,7 @@ extends Control
 var actor: Node2D
 var world_bounds: Rect2
 var walls: Array[Rect2]=[]
+var outlines: Array[PackedVector2Array]=[]
 var exits: Array[Vector2]=[]
 var refresh_left: float=0.0
 var last_point: Vector2=Vector2.INF
@@ -26,6 +27,7 @@ func _refresh_visibility() -> void:
 func bind_room(view: Node2D,player: Node2D) -> void:
 	actor=player
 	walls.clear()
+	outlines.clear()
 	exits.clear()
 	last_point=Vector2.INF
 	if view==null:
@@ -50,7 +52,15 @@ func bind_room(view: Node2D,player: Node2D) -> void:
 		for node in root.find_children("*","CollisionPolygon2D",true,false):
 			var poly: CollisionPolygon2D=node as CollisionPolygon2D
 			if not poly.disabled:
-				_append_bounds(poly.polygon,poly.global_transform)
+				if poly.build_mode==CollisionPolygon2D.BUILD_SEGMENTS:
+					var points: PackedVector2Array=PackedVector2Array()
+					for point in poly.polygon:
+						points.append(poly.global_transform*point)
+					if points.size()>2:
+						points.append(points[0])
+						outlines.append(points)
+				else:
+					_append_bounds(poly.polygon,poly.global_transform)
 	var portals: Node=view.get_node_or_null("Gameplay/Portals")
 	if portals!=null:
 		for node in portals.get_children():
@@ -91,6 +101,11 @@ func _draw() -> void:
 		var a: Vector2=project_point(wall.position,world_bounds,target)
 		var b: Vector2=project_point(wall.end,world_bounds,target)
 		draw_rect(Rect2(a,b-a),Color("5c505b"))
+	for outline in outlines:
+		var points: PackedVector2Array=PackedVector2Array()
+		for point in outline:
+			points.append(project_point(point,world_bounds,target))
+		draw_polyline(points,Color("766b78"),1.0,true)
 	for exit in exits:
 		var at: Vector2=project_point(exit,world_bounds,target)
 		draw_rect(Rect2(at-Vector2(2,2),Vector2(4,4)),Color("caa575"))
