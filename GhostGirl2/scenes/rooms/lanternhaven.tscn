@@ -26,6 +26,16 @@
 [ext_resource type="Script" path="res://scripts/wild_familiar_v261.gd" id="v261_familiar"]
 [ext_resource type="Resource" path="res://items/moonwisp_companion_v239.tres" id="v261_pet"]
 
+[ext_resource type="Script" path="res://scripts/town_resident_v317.gd" id="v317_resident"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/mirelle_v317.svg" id="v317_mirelle"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/edrin_v317.svg" id="v317_edrin"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/yselle_v317.svg" id="v317_yselle"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/vesper_v317.svg" id="v317_vesper"]
+
+[sub_resource type="CapsuleShape2D" id="V317ResidentFeet"]
+radius = 13.0
+height = 30.0
+
 [sub_resource type="CircleShape2D" id="V243TreeRoots"]
 radius = 46.0
 
@@ -619,3 +629,83 @@ position = Vector2(3140, 1140)
 script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 279
+
+; v3.17 — resident feet are the y-sort origin. All placement and art are editor-owned.
+[node name="ResidentsV317" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Mirelle" type="StaticBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(1260, 970)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v317_resident")
+resident_name = "Mirelle"
+occupation = "Stash keeper"
+remarks = PackedStringArray("The stash is just west of here. Keep what matters.", "Even lost things deserve a home.")
+idle_seconds = 2.2
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Mirelle"]
+texture = ExtResource("v317_mirelle")
+centered = false
+offset = Vector2(-62, -130)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Mirelle"]
+position = Vector2(0, -8)
+shape = SubResource("V317ResidentFeet")
+
+[node name="Edrin" type="StaticBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(1100, 1750)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v317_resident")
+resident_name = "Edrin"
+occupation = "Blacksmith"
+remarks = PackedStringArray("A good blade is more than its edge.", "The workshop is quiet tonight.")
+idle_seconds = 1.8
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Edrin"]
+texture = ExtResource("v317_edrin")
+centered = false
+offset = Vector2(-62, -130)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Edrin"]
+position = Vector2(0, -8)
+shape = SubResource("V317ResidentFeet")
+
+[node name="Yselle" type="StaticBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(1250, 1960)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v317_resident")
+resident_name = "Yselle"
+occupation = "Fletcher"
+remarks = PackedStringArray("Try the three vanes at the archery range.", "A perfect score earns the fletcher's bow.")
+idle_seconds = 2.4
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Yselle"]
+texture = ExtResource("v317_yselle")
+centered = false
+offset = Vector2(-62, -130)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Yselle"]
+position = Vector2(0, -8)
+shape = SubResource("V317ResidentFeet")
+
+[node name="Vesper" type="StaticBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(2700, 1985)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v317_resident")
+resident_name = "Vesper"
+occupation = "Relic merchant"
+remarks = PackedStringArray("The market will open when the lanterns are ready.", "Until then, rest by the town ember.")
+idle_seconds = 2.0
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Vesper"]
+texture = ExtResource("v317_vesper")
+centered = false
+offset = Vector2(-62, -130)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Vesper"]
+position = Vector2(0, -8)
+shape = SubResource("V317ResidentFeet")
