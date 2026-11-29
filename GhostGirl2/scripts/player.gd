@@ -472,10 +472,8 @@ func _physics_process(delta: float) -> void:
 		if jump_time_left <= 0.0 and Input.is_action_just_pressed("jump") and stamina >= _action_cost(JUMP_COST, false):
 			_begin_jump()
 			bow_draw_airborne = true
-			var keep_frame: int = mini(5, floori(clampf(bow_draw_time / BOW_FULL_DRAW_TIME, 0.0, 1.0) * 5.0))
 			_play_action_frames(AIR_V203.air_name("attack_" + _bow_art_style() + "_heavy_" + facing_name), 0.70)
-			body_art.set_frame_and_progress(keep_frame, 0.0)
-			body_art.pause()
+			PLAYBACK.apply_bow_draw(body_art,bow_draw_time/BOW_FULL_DRAW_TIME)
 		if jump_time_left <= 0.0 and Input.is_action_just_pressed("dodge") and stamina >= _action_cost(DODGE_COST,true):
 			_cancel_bow_charge_for_dodge()
 			_begin_dodge()
