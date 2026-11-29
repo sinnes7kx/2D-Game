@@ -16,27 +16,21 @@ func _verify() -> void:
 	assert(template!=null)
 	assert(ROLL.matched("777777") and ROLL.matched("000000"))
 	assert(not ROLL.matched("777778") and not ROLL.valid_code("gggggg"))
-	assert(ROLL.roll("fixture","normal","sword","777777")==0)
-	assert(ROLL.roll("fixture","magic","sword","777777")==0)
+	assert(ROLL.PRISMATIC_ODDS==4096)
 	assert(ROLL.roll("fixture","unique","none","777777")==0)
-	assert(ROLL.roll("fixture","rare","sword","777777")>0)
-	var total: Dictionary = {"rare":0,"set":0,"unique":0}
-	var categories: Dictionary = {}
-	for i in range(10000):
-		var key: String = "fixture:"+str(i)
-		var code: String = ROLL.palette_code(key)
+	var total: int=0
+	for i in range(32768):
+		var key: String="fixture:"+str(i)
+		var code: String=ROLL.palette_code(key)
+		var category: int=ROLL.roll(key,"normal","sword",code)
 		assert(ROLL.valid_code(code))
-		assert(ROLL.roll(key,"normal","sword",code)==0)
-		assert(ROLL.roll(key,"magic","sword",code)==0)
-		for quality in total:
-			var category: int = ROLL.roll(key,quality,"sword",code)
-			if category>0:
-				total[quality]+=1
-				categories[category]=true
-	assert(total["rare"]>=140 and total["rare"]<=270)
-	assert(total["set"]>=220 and total["set"]<=390)
-	assert(total["unique"]>=310 and total["unique"]<=500)
-	assert(categories.size()==8)
+		for quality in ["magic","rare","set","unique"]:
+			assert(ROLL.roll(key,quality,"sword",code)==category)
+		assert(ROLL.roll(key,"rare","sword","777777")==category)
+		assert((category>0)==(ROLL.ticket(key,"prismatic-drop-v304")%4096==0))
+		if category>0:
+			total+=1
+	assert(total>0 and total<32)
 	var item: GhostItemInstance = GhostItemGenerator.create(template,303001,"rare")
 	var stats: Dictionary = item.all_stats()
 	var damage: float = item.weapon_damage()
@@ -125,6 +119,8 @@ func _verify() -> void:
 		var accessory: GhostItemInstance=GhostItemGenerator.create(load(str(fixture[0])) as GhostItemData,int(fixture[1]),"rare")
 		var prior_stats: Dictionary=accessory.all_stats()
 		assert(accessory.effect_palette_code_v303==str(fixture[2]))
+		# Existing collected matching-color Prismatic items remain valid.
+		accessory.restore_special_effect({"effect_palette_code_v303":str(fixture[2]),"special_effect_v303":3})
 		assert(accessory.is_prismatic() and accessory.has_rare_seeded_appearance())
 		assert(accessory.prestige_appearance_tier(0)==6 and accessory.all_stats()==prior_stats)
 		assert(accessory.glow_gradient_colors().size()==6)
