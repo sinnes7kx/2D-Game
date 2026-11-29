@@ -13,7 +13,12 @@ func _verify() -> void:
 	assert(room.has_node("Gameplay/ArenaController"))
 	assert(room.has_node("Gameplay/Portals/lanternhaven"))
 	assert(room.has_node("SpawnPoints/From_lanternhaven"))
-	assert(room.get_node("Gameplay/Challenges").get_child_count()==4)
+	assert(room.get_node("Gameplay/Challenges").get_child_count()==5)
+	assert(room.get_node("Gameplay/Challenges/FourVows").get("four_vows"))
+	assert(room.get_node("Gameplay/Portals/lanternhaven").get("opened"))
+	assert(ARENA.gauntlet_id(-1)=="" and ARENA.gauntlet_id(4)=="")
+	for i in range(4):
+		assert(ARENA.gauntlet_id(i)==ARENA.ORDER[i])
 	assert(room.get_node("PaintedRoom").texture.get_size()==Vector2(1800,1250))
 	var town: Node2D = TOWN.instantiate()
 	assert(town.has_node("Gameplay/Portals/colosseum"))
