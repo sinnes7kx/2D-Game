@@ -506,7 +506,7 @@ func _test_palette_preset(index: int) -> void:
 			spawn_lab.call("open_editor",inventory,item)
 		palette_test.select(0)
 		return
-	item.set_debug_palette_preview(["","777777","777888",""][index],-1)
+	item.set_debug_palette_preview(["","777777","777888",""][index],2 if index in [1,2] else -1)
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
 	_show_details(selected_index)
@@ -519,7 +519,7 @@ func _reroll_selected_seed() -> void:
 	if item == null:
 		return
 	var roll=preload("res://scripts/special_effect_roll_v303.gd")
-	item.set_debug_palette_preview(roll.palette_code(GhostCosmeticRNGV152.fresh_uid()),item.debug_border_tier)
+	item.set_debug_palette_preview(roll.palette_code(GhostCosmeticRNGV152.fresh_uid()),2 if item.debug_border_tier<0 else item.debug_border_tier)
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
 	notice.text = "Palette preview · not saved"
