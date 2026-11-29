@@ -2015,6 +2015,7 @@ func _begin_bow_shot(charged: bool, airborne: bool) -> void:
 		jump_attack_active = true
 		jump_attack_triggered = true
 	if charged:
+		COMBAT_JUICE.play(get_tree().current_scene,global_position,"bow_draw",-21.0)
 		bow_draw_active = true
 		bow_draw_time = 0.0
 		bow_draw_airborne = airborne
@@ -2028,8 +2029,8 @@ func _begin_bow_shot(charged: bool, airborne: bool) -> void:
 		bow_duration = 0.22
 		bow_time_left = bow_duration
 		_play_action_frames(animation, 0.30)
+		COMBAT_JUICE.play(get_tree().current_scene,global_position,"bow_nock",-24.0)
 		_launch_bow_arrow(bow_firing_direction, false)
-	_play_action_sfx(SWING_SFX)
 
 # Charge travel uses normal world collision and water modifiers, without
 # sprinting or resetting the held animation. The actual released strike

@@ -54,6 +54,8 @@ func _draw() -> void:
     var blood: bool = effect_kind in ["hurt", "flesh"]
     var dusty: bool = effect_kind in ["landing", "slam","brace"]
     var particle_color: Color = Color("956e78") if wood else (Color("786e80") if not blood else Color("862c43"))
+    if effect_kind=="water":
+        particle_color=Color("a7c7d8")
     if dusty:
         particle_color = Color("b1a5b5")
     if effect_kind=="metal":
@@ -95,7 +97,7 @@ func _draw() -> void:
         var angle: float = float(frag["rotation"]) * t
         var axis: Vector2 = Vector2.from_angle(angle)
         var ortho: Vector2 = axis.orthogonal()
-        if blood:
+        if blood or effect_kind=="water":
             var flow: Vector2 = frag["speed"]
             flow=flow.normalized()
             draw_line(at-flow*sz*1.6,at,c,sz*0.68,true)

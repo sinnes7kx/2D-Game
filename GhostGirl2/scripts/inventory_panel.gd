@@ -13,6 +13,8 @@ const LOOK_CHOICES_V219 = preload("res://scripts/visual_choices_v216.gd")
 ## Right-click to equip; drag to move; socketing and destruction use explicit actions.
 var inventory
 var selected_index: int = -1
+var selected_identity: GhostItemInstance
+var socket_identity: GhostItemInstance
 var selected_alt_down: bool = false
 var pending_gear_index: int = -1
 var active_page: int = 0
@@ -142,6 +144,7 @@ func focus_item_for_inspection(item: GhostItemInstance) -> void:
 	if index<0:
 		return
 	selected_index=index
+	selected_identity=item
 	_show_details(index)
 
 # Older project copies can still have a Button at the same scene path.
@@ -182,6 +185,13 @@ func _process(_delta: float) -> void:
 		_show_details(selected_index)
 
 func bind_inventory(value: Node) -> void:
+	if is_instance_valid(inventory) and inventory.contents_changed.is_connected(refresh):
+		inventory.contents_changed.disconnect(refresh)
+	if inventory!=value:
+		selected_identity=null
+		socket_identity=null
+		selected_index=-1
+		pending_gear_index=-1
 	inventory = value
 	slots.call("setup", value)
 	if not inventory.contents_changed.is_connected(refresh):
@@ -194,6 +204,7 @@ func toggle() -> void:
 		refresh()
 	else:
 		pending_gear_index = -1
+		socket_identity=null
 
 func set_cursor_item(index: int) -> void:
 	slots.call("set_cursor_item", index)
@@ -201,6 +212,7 @@ func set_cursor_item(index: int) -> void:
 func _on_pick_request(index: int) -> void:
 	if inventory == null:
 		return
+	_resolve_selection()
 	var item: Variant = inventory.get_item(index)
 	if item == null:
 		return
@@ -217,6 +229,7 @@ func _on_cancel_cursor() -> void:
 	cursor_cancel_requested.emit()
 
 func _drop_selected() -> void:
+	_resolve_selection()
 	if selected_index >= 0:
 		cursor_drop_requested.emit(selected_index)
 
@@ -241,9 +254,24 @@ func _sort_backpack() -> void:
 	else:
 		notice.text = "Cannot fit every item; original layout preserved"
 
+# Resolve exact owned objects again whenever item indices may have shifted.
+static func index_for_identity(items: Array, item: GhostItemInstance) -> int:
+	return items.find(item) if item!=null else -1
+
+func _resolve_selection() -> void:
+	if inventory==null:
+		selected_index=-1
+		pending_gear_index=-1
+		return
+	selected_index=index_for_identity(inventory.contents,selected_identity)
+	pending_gear_index=index_for_identity(inventory.contents,socket_identity)
+	if pending_gear_index<0:
+		socket_identity=null
+
 func refresh() -> void:
 	if inventory == null or not is_node_ready():
 		return
+	_resolve_selection()
 	slots.call("set_selected", selected_index)
 	slots.queue_redraw()
 	if selected_index >= 0 and inventory.get_item(selected_index) != null:
@@ -259,6 +287,7 @@ func refresh() -> void:
 	last_recovery_notice = recovery
 
 func _on_slot_pressed(index: int) -> void:
+	_resolve_selection()
 	var item: Variant = inventory.get_item(index)
 	if item == null:
 		return
@@ -268,6 +297,7 @@ func _on_slot_pressed(index: int) -> void:
 		var gear_name: String = str(gear.display_name()) if gear != null else "equipment"
 		if inventory.socket_at(pending_gear_index, index):
 			pending_gear_index = -1
+			socket_identity=null
 			_clear()
 			refresh()
 			notice.text = "%s socketed into %s" % [socketed_name, gear_name]
@@ -275,6 +305,7 @@ func _on_slot_pressed(index: int) -> void:
 			notice.text=inventory.last_add_failure
 		return
 	selected_index = index
+	selected_identity=item
 	slots.call("set_selected", index)
 	_show_details(index)
 
@@ -439,6 +470,7 @@ func _refresh_seed_controls(item: Variant) -> void:
 	saved_seeds.select(0)
 
 func _selected_cosmetic_item() -> GhostItemInstance:
+	_resolve_selection()
 	if inventory == null or selected_index < 0:
 		return null
 	var item: GhostItemInstance = inventory.get_item(selected_index)
@@ -485,6 +517,7 @@ func _on_palette_applied(item: GhostItemInstance) -> void:
 
 func _select_test_spawn(item: GhostItemInstance) -> void:
 	pending_gear_index=-1
+	socket_identity=null
 	var index: int=inventory.contents.find(item)
 	if index<0:
 		return
@@ -529,9 +562,13 @@ func _save_selected_seed() -> void:
 	var item: GhostItemInstance = _selected_cosmetic_item()
 	if item == null:
 		return
+	var previous: Array[Dictionary]=item.saved_cosmetic_looks.duplicate(true)
 	if item.save_cosmetic_look():
-		inventory.save_game()
-		notice.text = "Appearance saved ♥"
+		if not inventory.save_game():
+			item.saved_cosmetic_looks=previous
+			notice.text="Could not save favorite · original list restored"
+		else:
+			notice.text = "Appearance saved ♥"
 	else:
 		notice.text = "16 saved looks maximum per item"
 	_refresh_seed_controls(item)
@@ -540,22 +577,37 @@ func _restore_selected_seed(option_index: int) -> void:
 	var item: GhostItemInstance = _selected_cosmetic_item()
 	if item == null or option_index <= 0:
 		return
+	var previous: Dictionary=item.cosmetic_snapshot()
+	var preview_code: String=item.debug_palette_code
+	var preview_tier: int=item.debug_border_tier
+	var preview_mod: int=item.debug_visual_override
 	if item.restore_cosmetic_look(option_index - 1):
-		inventory.save_game()
+		var saved: bool=inventory.save_game()
+		if not saved:
+			item.apply_appearance_snapshot(previous)
+			item.debug_palette_code=preview_code
+			item.debug_border_tier=preview_tier
+			item.debug_visual_override=preview_mod
 		inventory.contents_changed.emit()
 		inventory.equipment_changed.emit()
-		notice.text = "Favorite appearance restored"
+		notice.text="Favorite appearance restored" if saved else "Could not save favorite · original appearance restored"
 		_show_details(selected_index)
 
 func _equip() -> void:
+	_resolve_selection()
 	if selected_index >= 0 and inventory.equip_at(selected_index):
 		refresh()
 
 func _select_socket() -> void:
+	_resolve_selection()
+	if selected_index<0:
+		return
+	socket_identity=selected_identity
 	pending_gear_index = selected_index
 	notice.text = "Click a gem or rune on any backpack page to fill one socket"
 
 func _request_delete() -> void:
+	_resolve_selection()
 	if inventory == null or not inventory.can_destroy(selected_index):
 		notice.text = "Cannot destroy an equipped or quest item"
 		return
@@ -599,6 +651,9 @@ func clear_selection() -> void:
 
 func _clear() -> void:
 	selected_index = -1
+	selected_identity=null
+	if is_instance_valid(inspect_host):
+		inspect_host.hide()
 	if is_instance_valid(slots):
 		slots.call("set_selected", -1)
 	if is_instance_valid(seed_row):
@@ -715,8 +770,8 @@ func _refresh_glow_editor(item: GhostItemInstance) -> void:
 		return
 	var eligible: bool = _is_glow_item(item)
 	if is_instance_valid(debug_layer_switch):
-		debug_layer_switch.visible = eligible and OS.is_debug_build()
-	glow_editor.visible = eligible and not (OS.is_debug_build() and is_instance_valid(debug_layer_switch) and debug_layer_switch.button_pressed)
+		debug_layer_switch.visible = false # Test controls now have their own host.
+	glow_editor.visible = eligible
 	if not glow_editor.visible:
 		return
 	var bow: bool = item.weapon_style() == "bow"
@@ -844,6 +899,7 @@ func focus_eye_item(item: GhostItemInstance) -> void:
 		return
 	# Equipment stays equipped: this is selection only, no item transfer.
 	selected_index = index
+	selected_identity=item
 	var grid_position: Vector2i = inventory.grid_positions[index] if index < inventory.grid_positions.size() else Vector2i.ZERO
 	active_page = clampi(floori(float(grid_position.y) / 6.0), 0, 7)
 	slots.call("set_page", active_page)
@@ -895,7 +951,7 @@ func _create_cosmetic_radio_panel() -> void:
 func _refresh_cosmetic_radio_panel(item: GhostItemInstance) -> void:
 	if not is_instance_valid(cosmetic_radio_panel):
 		return
-	cosmetic_radio_panel.visible = OS.is_debug_build() and item != null and not _is_eye_item(item) and (not _is_glow_item(item) or (is_instance_valid(debug_layer_switch) and debug_layer_switch.button_pressed))
+	cosmetic_radio_panel.visible = OS.is_debug_build() and item != null and item.get_slot()!="none"
 	if not cosmetic_radio_panel.visible:
 		return
 	for choice in cosmetic_radio_options:
@@ -1024,6 +1080,7 @@ func _preview_look(index: int) -> void:
 	notice.text = "TEST ONLY · " + chosen + (" · EQUIPPED" if equipped else " · INSPECT / EQUIP FIRST") + " · NOT SAVED"
 
 func selected_item_for_inspection() -> GhostItemInstance:
+	_resolve_selection()
 	if inventory == null or selected_index < 0:
 		return null
 	return inventory.get_item(selected_index)

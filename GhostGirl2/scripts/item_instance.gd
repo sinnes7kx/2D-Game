@@ -300,14 +300,20 @@ func save_cosmetic_look() -> bool:
 	return true
 
 func restore_cosmetic_look(index: int) -> bool:
-	debug_visual_override = -1
-	debug_palette_code = ""
-	debug_border_tier=-1
 	if index < 0 or index >= saved_cosmetic_looks.size():
 		return false
 	var snapshot: Dictionary = saved_cosmetic_looks[index]
 	if snapshot.is_empty():
 		return false
+	debug_visual_override = -1
+	debug_palette_code = ""
+	debug_border_tier=-1
+	apply_appearance_snapshot(snapshot)
+	return true
+
+# Apply only previously saved cosmetic fields. Drop identity, rarity ticket,
+# immutable effect palette, affixes and gameplay stats are never modified.
+func apply_appearance_snapshot(snapshot: Dictionary) -> void:
 	cosmetic_seed = int(snapshot.get("cosmetic_seed", -1))
 	cosmetic_uid = str(snapshot.get("cosmetic_uid", ""))
 	gradient_version = clampi(int(snapshot.get("gradient_version", 1)), 1, 2)
@@ -322,7 +328,6 @@ func restore_cosmetic_look(index: int) -> bool:
 	for field in _cosmetic_fields():
 		if snapshot.has(field):
 			set(field, int(snapshot[field]))
-	return true
 
 func reroll_cosmetic_seed() -> int:
 	if get_slot() == "none":
