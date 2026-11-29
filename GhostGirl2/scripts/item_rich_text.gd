@@ -176,6 +176,16 @@ static func _hover_stat(value: float,label_text: String) -> String:
 	var amount: String = "%+.0f%%" % value if is_equal_approx(value,roundf(value)) else "%+.1f%%" % value
 	return "[center][font_size=14][color=%s]%s %s[/color][/font_size][/center]" % [HOVER_STAT,amount,escape(label_text)]
 
+# Inventory slot "sword" is an equipment compatibility key, not the
+# weapon's displayed family. Keep save data and combat classification intact.
+static func weapon_category(style: String) -> String:
+	return str({
+		"bow":"BOW","crossbow":"CROSSBOW","dagger":"DAGGER","dual_dagger":"DUAL DAGGERS",
+		"dual_sword":"DUAL SWORDS","rapier":"RAPIER","spear":"SPEAR","halberd":"HALBERD",
+		"scythe":"SCYTHE","maul":"BLUNT WEAPON","axe":"AXE","twinblade":"TWINBLADE",
+		"blade":"SWORD","sword":"SWORD"
+	}.get(style,"WEAPON"))
+
 static func item_info(item: Variant, advanced: bool = false, hover_layout: bool = false) -> String:
 	if item == null or item.definition == null:
 		return ""
@@ -183,8 +193,8 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	var slot: String = str(item.get_slot())
 	var item_class: String = str(item.definition.item_class)
 	var category: String = ("HEAD ACCESSORY" if slot == "wings" else ("TIARA / DIADEM" if slot == "helm" else slot)) if slot != "none" else item_class
-	if slot == "sword" and item.physical_damage_kind() == "blunt":
-		category = "BLUNT WEAPON"
+	if slot=="sword":
+		category=weapon_category(item.weapon_style())
 	var unique_socketable: bool = item.definition.unique and item_class in ["gem", "rune"]
 	var title: String = special_title_markup(item)
 	if not title.is_empty():

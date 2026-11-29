@@ -8,6 +8,8 @@ const ROLL_CODE = preload("res://scripts/collector_roll_code_v1931.gd")
 const SCYTHE_GLOW = preload("res://scripts/scythe_glow_layer_v211.gd")
 const MARKUP = preload("res://scripts/item_rich_text.gd")
 const ANOMALY_TITLE = preload("res://scripts/anomalous_title_v252.gd")
+const FRAME=preload("res://scripts/special_effect_border_v303.gd")
+var prestige_frame: Control
 const SHARE_CARD = preload("res://scripts/v209_collector_share_card.gd")
 var model: Node2D
 var stage: Control
@@ -44,6 +46,9 @@ func _ready() -> void:
 	center.add_child(panel)
 	UI.apply(panel)
 	panel.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("9a7953"),18))
+	prestige_frame=FRAME.new()
+	add_child(prestige_frame)
+	prestige_frame.call("attach_frame",panel)
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 10)
 	panel.add_child(layout)
@@ -189,6 +194,7 @@ func close_lens() -> void:
 	_on_skill_exit(null)
 	hide()
 	inspected = null
+	prestige_frame.call("bind",null,false)
 	model.call("set_item", null)
 
 func _select_scythe_glow(index: int) -> void:
@@ -288,6 +294,7 @@ func _copy_card() -> void:
 func _refresh_info() -> void:
 	if inspected == null:
 		return
+	prestige_frame.call("bind",inspected,true)
 	info.text = MARKUP.item_info(inspected, advanced_info)
 	info.scroll_to_line(0)
 

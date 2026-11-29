@@ -48,6 +48,14 @@ func _ready() -> void:
                 spectral_color = GhostWeaponFXLibrary.color(int(appearance["color"]))
                 spectral_accent = GhostWeaponFXLibrary.color(int(appearance["accent"]))
                 spectral_label = GhostWeaponFXLibrary.trail_name(spectral_trail)
+                # Genuine special rolls reveal their actual palette, not the
+                # older generic effect colors. No new roll or item mutation.
+                if sample.has_special_effect():
+                    var rolled: Array[Color]=sample.glow_gradient_colors()
+                    if rolled.size()==6:
+                        spectral_color=rolled[0]
+                        spectral_accent=rolled[3]
+                    spectral_label="Prismatic" if sample.is_prismatic() else sample.special_effect_name()
                 if sample.quality in ["set", "unique"] or (sample.quality == "rare" and GhostWeaponFXLibrary.prestige_variant(sample.item_seed, sample.quality) >= 0):
                     rare_signature = posmod(absi(sample.item_seed) * 7 + 131, 6)
         add_to_group("interactable")
