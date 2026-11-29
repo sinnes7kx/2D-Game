@@ -1,4 +1,5 @@
 extends Node2D
+const LIVING_LIGHT=preload("res://scripts/world/living_light_v308.gd")
 ## V1.13 spectral wand forms: one hit event regardless of visual projectile count.
 ## The beam performs one swept, wall-clipped collision query and then fades.
 ## Multi-wisp/triple-star styles are synchronized cosmetic formations, not extra shots.
@@ -36,6 +37,10 @@ const RETURN_RANGE: float = 950.0
 
 func _ready() -> void:
 	self_modulate.a = 0.68
+	if spell_form<5:
+		LIVING_LIGHT.emit_light(self,global_position,effect_color,160.0 if charged else 115.0,0.27 if charged else 0.18,1.8,self)
+	else:
+		LIVING_LIGHT.emit_light(self,global_position,effect_color,185.0,0.29,0.35)
 
 func _physics_process(delta: float) -> void:
 	if spell_form >= 5:
@@ -141,6 +146,12 @@ func _hit_enemy(victim: Node2D) -> void:
 
 func _spawn_contact_effect(where: Vector2) -> void:
 	# Only one burst per resolved collision. Cosmetic wisps share one hit event.
+	LIVING_LIGHT.emit_light(self,where,effect_color,210.0 if charged else 150.0,0.36 if charged else 0.24,0.35)
+	if charged:
+		var scene: Node=get_tree().current_scene
+		var grade: Node=scene.get_node_or_null("GothicGradeV277") if is_instance_valid(scene) else null
+		if is_instance_valid(grade):
+			grade.call("magic_ripple",where)
 	var root: Node = get_tree().current_scene
 	if root == null:
 		return

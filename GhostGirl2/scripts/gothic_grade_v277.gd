@@ -2,6 +2,8 @@ extends CanvasLayer
 ## Screen-space grading after the world, before HUD layer 20. A single
 ## texture sample, no blur/glow render targets, works with GL compatibility.
 const GRADE = preload("res://assets/effects/gothic_grade_v277.gdshader")
+const PERF=preload("res://scripts/performance_profiles_v230.gd")
+const ATMOSPHERE=preload("res://scripts/atmosphere_settings_v278.gd")
 const CONFIG: String = "user://ghost_girl_grade_v277.cfg"
 const NAMES: Array[String] = ["OFF","SOFT","GOTHIC","DEEP GOTHIC"]
 const STRENGTH: Array[float] = [0.0,0.42,0.70,0.94]
@@ -10,6 +12,13 @@ var preset: int = 2
 var screen_rect: ColorRect
 var copy: BackBufferCopy
 var grade_material: ShaderMaterial
+var perf_revision: int=-1
+var room_tint: Vector3=Vector3.ONE
+var target_tint: Vector3=Vector3.ONE
+var ripple_world: Vector2=Vector2.ZERO
+var ripple_age: float=1.0
+var room_initialized: bool=false
+const RIPPLE_LIFE: float=0.46
 
 func _ready() -> void:
 	layer=10
@@ -29,12 +38,67 @@ func _ready() -> void:
 	screen_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_apply()
 
+static func bloom_for(grade_preset: int,quality: int) -> float:
+	return float([0.0,0.035,0.065,0.085][clampi(grade_preset,0,3)]) if quality==PERF.Profile.HIGH else 0.0
+
+static func tint_for_room(key: String) -> Vector3:
+	match key:
+		"lanternhaven","candle_reliquary","ashglass_vault","ashen_causeway": return Vector3(1.055,1.008,0.955)
+		"drowned_rose_reliquary","weeping_brook","hollow_veil_moor","lily_pond": return Vector3(0.955,1.006,1.065)
+		"observatory","moonwake_crypt","crypt_gallery": return Vector3(0.98,0.975,1.06)
+		"garden","garden_bridge","glasshouse": return Vector3(0.99,1.025,1.01)
+		_: return Vector3.ONE
+
+func set_room(key: String) -> void:
+	target_tint=tint_for_room(key)
+	if not room_initialized:
+		room_tint=target_tint
+		room_initialized=true
+	ripple_age=RIPPLE_LIFE
+	if grade_material!=null:
+		grade_material.set_shader_parameter("ripple_strength",0.0)
+
+static func ripple_allowed(grade_preset: int,quality: int,atmosphere: float) -> bool:
+	return grade_preset>0 and quality==PERF.Profile.HIGH and atmosphere>0.0
+
+func magic_ripple(where: Vector2) -> void:
+	if not ripple_allowed(preset,PERF.profile,ATMOSPHERE.strength()):
+		return
+	if ripple_age<0.18:
+		return # bounded: only one soft distortion at a time
+	ripple_world=where
+	ripple_age=0.0
+
+func _process(delta: float) -> void:
+	if perf_revision!=PERF.revision:
+		_apply()
+	room_tint=room_tint.lerp(target_tint,1.0-exp(-delta*2.7))
+	if preset>0:
+		grade_material.set_shader_parameter("room_tint",Vector3.ONE.lerp(room_tint,ATMOSPHERE.strength()))
+	ripple_age=minf(RIPPLE_LIFE,ripple_age+delta)
+	if not ripple_allowed(preset,PERF.profile,ATMOSPHERE.strength()) or ripple_age>=RIPPLE_LIFE:
+		grade_material.set_shader_parameter("ripple_strength",0.0)
+		return
+	var vp: Viewport=get_viewport()
+	var viewport_size: Vector2=vp.get_visible_rect().size
+	if viewport_size.x<=0.0 or viewport_size.y<=0.0:
+		return
+	var screen: Vector2=vp.get_canvas_transform()*ripple_world
+	var u: float=ripple_age/RIPPLE_LIFE
+	grade_material.set_shader_parameter("ripple_center",screen/viewport_size)
+	grade_material.set_shader_parameter("ripple_phase",u)
+	grade_material.set_shader_parameter("ripple_radius",120.0)
+	grade_material.set_shader_parameter("ripple_strength",2.4*sin(u*PI)*ATMOSPHERE.strength())
+
 func _apply() -> void:
+	perf_revision=PERF.revision
 	screen_rect.visible=preset>0
 	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT if preset>0 else BackBufferCopy.COPY_MODE_DISABLED
 	grade_material.set_shader_parameter("strength",STRENGTH[preset])
 	grade_material.set_shader_parameter("vignette",VIGNETTE[preset])
 	grade_material.set_shader_parameter("atmosphere",0.012+float(preset)*0.009)
+	grade_material.set_shader_parameter("bloom_amount",bloom_for(preset,PERF.profile))
+	grade_material.set_shader_parameter("lens_amount",float(preset)*0.022)
 
 func cycle() -> String:
 	preset=(preset+1)%NAMES.size()

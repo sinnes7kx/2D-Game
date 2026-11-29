@@ -1,6 +1,7 @@
 extends RefCounted
 ## Centralized cosmetic emitters. No gameplay damage/physics/save mutations.
 const BURST: Script = preload("res://scripts/impact_burst_v149.gd")
+const LIVING_LIGHT=preload("res://scripts/world/living_light_v308.gd")
 const POOL: Script = preload("res://scripts/blood_pool_v149.gd")
 const MAX_BURSTS: int = 26
 const MAX_POOLS: int = 24
@@ -33,6 +34,7 @@ static func burst(parent: Node, where: Vector2, kind: String = "stone", strength
     fx.set("direction", heading)
     fx.set("seed_value", seed)
     _attach_at(parent,fx,where)
+    LIVING_LIGHT.emit_contact(parent,where,kind,strength)
 
 static func pool(parent: Node, where: Vector2, seed: int = 0, scale_value: float = 1.0, tint: Color = Color("481d2b")) -> void:
     if not is_instance_valid(parent) or not parent.is_inside_tree():

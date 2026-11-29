@@ -1,4 +1,5 @@
 extends Node2D
+const LIVING_LIGHT=preload("res://scripts/world/living_light_v308.gd")
 ## v1.25 Moonfall Blizzard — an original area spell. Falling shards are visual.
 ## Damage is delivered once per enemy at each fixed storm pulse, never once
 ## per snowflake, and is stopped by solid walls.
@@ -54,6 +55,7 @@ func _physics_process(delta: float) -> void:
         pulse_left += pulse_seconds
         pulse_flash = 1.0
         _apply_storm_pulse()
+        LIVING_LIGHT.emit_light(self,global_position,main_color,storm_radius*2.35,0.24,0.65)
     if age >= life_seconds + 0.20:
         queue_free()
 

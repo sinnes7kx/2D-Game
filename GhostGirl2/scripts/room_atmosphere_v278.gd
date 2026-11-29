@@ -2,6 +2,9 @@ extends Node2D
 ## Room-owned presentation. Existing editable lamp/shrine markers are the
 ## only sources. The nearest bounded pool lights actual world CanvasItems.
 const SETTINGS = preload("res://scripts/atmosphere_settings_v278.gd")
+const LIVING_LIGHT=preload("res://scripts/world/living_light_v308.gd")
+const LANTERN_AIR=preload("res://scripts/world/lantern_air_v309.gd")
+var lantern_air: Node2D
 const SOUNDSCAPE=preload("res://scripts/world/room_soundscape.gd")
 const TEXTURES = preload("res://scripts/atmosphere_textures_v278.gd")
 const PERF = preload("res://scripts/performance_profiles_v230.gd")
@@ -93,6 +96,13 @@ func _ready() -> void:
 		halo.visible=false
 		add_child(halo)
 		halos.append(halo)
+	var living: Node2D=LIVING_LIGHT.new()
+	living.name="LivingLightV308"
+	living.set("actor",actor)
+	add_child(living)
+	lantern_air=LANTERN_AIR.new()
+	lantern_air.name="LanternAirV309"
+	add_child(lantern_air)
 	initialized=true
 	_refresh()
 	var soundscape: Node=SOUNDSCAPE.new()
@@ -242,6 +252,15 @@ func _refresh() -> void:
 			entry["distance"]=at.distance_squared_to(focus)
 			candidates.append(entry)
 	candidates.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a["distance"])<float(b["distance"]))
+	if is_instance_valid(lantern_air):
+		lantern_air.call("sync_sources",candidates,room_key)
+	var painted: Node=room_root.get_node_or_null("PaintedRoom")
+	if is_instance_valid(painted) and painted.has_method("set_water_light"):
+		if candidates.is_empty() or PERF.profile==PERF.Profile.LOW:
+			painted.call("set_water_light",Vector2.ZERO,Color.WHITE,0.0)
+		else:
+			var nearest: Dictionary=candidates[0]
+			painted.call("set_water_light",nearest["at"],nearest["color"],float(nearest["energy"])*strength)
 	for i in range(lights.size()):
 		var lamp: PointLight2D = lights[i]
 		var active: bool = i<budget and i<candidates.size()
