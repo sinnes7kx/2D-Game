@@ -5,6 +5,7 @@ const DIAGONAL = preload("res://scripts/ghost_diagonal_art_v247.gd")
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
 const PAINTED_V287 = preload("res://scripts/painted_relic_art_v287.gd")
 const SERAPH = preload("res://assets/ui/weapons_v292/seraph_reaper_held.svg")
+const SERAPH_BLADE = preload("res://assets/ui/weapons_v292/seraph_reaper_blade_mask.svg")
 const MODELS: Dictionary = {
 	"ivory_duelist_rapier_v286":preload("res://assets/ui/weapons_v286/ivory_duelist_rapier_v286.svg"),
 	"nightglass_rapier_v286":preload("res://assets/ui/weapons_v286/nightglass_rapier_v286.svg"),
@@ -210,6 +211,15 @@ static func draw_melee(canvas: Node2D, id: String, grip: Vector2, tip: Vector2, 
 	canvas.draw_set_transform(grip,axis.angle(),Vector2(1.0,-1.0 if mirror_blade else 1.0))
 	var tint: Color = Color.WHITE.lerp(pigment.lerp(surface,0.30),0.50)
 	canvas.draw_texture_rect(tex,rect,false,tint)
+	if seraph and colors.size()>=2:
+		# Blade-only texture regions retain etched metal, never recolor the haft.
+		var mask_size: Vector2=SERAPH_BLADE.get_size()
+		for i in range(16):
+			var u: float=float(i)/16.0
+			var ink: Color=GhostCosmeticRNGV152.sample_palette(colors,u)
+			var source: Rect2=Rect2(mask_size.x*u,0,mask_size.x/16.0,mask_size.y)
+			var dest: Rect2=Rect2(rect.position.x+rect.size.x*u,rect.position.y,rect.size.x/16.0,rect.size.y)
+			canvas.draw_texture_rect_region(SERAPH_BLADE,dest,source,ink.lerp(Color.WHITE,0.10))
 	var edge: PackedVector2Array = cutting_edge(id,painted!=null)
 	if glow>0.0 and edge.size()>1:
 		if colors.is_empty() or look.is_empty():

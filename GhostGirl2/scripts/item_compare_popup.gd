@@ -4,7 +4,8 @@ const ITEM_MARKUP = preload("res://scripts/item_rich_text.gd")
 const ANOMALY_TITLE = preload("res://scripts/anomalous_title_v252.gd")
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
-const SINGLE_WIDTH: float = 240.0
+const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
+const SINGLE_WIDTH: float = 272.0
 const COLUMN_GAP: float = 8.0
 const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
 var pinned: bool = false
@@ -14,6 +15,7 @@ var _current_item: Variant = null
 var _equipped_item: Variant = null
 var _current_glitter: Control
 var _equipped_glitter: Control
+var _previews: Array[Dictionary] = []
 
 @onready var current_panel: PanelContainer = $Columns/Current
 @onready var equipped_panel: PanelContainer = $Columns/Equipped
@@ -69,6 +71,53 @@ func _ready() -> void:
     current_body.meta_hover_ended.connect(_on_current_dot_exit)
     equipped_body.meta_hover_started.connect(_on_equipped_dot_hover)
     equipped_body.meta_hover_ended.connect(_on_equipped_dot_exit)
+    _previews.append(_make_preview(current_panel,current_body))
+    _previews.append(_make_preview(equipped_panel,equipped_body))
+
+# A small one-shot viewport uses the exact Collector Lens weapon model.
+# Nonweapons use their actual definition icon. No invented stock art.
+func _make_preview(panel: PanelContainer, body: RichTextLabel) -> Dictionary:
+    var art: TextureRect=TextureRect.new()
+    art.name="ItemArtwork"
+    art.custom_minimum_size=Vector2(0,104)
+    art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+    art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    var layout: Node=panel.get_node("Layout")
+    layout.add_child(art)
+    layout.move_child(art,body.get_index())
+    var viewport: SubViewport=SubViewport.new()
+    viewport.size=Vector2i(168,112)
+    viewport.transparent_bg=true
+    viewport.world_2d=World2D.new()
+    viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+    art.add_child(viewport)
+    var model: Node2D=MODEL.new()
+    viewport.add_child(model)
+    model.position=Vector2(84,56)
+    model.scale=Vector2.ONE*0.88
+    model.set_process(false)
+    return {"art":art,"viewport":viewport,"model":model}
+
+func _set_preview(index: int, value: Variant) -> void:
+    var view: Dictionary=_previews[index]
+    var art: TextureRect=view["art"]
+    var viewport: SubViewport=view["viewport"]
+    var model: Node2D=view["model"]
+    art.visible=value!=null and value.definition!=null
+    if not art.visible:
+        viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+        model.call("set_item",null)
+        art.texture=null
+        return
+    if value.get_slot() in ["sword","wand"]:
+        model.call("set_item",value)
+        art.texture=viewport.get_texture()
+        viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+    else:
+        viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+        model.call("set_item",null)
+        art.texture=value.definition.icon
 
 func display_item(item: Variant, equipped: Variant = null, _advanced: bool = false) -> void:
     if item == null:
@@ -82,6 +131,8 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     equipped_panel.visible = comparing
     _current_glitter.call("bind",item,true)
     _equipped_glitter.call("bind",equipped,comparing)
+    _set_preview(0,item)
+    _set_preview(1,equipped if comparing else null)
     current_title.text = item.display_name()
     _quality_border(current_panel, item)
     rare_star.hide()
@@ -101,7 +152,7 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
         lines = maxi(lines, equipped_body.text.count("\n") + 2)
     var screen: Vector2 = get_viewport_rect().size
     var allowed_height: float = maxf(220.0, screen.y - 24.0)
-    var desired_height: float = minf(allowed_height, clampf(76.0 + lines * 21.0, 160.0, 550.0))
+    var desired_height: float = minf(allowed_height, clampf(180.0 + lines * 21.0, 265.0, 650.0))
     var desired_width: float = DOUBLE_WIDTH if comparing else SINGLE_WIDTH
     desired_width = minf(desired_width, maxf(180.0, screen.x - 20.0))
     custom_minimum_size = Vector2.ZERO
@@ -148,7 +199,7 @@ func _on_equipped_dot_exit(_meta: Variant) -> void:
 
 func _quality_border(panel: PanelContainer, item: Variant) -> void:
     var metal: Color = Color("7c6347").lerp(item.quality_color(),0.55)
-    panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100c13"),metal,10,true))
+    panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),metal,10,true))
 
 func _rare_details(item: Variant) -> String:
     var lines: Array[String] = ["RARE SEEDED APPEARANCE", "Cosmetic seed: %d" % item.cosmetic_seed_number()]
