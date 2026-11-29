@@ -119,6 +119,7 @@ var crossbow_heavy: bool = false
 var crossbow_item: GhostItemInstance = null
 var crossbow_heading: Vector2 = Vector2.RIGHT
 var crossbow_fired: bool = false
+var ranged_recovery_left: float = 0.0
 var bow_time_left: float = 0.0
 var bow_duration: float = 0.0
 var bow_release_done: bool = false
@@ -371,6 +372,7 @@ func snap_render_after_teleport() -> void:
 		camera.reset_smoothing()
 
 func _physics_process(delta: float) -> void:
+	ranged_recovery_left = maxf(0.0, ranged_recovery_left - delta)
 	if world == null:
 		return
 	var menu_open: bool=world.ui.is_menu_open()
@@ -1853,7 +1855,7 @@ func _clear_crossbow() -> void:
 	crossbow_fired = false
 
 func _begin_crossbow(heavy: bool, airborne: bool) -> void:
-	if crossbow_stage != 0 or carrying != null or world == null or world.inventory == null:
+	if ranged_recovery_left > 0.0 or crossbow_stage != 0 or carrying != null or world == null or world.inventory == null:
 		return
 	var held: GhostItemInstance = world.inventory.get_equipped("sword")
 	var cost: float = _attack_action_cost(heavy)
@@ -1913,6 +1915,8 @@ func _launch_crossbow_bolt() -> void:
 	var root: Node = get_tree().current_scene
 	if root == null:
 		return
+	# Shared release-to-release recovery also survives weapon swaps and dodges.
+	ranged_recovery_left = (1.10 if crossbow_heavy else 0.85) / maxf(0.5, 1.0 + _stat("attack_speed_pct") / 100.0)
 	var base: String = str(crossbow_item.definition.item_id)
 	var base_count: int = CROSSBOW_V236.bolt_count(base)
 	var mod: String = crossbow_item.active_weapon_mod(world.room == "lanternhaven")
@@ -1960,7 +1964,7 @@ func _launch_crossbow_bolt() -> void:
 func _begin_bow_shot(charged: bool, airborne: bool) -> void:
 	if world == null or world.inventory == null or _weapon_style() != "bow" or carrying != null:
 		return
-	if bow_time_left > 0.0 or bow_draw_active:
+	if ranged_recovery_left > 0.0 or bow_time_left > 0.0 or bow_draw_active:
 		return
 	# Charge stamina is paid once, at the beginning, not every held frame.
 	var cost: float = _attack_action_cost(charged)
@@ -2087,6 +2091,9 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	var equipped: GhostItemInstance = world.inventory.get_equipped("sword")
 	if equipped == null or equipped.weapon_style() != "bow":
 		return
+	var base_id: String = str(equipped.definition.item_id)
+	var interval: float = 0.55 if base_id.contains("longbow") or base_id.contains("recurve") else 0.40
+	ranged_recovery_left = interval / maxf(0.5, 1.0 + _stat("attack_speed_pct") / 100.0)
 	var relic_origin: Vector2 = global_position+Vector2(0,-39)+heading.normalized()*31.0
 	if DIAGONAL_ART_V247.is_painted_bow_combat(str(body_art.animation)) and not equipped.uses_forge_bow():
 		var wrist: Vector2 = DIAGONAL_ART_V247.hand_local(body_art)
