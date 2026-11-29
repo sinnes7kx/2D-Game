@@ -378,6 +378,9 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	var score: Node=get_node_or_null("ContinuousScoreV315")
+	if is_instance_valid(score):
+		score.call("set_room",room)
 	var grade: Node=get_node_or_null("GothicGradeV277")
 	if is_instance_valid(grade):
 		grade.call("set_room",room)
