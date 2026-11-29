@@ -40,6 +40,7 @@ static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 		"surface_phase": float(look.get("surface_phase", 0.0)),
 		"surface_speed": float(look.get("surface_speed", 0.5)),
 		"surface_colors": look.get("surface_colors", metals),
+		"blade_palette": look.get("blade_palette", []),
 		"metal": steel, "shade": steel.darkened(0.44), "edge": steel.lightened(0.63),
 		"accent": accent, "grip": grip.darkened(0.58)
 	}
@@ -130,6 +131,18 @@ static func draw_blade(canvas: Node2D, root: Vector2, tip: Vector2, width: float
 	canvas.draw_colored_polygon(PackedVector2Array([root, tip, right[2], right[1], right[0]]), shade)
 	var time: float = float(Time.get_ticks_msec() % 3600000) / 1000.0 if phase < 0.0 else phase
 	SURFACE.draw_surface(canvas, left, right, p, time)
+	var palette: Array=p.get("blade_palette",[])
+	if palette.size()>=2:
+		# Saturated physical color inside the real blade outline; no hilt tint.
+		for i in range(12):
+			var u: float=float(i)/12.0
+			var v: float=float(i+1)/12.0
+			var l0: Vector2=SURFACE.at_edge(left,u)
+			var l1: Vector2=SURFACE.at_edge(left,v)
+			var r0: Vector2=SURFACE.at_edge(right,u)
+			var r1: Vector2=SURFACE.at_edge(right,v)
+			var ink: Color=GhostCosmeticRNGV152.sample_palette(palette,(u+v)*0.5)
+			canvas.draw_colored_polygon(PackedVector2Array([l0,l1,r1,r0]),Color(ink.r,ink.g,ink.b,0.68))
 	_draw_forged_bevels(canvas, left, right, p)
 	# Broken highlights read as worn, ground steel, not a neon outline.
 	for i in range(3):

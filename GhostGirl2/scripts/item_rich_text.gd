@@ -7,7 +7,7 @@ const MUTED = "#a19aa4"
 const GREEN = "#9bcfb4"
 const RED = "#e6a2a2"
 const BLUE = "#a8bcff"
-const HOVER_STAT = "#87a9f6"
+const HOVER_STAT = "#b4d2ff"
 const HOVER_DAMAGE = "#f3df86"
 const PALE = "#d9ccd7"
 const FLAVOUR = "#c99fd4"
@@ -41,7 +41,7 @@ static func special_title(item: Variant) -> String:
 static func special_title_markup(item: Variant) -> String:
 	if special_title(item).is_empty():
 		return ""
-	var colors: Array[Color] = item.effect_dot_colors()
+	var colors: Array[Color] = item.glow_gradient_colors()
 	var ink: Color = colors[0].lerp(Color.WHITE,0.28)
 	return "[font_size=17][color=%s][b]Prismatic[/b][/color][/font_size]" % color_to_tag(ink)
 
@@ -49,7 +49,7 @@ static func cosmetic_indicator(item: Variant) -> Array[Color]:
 	var out: Array[Color] = []
 	if item==null or item.get_slot()=="none":
 		return out
-	return item.effect_dot_colors()
+	return item.glow_gradient_colors()
 
 static func skill_hover_details(item: Variant, meta: String) -> String:
 	if item == null or meta != "skill:granted":
@@ -193,7 +193,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	var ability: String = SKILLS.label(item)
 	if slot == "sword":
 		if hover_layout:
-			out.append("[left][color=%s][font_size=36]%.1f[/font_size][font_size=12] Damage[/font_size][/color][font_size=11][color=%s]  %d Range[/color][/font_size][/left]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,display_range(item.weapon_reach())])
+			out.append("[center][color=%s][font_size=26]%.1f[/font_size][font_size=12] Damage[/font_size][/color][font_size=11][color=%s]  %d Range[/color][/font_size][/center]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,display_range(item.weapon_reach())])
 		else:
 			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %d Range[/color][/font_size]" % [item.weapon_damage(), MUTED, display_range(item.weapon_reach())])
 	if item.ethereal:
@@ -220,14 +220,20 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		var special: String = str(preload("res://scripts/weapon_mods_v250.gd").LABELS.get(item.weapon_mod, ""))
 		if not special.is_empty():
 			out.append(_hover_center("[font_size=15][color=%s]%s[/color][/font_size]" % [HOVER_STAT if hover_layout else "#ffffff",escape(special)],hover_layout))
-	if OS.is_debug_build() and not item.debug_weapon_mod.is_empty():
+	if OS.is_debug_build() and not hover_layout and not item.debug_weapon_mod.is_empty():
 		var preview: String = str(preload("res://scripts/weapon_mods_v250.gd").LABELS.get(item.debug_weapon_mod, ""))
 		out.append("[font_size=12][color=#9cb9de]TEST ONLY · %s (Lanternhaven)[/color][/font_size]" % escape(preview))
 	if not ability.is_empty():
 		var parts: PackedStringArray = ability.split(" · ", true, 1)
 		out.append(_hover_center("[url=skill:granted][font_size=14][color=%s]Grants %s[/color][/font_size][/url]" % [GOLD,escape(parts[0])],true) if hover_layout else "[url=skill:granted][font_size=15][color=#ffffff]Grants %s[/color][/font_size][/url]" % escape(parts[0]))
 	if int(item.sockets) > 0:
-		out.append("[font_size=13][color=%s]◈  SOCKETS (%d/%d)[/color][/font_size]" % [GOLD, item.socketed.size(), item.sockets])
+		if hover_layout:
+			var rings: Array[String] = []
+			for i in range(int(item.sockets)):
+				rings.append("[color=%s]%s[/color]" % [GOLD if i>=item.socketed.size() else HOVER_STAT,"◎" if i>=item.socketed.size() else "◉"])
+			out.append("[center][font_size=25]"+ "  ".join(rings)+"[/font_size][/center]")
+		else:
+			out.append("[font_size=13][color=%s]◈  SOCKETS (%d/%d)[/color][/font_size]" % [GOLD, item.socketed.size(), item.sockets])
 		for jewel in item.socketed:
 			var name: String = str(jewel.get("name", "Gem"))
 			var special: bool = str(jewel.get("id", "")) in ["malady_jewel", "delirium_jewel", "exile_jewel"]
@@ -240,8 +246,10 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	if slot == "dress" and item.is_ethereal_dress():
 		out.append("[color=#c1d8e4]Ethereal[/color]")
 	var flavor: String = str(item.definition.description).strip_edges()
-	if advanced and not flavor.is_empty():
-		out.append("[font_size=13][color=%s][i]%s[/i][/color][/font_size]" % [FLAVOUR, escape(flavor)])
+	if item.quality=="unique" and str(item.definition.item_id)=="rosemirror_twinblade_v170":
+		flavor="A rose remembers every wound."
+	if (advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))) and not flavor.is_empty():
+		out.append(_hover_center("[font_size=12][color=#bba38e][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout))
 	if not advanced:
 		if slot in ["sword", "wand"]:
 			out.append("[font_size=11][color=%s]P · Inspect[/color][/font_size]" % MUTED)

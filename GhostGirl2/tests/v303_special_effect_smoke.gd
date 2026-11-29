@@ -79,7 +79,7 @@ func _verify() -> void:
 	popup.call("display_item",item,ordinary,false)
 	var current_border: Control = popup.get("_current_glitter")
 	var equipped_border: Control = popup.get("_equipped_glitter")
-	assert(current_border.visible and not equipped_border.visible)
+	assert(current_border.visible and equipped_border.visible)
 	assert(MARKUP.special_title(item).is_empty())
 	assert(MARKUP.item_info(item,false).count("●")==6)
 	item.restore_special_effect({"effect_palette_code_v303":"777777","special_effect_v303":3})
@@ -101,11 +101,29 @@ func _verify() -> void:
 		item.restore_special_effect({"effect_palette_code_v303":"777777","special_effect_v303":category})
 		assert(item.is_prismatic() and int(item.collector_appearance()["special_effect"])==category)
 	popup.call("display_item",ordinary,item,false)
-	assert(not current_border.visible and equipped_border.visible)
+	assert(current_border.visible and equipped_border.visible)
 	ordinary.rainbow_skin=true
 	assert(not ordinary.is_prismatic() and MARKUP.special_title(ordinary).is_empty())
 	ordinary.rainbow_skin=false
 	assert(CHOICES.effect_scale(ordinary)==0.0)
+	if OS.is_debug_build():
+		var genuine: Array[Color]=item.effect_dot_colors()
+		var original_stats: Dictionary=item.all_stats()
+		var original_record: String=item.effect_palette_code_v303
+		item.debug_palette_code="777888"
+		assert(item.glow_gradient_colors()!=genuine)
+		assert(item.is_prismatic() and item.effect_palette_code_v303==original_record)
+		assert(item.all_stats()==original_stats)
+		assert(item.collector_appearance()["blade_palette"]==item.glow_gradient_colors())
+		popup.call("display_item",item,ordinary,false)
+		assert(current_border.get("_colors")==item.glow_gradient_colors())
+		item.debug_palette_code=""
+		assert(item.glow_gradient_colors()==genuine)
+	item.sockets=3
+	var hover: String=MARKUP.item_info(item,false,true)
+	assert(hover.count("◎")==3 and hover.count("●")==6)
+	assert(hover.contains(MARKUP.HOVER_STAT))
+	assert(popup.get("_previews").size()==2)
 	popup.free()
 	print("v303 effect roll fixtures: ",total,", all ",categories.size()," categories")
 	quit(0)

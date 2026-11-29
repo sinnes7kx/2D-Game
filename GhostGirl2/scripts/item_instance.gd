@@ -26,6 +26,7 @@ var _effect_dot_cache: Array[Color] = []
 # In-memory debug inspection only. Intentionally omitted from save dictionaries,
 # cosmetic snapshots and normal RNG; never changes genuine rare rolls.
 var debug_visual_override: int = -1
+var debug_palette_code: String = "" # Preview only; never saved or used for genuine rarity.
 var debug_mythic_variant: int = -1
 # User-chosen eye styling is cosmetic personalization, never a rarity roll.
 # -1 means original deterministic drop look (old saves are unchanged).
@@ -375,6 +376,8 @@ func has_six_white_glow() -> bool:
 	return is_prismatic() and effect_palette_code_v303=="000000"
 
 func glow_gradient_colors() -> Array[Color]:
+	if OS.is_debug_build() and SPECIAL_ROLL.valid_code(debug_palette_code):
+		return SPECIAL_ROLL.colors(debug_palette_code,drop_effect_identity()+":preview")
 	if rainbow_skin and not has_special_effect():
 		return [Color("ff426d"), Color("ffce55"), Color("79ff9e"), Color("4cdefe"), Color("9b70ff"), Color("ff75d9")]
 	return effect_dot_colors()
@@ -544,7 +547,7 @@ func presentation_key() -> String:
 	return str([get_instance_id(), str(definition.item_id) if definition!=null else "", get_slot(), quality,
 		item_seed, cosmetic_seed, cosmetic_uid, gradient_version, origin_room, regional_rank,
 		special_effect_v303, effect_palette_code_v303, rare_visual_mod, rainbow_skin,
-		debug_visual_override, debug_mythic_variant, debug_collector_tier, debug_color_mode,
+		debug_palette_code, debug_visual_override, debug_mythic_variant, debug_collector_tier, debug_color_mode,
 		debug_glow_motif, debug_surface_mode, debug_forge_guard, debug_forge_grip,
 		palette_index, decoration_index, weapon_base_index, weapon_gradient_index,
 		weapon_detail_a_index, weapon_detail_b_index, weapon_fx_style_index, weapon_fx_color_index,
@@ -586,13 +589,16 @@ func collector_appearance() -> Dictionary:
 	if has_special_effect():
 		look["glow_motif"]=special_effect_v303-1
 		look["particle_tier"]=2
-		look["prism_colors"]=effect_dot_colors()
+		look["prism_colors"]=glow_gradient_colors()
 	elif not mythic and not rainbow_skin:
 		look["particle"]=0
 		look["particle_tier"]=0
 		look["surface_mode"]=mini(int(look.get("surface_mode",0)),1)
 		look["signature"]=0
 		look["region_rank"]=0
+	# Physical blade pigment is distinct from the grip, decoration and FX.
+	# In particular, six-blue rolls retain their hue instead of whitening.
+	look["blade_palette"]=glow_gradient_colors()
 	return look
 
 # Only independently rolled collector-level cosmetics earn the tooltip star.
