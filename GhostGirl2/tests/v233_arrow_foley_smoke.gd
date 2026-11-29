@@ -1,6 +1,7 @@
 extends SceneTree
 const ARROW = preload("res://scripts/arrow_impact_audio_v233.gd")
 const JUICE = preload("res://scripts/combat_juice_v194.gd")
+const PROJECTILE=preload("res://scripts/bow_arrow_v126.gd")
 const GAME = preload("res://scripts/game.gd")
 
 func _initialize() -> void:
@@ -30,6 +31,15 @@ func _verify() -> void:
     if audio_hashes.size() != 6:
         _fail("Material audio must not reuse identical samples")
         return
+    for surface in ["flesh","wood","stone","metal","water"]:
+        assert(PROJECTILE.physical_impact_kind(surface)==surface)
+    assert(PROJECTILE.physical_impact_kind("magic")=="poise")
+    assert(PROJECTILE.physical_impact_kind("unknown")=="stone")
+    var draw: AudioStreamWAV=JUICE._render("bow_draw")
+    var nock: AudioStreamWAV=JUICE._render("bow_nock")
+    assert(draw.mix_rate==JUICE.RATE and nock.mix_rate==JUICE.RATE)
+    assert(draw.data.size()>nock.data.size() and nock.data.size()>1000)
+    assert(hash(draw.data)!=hash(nock.data))
     JUICE.set_sound_level(0.0)
     ARROW.play(node, Vector2.ZERO, "wood", false)
     if get_nodes_in_group("ghost_impact_audio").size() != 0:
