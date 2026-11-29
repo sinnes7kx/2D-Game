@@ -11,6 +11,7 @@ var favorites: CheckButton
 var family_filter: OptionButton
 var quality_filter: OptionButton
 var order_filter: OptionButton
+var collector_filter: OptionButton
 var equip: Button
 var exhibition_row: HBoxContainer
 var deposit: Button
@@ -116,11 +117,18 @@ func _ready() -> void:
 	advanced.add_child(quality_filter)
 	order_filter = OptionButton.new()
 	order_filter.name = "SortFilterV208"
-	for label_text in ["Original order", "Highest quality first", "Name A-Z", "Equipment family"]:
+	for label_text in ["Original order", "Highest quality first", "Name A-Z", "Equipment family", "Collector effects first"]:
 		order_filter.add_item(label_text)
 	order_filter.tooltip_text = "Only changes this list; never rearranges stored inventory"
 	order_filter.item_selected.connect(func(_i: int) -> void: refresh())
 	advanced.add_child(order_filter)
+	collector_filter=OptionButton.new()
+	collector_filter.name="CollectorFilter"
+	for label_text in FILTERS.COLLECTION_FILTERS:
+		collector_filter.add_item(label_text)
+	collector_filter.tooltip_text="Genuine drop effects and collection status; no debug rarity"
+	collector_filter.item_selected.connect(func(_i: int) -> void: refresh())
+	advanced.add_child(collector_filter)
 	list = ItemList.new()
 	list.custom_minimum_size = Vector2(0, 320)
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -205,6 +213,7 @@ func open_vault(value: Node, candidate: GhostItemInstance, preferred_slot: int =
 	family_filter.select(0)
 	quality_filter.select(0)
 	order_filter.select(0)
+	collector_filter.select(0)
 	show()
 	_set_grid_mode(_can_transfer() and candidate==null and preferred_slot<0)
 	if preferred_slot >= 0 and preferred_slot < display_slot.item_count:
@@ -220,17 +229,22 @@ func refresh() -> void:
 	list.clear()
 	shown.clear()
 	var candidates: Array = inventory.vault if source_view.selected == 0 else inventory.contents
-	var filtered: Array[GhostItemInstance] = FILTERS.filtered(candidates, FILTERS.FAMILIES[family_filter.selected], FILTERS.QUALITIES[quality_filter.selected], order_filter.selected, favorites.button_pressed, search.text)
+	var filtered: Array[GhostItemInstance] = FILTERS.filtered(candidates, FILTERS.FAMILIES[family_filter.selected], FILTERS.QUALITIES[quality_filter.selected], order_filter.selected, favorites.button_pressed, search.text,collector_filter.selected)
 	for item in filtered:
 		var worn: bool = inventory.get_equipped(item.get_slot())==item
 		var marks: String = ("★ " if item.collector_favorite else "")+("◆ " if item.collector_locked else "")+("✓ " if worn else "")
-		var label_text: String = marks+item.display_name()+"   ·   "+item.collector_material_label()
+		var label_text: String = marks+item.display_name()
+		if item.has_special_effect():
+			label_text+="   ·   "+FILTERS.collector_label(item)
+		if item.exhibition_slot>=0:
+			label_text+=" · Display %d" % (item.exhibition_slot+1)
 		if item.is_broken():
 			label_text+=" · Broken"
 		shown.append(item)
 		var index: int = list.add_item(label_text, item.definition.icon)
 		list.set_item_custom_fg_color(index, item.quality_color())
 	count_label.text = "BACKPACK  ·  %d treasures" % candidates.size() if source_view.selected==1 else "STASH  ·  %d / %d" % [inventory.vault.size()+inventory.unresolved_vault.size(),inventory.VAULT_CAPACITY]
+	count_label.text += "  ·  %d shown" % shown.size()
 	exhibition_row.visible=source_view.selected==0
 	withdraw.visible=source_view.selected==0
 	deposit.visible=source_view.selected==1
@@ -262,7 +276,7 @@ func _update_buttons() -> void:
 	favorite.disabled = not (stored or carried)
 	lock.disabled = not (stored or carried)
 	if stored or carried:
-		details.text = "%s  ·  %s  ·  %s" % [selected_item.display_name(), selected_item.collector_material_label(), "Stored safely" if stored else ("Equipped" if worn else "In backpack")]
+		details.text = "%s  ·  %s  ·  %s" % [selected_item.display_name(), FILTERS.collector_label(selected_item), "Stored safely" if stored else ("Equipped" if worn else "In backpack")]
 		favorite.text = "Unfavorite" if selected_item.collector_favorite else "Favorite"
 		lock.text = "Unlock" if selected_item.collector_locked else "Protect"
 		if stored and selected_item.exhibition_slot >= 0:
@@ -298,7 +312,7 @@ func _withdraw() -> void:
 		details.text = "Cannot withdraw: backpack full or save unavailable. Item remains in vault."
 
 func _inspect() -> void:
-	if selected_item != null:
+	if selected_item != null and shown.has(selected_item) and (inventory.vault.has(selected_item) or inventory.contents.has(selected_item)):
 		inspect_requested.emit(selected_item)
 
 func _favorite() -> void:

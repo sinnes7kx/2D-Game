@@ -46,6 +46,18 @@ func _verify() -> void:
 	if view == null or view.cosmetic_snapshot() != second.cosmetic_snapshot():
 		_fail("Display view not using actual appearance")
 		return
+	# Unrelated collection signals should not rebuild the same display view.
+	model.set("elapsed",2.0)
+	inv.contents_changed.emit()
+	assert(model.get("item")==view and is_equal_approx(float(model.get("elapsed")),2.0))
+	# A genuine appearance edit refreshes the snapshot, not the owned instance.
+	second.special_effect_v303=1
+	second.effect_palette_code_v303="222222"
+	inv.contents_changed.emit()
+	assert(model.get("item")!=view and model.get("item")!=second)
+	assert(model.get("item").is_prismatic())
+	assert(is_equal_approx(float(model.get("elapsed")),2.0))
+	assert(str(stand.call("display_provenance",second)).contains("Prismatic"))
 	if not inv.vault_withdraw(1, false) or inv.exhibition_item(0) != null or model.get("item") != null or second.exhibition_slot != -1:
 		_fail("Withdrawal left phantom weapon in exhibition")
 		return
