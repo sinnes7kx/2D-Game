@@ -106,7 +106,7 @@ static func effect_scale(item: GhostItemInstance,enabled: bool=true) -> float:
 # All renderers consume the same three independent bow lighting inputs.
 static func bow_light(item: GhostItemInstance,enabled: bool=true) -> Vector3:
 	var strength: float = effect_scale(item,enabled)*FX.intensity
-	return Vector3(strength if CHOICES.bow_body_visible(item) else 0.0,strength if CHOICES.bow_string_visible(item) else 0.0,1.0 if enabled and CHOICES.bow_mode(item)==3 else 0.0)
+	return Vector3(strength if CHOICES.bow_body_visible(item) else 0.0,strength if CHOICES.bow_string_visible(item) else 0.0,1.0 if strength>0.0 and CHOICES.bow_mode(item)==3 else 0.0)
 
 static func draw_owned_light(canvas: Node2D,body: AnimatedSprite2D,geometry: Dictionary,profile: Dictionary,phase: float) -> void:
 	draw_owned_paths(canvas,body,edge_paths(geometry,profile),phase)
@@ -115,8 +115,7 @@ static func draw_owned_paths(canvas: Node2D,body: AnimatedSprite2D,paths: Array[
 	var item: GhostItemInstance = equipped(body)
 	if item==null or effect_scale(item)<=0.0 or FX.intensity<=0.0:
 		return
-	var key: String = "%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s" % [item.get_instance_id(),item.cosmetic_uid,item.visual_seed(),item.gradient_version,item.origin_room,item.regional_rank,item.debug_collector_tier,item.debug_color_mode,item.debug_glow_motif,item.debug_surface_mode,item.effect_palette_channel(),item.visual_signature(),item.mythic_layer_variant()]
-	key += ":" + str(item.rainbow_skin)
+	var key: String = item.presentation_key()
 	if canvas.get_meta("shared_edge_key","")!=key:
 		canvas.set_meta("shared_edge_key",key)
 		canvas.set_meta("shared_edge_look",item.collector_appearance())
