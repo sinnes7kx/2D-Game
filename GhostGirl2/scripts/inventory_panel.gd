@@ -577,11 +577,20 @@ func _restore_selected_seed(option_index: int) -> void:
 	var item: GhostItemInstance = _selected_cosmetic_item()
 	if item == null or option_index <= 0:
 		return
+	var previous: Dictionary=item.cosmetic_snapshot()
+	var preview_code: String=item.debug_palette_code
+	var preview_tier: int=item.debug_border_tier
+	var preview_mod: int=item.debug_visual_override
 	if item.restore_cosmetic_look(option_index - 1):
-		inventory.save_game()
+		var saved: bool=inventory.save_game()
+		if not saved:
+			item.apply_appearance_snapshot(previous)
+			item.debug_palette_code=preview_code
+			item.debug_border_tier=preview_tier
+			item.debug_visual_override=preview_mod
 		inventory.contents_changed.emit()
 		inventory.equipment_changed.emit()
-		notice.text = "Favorite appearance restored"
+		notice.text="Favorite appearance restored" if saved else "Could not save favorite · original appearance restored"
 		_show_details(selected_index)
 
 func _equip() -> void:
