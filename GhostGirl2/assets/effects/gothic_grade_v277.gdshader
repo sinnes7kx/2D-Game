@@ -4,6 +4,14 @@ uniform sampler2D scene_tex : hint_screen_texture, repeat_disable, filter_linear
 uniform float strength : hint_range(0.0,1.0) = 0.58;
 uniform float vignette : hint_range(0.0,0.5) = 0.17;
 uniform float atmosphere : hint_range(0.0,0.2) = 0.042;
+uniform float bloom_amount : hint_range(0.0,0.15) = 0.0;
+uniform float lens_amount : hint_range(0.0,0.15) = 0.05;
+
+vec3 highlight_at(vec2 uv) {
+	vec3 c = texture(scene_tex, clamp(uv,vec2(0.0),vec2(1.0))).rgb;
+	float l = max(c.r,max(c.g,c.b));
+	return c * smoothstep(0.72,1.0,l);
+}
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
@@ -18,9 +26,23 @@ void fragment() {
 	graded += vec3(0.037,0.025,0.009)*light;
 	float haze = (1.0-smoothstep(0.0,0.85,lum))*atmosphere;
 	graded = mix(graded,vec3(0.24,0.26,0.34),haze);
+	// Screen-space light diffusion, using the same existing backbuffer copy.
+	// Only High quality enables the four additional samples.
+	if (bloom_amount > 0.001) {
+		vec2 step_px = SCREEN_PIXEL_SIZE * 5.0;
+		vec3 spread = highlight_at(uv+step_px*vec2(1.0,0.0));
+		spread += highlight_at(uv+step_px*vec2(-1.0,0.0));
+		spread += highlight_at(uv+step_px*vec2(0.0,1.0));
+		spread += highlight_at(uv+step_px*vec2(0.0,-1.0));
+		graded += spread * (bloom_amount*0.25) * (1.0-lum*0.55);
+	}
 	vec2 edge = (uv-vec2(0.5))*2.0;
-	float rim = smoothstep(0.62,1.42,length(edge));
+	float aspect = SCREEN_PIXEL_SIZE.y / max(SCREEN_PIXEL_SIZE.x,0.00001);
+	edge.x *= clamp(aspect/1.77778,0.85,1.35);
+	float rim = smoothstep(0.62,1.48,length(edge));
 	graded *= 1.0-vignette*rim;
+	// Very gentle peripheral coolness, not a blur or chromatic aberration.
+	graded = mix(graded,graded*vec3(0.94,0.98,1.055),rim*lens_amount*5.0);
 	// Protect highlights and readability, no blur, no flashing/noise.
 	COLOR = vec4(clamp(mix(src,graded,strength),0.0,1.0),1.0);
 }
