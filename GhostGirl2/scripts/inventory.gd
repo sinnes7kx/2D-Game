@@ -67,6 +67,7 @@ var save_block_reason: String = ""
 # Process-lifetime sandbox; a scene reload cannot re-enable saving.
 static var palette_lab_active: bool=false
 var migration_backup_source: String = ""
+var migration_backup_tag: String=".pre-grid6"
 
 func _ready() -> void:
 	load_game()
@@ -643,7 +644,7 @@ static func valid_ground_records(raw: Variant) -> bool:
 			return false
 		var key: String=str(entry.get("id",""))
 		var room_id: String=str(entry.get("room",""))
-		if key.is_empty() or seen.has(key) or room_id.is_empty() or not str(entry.get("resource","")).begins_with("res://"):
+		if not entry.get("id") is String or not entry.get("room") is String or not entry.get("resource") is String or key.is_empty() or seen.has(key) or room_id.is_empty() or not str(entry.get("resource","")).begins_with("res://"):
 			return false
 		for axis in ["x","y"]:
 			var v: Variant=entry.get(axis)
@@ -707,6 +708,7 @@ func _load_legacy_ground(source: String) -> bool:
 	# before its first format-changing write, including grid migrations.
 	if source==SAVE_FILE and FileAccess.file_exists(source):
 		migration_backup_source=source
+		migration_backup_tag=".pre-ground"
 	if not save_game():
 		return false
 	return true
@@ -807,16 +809,17 @@ func _serialize_item(item: GhostItemInstance, pos: Vector2i) -> Dictionary:
 func _backup_migration_source() -> bool:
 	if migration_backup_source.is_empty():
 		return true
-	var backup: String = migration_backup_source + ".pre-grid6.bak"
+	var backup: String = migration_backup_source + migration_backup_tag + ".bak"
 	var suffix: int = 0
 	while FileAccess.file_exists(backup):
 		suffix += 1
-		backup = migration_backup_source + ".pre-grid6.%d.bak" % suffix
+		backup = migration_backup_source + migration_backup_tag + ".%d.bak" % suffix
 		if suffix >= 1000:
 			return false
 	if DirAccess.copy_absolute(migration_backup_source, backup) != OK:
 		return false
 	migration_backup_source = ""
+	migration_backup_tag=".pre-grid6"
 	return true
 
 func load_game() -> void:
@@ -837,11 +840,12 @@ func load_game() -> void:
 		push_warning(save_block_reason)
 		return
 	save_block_reason = ""
+	var imports_ground: bool=not ground_initialized and FileAccess.file_exists(LEGACY_GROUND_FILE)
 	if not _load_legacy_ground(source):
 		save_block_reason="Legacy ground loot needs recovery; original files preserved. Saving disabled."
 		push_warning(save_block_reason)
 		return
-	if source == LEGACY_SAVE_FILE or int(parsed.get("grid_rows", 4)) != GRID_ROWS:
+	if not imports_ground and (source == LEGACY_SAVE_FILE or int(parsed.get("grid_rows", 4)) != GRID_ROWS):
 		# Legacy v1 stays intact even after the v2 file is created.
 		if source == SAVE_FILE:
 			migration_backup_source = source

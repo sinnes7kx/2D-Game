@@ -83,6 +83,8 @@ func _verify() -> void:
     _verify_reward_claims(template)
     _verify_full_pack(template)
     _verify_removal_and_socket(template)
+    _verify_ground_transactions(template)
+    _verify_ground_migration(template)
     print("v2.00 M0 PASS: deposit/withdraw rollback, exhibition, seed, look, stats and protected vault roundtrip")
     quit(0)
 
@@ -168,6 +170,82 @@ func _verify_removal_and_socket(template: GhostItemData) -> void:
     assert(bag.take_item_at(0)==null and bag._build_save_data()==socketed)
     bag.accept_write=true
     assert(bag.take_item_at(0)==gear and bag.contents.is_empty() and bag.get_equipped("sword")==null)
+    bag.free()
+
+func _verify_ground_transactions(template: GhostItemData) -> void:
+    var bag: ClaimInventory=ClaimInventory.new()
+    assert(bag.import_legacy_ground([]))
+    var gear: GhostItemInstance=bag.generate_find(template,73291,"rare","moonthorn_woods")
+    gear.collector_favorite=true
+    gear.sockets=1
+    gear.socketed.assign([{"id":"moon_gem","name":"Moon Sapphire","stat":"spell_power_pct","value":5.0}])
+    bag.contents.append(gear)
+    bag.grid_positions.append(Vector2i(1,0))
+    bag.equipment["sword"]=0
+    var original: Dictionary=bag._build_save_data()
+    var events: Array[String]=[]
+    bag.contents_changed.connect(func(): events.append("contents"))
+    bag.equipment_changed.connect(func(): events.append("equipment"))
+    assert(bag.drop_to_ground(0,"test_drop","moonthorn_woods",Vector2(50,90))==null)
+    assert(bag.writes==1 and bag.attempted["items"].is_empty() and bag.attempted["ground_drops"].size()==1)
+    assert(bag._build_save_data()==original and events.is_empty())
+    assert(bag.get_equipped("sword")==gear)
+    bag.accept_write=true
+    assert(bag.drop_to_ground(0,"test_drop","moonthorn_woods",Vector2(50,90))==gear)
+    assert(bag.writes==2 and bag.contents.is_empty() and bag.ground_drops.size()==1)
+    assert(events==["contents","equipment"])
+    var ground_snapshot: Dictionary=JSON.parse_string(JSON.stringify(bag.attempted))
+    var reopened: ClaimInventory=ClaimInventory.new()
+    assert(reopened._restore_save_data(ground_snapshot))
+    assert(reopened.ground_initialized and reopened.contents.is_empty() and reopened.ground_index_for("test_drop")==0)
+    assert(reopened.collect_ground("test_drop","wrong_room")==null and reopened.writes==0)
+    var before_pickup: Dictionary=reopened._build_save_data()
+    assert(reopened.collect_ground("test_drop","moonthorn_woods")==null)
+    assert(reopened.writes==1 and reopened._build_save_data()==before_pickup)
+    assert(reopened.attempted["ground_drops"].is_empty() and reopened.attempted["items"].size()==1)
+    reopened.accept_write=true
+    var retrieved: GhostItemInstance=reopened.collect_ground("test_drop","moonthorn_woods")
+    assert(retrieved!=null and retrieved.item_seed==gear.item_seed and retrieved.cosmetic_uid==gear.cosmetic_uid)
+    assert(retrieved.all_stats()==gear.all_stats() and retrieved.cosmetic_snapshot()==gear.cosmetic_snapshot())
+    assert(retrieved.collector_favorite and retrieved.socketed==gear.socketed and reopened.ground_drops.is_empty())
+    assert(reopened.collect_ground("test_drop","moonthorn_woods")==null and reopened.writes==2)
+    var final_save: Dictionary=JSON.parse_string(JSON.stringify(reopened.attempted))
+    var final_bag: Node=INVENTORY.new()
+    assert(final_bag._restore_save_data(final_save) and final_bag.ground_initialized and final_bag.ground_drops.is_empty())
+    # An empty migrated array is authoritative; never resurrect legacy loot.
+    assert(final_bag.import_legacy_ground(ground_snapshot["ground_drops"]))
+    assert(final_bag.ground_drops.is_empty() and final_bag.contents.size()==1)
+    final_bag.free()
+    reopened.free()
+    bag.free()
+
+func _verify_ground_migration(template: GhostItemData) -> void:
+    var bag: ClaimInventory=ClaimInventory.new()
+    var item: GhostItemInstance=bag.generate_find(template,8911,"rare","moonthorn_woods")
+    var record: Dictionary=bag._serialize_item(item,Vector2i(-1,-1))
+    record.merge({"id":"legacy_1","room":"moonthorn_woods","x":100.0,"y":200.0})
+    var before: Dictionary=bag._build_save_data()
+    assert(not bag.import_legacy_ground([record,record.duplicate(true)]))
+    assert(not bag.import_legacy_ground([{"id":"bad"}]))
+    assert(not bag.ground_initialized and bag._build_save_data()==before)
+    bag.contents.append(item)
+    bag.grid_positions.append(Vector2i.ZERO)
+    assert(not bag.import_legacy_ground([record]))
+    assert(bag.contents[0]==item and not bag.ground_initialized)
+    bag.contents.clear()
+    bag.grid_positions.clear()
+    var missing: Dictionary=record.duplicate(true)
+    missing["resource"]="res://items/unavailable_fixture.tres"
+    missing["id"]="missing_1"
+    missing["cosmetic_uid"]=""
+    missing["birth_roll_uid_v1"]=""
+    assert(bag.import_legacy_ground([record,missing]))
+    assert(bag.ground_drops.size()==2 and bag.ground_drops[0]==record and bag.ground_drops[1]==missing)
+    assert(bag.collect_ground("missing_1","moonthorn_woods")==null and bag.writes==0)
+    assert(bag.ground_drops.size()==2)
+    var corrupted: Dictionary=bag._build_save_data()
+    corrupted["ground_drops"]=[record,record]
+    assert(not bag._restore_save_data(corrupted) and bag.ground_drops.size()==2)
     bag.free()
 
 func _fail(message: String) -> void:
