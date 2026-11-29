@@ -50,6 +50,7 @@ func _ready() -> void:
 		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("d5b79b")))
 		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("a59a98")))
 		button.focus_mode=Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size",15 if SLOT_NAMES[i]=="wings" else 17)
 		button.pressed.connect(_on_slot_pressed.bind(SLOT_NAMES[i]))
 		button.mouse_entered.connect(_on_slot_hovered.bind(SLOT_NAMES[i]))
 		button.mouse_exited.connect(_on_slot_hover_cleared)
@@ -276,7 +277,7 @@ func _install_stats_toggle() -> void:
 	stats_toggle.text="Stats"
 	stats_toggle.tooltip_text="Character statistics"
 	stats_toggle.position=Vector2(8,181)
-	stats_toggle.size=Vector2(102,34)
+	stats_toggle.size=Vector2(102,38)
 	slots.add_child(stats_toggle)
 	stats_toggle.toggled.connect(_set_stats_expanded)
 	stats_window=PanelContainer.new()
@@ -315,7 +316,7 @@ func _install_stats_toggle() -> void:
 	appearance_toggle.toggle_mode=true
 	appearance_toggle.focus_mode=Control.FOCUS_NONE
 	appearance_toggle.position=Vector2(309,181)
-	appearance_toggle.size=Vector2(102,34)
+	appearance_toggle.size=Vector2(102,38)
 	slots.add_child(appearance_toggle)
 	appearance_toggle.toggled.connect(_set_appearance_expanded)
 	_set_appearance_expanded(false)
