@@ -50,28 +50,31 @@ var mythic_dress_halo: Sprite2D = null
 func _item_ambient_color(item: GhostItemInstance) -> Color:
 	if item == null:
 		return Color(0.82, 0.76, 0.94, 1.0)
-	var gradient: Array[Color] = item.glow_gradient_colors()
+	var gradient: Array[Color] = item.effect_dot_colors()
 	return gradient[1] if gradient.size() >= 2 else item.palette_color()
 
 func _item_has_ambient_particles(item: GhostItemInstance) -> bool:
 	if item == null:
 		return false
-	return GhostWeaponFXLibrary.tier(item.quality) >= 2 or item.visual_signature() > 0
+	return item.has_special_effect()
 
 func _rebuild_ambient_sources(feather: GhostItemInstance, amulet: GhostItemInstance, wand_item: GhostItemInstance) -> void:
 	ambient_particle_sources.clear()
 	var fabric: GhostItemInstance = inventory.get_equipped("dress") if inventory != null else null
 	if _item_has_ambient_particles(fabric):
-		ambient_particle_sources.append({"anchor": Vector2(0, 8), "radius": Vector2(18, 34), "color": _item_ambient_color(fabric), "count": 4})
+		ambient_particle_sources.append({"anchor": Vector2(0, 8), "radius": Vector2(18, 34), "color": _item_ambient_color(fabric), "palette": fabric.effect_dot_colors(), "category": fabric.special_effect_v303, "count": 4})
 	if _item_has_ambient_particles(feather):
-		ambient_particle_sources.append({"anchor": Vector2(0, -76), "radius": Vector2(16, 10), "color": _item_ambient_color(feather), "count": 3})
+		ambient_particle_sources.append({"anchor": Vector2(0, -76), "radius": Vector2(16, 10), "color": _item_ambient_color(feather), "palette": feather.effect_dot_colors(), "category": feather.special_effect_v303, "count": 3})
 	if _item_has_ambient_particles(amulet):
-		ambient_particle_sources.append({"anchor": Vector2.ZERO, "halo": true, "radius": Vector2(20, 7), "color": _item_ambient_color(amulet), "count": 2})
+		ambient_particle_sources.append({"anchor": Vector2.ZERO, "halo": true, "radius": Vector2(20, 7), "color": _item_ambient_color(amulet), "palette": amulet.effect_dot_colors(), "category": amulet.special_effect_v303, "count": 2})
 	if _item_has_ambient_particles(wand_item):
-		ambient_particle_sources.append({"anchor": Vector2(8, -8), "radius": Vector2(15, 12.5), "color": _item_ambient_color(wand_item), "count": 3})
+		ambient_particle_sources.append({"anchor": Vector2(8, -8), "radius": Vector2(15, 12.5), "color": _item_ambient_color(wand_item), "palette": wand_item.effect_dot_colors(), "category": wand_item.special_effect_v303, "count": 3})
 	var sword_item: GhostItemInstance = inventory.get_equipped("sword") if inventory != null else null
 	if _item_has_ambient_particles(sword_item):
-		ambient_particle_sources.append({"anchor": Vector2(10, -8), "radius": Vector2(17.5, 15), "color": _item_ambient_color(sword_item), "count": 3})
+		ambient_particle_sources.append({"anchor": Vector2(10, -8), "radius": Vector2(17.5, 15), "color": _item_ambient_color(sword_item), "palette": sword_item.effect_dot_colors(), "category": sword_item.special_effect_v303, "count": 3})
+	var helm: GhostItemInstance = inventory.get_equipped("helm") if inventory!=null else null
+	if _item_has_ambient_particles(helm):
+		ambient_particle_sources.append({"anchor":Vector2(0,-76),"radius":Vector2(13,9),"color":_item_ambient_color(helm),"palette":helm.effect_dot_colors(),"category":helm.special_effect_v303,"count":3})
 	# A named socketable gives the dress/accessory a *tiny* distinct light.
 	# Weapon jewels are handled by EquippedPrestigeFX to avoid duplicates.
 	for slot in ["dress", "wings", "helm", "trinket", "charm"]:
@@ -96,12 +99,17 @@ func _rebuild_ambient_sources(feather: GhostItemInstance, amulet: GhostItemInsta
 				_: continue
 			ambient_particle_sources.append({"anchor": anchor, "halo": halo_particle, "radius": Vector2(8, 11), "color": ink, "count": 2})
 
-func _draw_firefly_cluster(anchor: Vector2, radius: Vector2, color: Color, count: int) -> void:
+func _draw_firefly_cluster(anchor: Vector2, radius: Vector2, color: Color, count: int, category: int=0, palette: Array=[]) -> void:
 	for i in range(count):
 		var t: float = aura_time * (0.34 + float(i) * 0.05) + float(i) * 2.13
 		var bob: Vector2 = Vector2(cos(t * 1.1) * radius.x, sin(t * 0.8 + float(i)) * radius.y)
 		var p: Vector2 = anchor + bob
 		var glow: float = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * 2.2 + float(i) * 0.7))
+		if palette.size()==6:
+			color=GhostCosmeticRNGV152.sample_palette(palette,float(i)/float(maxi(1,count-1)))
+		if category>0:
+			_draw_wearable_category(p,color,glow,category,t)
+			continue
 		draw_circle(p, 4.1, Color(color.r, color.g, color.b, 0.010 * glow))
 		draw_circle(p, 2.1, Color(color.r, color.g, color.b, 0.020 * glow))
 		draw_circle(p, 0.95 + 0.25 * float(i % 2), Color(color.r, color.g, color.b, 0.085 * glow))
@@ -200,7 +208,7 @@ func refresh() -> void:
 	wings.visible = feather != null and feather.definition != null and str(feather.definition.item_id) == "rosewing_mantle"
 	if feather != null:
 		wings.modulate = feather.palette_color()
-	accessories_glow = feather != null and (GhostWeaponFXLibrary.tier(feather.quality) >= 2 or feather.visual_signature() in [4, 5])
+	accessories_glow = feather != null and feather.has_special_effect()
 	if accessories_glow:
 		accessory_color = feather.glow_gradient_colors()[1]
 	var amulet: GhostItemInstance = inventory.get_equipped("trinket")
@@ -321,14 +329,14 @@ func _draw() -> void:
 			if accessory != null and accessory.definition != null and str(accessory.definition.item_id) == "v202_crescent_halo":
 				continue # The dedicated crescent already has its own light.
 			anchor = HEAD_COSMETICS_V202.body_halo_center(player_art, face, crown)
-		_draw_firefly_cluster(anchor, src.get("radius", Vector2(10, 10)), src.get("color", Color(0.85, 0.8, 0.95, 1.0)), int(src.get("count", 2)))
+		_draw_firefly_cluster(anchor, src.get("radius", Vector2(10, 10)), src.get("color", Color(0.85, 0.8, 0.95, 1.0)), int(src.get("count", 2)), int(src.get("category",0)), src.get("palette",[]))
 	if accessories_glow:
 		var flicker: float = 0.85 + 0.15 * sin(aura_time * 1.9)
 		draw_circle(Vector2(0, -34), 16.0, Color(accessory_color.r, accessory_color.g, accessory_color.b, 0.023 * flicker))
 		for i in range(3):
 			var p: Vector2 = Vector2(cos(aura_time * 0.8 + i * 2.1) * 14.0, -31.0 + sin(aura_time + i * 2.1) * 10.0)
 			draw_circle(p, 1.5, Color(accessory_color.r, accessory_color.g, accessory_color.b, 0.17))
-	if last_dress != null and ETHEREAL_FX.intensity > 0.0:
+	if last_dress != null and (last_dress.has_special_effect() or dress_ethereal_alpha<1.0) and ETHEREAL_FX.intensity > 0.0:
 		_draw_dress_sparkles()
 	if not dress_aura_enabled:
 		return
@@ -410,7 +418,7 @@ func _draw_ethereal_shine() -> void:
 			draw_line(point - Vector2(0, 2.4), point + Vector2(0, 2.4), Color(ink.r, ink.g, ink.b, brightness * 0.65), 0.7, true)
 
 func _draw_dress_sparkles() -> void:
-	var count: int = 7 + mini(5, GhostWeaponFXLibrary.tier(last_dress.quality) * 2)
+	var count: int = 7 if last_dress.has_special_effect() else 4
 	if dress_signature >= 4 or dress_ethereal_alpha < 1.0:
 		count += 4
 	for i in range(count):
@@ -451,3 +459,24 @@ func _apply_ethereal_body(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("ethereal_weapon_width", width)
 	mat.set_shader_parameter("ethereal_opacity", opacity)
 	mat.set_shader_parameter("ethereal_shine", ETHEREAL_FX.intensity if opacity < 1.0 else 0.0)
+
+# Small palette-local wearable motifs; separate from physical halo or jewels.
+func _draw_wearable_category(p: Vector2, color: Color, glow: float, category: int, t: float) -> void:
+	var ink: Color = color.lerp(Color.WHITE,0.30)
+	ink.a=ETHEREAL_FX.alpha(0.35*glow)
+	draw_circle(p,3.8,Color(ink.r,ink.g,ink.b,ink.a*0.14))
+	match category:
+		1: draw_circle(p,1.8,ink)
+		2: draw_circle(p,0.9+glow*1.6,ink)
+		3: draw_arc(p,2.7,t,t+PI*1.4,12,ink,0.8,true)
+		4: draw_circle(p,1.0,ink)
+		5: draw_polyline(PackedVector2Array([p+Vector2(-3,1),p+Vector2(-1,-1),p+Vector2(1,1),p+Vector2(3,-1)]),ink,0.8,true)
+		6:
+			var ribbon: PackedVector2Array = []
+			for j in range(7):
+				ribbon.append(p+Vector2(float(j)-3.0,sin(float(j)*0.8+t)*1.8))
+			draw_polyline(ribbon,ink,0.8,true)
+		7:
+			draw_line(p-Vector2(2.0,0),p+Vector2(2.0,0),ink,0.8,true)
+			draw_line(p-Vector2(0,2.0),p+Vector2(0,2.0),ink,0.8,true)
+		8: draw_line(p-Vector2(3.0,0),p+Vector2(3.0,0),ink,1.1,true)

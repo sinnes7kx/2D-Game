@@ -27,6 +27,8 @@ static func rolled_level(item: GhostItemInstance) -> int:
 	# Explicit owner-selected glow overrides the default roll, never its seed.
 	if item.glow_level_override >= 0:
 		return clampi(item.glow_level_override, 0, STOPS.size() - 1)
+	if not item.has_special_effect() and not item.rainbow_skin:
+		return 0
 	# Domain-separated digest: distinct from stats, material, existing FX.
 	var identity: String = item.cosmetic_uid.to_lower() if RNG.is_valid_uid(item.cosmetic_uid) else "legacy-%d" % item.visual_seed()
 	var digest: PackedByteArray = ("ghost-girl-v211-scythe-aura:" + identity).sha256_buffer()

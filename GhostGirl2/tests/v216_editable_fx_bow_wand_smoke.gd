@@ -31,8 +31,8 @@ func _verify() -> void:
 	var original_stats: Dictionary = bow.all_stats()
 	var original_seed: int = bow.item_seed
 	var original_uid: String = bow.cosmetic_uid
-	if CHOICES.chosen_glow_level(scythe) != -1 or CHOICES.effect_scale(bow) != 1.0:
-		_fail("Older items must keep Natural effect defaults")
+	if CHOICES.chosen_glow_level(scythe) != -1 or CHOICES.effect_scale(bow) != (1.0 if bow.has_special_effect() else 0.0):
+		_fail("Natural glow must follow the genuine special effect roll")
 		return
 	scythe.glow_level_override = 5
 	if AURA.rolled_level(scythe) != 5 or not is_equal_approx(AURA.opacity(5), 0.5):

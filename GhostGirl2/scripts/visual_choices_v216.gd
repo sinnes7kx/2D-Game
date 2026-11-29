@@ -33,7 +33,11 @@ static func chosen_glow_level(item: GhostItemInstance) -> int:
 # manual 10–70% map to literal 0.10..0.70 alpha multipliers.
 static func effect_scale(item: GhostItemInstance) -> float:
 	var level: int = chosen_glow_level(item)
-	return 1.0 if level < 0 else GLOW_LEVELS[level]
+	if item==null:
+		return 0.0
+	if level>=0:
+		return GLOW_LEVELS[level]
+	return 1.0 if item.has_special_effect() or item.rainbow_skin or (OS.is_debug_build() and item.debug_visual_override>0) else 0.0
 
 static func opacity(item: GhostItemInstance, natural_opacity: float = 0.20) -> float:
 	var level: int = chosen_glow_level(item)

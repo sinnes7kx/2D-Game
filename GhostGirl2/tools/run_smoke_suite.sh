@@ -11,6 +11,10 @@ fi
 quick_tests=(
   combat_foundation_smoke.gd
   directional_playback_smoke.gd
+  cardinal_dodge_frames_smoke.gd
+  cardinal_jump_frames_smoke.gd
+  cardinal_melee_frames_smoke.gd
+  v303_special_effect_smoke.gd
   weapon_render_contract_smoke.gd
   v186_animation_smoke.gd
   v1801_twinblade_inspect_smoke.gd

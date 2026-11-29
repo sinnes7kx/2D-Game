@@ -7,6 +7,8 @@ const MUTED = "#a19aa4"
 const GREEN = "#9bcfb4"
 const RED = "#e6a2a2"
 const BLUE = "#a8bcff"
+const HOVER_STAT = "#87a9f6"
+const HOVER_DAMAGE = "#f3df86"
 const PALE = "#d9ccd7"
 const FLAVOUR = "#c99fd4"
 const WEAPON_SURFACE = preload("res://scripts/weapon_surface_v190.gd")
@@ -34,30 +36,20 @@ static func style_body(label: RichTextLabel) -> void:
 	label.meta_underlined = false
 
 static func special_title(item: Variant) -> String:
-	if item == null or item.get_slot() not in ["sword","wand"]:
-		return ""
-	if item.rainbow_skin:
-		return "Prism"
-	return "Mythic" if item.visual_signature() == 4 else ""
+	return "Prismatic" if item!=null and item.is_prismatic() else ""
 
 static func special_title_markup(item: Variant) -> String:
-	var title: String = special_title(item)
-	if title == "Prism":
-		var colors: Array[Color] = item.glow_gradient_colors()
-		var glyphs: Array[String] = []
-		for i in range(title.length()):
-			glyphs.append("[color=%s]%s[/color]" % [color_to_tag(colors[i]), title.substr(i,1)])
-		return "[font_size=18][b]" + "".join(glyphs) + "[/b][/font_size]"
-	if title == "Mythic":
-		return "[font_size=17][color=#e8c6ff][b]Mythic[/b][/font_size]"
-	return ""
+	if special_title(item).is_empty():
+		return ""
+	var colors: Array[Color] = item.effect_dot_colors()
+	var ink: Color = colors[0].lerp(Color.WHITE,0.28)
+	return "[font_size=17][color=%s][b]Prismatic[/b][/color][/font_size]" % color_to_tag(ink)
 
 static func cosmetic_indicator(item: Variant) -> Array[Color]:
 	var out: Array[Color] = []
-	if item == null or item.get_slot() not in ["sword","wand"]:
+	if item==null or item.get_slot()=="none":
 		return out
-	var colors: Array[Color] = item.glow_gradient_colors()
-	return colors
+	return item.effect_dot_colors()
 
 static func skill_hover_details(item: Variant, meta: String) -> String:
 	if item == null or meta != "skill:granted":
@@ -176,7 +168,15 @@ const LOOK_CHOICES_V219 = preload("res://scripts/visual_choices_v216.gd")
 static func display_range(reach: float) -> int:
 	return ceili(reach / 10.0) * 10
 
-static func item_info(item: Variant, advanced: bool = false) -> String:
+# Keep inspection text unchanged; the compact mouse popup opts into this layout.
+static func _hover_center(line: String, hover_layout: bool) -> String:
+	return "[center]"+line+"[/center]" if hover_layout else line
+
+static func _hover_stat(value: float,label_text: String) -> String:
+	var amount: String = "%+.0f%%" % value if is_equal_approx(value,roundf(value)) else "%+.1f%%" % value
+	return "[center][font_size=14][color=%s]%s %s[/color][/font_size][/center]" % [HOVER_STAT,amount,escape(label_text)]
+
+static func item_info(item: Variant, advanced: bool = false, hover_layout: bool = false) -> String:
 	if item == null or item.definition == null:
 		return ""
 	var out: Array[String] = []
@@ -188,11 +188,14 @@ static func item_info(item: Variant, advanced: bool = false) -> String:
 	var unique_socketable: bool = item.definition.unique and item_class in ["gem", "rune"]
 	var title: String = special_title_markup(item)
 	if not title.is_empty():
-		out.append(title)
-	out.append("[font_size=12][color=%s]%s[/color][/font_size]" % [GOLD if unique_socketable else MUTED, "UNIQUE JEWEL" if unique_socketable else (escape(category.to_upper()) + "  ·  LEVEL %d" % item.item_level)])
+		out.append(_hover_center(title,hover_layout))
+	out.append(_hover_center("[font_size=12][color=%s]%s[/color][/font_size]" % [GOLD if unique_socketable else MUTED, "UNIQUE JEWEL" if unique_socketable else (escape(category.to_upper()) + "  ·  LEVEL %d" % item.item_level)],hover_layout))
 	var ability: String = SKILLS.label(item)
 	if slot == "sword":
-		out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %d Range[/color][/font_size]" % [item.weapon_damage(), MUTED, display_range(item.weapon_reach())])
+		if hover_layout:
+			out.append("[left][color=%s][font_size=36]%.1f[/font_size][font_size=12] Damage[/font_size][/color][font_size=11][color=%s]  %d Range[/color][/font_size][/left]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,display_range(item.weapon_reach())])
+		else:
+			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %d Range[/color][/font_size]" % [item.weapon_damage(), MUTED, display_range(item.weapon_reach())])
 	if item.ethereal:
 		out.append("[font_size=13][color=#c1d8e4]ETHEREAL · %s[/color][/font_size]" % ("BROKEN" if item.is_broken() else "%d/%d durability" % [item.durability, item.max_durability]))
 		out.append(_label("Cannot be repaired · " + ("Display only" if item.is_broken() else "Enhanced power")))
@@ -201,9 +204,9 @@ static func item_info(item: Variant, advanced: bool = false) -> String:
 	var innate_label: String = innate.label(item)
 	var stats: Dictionary = item.all_stats()
 	if not innate_label.is_empty():
-		out.append("[font_size=14][color=#ffffff]Innate: %s[/color][/font_size]" % escape(innate_label))
+		out.append(_hover_center("[font_size=14][color=%s]Innate: %s[/color][/font_size]" % [HOVER_STAT if hover_layout else "#ffffff",escape(innate_label)],hover_layout))
 		for key in innate_stats:
-			out.append("[font_size=14][color=#ffffff]+%.0f%% %s[/color][/font_size]" % [innate_stats[key],escape(GhostPaletteLibrary.stat_label(str(key)))])
+			out.append(_hover_stat(float(innate_stats[key]),GhostPaletteLibrary.stat_label(str(key))) if hover_layout else "[font_size=14][color=#ffffff]+%.0f%% %s[/color][/font_size]" % [innate_stats[key],escape(GhostPaletteLibrary.stat_label(str(key)))])
 			stats[key]=float(stats.get(key,0.0))-float(innate_stats[key])
 			if absf(float(stats[key]))<0.001:
 				stats.erase(key)
@@ -212,17 +215,17 @@ static func item_info(item: Variant, advanced: bool = false) -> String:
 		ids.sort()
 		for id in ids:
 			var value: float = float(stats[id])
-			out.append("[font_size=15][color=#ffffff]%+.1f%% %s[/color][/font_size]" % [value, escape(GhostPaletteLibrary.stat_label(str(id)))])
+			out.append(_hover_stat(value,GhostPaletteLibrary.stat_label(str(id))) if hover_layout else "[font_size=15][color=#ffffff]%+.1f%% %s[/color][/font_size]" % [value, escape(GhostPaletteLibrary.stat_label(str(id)))])
 	if not item.weapon_mod.is_empty():
 		var special: String = str(preload("res://scripts/weapon_mods_v250.gd").LABELS.get(item.weapon_mod, ""))
 		if not special.is_empty():
-			out.append("[font_size=15][color=#ffffff]%s[/color][/font_size]" % escape(special))
+			out.append(_hover_center("[font_size=15][color=%s]%s[/color][/font_size]" % [HOVER_STAT if hover_layout else "#ffffff",escape(special)],hover_layout))
 	if OS.is_debug_build() and not item.debug_weapon_mod.is_empty():
 		var preview: String = str(preload("res://scripts/weapon_mods_v250.gd").LABELS.get(item.debug_weapon_mod, ""))
 		out.append("[font_size=12][color=#9cb9de]TEST ONLY · %s (Lanternhaven)[/color][/font_size]" % escape(preview))
 	if not ability.is_empty():
 		var parts: PackedStringArray = ability.split(" · ", true, 1)
-		out.append("[url=skill:granted][font_size=15][color=#ffffff]Grants %s[/color][/font_size][/url]" % escape(parts[0]))
+		out.append(_hover_center("[url=skill:granted][font_size=14][color=%s]Grants %s[/color][/font_size][/url]" % [GOLD,escape(parts[0])],true) if hover_layout else "[url=skill:granted][font_size=15][color=#ffffff]Grants %s[/color][/font_size][/url]" % escape(parts[0]))
 	if int(item.sockets) > 0:
 		out.append("[font_size=13][color=%s]◈  SOCKETS (%d/%d)[/color][/font_size]" % [GOLD, item.socketed.size(), item.sockets])
 		for jewel in item.socketed:
@@ -233,7 +236,7 @@ static func item_info(item: Variant, advanced: bool = false) -> String:
 			elif advanced:
 				out.append(_label("◇ " + name))
 	if item_class in ["gem", "rune"]:
-		out.append("[font_size=14][color=%s]+%.1f%% %s[/color][/font_size]" % ["#ffffff", item.definition.socket_bonus_value, escape(GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id))])
+		out.append(_hover_stat(float(item.definition.socket_bonus_value), GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id)) if hover_layout else "[font_size=14][color=#ffffff]+%.1f%% %s[/color][/font_size]" % [item.definition.socket_bonus_value, escape(GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id))])
 	if slot == "dress" and item.is_ethereal_dress():
 		out.append("[color=#c1d8e4]Ethereal[/color]")
 	var flavor: String = str(item.definition.description).strip_edges()
@@ -246,7 +249,7 @@ static func item_info(item: Variant, advanced: bool = false) -> String:
 			out.append("[font_size=11][color=%s]Alt + hover skill for details[/color][/font_size]" % MUTED)
 	var dots: String = _cosmetic_dots(item)
 	if not dots.is_empty():
-		out.append(dots)
+		out.append("[center]"+dots+"[/center]")
 	return "\n".join(out)
 
 static func impact_text(_item: Variant) -> String:

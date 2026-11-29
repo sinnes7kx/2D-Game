@@ -198,7 +198,8 @@ func _draw_artwork_effects() -> void:
 	var strength: float = CHOICES_V216.effect_scale(item)
 	var pattern_center: Vector2 = Vector2(0, -20.0) if item.get_slot() == "wand" else Vector2.ZERO
 	preload("res://scripts/weapon_particle_paths_v244.gd").draw_pattern(self, pattern_center, Vector2.UP, Vector2(radius, radius * 0.72), gradients, look, elapsed, strength)
-	_draw_signature(Vector2.ZERO, radius + 10.0)
+	if not item.has_special_effect():
+		_draw_signature(Vector2.ZERO, radius + 10.0)
 
 func _draw_signature(center: Vector2, radius: float) -> void:
 	var sig: int = 4 if item.visual_signature() == 4 or item.rainbow_skin else 0

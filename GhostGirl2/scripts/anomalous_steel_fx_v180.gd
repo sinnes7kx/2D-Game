@@ -43,7 +43,7 @@ static func color_at(colors: Array[Color], look: Dictionary, t: float, time: flo
 		ink = ink.lerp(Color.WHITE, (0.5 + 0.5 * sin(phase * TAU)) * pulse)
 	elif mode == 5:
 		ink = ink.lerp(Color.WHITE, pow(maxf(0.0, sin((t - phase) * TAU)), 5.0) * pulse)
-	if prism and int(look.get("region_rank", 0)) > 0:
+	if prism and int(look.get("special_effect",0))==0 and int(look.get("region_rank", 0)) > 0:
 		var local: Color = look.get("region_color", Color.WHITE)
 		var dusk: Color = look.get("region_shadow", Color.WHITE)
 		var wave: float = 0.5 + 0.5 * sin(time * 1.7 + t * TAU)
@@ -82,6 +82,12 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.19 * power)), 2.8, true)
 			canvas.draw_line(a, b, Color(core.r, core.g, core.b, FX_LEVEL.edge_alpha(canvas, 0.48 * power * shimmer)), 1.05, true)
 	if not details:
+		return
+	var category: int = int(look.get("special_effect",0))
+	if category>0:
+		_draw_drop_category(canvas,path,colors,look,time,power,category)
+		if protected_top:
+			_draw_prismatic_glints(canvas,path,colors,look,time,power)
 		return
 	var root: Vector2 = path[0]
 	var tip: Vector2 = path[path.size() - 1]
@@ -266,3 +272,72 @@ static func _draw_tier_detail(canvas: Node2D,path: PackedVector2Array,colors: Ar
 				canvas.draw_circle(drift,6.0,Color(ink.r,ink.g,ink.b,alpha*0.10))
 				canvas.draw_line(drift-axis*5.0,drift,Color(ink.r,ink.g,ink.b,alpha*0.45),2.1,true)
 				canvas.draw_circle(drift,2.0,ink)
+
+# All eight categories are available to every successful effect roll.
+# Same shared edge paths, palette and geometry in the world and inspect view.
+static func _draw_drop_category(canvas: Node2D,path: PackedVector2Array,colors: Array[Color],look: Dictionary,time: float,power: float,category: int) -> void:
+	var axis: Vector2 = (path[-1]-path[0]).normalized()
+	if axis.is_zero_approx():
+		return
+	var normal: Vector2 = axis.orthogonal()
+	var count: int = 4 if category in [4,7] else 3
+	var pulse: float = 0.72+0.20*sin(time*TAU/2.8)
+	for i in range(count):
+		var u: float = fposmod(time*(0.075+float(category)*0.008)+float(i)/float(count),1.0)
+		var p: Vector2 = point_on_path(path,u)
+		var ink: Color = color_at(colors,look,u,time).lerp(Color.WHITE,0.28)
+		ink.a=FX_LEVEL.edge_alpha(canvas,sin(u*PI)*power*pulse*0.52)
+		var w: float = sin(u*TAU*2.0+time*2.1)*3.2
+		match category:
+			1: # Glow
+				draw_halo(canvas,p,ink,3.8)
+			2: # Pulse
+				draw_halo(canvas,p,ink,2.6+1.6*pulse)
+				canvas.draw_arc(p,2.1+2.0*pulse,0.0,TAU,14,ink,0.8,true)
+			3: # Arcs
+				canvas.draw_arc(p,3.2,time*1.1,time*1.1+PI*1.4,12,ink,1.0,true)
+			4: # Motes
+				canvas.draw_circle(p+normal*w,1.15,ink)
+				draw_halo(canvas,p+normal*w,ink,2.4)
+			5: # Zigzag
+				canvas.draw_polyline(PackedVector2Array([p-axis*5.0,p-axis*2.0+normal*w,p+axis*1.0-normal*w,p+axis*5.0]),ink,1.0,true)
+			6: # Ribbons
+				var ribbon: PackedVector2Array = []
+				for j in range(9):
+					var t: float = float(j)/8.0
+					ribbon.append(p+axis*(t-0.5)*12.0+normal*sin(t*TAU+time*1.7+float(i))*2.7*sin(t*PI))
+				canvas.draw_polyline(ribbon,ink,1.1,true)
+			7: # Sparks
+				ink.a*=pow(0.5+0.5*sin(time*2.0+float(i)*2.399),3.0)
+				canvas.draw_line(p-axis*2.8,p+axis*2.8,ink,1.0,true)
+				canvas.draw_line(p-normal*2.3,p+normal*2.3,ink,0.9,true)
+			8: # Soft flare
+				canvas.draw_line(p-axis*5.0,p+axis*5.0,ink,1.35,true)
+				draw_halo(canvas,p,ink,4.2)
+		if bool(look.get("prism",false)):
+			var glint: Color = ink.lerp(Color.WHITE,0.5)
+			glint.a=ink.a*0.5
+			canvas.draw_circle(p+normal*w*0.65,0.85,glint)
+
+static func draw_halo(canvas: Node2D,p: Vector2,ink: Color,radius: float) -> void:
+	canvas.draw_circle(p,radius,Color(ink.r,ink.g,ink.b,ink.a*0.13))
+	canvas.draw_circle(p,radius*0.5,Color(ink.r,ink.g,ink.b,ink.a*0.35))
+	canvas.draw_circle(p,0.95,ink)
+
+# Prismatic adds a fine, softly breathing glint to ANY rolled category.
+# Sample only the six rolled colors: no regional tint or HSV rainbow wheel.
+static func _draw_prismatic_glints(canvas: Node2D,path: PackedVector2Array,colors: Array[Color],look: Dictionary,time: float,power: float) -> void:
+	var axis: Vector2 = (path[-1]-path[0]).normalized()
+	if axis.is_zero_approx():
+		return
+	var normal: Vector2 = axis.orthogonal()
+	for i in range(3):
+		var u: float = 0.1+0.8*fposmod(time*0.095+float(i)/3.0,1.0)
+		var at: Vector2 = point_on_path(path,u)
+		var pulse: float = pow(0.5+0.5*sin(time*1.6+float(i)*2.399),4.0)
+		var ink: Color = color_at(colors,look,u,time).lerp(Color.WHITE,0.52)
+		ink.a=FX_LEVEL.edge_alpha(canvas,minf(0.85,pulse*power*0.42))
+		var radius: float = 1.1+1.5*pulse
+		canvas.draw_line(at-axis*radius,at+axis*radius,ink,0.9,true)
+		canvas.draw_line(at-normal*radius*0.75,at+normal*radius*0.75,ink,0.8,true)
+		draw_halo(canvas,at,ink,3.0)

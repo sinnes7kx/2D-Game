@@ -69,7 +69,7 @@ func _ready() -> void:
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	header.add_child(heading)
 	anomaly_title = Label.new()
-	anomaly_title.text = "Mythic"
+	anomaly_title.text = "Prismatic"
 	anomaly_title.add_theme_font_size_override("font_size", 22)
 	ANOMALY_TITLE.apply(anomaly_title, 3.0)
 	layout.add_child(anomaly_title)
@@ -145,7 +145,7 @@ func _ready() -> void:
 	menu.add_item("Copy roll", 3)
 	menu.add_item("Copy collector card (offline)", 4)
 	menu.add_separator()
-	menu.add_item("Apply Prism skin", 5)
+	menu.add_item("Apply Iridescent skin", 5)
 	menu.id_pressed.connect(_on_option_selected)
 	controls.add_child(options_menu)
 	var close: Button = Button.new()
@@ -164,7 +164,7 @@ func open_item(value: GhostItemInstance) -> void:
 	inspected = value
 	model.call("set_item", value)
 	heading.text = value.display_name()
-	anomaly_title.hide() # Shared markup displays Prism or Mythic once.
+	anomaly_title.hide() # Shared markup displays genuine Prismatic classification once.
 	anomaly_title.tooltip_text = "Test appearance — genuine roll unchanged" if ROLL_CODE.debug_active(value) else ""
 	heading.add_theme_color_override("font_color", value.quality_color())
 	advanced_info = Input.is_key_pressed(KEY_ALT)
@@ -312,7 +312,7 @@ func _refresh_rainbow_option() -> void:
 	var count: int = int(owned_inventory.get("rainbow_balance")) if owned_inventory != null else 0
 	var owned: bool = owned_inventory != null and inspected != null and (owned_inventory.contents.has(inspected) or owned_inventory.vault.has(inspected))
 	var eligible: bool = owned and inspected.get_slot() in ["sword","wand"] and not inspected.rainbow_skin
-	menu.set_item_text(index, "Prism skin applied" if inspected != null and inspected.rainbow_skin else "Apply Prism skin · 1 / %d" % count)
+	menu.set_item_text(index, "Iridescent skin applied" if inspected != null and inspected.rainbow_skin else "Apply Iridescent skin · 1 / %d" % count)
 	menu.set_item_disabled(index, not eligible or count < 1)
 
 func _apply_rainbow() -> void:
@@ -322,9 +322,9 @@ func _apply_rainbow() -> void:
 		model.call("set_item", inspected)
 		model.set("glow_enabled", glow_button.button_pressed)
 		_refresh_info()
-		status.text = "Prism skin applied · stats and original seed unchanged"
+		status.text = "Iridescent skin applied · stats and original seed unchanged"
 	else:
-		status.text = "Prism skin unavailable"
+		status.text = "Iridescent skin unavailable"
 	_refresh_rainbow_option()
 
 var skill_hint: String = ""
