@@ -254,6 +254,13 @@ func _refresh() -> void:
 	candidates.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a["distance"])<float(b["distance"]))
 	if is_instance_valid(lantern_air):
 		lantern_air.call("sync_sources",candidates,room_key)
+	var painted: Node=room_root.get_node_or_null("PaintedRoom")
+	if is_instance_valid(painted) and painted.has_method("set_water_light"):
+		if candidates.is_empty() or PERF.profile==PERF.Profile.LOW:
+			painted.call("set_water_light",Vector2.ZERO,Color.WHITE,0.0)
+		else:
+			var nearest: Dictionary=candidates[0]
+			painted.call("set_water_light",nearest["at"],nearest["color"],float(nearest["energy"])*strength)
 	for i in range(lights.size()):
 		var lamp: PointLight2D = lights[i]
 		var active: bool = i<budget and i<candidates.size()
