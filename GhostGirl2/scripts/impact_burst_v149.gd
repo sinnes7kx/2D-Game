@@ -95,7 +95,12 @@ func _draw() -> void:
         var angle: float = float(frag["rotation"]) * t
         var axis: Vector2 = Vector2.from_angle(angle)
         var ortho: Vector2 = axis.orthogonal()
-        draw_colored_polygon(PackedVector2Array([at + axis * sz, at + ortho * sz * 0.42, at - axis * sz * 0.8, at - ortho * sz * 0.5]), c)
+        if blood:
+            var flow: Vector2 = (frag["speed"] as Vector2).normalized()
+            draw_line(at-flow*sz*1.6,at,c,sz*0.68,true)
+            draw_circle(at,sz*0.43,c)
+        else:
+            draw_colored_polygon(PackedVector2Array([at + axis * sz, at + ortho * sz * 0.42, at - axis * sz * 0.8, at - ortho * sz * 0.5]), c)
         if not blood:
             draw_line(at-axis*sz*0.55,at+ortho*sz*0.42,c.lightened(0.24),0.7,true)
     if effect_kind in ["slam", "stone", "wood", "poise","metal"] and age < 0.22:
