@@ -11,6 +11,9 @@ var sample: GhostItemInstance
 var sample_path: String=""
 var sample_quality: String=""
 var preview_pending: bool=false
+var preview_source_key: String=""
+var original_sample: GhostItemInstance
+var candidate_sample: GhostItemInstance
 const COLOR_NAMES: Array[String]=["White","Crimson","Amber","Gold","Green","Jade","Cyan","Blue","Violet","Orchid","Rose","Silver"]
 var editing_item: GhostItemInstance
 var color_fields: Array[OptionButton]=[]
@@ -234,6 +237,9 @@ func _on_visibility_changed() -> void:
 		candidate_view.call("clear_sample")
 		sample=null
 		sample_path=""
+		preview_source_key=""
+		original_sample=null
+		candidate_sample=null
 
 func _queue_preview() -> void:
 	if not visible or preview_pending:
@@ -265,11 +271,14 @@ func _refresh_preview() -> void:
 		original_view.call("clear_sample")
 		candidate_view.call("clear_sample")
 		return
-	var original: GhostItemInstance=source.debug_preview_copy()
-	var candidate: GhostItemInstance=source.debug_preview_copy()
-	candidate.set_debug_palette_preview(_selected_code(),border_mode.selected-1)
-	original_view.call("show_sample",original,"CURRENT" if editing_item!=null else "SAMPLE")
-	candidate_view.call("show_sample",candidate,"PREVIEW")
+	var source_key: String=source.presentation_key()
+	if preview_source_key!=source_key or original_sample==null or candidate_sample==null:
+		original_sample=source.debug_preview_copy()
+		candidate_sample=source.debug_preview_copy()
+		preview_source_key=source_key
+	candidate_sample.set_debug_palette_preview(_selected_code(),border_mode.selected-1)
+	original_view.call("show_sample",original_sample,"CURRENT" if editing_item!=null else "SAMPLE")
+	candidate_view.call("show_sample",candidate_sample,"PREVIEW")
 
 func _spawn() -> void:
 	if not OS.is_debug_build() or not is_instance_valid(inventory):
@@ -292,23 +301,24 @@ func _spawn() -> void:
 		return
 	var first: GhostItemInstance=_ensure_sample()
 	var made: int=0
-	var last: GhostItemInstance
+	var first_spawned: GhostItemInstance
 	for i in range(int(count_field.value)):
 		var item: GhostItemInstance=inventory.spawn_palette_test_item(definition,quality.get_item_text(quality.selected).to_lower(),false,first.item_seed if i==0 and first!=null else 0,first.cosmetic_uid if i==0 and first!=null else "")
 		if item==null:
 			break
 		item.set_debug_palette_preview(code,tier)
-		last=item
+		if first_spawned==null:
+			first_spawned=item
 		made+=1
-	if last==null:
+	if first_spawned==null:
 		status.text="No fitting space."
 		spawn_failed.emit(status.text)
 		return
 	if equip_choice.button_pressed:
-		inventory.equip_at(inventory.contents.find(last))
+		inventory.equip_at(inventory.contents.find(first_spawned))
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
-	item_spawned.emit(last)
+	item_spawned.emit(first_spawned)
 	status.text="Spawned %d / %d · first copy matches preview"%[made,int(count_field.value)]
 	sample=null
 	sample_path=""
