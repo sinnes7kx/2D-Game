@@ -3,6 +3,7 @@ const ROOM=preload("res://scenes/rooms/drowned_rose_reliquary.tscn")
 const GALLERY=preload("res://scenes/rooms/crypt_gallery.tscn")
 const INVENTORY=preload("res://scripts/inventory.gd")
 const ART=preload("res://scripts/world/reliquary_painting.gd")
+const PERF=preload("res://scripts/performance_profiles_v230.gd")
 
 class TestInventory:
 	extends "res://scripts/inventory.gd"
@@ -33,11 +34,21 @@ func _verify() -> void:
 		assert(mask.get_pixel(int(point.x/1200.0*mask.get_width()),int(point.y/675.0*mask.get_height())).r<0.1)
 	assert(ART.motion_strength(0.0,false)==0.0 and ART.motion_strength(1.0,false)==1.0)
 	assert(is_equal_approx(ART.motion_strength(1.0,true),0.65))
+	assert(ART.sheen_strength(PERF.Profile.HIGH)==1.0)
+	assert(is_equal_approx(ART.sheen_strength(PERF.Profile.BALANCED),0.55))
+	assert(ART.sheen_strength(PERF.Profile.LOW)==0.0)
 	assert(painting.call("prepare_art")==ART.available())
 	if ART.available():
 		assert(Vector2i(painting.texture.get_size())==ART.ROOM_SIZE)
 		var water: ShaderMaterial=painting.get("water_material") as ShaderMaterial
 		assert(water!=null and water.shader==ART.WATER_SHADER)
+		var point: Vector2=painting.to_global(painting.get_rect().get_center())
+		painting.call("set_water_light",point,Color.GOLD,1.0)
+		var uv: Vector2=water.get_shader_parameter("reflection_center")
+		assert(uv.is_equal_approx(Vector2(0.5,0.5)))
+		assert(is_equal_approx(float(water.get_shader_parameter("reflection_energy")),0.65))
+		painting.call("set_water_light",point,Color.WHITE,0.0)
+		assert(float(water.get_shader_parameter("reflection_energy"))==0.0)
 	var outline: CollisionPolygon2D=room.get_node("Collisions/FloodedBalustradesAndWalls/WalkablePerimeter")
 	assert(outline.build_mode==CollisionPolygon2D.BUILD_SEGMENTS)
 	for path in ["SpawnPoints/Default","SpawnPoints/From_crypt_gallery","Gameplay/Portals/crypt_gallery","Gameplay/TreasureChests/WesternOffering","Gameplay/TreasureChests/ChapelCache","Gameplay/HookAnchors/WesternRose","Gameplay/HookAnchors/MoonRose","Gameplay/Enemies/NaveWraith","Gameplay/Enemies/EasternWraith"]:
