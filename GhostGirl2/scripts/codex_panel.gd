@@ -1,5 +1,13 @@
 extends PanelContainer
-## Read-only Codex and reserved utility panels. No crafting or item mutation.
+## Codex and presentation settings. No crafting or item mutation.
+signal menu_action_requested(action: String)
+var settings_scroll: ScrollContainer
+var settings_buttons: Dictionary={}
+const SETTINGS: Dictionary={
+	"graphics":"Graphics profile", "atmosphere":"World atmosphere",
+	"grade":"Gothic filter", "cloth":"Hair / dress motion",
+	"shake":"Camera shake", "sound":"Impact sounds", "fps":"Performance readout"
+}
 var inventory: Node
 var heading: Label
 var content: RichTextLabel
@@ -26,7 +34,7 @@ func _ready() -> void:
 	top.add_child(close)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	stack.add_child(tabs)
-	for section in ["Discoveries","Effects","Combos"]:
+	for section in ["Menu","Discoveries","Effects","Combos"]:
 		var button: Button = Button.new()
 		button.text = section
 		button.pressed.connect(show_section.bind(section))
@@ -37,9 +45,12 @@ func _ready() -> void:
 	content.custom_minimum_size = Vector2(0,270)
 	content.add_theme_font_size_override("normal_font_size",16)
 	stack.add_child(content)
+	_build_settings(stack)
 	hide()
 
 func show_section(section: String) -> void:
+	settings_scroll.visible=section=="Menu"
+	content.visible=section!="Menu"
 	heading.text = "Codex" if section in ["Discoveries","Effects","Combos"] else section
 	match section:
 		"Discoveries":
@@ -58,6 +69,49 @@ func show_section(section: String) -> void:
 			content.text = "COMBAT COMBINATIONS\n\nMouse1 × 3 — light attack chain.\nMouse1 × 2 → Mouse2 — heavy finisher.\nBackstep → Mouse2 — lunge during the follow-up window.\nConfirmed evade → attack — precision counter.\nJump → Mouse2 — aerial heavy attack.\nShift + Mouse2 — equipped unique skill, when available.\n\nWeapon type, stamina, timing and actual contact matter."
 		"Reliquary":
 			content.text = "THE ROSE RELIQUARY\n\nReserved for future item transmutation and recipes.\n\nCrafting is not enabled. No items can be inserted, consumed or rerolled here yet."
+		"Menu":
+			menu_action_requested.emit("refresh")
 		_:
-			content.text = "GAME MENU\n\nPlaceholder for settings, controls and return options."
+			content.text = ""
 	show()
+
+func _build_settings(stack: VBoxContainer) -> void:
+	settings_scroll=ScrollContainer.new()
+	settings_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	settings_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	stack.add_child(settings_scroll)
+	var rows: VBoxContainer=VBoxContainer.new()
+	rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation",5)
+	settings_scroll.add_child(rows)
+	var note: Label=Label.new()
+	note.text="Presentation only · your collection and combat rules are unchanged."
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	rows.add_child(note)
+	for action in SETTINGS:
+		var row: HBoxContainer=HBoxContainer.new()
+		rows.add_child(row)
+		var label: Label=Label.new()
+		label.text=SETTINGS[action]
+		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var button: Button=Button.new()
+		button.custom_minimum_size.x=150.0
+		button.text="—"
+		button.pressed.connect(_request_setting.bind(str(action)))
+		row.add_child(button)
+		settings_buttons[action]=button
+	var controls: Button=Button.new()
+	controls.text="Controls & combat guide"
+	controls.pressed.connect(_request_setting.bind("controls"))
+	rows.add_child(controls)
+	settings_scroll.hide()
+
+func _request_setting(action: String) -> void:
+	menu_action_requested.emit(action)
+
+func refresh_menu_values(values: Dictionary) -> void:
+	for action in settings_buttons:
+		var button: Button=settings_buttons[action]
+		button.text=str(values.get(action,"—"))
+		button.disabled=not values.has(action)
