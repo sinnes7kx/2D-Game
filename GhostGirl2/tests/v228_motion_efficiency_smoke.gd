@@ -27,6 +27,25 @@ func _verify() -> void:
 		if not is_equal_approx(MOTION.phase_of(body), expected[i]):
 			_fail("Cached phase differs from weighted source")
 			return
+	# Compare cached and uncached seeking/rates on weighted boundaries,
+	# negative wrapped phases and the exact nonlooping endpoint.
+	for looping in [true,false]:
+		for sample in [-0.25,0.0,0.5/6.5,2.5/6.5,3.5/6.5,0.87,1.0,1.25]:
+			MOTION.prepare_timing(frames)
+			MOTION.seek_phase(body,sample,looping)
+			var cached_frame: int = body.frame
+			var cached_progress: float = body.frame_progress
+			var cached_rate: float = MOTION.playback_rate(frames,"walk_front",0.73)
+			frames.emit_changed()
+			MOTION.seek_phase(body,sample,looping)
+			assert(is_equal_approx(MOTION.phase_of(body),(fposmod(sample,1.0) if looping else clampf(sample,0.0,1.0))))
+			# Exact floating-point boundary may be represented as the previous
+			# cell at progress 1.0 or the next at progress 0.0.
+			var uncached_phase: float = MOTION.phase_of(body)
+			assert(is_equal_approx(MOTION.playback_rate(frames,"walk_front",0.73),cached_rate))
+			body.set_frame_and_progress(cached_frame,cached_progress)
+			assert(is_equal_approx(MOTION.phase_of(body),uncached_phase))
+	MOTION.prepare_timing(frames)
 	frames.emit_changed()
 	if frames.has_meta(MOTION.TIMING_META):
 		_fail("Timing cache did not invalidate")
