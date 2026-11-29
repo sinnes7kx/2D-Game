@@ -46,3 +46,38 @@ static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBox
 		style.set_texture_margin(side,11.0)
 		style.set_content_margin(side,float(pad))
 	return style
+
+# Imported original UI art; use the same material in both physical grids.
+const SLOT_ART = preload("res://assets/ui/gothic/engraved_slot.svg")
+const DISPLAY_ART = preload("res://assets/ui/gothic/relic_display.svg")
+
+static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTexture:
+	var style: StyleBoxTexture=StyleBoxTexture.new()
+	style.texture=SLOT_ART
+	style.modulate_color=tint
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		style.set_texture_margin(side,6.0)
+		style.set_content_margin(side,pad)
+	return style
+
+static func draw_slot(canvas: CanvasItem,rect: Rect2,ink: Color=Color.WHITE,opacity: float=1.0,selected: bool=false) -> void:
+	if rect.size.x<=0.0 or rect.size.y<=0.0:
+		return
+	canvas.draw_texture_rect(SLOT_ART,rect,false,Color(1.0,1.0,1.0,opacity))
+	if ink!=Color.WHITE or selected:
+		var edge: Color=Color("dfbd89") if selected else ink
+		edge.a=opacity*(0.92 if selected else 0.63)
+		canvas.draw_rect(rect.grow(-1.0),edge,false,1.8 if selected else 1.0)
+		var inset: Rect2=rect.grow(-3.0)
+		if inset.size.x>0.0 and inset.size.y>0.0:
+			canvas.draw_rect(inset,Color(edge.r,edge.g,edge.b,0.07*opacity))
+
+static func draw_sockets(canvas: CanvasItem,rect: Rect2,item: Variant,opacity: float=1.0) -> void:
+	for i in range(int(item.sockets)):
+		var at: Vector2=rect.position+Vector2(rect.size.x-7.0-float(i)*9.0,7.0)
+		canvas.draw_circle(at,3.8,Color(0.06,0.045,0.07,opacity))
+		var ink: Color=Color("b8d5ff") if i<item.socketed.size() else Color("9b7955")
+		ink.a=opacity
+		canvas.draw_arc(at,3.2,0.0,TAU,14,ink,1.0,true)
+		if i<item.socketed.size():
+			canvas.draw_circle(at,1.8,ink)

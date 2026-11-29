@@ -299,12 +299,7 @@ func _build_controls_window() -> void:
 	controls_window.offset_top=48.0
 	controls_window.offset_bottom=-48.0
 	controls_window.z_index=105
-	var panel: StyleBoxFlat=StyleBoxFlat.new()
-	panel.bg_color=Color("211b25")
-	panel.border_color=Color("9b7d65")
-	panel.set_border_width_all(1)
-	panel.set_content_margin_all(18.0)
-	controls_window.add_theme_stylebox_override("panel",panel)
+	preload("res://scripts/gothic_ui_v273.gd").apply(controls_window)
 	var stack: VBoxContainer=VBoxContainer.new()
 	controls_window.add_child(stack)
 	var top: HBoxContainer=HBoxContainer.new()
@@ -312,7 +307,7 @@ func _build_controls_window() -> void:
 	var heading: Label=Label.new()
 	heading.text="CONTROLS  /  Combat & Exploration"
 	heading.add_theme_font_size_override("font_size",22)
-	heading.add_theme_color_override("font_color",Color("e1c4a0"))
+	preload("res://scripts/gothic_ui_v273.gd").title(heading)
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
 	var close: Button=Button.new()

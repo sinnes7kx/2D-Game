@@ -14,12 +14,21 @@ static func plate(bg: Color,edge: Color,border: int=1,pad: int=7) -> StyleBoxFla
 
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 
-static func apply(target: Control) -> void:
+static var _shared_theme: Theme
+static var _serif: SystemFont
+
+static func title_font() -> Font:
+	if _serif==null:
+		_serif=SystemFont.new()
+		_serif.font_names=PackedStringArray(["Georgia","Noto Serif","DejaVu Serif"])
+	return _serif
+
+static func shared_theme() -> Theme:
+	if _shared_theme!=null:
+		return _shared_theme
 	var t: Theme = Theme.new()
-	if target is PanelContainer:
-		target.add_theme_stylebox_override("panel",MATERIAL.plate(Color("17111b"),Color("947650"),18,true))
 	t.default_font_size=14
-	for kind in ["Button","OptionButton","CheckButton"]:
+	for kind in ["Button","OptionButton","CheckButton","MenuButton","CheckBox"]:
 		t.set_stylebox("normal",kind,MATERIAL.plate(Color("251b26"),Color("8b6a48"),7))
 		t.set_stylebox("hover",kind,MATERIAL.plate(Color("3a2634"),Color("c7a477"),7))
 		t.set_stylebox("pressed",kind,MATERIAL.plate(Color("34202c"),Color("d4ae79"),7))
@@ -44,7 +53,30 @@ static func apply(target: Control) -> void:
 	t.set_color("font_color","TooltipLabel",Color("e7d8c6"))
 	t.set_stylebox("panel","PanelContainer",MATERIAL.plate(Color("17111b"),Color("947650"),9,true))
 	t.set_stylebox("panel","Panel",MATERIAL.plate(Color("17111b"),Color("947650"),9,true))
-	target.theme=t
+	t.set_color("font_color","Label",Color("d8c8bd"))
+	t.set_color("default_color","RichTextLabel",Color("d8c8bd"))
+	t.set_color("font_placeholder_color","LineEdit",Color("9b9099"))
+	t.set_color("selection_color","LineEdit",Color("5b4964"))
+	for kind in ["VScrollBar","HScrollBar"]:
+		t.set_stylebox("scroll",kind,MATERIAL.slot_style(Color("82766f"),0.0))
+		t.set_stylebox("scroll_focus",kind,MATERIAL.slot_style(Color("b2a08c"),0.0))
+		t.set_stylebox("grabber",kind,MATERIAL.plate(Color("332a2e"),Color("927552"),3))
+		t.set_stylebox("grabber_highlight",kind,MATERIAL.plate(Color("48353b"),Color("bd9b70"),3))
+		t.set_stylebox("grabber_pressed",kind,MATERIAL.plate(Color("48353b"),Color("d2ac76"),3))
+	t.set_stylebox("slider","HSlider",MATERIAL.slot_style(Color("9a8b7b"),0.0))
+	t.set_stylebox("grabber_area","HSlider",plate(Color("735642"),Color("a98b63"),0,2))
+	t.set_stylebox("grabber_area_highlight","HSlider",plate(Color("927252"),Color("c4a372"),0,2))
+	_shared_theme=t
+	return t
+
+static func apply(target: Control) -> void:
+	target.theme=shared_theme()
+	if target is PanelContainer:
+		target.add_theme_stylebox_override("panel",MATERIAL.plate(Color("17111b"),Color("947650"),18,true))
+
+static func title(label: Label) -> void:
+	label.add_theme_font_override("font",title_font())
+	label.add_theme_color_override("font_color",Color("e0c3a0"))
 
 static func frame(target: Control) -> void:
 	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()

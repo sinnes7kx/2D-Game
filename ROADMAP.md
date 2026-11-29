@@ -915,6 +915,10 @@ Choose incremental wrappers around working code before introducing sweeping repl
 
 ## 11. UX, art direction, accessibility, and performance
 
+### Engraved interface materials (source implementation; runtime review pending)
+- Extend the subdued charcoal/aged-metal direction to backpack, stash, equipment slots, Collector Lens, vault, Codex and control help. Two original imported SVG UI textures: beveled engraved square slot and subdued rose reliquary display backing. Shared slot renderer and socket rings preserve original item icons, quality and drag placement; occupied hover/selection is brighter without constant animation. Shared cached theme covers menus, buttons, scrollbars and sliders; per-control slot styles remain independent. Existing grid sizes, input, inventory data and save fields unchanged. Add regression assertions to registered gothic polish smoke. No new world textures or engine/F5 visual/performance measurements yet. Independent of pending tooltip and encounter PRs.
+
+
 ### UX principles
 
 - [ ] Prioritize a **beautiful item thumbnail and inspect action** over a wall of item numbers.

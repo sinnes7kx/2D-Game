@@ -6,6 +6,8 @@ signal edit_eyes_requested(item: GhostItemInstance)
 var inventory
 @onready var slots: Control = $Layout/EquipmentSlots
 @onready var summary: RichTextLabel = $Layout/Details
+const UI = preload("res://scripts/gothic_ui_v273.gd")
+const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const PREVIEW = preload("res://scripts/equipment_preview_v1924.gd")
 const FX_SETTING = preload("res://scripts/fx_intensity_v1924.gd")
 var live_preview: SubViewportContainer
@@ -24,7 +26,8 @@ func _display_icon(item: Variant) -> Texture2D:
 
 
 func _ready() -> void:
-	preload("res://scripts/gothic_ui_v273.gd").apply(self)
+	UI.apply(self)
+	UI.title($Layout/Title)
 	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()
 	trim.name = "GothicEngraving"
 	trim.top_level = true
@@ -38,6 +41,10 @@ func _ready() -> void:
 	_install_stats_toggle()
 	for i in range(SLOT_NAMES.size()):
 		var button: Button = slots.get_node(SLOT_NAMES[i].capitalize()) as Button
+		button.add_theme_stylebox_override("normal",MATERIAL.slot_style())
+		button.add_theme_stylebox_override("hover",MATERIAL.slot_style(Color("f3d9b8")))
+		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("d5b79b")))
+		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("a59a98")))
 		button.pressed.connect(_on_slot_pressed.bind(SLOT_NAMES[i]))
 		button.mouse_entered.connect(_on_slot_hovered.bind(SLOT_NAMES[i]))
 		button.mouse_exited.connect(_on_slot_hover_cleared)
@@ -85,6 +92,7 @@ func refresh() -> void:
 		button.tooltip_text = ""
 		button.disabled = item == null
 		button.modulate = Color.WHITE
+		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE if item==null else Color.WHITE.lerp(item.quality_color(),0.20)))
 		# Full item details use the HUD's cursor-following tooltip. Prevent a
 		# second Godot-native button tooltip from overlapping it.
 		var swatch: ColorRect = button.get_node_or_null("PaletteSwatch") as ColorRect
@@ -94,7 +102,7 @@ func refresh() -> void:
 				swatch.color = item.palette_color()
 		if item != null:
 			var label: String = "Head Accessory" if key == "wings" else ("Tiara / Diadem" if key == "helm" else key.capitalize())
-			active.append("%s: %s  ·  %s" % [label, item.display_name(), item.palette_name()])
+			active.append("%s: %s  ·  %s" % [label, item.display_name(), item.quality.capitalize()])
 	var totals: Array[String] = []
 	for stat in ["vitality_pct", "melee_power_pct", "spell_power_pct", "attack_speed_pct", "find_bonus_pct"]:
 		var value: float = inventory.get_stat_total(stat)
@@ -103,7 +111,7 @@ func refresh() -> void:
 	summary.bbcode_enabled = true
 	var lines: Array[String] = ["[font_size=15][color=#e6c59b]CHARACTER BONUSES[/color][/font_size]"]
 	for bonus in totals:
-		lines.append("[font_size=14][color=#c4b7e6]%s[/color][/font_size]" % bonus)
+		lines.append("[font_size=14][color=#b4d2ff]%s[/color][/font_size]" % bonus)
 	if totals.is_empty():
 		lines.append("[color=#998f9f]No bonuses yet[/color]")
 	lines.append("\n[font_size=15][color=#e6c59b]EQUIPPED RELICS[/color][/font_size]")

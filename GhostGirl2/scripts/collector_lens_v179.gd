@@ -1,6 +1,8 @@
 extends Control
 ## Collector's Lens: modal, read-only inspection. Never equips, rerolls,
 ## changes a save or creates a gameplay attack.
+const UI = preload("res://scripts/gothic_ui_v273.gd")
+const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
 const ROLL_CODE = preload("res://scripts/collector_roll_code_v1931.gd")
 const SCYTHE_GLOW = preload("res://scripts/scythe_glow_layer_v211.gd")
@@ -40,18 +42,8 @@ func _ready() -> void:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760, 540)
 	center.add_child(panel)
-	var frame: StyleBoxFlat = StyleBoxFlat.new()
-	frame.bg_color = Color("211b29")
-	frame.border_color = Color("a08567")
-	frame.set_border_width_all(1)
-	frame.set_corner_radius_all(4)
-	frame.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
-	frame.shadow_size = 12
-	frame.content_margin_left = 18
-	frame.content_margin_right = 18
-	frame.content_margin_top = 16
-	frame.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel", frame)
+	UI.apply(panel)
+	panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("9a7953"),18,true))
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 10)
 	panel.add_child(layout)
@@ -80,18 +72,21 @@ func _ready() -> void:
 	layout.add_child(columns)
 	var well: PanelContainer = PanelContainer.new()
 	well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var well_style: StyleBoxFlat = StyleBoxFlat.new()
-	well_style.bg_color = Color("100e19")
-	well_style.border_color = Color("51404b")
-	well_style.set_border_width_all(1)
-	well_style.set_corner_radius_all(6)
-	well.add_theme_stylebox_override("panel", well_style)
+	well.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d13"),Color("73583f"),10,true))
 	columns.add_child(well)
 	stage = Control.new()
 	stage.custom_minimum_size = Vector2(365, 350)
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_STOP
 	well.add_child(stage)
+	var backdrop: TextureRect=TextureRect.new()
+	backdrop.name="EngravedRelicDisplay"
+	backdrop.texture=MATERIAL.DISPLAY_ART
+	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	stage.add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	model = MODEL.new()
 	stage.add_child(model)
 	stage.resized.connect(_position_model)

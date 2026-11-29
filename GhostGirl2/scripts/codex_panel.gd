@@ -10,19 +10,14 @@ func _ready() -> void:
 	offset_right = 290.0
 	offset_top = -205.0
 	offset_bottom = 205.0
-	var frame: StyleBoxFlat = StyleBoxFlat.new()
-	frame.bg_color = Color("201a25")
-	frame.border_color = Color("96795c")
-	frame.set_border_width_all(1)
-	frame.set_content_margin_all(18.0)
-	add_theme_stylebox_override("panel",frame)
+	preload("res://scripts/gothic_ui_v273.gd").apply(self)
 	var stack: VBoxContainer = VBoxContainer.new()
 	add_child(stack)
 	var top: HBoxContainer = HBoxContainer.new()
 	stack.add_child(top)
 	heading = Label.new()
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_theme_color_override("font_color",Color("e0c29a"))
+	preload("res://scripts/gothic_ui_v273.gd").title(heading)
 	heading.add_theme_font_size_override("font_size",22)
 	top.add_child(heading)
 	var close: Button = Button.new()

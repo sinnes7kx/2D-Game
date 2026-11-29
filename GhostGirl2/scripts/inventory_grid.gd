@@ -5,6 +5,7 @@ signal item_place_requested(page: int, col: int, row: int)
 signal item_cancel_requested
 signal item_activated(index: int)
 signal item_hovered(index: int)
+const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const CELL: float = 46.0
 const COLS: int = 10
 const ROWS: int = 6
@@ -54,8 +55,8 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var cell: Vector2i = _cell_at(event.position)
-		hover_cell=cell
-		if cursor_index>=0:
+		if hover_cell!=cell:
+			hover_cell=cell
 			queue_redraw()
 		var index: int = inventory.get_grid_index(page, cell.x, cell.y)
 		if index != hover_index:
@@ -87,15 +88,10 @@ func _notification(what: int) -> void:
 		item_hovered.emit(-1)
 
 func _draw() -> void:
-	var border: Color = Color(0.29, 0.25, 0.27, 0.88)
 	for r in range(ROWS):
 		for c in range(COLS):
 			var rect: Rect2 = Rect2(Vector2(c, r) * CELL, Vector2(CELL - 2, CELL - 2))
-			draw_rect(rect, Color(0.07, 0.064, 0.075, 0.96))
-			draw_rect(rect, border, false, 1.0)
-			var p: Vector2 = rect.position + Vector2(2, 2)
-			draw_line(p, p + Vector2(7, 0), Color(0.51, 0.40, 0.33, 0.5), 1.0)
-			draw_line(p, p + Vector2(0, 7), Color(0.51, 0.40, 0.33, 0.5), 1.0)
+			MATERIAL.draw_slot(self,rect,Color.WHITE,1.0,hover_cell==Vector2i(c,r) and cursor_index<0)
 	if inventory == null:
 		return
 	for index in range(inventory.contents.size()):
@@ -109,8 +105,7 @@ func _draw() -> void:
 		var rarity: Color = item.quality_color()
 		var selected: bool = index == selected_index
 		var held: bool = index == cursor_index
-		draw_rect(bounds, Color(0.13, 0.11, 0.15, 0.67 if held else 0.98))
-		draw_rect(bounds, Color(0.86, 0.70, 0.49) if selected else rarity.darkened(0.18), false, 2.0 if selected else 1.0)
+		MATERIAL.draw_slot(self,bounds,rarity,0.67 if held else 1.0,selected or (hover_index==index and not held))
 		if not held and item.definition != null and item.definition.icon != null:
 			var shown_icon: Texture2D = _display_icon(item)
 			var source_size: Vector2 = Vector2(shown_icon.get_size())
@@ -135,8 +130,7 @@ func _draw() -> void:
 				draw_circle(swatch + Vector2(-12, 0), 3.7, item.weapon_gradient_color())
 				draw_line(swatch + Vector2(-26, -4), swatch + Vector2(-22, 4), Color("d5c4d7"), 1.8)
 				draw_line(swatch + Vector2(-31, 4), swatch + Vector2(-27, -4), Color("8aaec7"), 1.8)
-		for socket in range(int(item.sockets)):
-			draw_circle(bounds.position + Vector2(bounds.size.x - 9 - socket * 10, 9), 3.5, Color(0.84, 0.65, 0.79) if socket < item.socketed.size() else Color(0.37, 0.32, 0.37))
+		MATERIAL.draw_sockets(self,bounds,item,0.67 if held else 1.0)
 
 	if cursor_index>=0 and hover_cell.x>=0 and hover_cell.y>=0 and hover_cell.x<COLS and hover_cell.y<ROWS:
 		var item: GhostItemInstance = inventory.get_item(cursor_index)
