@@ -53,13 +53,13 @@ void fragment() {
 	float edge=1.0-smoothstep(0.65,1.0,min(min(d.x,d.y),min(d.z,d.w)));
 	if (edge>0.0 && power>0.0) {
 		float u=perimeter(p,dimensions);
-		// 30-second circulation. TIME is sampled on every rendered frame;
-		// the slow motion is not a low-FPS flipbook. 30 divides TIME's rollover.
-		float t=TIME/30.0*motion+seed_offset;
+		// Ten-second circulation; TIME is sampled at render rate.
+		float t=TIME/10.0*motion+seed_offset;
 		vec3 hue=palette_at(u-t);
-		float sweep=pow(0.5+0.5*cos(6.2831853*(u-t*2.0)),10.0);
-		float second=pow(0.5+0.5*cos(6.2831853*(u-t*2.0+0.46)),14.0);
+		float sweep=pow(0.5+0.5*cos(6.2831853*(u-t*2.0)),6.0);
+		float second=pow(0.5+0.5*cos(6.2831853*(u-t*2.0+0.46)),9.0);
 		float highlight=max(sweep,second*0.52);
+		highlight *= 0.85+0.15*sin(TIME*1.6+seed_offset*6.2831853);
 		float luma=dot(original.rgb,vec3(0.2126,0.7152,0.0722));
 		// Light the actual engraved metal. Dark recesses retain their detail;
 		// alpha and black interior are never replaced by a flat border.
