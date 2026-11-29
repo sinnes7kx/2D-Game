@@ -288,7 +288,10 @@ func get_weapon_span(animation_name: String, frame_index: int) -> PackedVector2A
 		span[1]=span[0]+Vector2.from_angle(float(player.get("relic_spin_angle_v288")))*radius
 	if player==null or player.get("seraph_item_v292")==null:
 		span=RENDER.heavy_two_hand_span(body,animation_name,frame_index,span)
-	return RENDER.guard_span(body, span)
+	span=RENDER.guard_span(body,span)
+	if span.size()==2 and animation_name.begins_with("seraph_scythe_") and animation_name.ends_with("_right") and not animation_name.contains("back_right") and not animation_name.contains("front_right"):
+		span[1]=span[0]+Vector2.RIGHT*68.0
+	return span
 
 func _base_weapon_span_v288(animation_name: String, frame_index: int) -> PackedVector2Array:
 	if CLEAN_CARRY.applies(body,animation_name) and _is_equipped(animation_name):
