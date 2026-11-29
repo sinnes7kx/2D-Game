@@ -281,7 +281,7 @@ func _palette_selected(index: int) -> void:
 		return
 	match index:
 		1: inspected.set_debug_palette_preview("777777",2)
-		2: inspected.set_debug_palette_preview("777888",1)
+		2: inspected.set_debug_palette_preview("777888",2)
 		3: inspected.set_debug_palette_preview("")
 		4:
 			if not is_instance_valid(palette_lab):

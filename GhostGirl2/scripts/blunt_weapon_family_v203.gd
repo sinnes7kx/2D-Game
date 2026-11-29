@@ -108,13 +108,13 @@ static func draw_blunt(canvas: Node2D, grip: Vector2, head: Vector2, profile: Di
             canvas.draw_circle(center + n * side * 4.3, 0.9, trim.darkened(0.12))
     if glow and glow_scale>0.0 and FX_LEVEL.intensity > 0.0:
         _rim(canvas, outline, gradient, look, time, 0.65,glow_scale)
-        FX.draw_signature(canvas, outline, gradient, look, time,glow_scale)
 
 static func draw_seeded_aura(canvas: Node2D, head: Vector2, gradient: Array[Color], look: Dictionary, time: float, glow_scale: float=1.0) -> void:
     var tier: int = clampi(int(look.get("particle_tier", 0)), 0, 6)
     if FX_LEVEL.intensity <= 0.0 or gradient.is_empty() or glow_scale<=0.0:
         return
     var ink: Color = FX.color_at(gradient, look, 0.5, time)
+    var breath: float=0.76+0.24*sin(time*1.6)
     for i in range(3):
-        canvas.draw_circle(head, 19.0 - float(i) * 5.0, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, (0.032 + float(i) * 0.024)*glow_scale)))
+        canvas.draw_circle(head, 19.0 - float(i) * 5.0, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, (0.032 + float(i) * 0.024)*glow_scale*breath)))
     preload("res://scripts/weapon_particle_paths_v244.gd").draw_pattern(canvas, head, Vector2.UP, Vector2.ONE * (17.0 + tier * 1.5), gradient, look, time,glow_scale)

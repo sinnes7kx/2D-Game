@@ -72,11 +72,19 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 		power = minf(2.0, power * 1.55)
 	if power <= 0.0:
 		return
-	for i in range(path.size() - 1):
-		for j in range(5):
-			var u: float = float(i * 5 + j) / float((path.size() - 1) * 5)
-			var a: Vector2 = path[i].lerp(path[i + 1], float(j) / 5.0)
-			var b: Vector2 = path[i].lerp(path[i + 1], float(j + 1) / 5.0)
+	var length: float=path_length(path)
+	if length<=0.001:
+		return
+	var covered: float=0.0
+	for i in range(path.size()-1):
+		var section: float=path[i].distance_to(path[i+1])
+		if section<=0.001:
+			continue
+		var samples: int=clampi(ceili(section/4.0),1,24)
+		for j in range(samples):
+			var u: float=(covered+section*(float(j)+0.5)/float(samples))/length
+			var a: Vector2=path[i].lerp(path[i+1],float(j)/float(samples))
+			var b: Vector2=path[i].lerp(path[i+1],float(j+1)/float(samples))
 			var ink: Color = color_at(colors, look, u, time)
 			# Layered soft bloom and a bright metal-following core. Independent of
 			# particle motion; no flat opaque rectangle over the weapon.
@@ -86,6 +94,7 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.075 * power)), 5.0, true)
 			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.19 * power * shimmer)), 2.8, true)
 			canvas.draw_line(a, b, Color(core.r, core.g, core.b, FX_LEVEL.edge_alpha(canvas, 0.48 * power * shimmer)), 1.05, true)
+		covered+=section
 	if not details:
 		return
 	var category: int = int(look.get("special_effect",0))
@@ -94,14 +103,14 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 		if protected_top:
 			_draw_prismatic_glints(canvas,path,colors,look,time,power)
 		return
-	var root: Vector2 = path[0]
-	var tip: Vector2 = path[path.size() - 1]
-	var axis: Vector2 = (tip - root).normalized()
-	var normal: Vector2 = Vector2(-axis.y, axis.x)
+	var axis: Vector2 = path_tangent(path,0.5)
+	var normal: Vector2 = axis.orthogonal()
 	if protected_top:
 		for j in range(2 + mini(tier, 3)):
 			var u: float = fposmod(float(j) * 0.23 + time * (0.13 + float(motif) * 0.018), 1.0)
 			var p: Vector2 = point_on_path(path, u)
+			axis=path_tangent(path,u)
+			normal=axis.orthogonal()
 			var ink: Color = color_at(colors, look, u, time)
 			ink = ink.lerp(Color.WHITE, 0.24)
 			ink.a = FX_LEVEL.edge_alpha(canvas, sin(u * PI) * 0.55)
@@ -129,6 +138,8 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 		for k in range(3):
 			var u: float = fposmod(time * 0.19 + float(k) * 0.31, 1.0)
 			var p: Vector2 = point_on_path(path, u)
+			axis=path_tangent(path,u)
+			normal=axis.orthogonal()
 			var flash: float = pow(maxf(0.0, sin(time * 3.5 + float(k) * 2.4)), 5.0)
 			var ink: Color = color_at(colors, look, u, time).lerp(Color.WHITE, 0.75)
 			ink.a = FX_LEVEL.edge_alpha(canvas, flash * 0.85 * strength)
@@ -142,6 +153,8 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 		for i in range(region_rank + 1):
 			var u: float = fposmod(time * 0.16 + float(i) / float(region_rank + 1), 1.0)
 			var p: Vector2 = point_on_path(path, u)
+			axis=path_tangent(path,u)
+			normal=axis.orthogonal()
 			local.a = FX_LEVEL.edge_alpha(canvas, sin(u * PI) * 0.34)
 			match region:
 				"moonwake_crypt":
@@ -176,20 +189,48 @@ static func draw_blade_light(canvas: Node2D, paths: Array[PackedVector2Array], c
 		if path.size() < 2:
 			continue
 		draw_edge(canvas, path, colors, look, time, strength, i % 2 == 0)
-		for j in range(10):
-			var u: float = 0.12 + 0.8 * float(j) / 9.0
+		var beads: int=clampi(ceili(path_length(path)/9.0),2,10)
+		for j in range(beads):
+			var u: float=0.12+0.8*float(j)/float(beads-1)
 			var at: Vector2 = point_on_path(path, u)
 			var ink: Color = color_at(colors, look, u, time).lerp(Color.WHITE, 0.25)
 			canvas.draw_circle(at, 6.0, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.055 * scale)))
 			canvas.draw_circle(at, 2.5, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.19 * scale)))
-			canvas.draw_circle(at, 0.9, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.48 * scale)))
+			var shimmer: float=edge_shimmer(u,time,int(look.get("material",0)),bool(look.get("prism",false)))
+			canvas.draw_circle(at, 0.9, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.48 * scale * shimmer)))
 
-static func point_on_path(path: PackedVector2Array, u: float) -> Vector2:
-	if path.size() < 2:
-		return path[0] if not path.is_empty() else Vector2.ZERO
-	var at: float = clampf(u, 0.0, 1.0) * float(path.size() - 1)
-	var i: int = mini(floori(at), path.size() - 2)
-	return path[i].lerp(path[i + 1], at - float(i))
+# Distance-based samples keep effects moving at even speed over irregular
+# polygons and closed weapon-head outlines. Degenerate edges are skipped.
+static func path_length(path: PackedVector2Array) -> float:
+	var total: float=0.0
+	for i in range(path.size()-1):
+		total+=path[i].distance_to(path[i+1])
+	return total
+
+static func path_sample(path: PackedVector2Array,u: float) -> Dictionary:
+	if path.is_empty():
+		return {"point":Vector2.ZERO,"tangent":Vector2.ZERO}
+	var total: float=path_length(path)
+	if total<=0.001:
+		return {"point":path[0],"tangent":Vector2.ZERO}
+	var remaining: float=clampf(u,0.0,1.0)*total
+	var last_axis: Vector2=Vector2.ZERO
+	for i in range(path.size()-1):
+		var delta: Vector2=path[i+1]-path[i]
+		var length: float=delta.length()
+		if length<=0.001:
+			continue
+		last_axis=delta/length
+		if remaining<=length:
+			return {"point":path[i]+last_axis*remaining,"tangent":last_axis}
+		remaining-=length
+	return {"point":path[-1],"tangent":last_axis}
+
+static func point_on_path(path: PackedVector2Array,u: float) -> Vector2:
+	return path_sample(path,u)["point"]
+
+static func path_tangent(path: PackedVector2Array,u: float) -> Vector2:
+	return path_sample(path,u)["tangent"]
 
 static func signature_kind(look: Dictionary) -> int:
 	var sig: int = int(look.get("signature", 0))
@@ -209,13 +250,14 @@ static func draw_signature(canvas: Node2D, path: PackedVector2Array, colors: Arr
 	var kind: int = signature_kind(look)
 	if kind == 0:
 		return
-	var axis: Vector2 = (path[-1] - path[0]).normalized()
-	if axis.is_zero_approx():
+	if path_length(path)<=0.001:
 		return
-	var normal: Vector2 = Vector2(-axis.y, axis.x)
 	for i in range(3):
 		var u: float = 0.12 + 0.76 * fposmod(time * 0.16 + float(i) / 3.0, 1.0)
-		var center: Vector2 = point_on_path(path, u)
+		var sample: Dictionary=path_sample(path,u)
+		var center: Vector2=sample["point"]
+		var axis: Vector2=sample["tangent"]
+		var normal: Vector2=axis.orthogonal()
 		var ink: Color = color_at(colors, look, u, time).lerp(Color.WHITE, 0.22)
 		ink.a = FX_LEVEL.edge_alpha(canvas, (0.38 + 0.14 * sin(u * PI))*scale)
 		var offset: Vector2 = normal * (2.5 + 1.5 * sin(time * 2.0 + float(i)))
@@ -249,16 +291,17 @@ static func draw_signature(canvas: Node2D, path: PackedVector2Array, colors: Arr
 # Lower tiers have different silhouettes and cadence, not merely more dots.
 # The existing highest-tier and Mythic/Moonfall effects are untouched.
 static func _draw_tier_detail(canvas: Node2D,path: PackedVector2Array,colors: Array[Color],look: Dictionary,time: float,power: float,tier: int) -> void:
-	var axis: Vector2 = (path[-1]-path[0]).normalized()
-	var n: Vector2 = axis.orthogonal()
-	if axis.is_zero_approx():
+	if path_length(path)<=0.001:
 		return
 	if tier == 0:
 		return # Plain polished edge.
 	var count: int = 1 if tier <= 2 else (2 if tier <= 4 else 3)
 	for j in range(count):
 		var u: float = fposmod(time*(0.075+float(tier)*0.012)+float(j)/float(count),1.0)
-		var p: Vector2 = point_on_path(path,u)
+		var sample: Dictionary=path_sample(path,u)
+		var p: Vector2=sample["point"]
+		var axis: Vector2=sample["tangent"]
+		var n: Vector2=axis.orthogonal()
 		var ink: Color = color_at(colors,look,u,time).lerp(Color.WHITE,0.36)
 		var alpha: float = FX_LEVEL.edge_alpha(canvas,sin(u*PI)*power*0.70)
 		ink.a = alpha
@@ -281,15 +324,16 @@ static func _draw_tier_detail(canvas: Node2D,path: PackedVector2Array,colors: Ar
 # All eight categories are available to every successful effect roll.
 # Same shared edge paths, palette and geometry in the world and inspect view.
 static func _draw_drop_category(canvas: Node2D,path: PackedVector2Array,colors: Array[Color],look: Dictionary,time: float,power: float,category: int) -> void:
-	var axis: Vector2 = (path[-1]-path[0]).normalized()
-	if axis.is_zero_approx():
+	if path_length(path)<=0.001:
 		return
-	var normal: Vector2 = axis.orthogonal()
 	var count: int = 4 if category in [4,7] else 3
 	var pulse: float = 0.72+0.20*sin(time*TAU/2.8)
 	for i in range(count):
 		var u: float = fposmod(time*(0.075+float(category)*0.008)+float(i)/float(count),1.0)
-		var p: Vector2 = point_on_path(path,u)
+		var sample: Dictionary=path_sample(path,u)
+		var p: Vector2=sample["point"]
+		var axis: Vector2=sample["tangent"]
+		var normal: Vector2=axis.orthogonal()
 		var ink: Color = color_at(colors,look,u,time).lerp(Color.WHITE,0.28)
 		ink.a=FX_LEVEL.edge_alpha(canvas,sin(u*PI)*power*pulse*0.52)
 		var w: float = sin(u*TAU*2.0+time*2.1)*3.2
@@ -332,13 +376,14 @@ static func draw_halo(canvas: Node2D,p: Vector2,ink: Color,radius: float) -> voi
 # Prismatic adds a fine, softly breathing glint to ANY rolled category.
 # Sample only the six rolled colors: no regional tint or HSV rainbow wheel.
 static func _draw_prismatic_glints(canvas: Node2D,path: PackedVector2Array,colors: Array[Color],look: Dictionary,time: float,power: float) -> void:
-	var axis: Vector2 = (path[-1]-path[0]).normalized()
-	if axis.is_zero_approx():
+	if path_length(path)<=0.001:
 		return
-	var normal: Vector2 = axis.orthogonal()
 	for i in range(3):
 		var u: float = 0.1+0.8*fposmod(time*0.095+float(i)/3.0,1.0)
-		var at: Vector2 = point_on_path(path,u)
+		var sample: Dictionary=path_sample(path,u)
+		var at: Vector2=sample["point"]
+		var axis: Vector2=sample["tangent"]
+		var normal: Vector2=axis.orthogonal()
 		var pulse: float = pow(0.5+0.5*sin(time*1.6+float(i)*2.399),4.0)
 		var ink: Color = color_at(colors,look,u,time).lerp(Color.WHITE,0.52)
 		ink.a=FX_LEVEL.edge_alpha(canvas,minf(0.85,pulse*power*0.42))
