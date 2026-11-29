@@ -474,6 +474,11 @@ func _draw() -> void:
 			var look_v294: Dictionary = item_v283.collector_appearance()
 			var colors_v294: Array[Color] = item_v283.glow_gradient_colors()
 			var mirror_v294: bool = animation_name.contains("seraph_scythe_") and animation_name.begins_with("attack_") and not animation_name.ends_with("left")
+			if animation_name.contains("axe_") and animation_name.begins_with("attack_"):
+				var diagonal_face: String = preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(animation_name)
+				if diagonal_face in ["front_left","front_right"]:
+					# The axe edge points toward the direction of the committed sweep.
+					mirror_v294 = diagonal_face=="front_right"
 			MODELS_V283.draw_melee(self,str(item_v283.definition.item_id),grip,tip,item_v283.weapon_base_color(),RENDER.melee_model_glow(item_v283),colors_v294,look_v294,v180_elapsed,mirror_v294,item_v283.weapon_gradient_color())
 	elif animation_name.contains("forge_bow_") or animation_name.contains("forge_dagger_"):
 		var profile: Dictionary = MODULAR.equipped_profile(self, body)
