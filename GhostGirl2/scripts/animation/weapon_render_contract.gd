@@ -202,7 +202,11 @@ static func draw_wand_head(canvas: Node2D,span: PackedVector2Array,colors: Array
 	for i in range(3):
 		canvas.draw_circle(head,7.0-float(i)*2.1,Color(ink.r,ink.g,ink.b,FX.edge_alpha(canvas,(0.045+float(i)*0.065)*scale*pulse)))
 	canvas.draw_circle(head,1.2,Color(ink.r,ink.g,ink.b,FX.edge_alpha(canvas,0.52*scale)))
-	preload("res://scripts/weapon_particle_paths_v244.gd").draw_pattern(canvas,head,axis,Vector2(7.0,9.0),colors,look,phase,scale)
+	if int(look.get("special_effect",0))>0:
+		# Both equipped and inspected wands use the same actual shaft and head.
+		LIGHT.draw_edge(canvas,PackedVector2Array([span[0].lerp(head,0.35),head]),colors,look,phase,scale)
+	else:
+		preload("res://scripts/weapon_particle_paths_v244.gd").draw_pattern(canvas,head,axis,Vector2(7.0,9.0),colors,look,phase,scale)
 
 static func heavy_profile(profile: Dictionary,look: Dictionary) -> Dictionary:
 	var result: Dictionary=profile.duplicate()
