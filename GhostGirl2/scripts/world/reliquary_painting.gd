@@ -11,6 +11,9 @@ const PERF=preload("res://scripts/performance_profiles_v230.gd")
 var water_material: ShaderMaterial
 var settings_revision: int=-1
 var performance_revision: int=-1
+var reflection_uv: Vector2=Vector2(-2,-2)
+var reflection_color: Color=Color.WHITE
+var reflection_amount: float=0.0
 
 static func available() -> bool:
 	return ResourceLoader.exists(ART_PATH,"Texture2D") and ResourceLoader.exists("res://assets/world/drowned_rose_gate.webp","Texture2D")
@@ -43,11 +46,30 @@ func _process(_delta: float) -> void:
 static func motion_strength(visual: float,low: bool) -> float:
 	return clampf(visual,0.0,1.0)*(0.65 if low else 1.0)
 
+static func sheen_strength(quality: int) -> float:
+	match quality:
+		PERF.Profile.HIGH: return 1.0
+		PERF.Profile.BALANCED: return 0.55
+		_: return 0.0
+
+func set_water_light(where: Vector2,tint: Color,energy: float) -> void:
+	if water_material==null or texture==null:
+		return
+	var bounds: Rect2=get_rect()
+	var uv: Vector2=(to_local(where)-bounds.position)/bounds.size
+	reflection_uv=uv
+	reflection_color=tint
+	reflection_amount=clampf(energy,0.0,0.65)
+	water_material.set_shader_parameter("reflection_center",reflection_uv)
+	water_material.set_shader_parameter("reflection_ink",reflection_color)
+	water_material.set_shader_parameter("reflection_energy",reflection_amount)
+
 func _refresh_water() -> void:
 	var amount: float=1.0 if Engine.is_editor_hint() else motion_strength(SETTINGS.strength(),PERF.profile==PERF.Profile.LOW)
 	settings_revision=SETTINGS.revision
 	performance_revision=PERF.revision
 	if water_material!=null:
 		water_material.set_shader_parameter("strength",amount)
+		water_material.set_shader_parameter("sheen",1.0 if Engine.is_editor_hint() else sheen_strength(PERF.profile))
 		material=water_material if amount>0.0 else null
 
