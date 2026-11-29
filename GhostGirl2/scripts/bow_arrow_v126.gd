@@ -40,6 +40,7 @@ var returning: bool = false
 var secondary_projectile: bool = false
 var trail_points: Array[Vector2] = []
 const BOW_IMPACT_V129: Script = preload("res://scripts/bow_impact_v129.gd")
+const CONTACT_FX=preload("res://scripts/impact_spawner_v149.gd")
 const ARROW_GLOW_V154: Script = preload("res://scripts/arrow_glow_v154.gd")
 var full_palette: Array[Color] = []
 var glow_a: Color = Color("efb3d7")
@@ -272,12 +273,23 @@ func _check_moon_targets(start: Vector2, end: Vector2) -> bool:
 				return true
 	return false
 
+static func physical_impact_kind(surface: String) -> String:
+	match surface:
+		"flesh","metal","wood","stone": return surface
+		"water": return "water"
+		"magic": return "poise"
+		_: return "stone"
+
 func _impact(where: Vector2, surface: String = "stone") -> void:
 	var root: Node = get_tree().current_scene
 	if root == null:
 		return
 	# One positional sound per existing confirmed collision, even with glow Off.
 	ARROW_AUDIO.play(root, where, surface, charged)
+	# Physical contact feedback belongs to every shot, not the shiny roll.
+	var kind: String=physical_impact_kind(surface)
+	var strength: float=0.72 if charged or is_crossbow_bolt else 0.48
+	CONTACT_FX.burst(root,where,kind,strength,direction,roundi(where.x*19.0+where.y*7.0))
 	if visual_glow_scale <= 0.0:
 		return
 	var flash: Node2D = Node2D.new()
