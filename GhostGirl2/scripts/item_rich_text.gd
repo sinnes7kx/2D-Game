@@ -43,7 +43,7 @@ static func special_title_markup(item: Variant) -> String:
 		return ""
 	var colors: Array[Color] = item.glow_gradient_colors()
 	var ink: Color = colors[0].lerp(Color.WHITE,0.28)
-	return "[font_size=17][color=%s][b]Prismatic[/b][/color][/font_size]" % color_to_tag(ink)
+	return "[font_size=17][color=%s][b]Prismatic · Godlike[/b][/color][/font_size]" % color_to_tag(ink)
 
 static func cosmetic_indicator(item: Variant) -> Array[Color]:
 	var out: Array[Color] = []

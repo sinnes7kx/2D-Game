@@ -129,10 +129,10 @@ func _ready() -> void:
 	glow_row.add_child(glow_caption)
 	scythe_glow_choices = OptionButton.new()
 	scythe_glow_choices.name = "ScytheGlowPreviewV211"
-	scythe_glow_choices.tooltip_text = "Choose a saved 0–70% full-scythe aura; Natural retains the original seed roll"
+	scythe_glow_choices.tooltip_text = "Choose Natural, Off or 70% aura; original seed unchanged"
 	scythe_glow_choices.add_item("Natural (seeded)")
-	for step in range(8):
-		scythe_glow_choices.add_item("%d%% glow" % (step * 10))
+	scythe_glow_choices.add_item("Off")
+	scythe_glow_choices.add_item("70% glow")
 	scythe_glow_choices.item_selected.connect(_select_scythe_glow)
 	glow_row.add_child(scythe_glow_choices)
 	glow_row.hide()
@@ -176,7 +176,7 @@ func open_item(value: GhostItemInstance) -> void:
 	glow_button.disabled = false
 	motion_button.disabled = false
 	scythe_glow_choices.get_parent().visible = value.weapon_style() == "scythe"
-	scythe_glow_choices.select(clampi(value.glow_level_override + 1, 0, 8))
+	scythe_glow_choices.select(glow_choice_index(value.glow_level_override))
 	scythe_glow_choices.disabled = owned_inventory == null or not (owned_inventory.contents.has(value) or owned_inventory.vault.has(value))
 	glow_button.set_pressed_no_signal(true)
 	motion_button.set_pressed_no_signal(false)
@@ -197,18 +197,21 @@ func close_lens() -> void:
 	prestige_frame.call("bind",null,false)
 	model.call("set_item", null)
 
+static func glow_choice_index(level: int) -> int:
+	return 0 if level<0 else (1 if level==0 else 2)
+
 func _select_scythe_glow(index: int) -> void:
 	if inspected == null or inspected.weapon_style() != "scythe" or owned_inventory == null:
 		return
 	# Only an exact owned instance in backpack or vault can be personalized.
 	if not (owned_inventory.contents.has(inspected) or owned_inventory.vault.has(inspected)):
 		return
-	var value: int = clampi(index - 1, -1, 7)
+	var value: int = [-1,0,7][clampi(index,0,2)]
 	var previous: int = inspected.glow_level_override
 	inspected.glow_level_override = value
 	if not owned_inventory.save_game():
 		inspected.glow_level_override = previous
-		scythe_glow_choices.select(previous + 1)
+		scythe_glow_choices.select(glow_choice_index(previous))
 		status.text = "Could not save glow · original appearance restored"
 		return
 	model.call("set_glow_preview_override", -1)

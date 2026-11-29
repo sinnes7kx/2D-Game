@@ -603,6 +603,12 @@ func presentation_key() -> String:
 		ethereal, is_broken()])
 
 # Collection identity is derived from existing saved looks, not persisted twice.
+# Godlike is the highest appearance tier, not a new stat/quality roll.
+func prestige_appearance_tier(natural: int) -> int:
+	if is_prismatic() or (has_debug_palette_preview() and visual_border_tier()==2):
+		return 6
+	return clampi(natural,0,6)
+
 func collector_appearance() -> Dictionary:
 	if get_slot() not in ["sword", "wand"]:
 		return {}
@@ -649,14 +655,14 @@ func collector_appearance() -> Dictionary:
 		look["prism_colors"]=glow_gradient_colors()
 		look["particle_tier"]=2
 		look["palette_curve"]=0
+	look["material"]=prestige_appearance_tier(int(look.get("material",0)))
+	look["particle_tier"]=prestige_appearance_tier(int(look.get("particle_tier",0)))
 	look["blade_palette"]=glow_gradient_colors()
 	return look
 
 # Only independently rolled collector-level cosmetics earn the tooltip star.
 # Ignore debug overrides, item quality, and ordinary stat/affix rarity.
 func has_rare_seeded_appearance() -> bool:
-	if get_slot() not in ["sword", "wand"]:
-		return false
 	return has_special_effect()
 
 func collector_material_label() -> String:

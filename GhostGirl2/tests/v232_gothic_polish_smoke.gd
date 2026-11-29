@@ -88,7 +88,7 @@ func _verify() -> void:
     assert(MATERIAL.kit_texture("rose").get_size()==Vector2(176,55))
     assert(MATERIAL.hotbar_style().texture.get_size()==Vector2(320,96))
     var previous: Rect2=Rect2()
-    for i in range(6):
+    for i in range(7):
         var cell: Rect2=HUD_SKIN.action_cell(i)
         assert(Rect2(0,0,1,1).encloses(cell))
         if i>0:

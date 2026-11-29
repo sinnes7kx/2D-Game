@@ -15,6 +15,8 @@ var fx_value: Label
 var fx_slider: HSlider
 var eye_edit_button: Button
 var stats_toggle: Button
+var stats_window: PanelContainer
+var appearance_toggle: Button
 const SLOT_NAMES = ["dress", "wings", "helm", "trinket", "charm", "wand", "sword", "companion"]
 
 func _display_icon(item: Variant) -> Texture2D:
@@ -39,12 +41,14 @@ func _ready() -> void:
 	visible = false
 	_install_live_preview()
 	_install_stats_toggle()
+	visibility_changed.connect(_close_auxiliary_if_hidden)
 	for i in range(SLOT_NAMES.size()):
 		var button: Button = slots.get_node(SLOT_NAMES[i].capitalize()) as Button
 		button.add_theme_stylebox_override("normal",MATERIAL.slot_style())
 		button.add_theme_stylebox_override("hover",MATERIAL.slot_style(Color("f3d9b8")))
 		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("d5b79b")))
 		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("a59a98")))
+		button.focus_mode=Control.FOCUS_NONE
 		button.pressed.connect(_on_slot_pressed.bind(SLOT_NAMES[i]))
 		button.mouse_entered.connect(_on_slot_hovered.bind(SLOT_NAMES[i]))
 		button.mouse_exited.connect(_on_slot_hover_cleared)
@@ -104,12 +108,28 @@ func refresh() -> void:
 			var label: String = "Head Accessory" if key == "wings" else ("Tiara / Diadem" if key == "helm" else key.capitalize())
 			active.append("%s: %s  ·  %s" % [label, item.display_name(), item.quality.capitalize()])
 	var totals: Array[String] = []
-	for stat in ["vitality_pct", "melee_power_pct", "spell_power_pct", "attack_speed_pct", "find_bonus_pct"]:
+	var keys: Dictionary={}
+	for stat in ["vitality_pct","melee_power_pct","spell_power_pct","attack_speed_pct","find_bonus_pct","move_speed_pct","stamina_efficiency_pct","stamina_recovery_pct","hook_range_pct","hook_pull_pct","heavy_power_pct","counter_damage_pct","cast_speed_pct","poise_power_pct"]:
+		keys[stat]=true
+	for slot in SLOT_NAMES:
+		var equipped: GhostItemInstance=inventory.get_equipped(slot)
+		if equipped!=null:
+			for stat in equipped.all_stats():
+				keys[stat]=true
+	var ordered: Array=keys.keys()
+	ordered.sort()
+	for stat in ordered:
 		var value: float = inventory.get_stat_total(stat)
 		if absf(value) >= 0.05:
-			totals.append("+%.1f%% %s" % [value, GhostPaletteLibrary.stat_label(stat)])
+			totals.append("%+.1f%% %s" % [value, GhostPaletteLibrary.stat_label(str(stat))])
 	summary.bbcode_enabled = true
 	var lines: Array[String] = ["[font_size=15][color=#e6c59b]CHARACTER BONUSES[/color][/font_size]"]
+	var actor: Node=get_tree().get_first_node_in_group("ghost_girl_player")
+	if is_instance_valid(actor) and actor.has_method("maximum_health"):
+		lines.append("Maximum health: %d"%roundi(float(actor.call("maximum_health"))))
+	var weapon: GhostItemInstance=inventory.get_equipped("sword")
+	if weapon!=null:
+		lines.append("Weapon damage: %.1f"%weapon.weapon_damage())
 	for bonus in totals:
 		lines.append("[font_size=14][color=#b4d2ff]%s[/color][/font_size]" % bonus)
 	if totals.is_empty():
@@ -235,18 +255,95 @@ func _set_fx_intensity(value: float) -> void:
 
 func _install_stats_toggle() -> void:
 	var layout: VBoxContainer = $Layout
-	var footer: Label = $Layout/FooterTitle
-	footer.hide()
+	$Layout/FooterTitle.hide()
+	$Layout/Help.hide()
 	stats_toggle = Button.new()
-	stats_toggle.name = "EquipmentStatsToggle"
-	stats_toggle.toggle_mode = true
-	stats_toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	stats_toggle.text = "▸ Character & equipment stats"
-	layout.add_child(stats_toggle)
-	layout.move_child(stats_toggle, summary.get_index())
+	stats_toggle.name="EquipmentStatsToggle"
+	stats_toggle.toggle_mode=true
+	stats_toggle.focus_mode=Control.FOCUS_NONE
+	stats_toggle.text="Stats"
+	stats_toggle.tooltip_text="Character statistics"
+	stats_toggle.position=Vector2(8,181)
+	stats_toggle.size=Vector2(102,34)
+	slots.add_child(stats_toggle)
 	stats_toggle.toggled.connect(_set_stats_expanded)
-	_set_stats_expanded(false)
+	stats_window=PanelContainer.new()
+	stats_window.name="CharacterStatsWindow"
+	stats_window.z_index=65
+	stats_window.custom_minimum_size=Vector2(320,390)
+	stats_window.size=Vector2(320,390)
+	stats_window.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("9a7953"),12))
+	slots.add_child(stats_window)
+	var stack: VBoxContainer=VBoxContainer.new()
+	stats_window.add_child(stack)
+	var header: HBoxContainer=HBoxContainer.new()
+	stack.add_child(header)
+	var heading: Label=Label.new()
+	heading.text="Character statistics"
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	UI.title(heading)
+	header.add_child(heading)
+	var close: Button=Button.new()
+	close.text="×"
+	close.focus_mode=Control.FOCUS_NONE
+	close.pressed.connect(func(): stats_toggle.set_pressed_no_signal(false); _set_stats_expanded(false))
+	header.add_child(close)
+	summary.reparent(stack,false)
+	summary.custom_minimum_size=Vector2.ZERO
+	summary.fit_content=false
+	summary.scroll_active=true
+	summary.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	summary.show()
+	stats_window.hide()
+	appearance_toggle=Button.new()
+	appearance_toggle.text="Appearance"
+	appearance_toggle.toggle_mode=true
+	appearance_toggle.focus_mode=Control.FOCUS_NONE
+	appearance_toggle.position=Vector2(309,181)
+	appearance_toggle.size=Vector2(102,34)
+	slots.add_child(appearance_toggle)
+	appearance_toggle.toggled.connect(_set_appearance_expanded)
+	_set_appearance_expanded(false)
+	custom_minimum_size.y=470.0
+	item_rect_changed.connect(_place_stats)
+	slots.resized.connect(_place_stats)
+
+func _set_appearance_expanded(expanded: bool) -> void:
+	$Layout/PreviewControls.visible=expanded
+	$Layout/SkinControls.visible=expanded
+
+func _close_auxiliary_if_hidden() -> void:
+	if not visible:
+		if is_instance_valid(stats_toggle):
+			stats_toggle.set_pressed_no_signal(false)
+			_set_stats_expanded(false)
+		if is_instance_valid(appearance_toggle):
+			appearance_toggle.set_pressed_no_signal(false)
+			_set_appearance_expanded(false)
 
 func _set_stats_expanded(expanded: bool) -> void:
-	summary.visible = expanded
-	stats_toggle.text = ("▾" if expanded else "▸") + " Character & equipment stats"
+	stats_window.visible=expanded
+	if expanded:
+		refresh()
+		_place_stats()
+
+func _place_stats() -> void:
+	if not is_instance_valid(stats_window) or not stats_window.visible:
+		return
+	var transform: Transform2D=slots.get_global_transform_with_canvas()
+	var screen: Vector2=get_viewport_rect().size
+	var scale_x: float=maxf(0.01,transform.x.length())
+	var scale_y: float=maxf(0.01,transform.y.length())
+	var width: float=minf(320.0,(screen.x-20.0)/scale_x)
+	var height: float=minf(390.0,(screen.y-20.0)/scale_y)
+	stats_window.custom_minimum_size=Vector2(width,height)
+	stats_window.size=Vector2(width,height)
+	# Prefer a separate panel on the left; compact screens overlay the doll.
+	var desired: Vector2=transform*Vector2(-width-14.0,0.0)
+	if desired.x<10.0:
+		desired=transform*Vector2(0,0)
+	desired=desired.clamp(Vector2(10,10),(screen-Vector2(width*scale_x,height*scale_y)-Vector2(10,10)).max(Vector2(10,10)))
+	stats_window.position=transform.affine_inverse()*desired
+
+func owns_stats_point(point: Vector2) -> bool:
+	return is_instance_valid(stats_window) and stats_window.is_visible_in_tree() and Rect2(Vector2.ZERO,stats_window.size).has_point(stats_window.get_global_transform_with_canvas().affine_inverse()*point)

@@ -114,6 +114,16 @@ func _verify() -> void:
 	assert(MARKUP.item_info(item,false).count("●")==6)
 	item.restore_special_effect({"effect_palette_code_v303":"777777","special_effect_v303":3})
 	assert(item.is_prismatic() and MARKUP.special_title(item)=="Prismatic")
+	assert(item.prestige_appearance_tier(0)==6)
+	assert(item.collector_appearance()["material"]==6 and item.collector_appearance()["particle_tier"]==6)
+	assert(MARKUP.special_title_markup(item).contains("Godlike"))
+	for path in ["res://items/v202_crescent_halo.tres","res://items/moonwisp_companion_v239.tres"]:
+		var accessory: GhostItemInstance=GhostItemGenerator.create(load(path) as GhostItemData,303188,"rare")
+		var prior_stats: Dictionary=accessory.all_stats()
+		accessory.restore_special_effect({"effect_palette_code_v303":"777777","special_effect_v303":1})
+		assert(accessory.is_prismatic() and accessory.has_rare_seeded_appearance())
+		assert(accessory.prestige_appearance_tier(0)==6 and accessory.all_stats()==prior_stats)
+		assert(accessory.glow_gradient_colors().size()==6)
 	assert(item.special_effect_name()=="Arcs")
 	# An old regional tint must not contaminate the six-dot palette.
 	var prism_look: Dictionary = item.collector_appearance()

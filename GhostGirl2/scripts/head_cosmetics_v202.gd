@@ -225,6 +225,8 @@ func _draw_halo(color: Color, face: String, item: GhostItemInstance, crown: bool
         return
     draw_set_transform_matrix(layout["transform"])
     var center: Vector2 = layout["center"]-Vector2(0,HORN_ANCHORS.halo_lift(crown,false))
+    if item.has_special_effect() or item.has_debug_palette_preview():
+        color=EYE_RNG.sample_palette(item.glow_gradient_colors(),0.5+0.5*sin(phase*0.25))
     var shimmer: float = 0.73+0.14*sin(phase*2.0)
     # Retain the original round crescent; keep its decoration on the same ring.
     draw_arc(center,22.0,-PI,PI,36,Color(color.r,color.g,color.b,0.13*shimmer),6.0,true)
@@ -320,10 +322,10 @@ func _draw_seeded_halo(item: GhostItemInstance, face: String, crown: bool, horns
     var layout: Dictionary = _head_layout(face)
     if layout.is_empty():
         return
-    var key: String = "%s:%d:%d" % [item.cosmetic_uid, item.visual_seed(), item.gradient_version]
+    var key: String = item.presentation_key()
     if halo_key != key:
         halo_key = key
-        var palette: Array[Color] = EYE_RNG.gradient_for_channel(item.cosmetic_uid, item.visual_seed(), "accessory-halo-v232", item.gradient_version)
+        var palette: Array[Color] = item.glow_gradient_colors() if item.has_special_effect() or item.has_debug_palette_preview() else EYE_RNG.gradient_for_channel(item.cosmetic_uid, item.visual_seed(), "accessory-halo-v232", item.gradient_version)
         halo_look = {"kind": halo_variant(item.visual_seed()), "metal": EYE_RNG.sample_palette(palette, 0.25).lerp(Color("b8a8b9"), 0.52), "edge": EYE_RNG.sample_palette(palette, 0.72).lerp(Color("f4e5df"), 0.48)}
     draw_set_transform_matrix(layout["transform"])
     var center: Vector2 = layout["center"]-Vector2(0,HORN_ANCHORS.halo_lift(crown,horns))
@@ -365,7 +367,7 @@ func _draw_seeded_halo(item: GhostItemInstance, face: String, crown: bool, horns
 func _draw_halo_fx(item: GhostItemInstance, center: Vector2, radius: Vector2) -> void:
     if HALO_FX.intensity <= 0.0:
         return
-    var key: String = "%s:%d:%d" % [item.cosmetic_uid, item.visual_seed(), item.gradient_version]
+    var key: String = item.presentation_key()
     if halo_fx_key != key:
         halo_fx_key = key
         halo_fx_look = HALO_ROLL.roll(item.cosmetic_uid, item.visual_seed(), item.gradient_version)
@@ -375,7 +377,8 @@ func _draw_halo_fx(item: GhostItemInstance, center: Vector2, radius: Vector2) ->
         tier = item.debug_collector_tier
     if OS.is_debug_build() and item.debug_glow_motif >= 0:
         motif = item.debug_glow_motif
-    var ink: Color = item.palette_color().lerp(Color("f3d9ff"), 0.32)
+    tier=item.prestige_appearance_tier(tier)
+    var ink: Color = EYE_RNG.sample_palette(item.glow_gradient_colors(),0.5+0.5*sin(phase*0.25)) if item.has_special_effect() or item.has_debug_palette_preview() else item.palette_color().lerp(Color("f3d9ff"), 0.32)
     var spread: Vector2 = radius + Vector2(4.0 + tier, 3.0 + tier)
     for i in range(3 + tier):
         var a: float = phase * (1.1 + tier * 0.17) + TAU * float(i) / float(3 + tier)
