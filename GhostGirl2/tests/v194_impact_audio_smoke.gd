@@ -5,11 +5,18 @@ func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
-    for cue in ["swing", "hit", "parry", "dodge", "spell", "spell_heavy", "spell_release", "spell_release_heavy", "spell_hit", "debris", "evade", "arrow_flesh", "arrow_wood", "arrow_stone", "arrow_metal", "arrow_water", "arrow_magic"]:
+    for cue in ["swing", "hit", "parry", "dodge", "spell", "spell_heavy", "spell_release", "spell_release_heavy", "spell_hit", "debris", "evade", "arrow_flesh", "arrow_wood", "arrow_stone", "arrow_metal", "arrow_water", "arrow_magic","armor_heavy_hit","armor_light_hit","masonry_heavy_hit","unarmed_heavy_hit","dagger_contact","polearm_heavy_impact","blunt_heavy_swing","polearm_heavy_swing"]:
         var clip: AudioStreamWAV = JUICE._render(cue)
-        if clip == null or clip.data.size() < 1000 or clip.mix_rate != 22050:
+        if clip == null or clip.data.size() < 1000 or clip.mix_rate != JUICE.RATE:
             _fail("Missing or malformed generated cue: " + cue)
             return
+    for cue in ["armor_heavy_hit","armor_light_hit","masonry_heavy_hit","unarmed_heavy_hit","dagger_contact","polearm_heavy_impact"]:
+        var first: AudioStreamWAV=JUICE._render(cue)
+        var second: AudioStreamWAV=JUICE._render(cue)
+        assert(first.data==second.data)
+    for i in range(1009):
+        var pitch: float=JUICE.voice_pitch(i,"armor_heavy_hit")
+        assert(pitch>=0.965 and pitch<=1.035)
     JUICE.set_sound_level(0.0)
     JUICE.set_shake_level(0.0)
     if JUICE.sound_level != 0.0 or JUICE.shake_level != 0.0:

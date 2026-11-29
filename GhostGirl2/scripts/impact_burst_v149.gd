@@ -25,16 +25,16 @@ func _ready() -> void:
     z_index = 16
     add_to_group("v149_impact_fx")
     intensity = clampf(intensity, 0.35, 2.4)
-    lifetime = 1.50 if effect_kind in ["wood", "stone", "crate", "slam"] else (0.65 if effect_kind == "poise" else 0.88)
+    lifetime = 1.50 if effect_kind in ["wood", "stone", "crate", "slam"] else (0.48 if effect_kind=="brace" else (0.65 if effect_kind in ["poise","metal"] else 0.88))
     var rng: RandomNumberGenerator = RandomNumberGenerator.new()
     rng.seed = maxi(1, absi(seed_value) + absi(roundi(global_position.x * 13.0)) * 31 + absi(roundi(global_position.y * 7.0)) * 47)
-    var debris_count: int = mini(20, roundi((10.0 if effect_kind in ["stone", "wood", "crate"] else 7.0) * intensity))
+    var debris_count: int = 0 if effect_kind=="brace" else mini(20, roundi((10.0 if effect_kind in ["stone", "wood", "crate"] else 7.0) * intensity))
     var low: bool = PERF.profile==PERF.Profile.LOW
     for i in range(particle_budget(debris_count,low)):
         var spread: Vector2 = Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 0.3)).normalized()
         var biased: Vector2 = spread + direction.normalized() * (0.24 if direction.length_squared() > 0.01 else 0.0)
         fragments.append({"origin": Vector2(rng.randf_range(-9.0, 9.0), rng.randf_range(-9.0, 9.0)), "speed": biased * rng.randf_range(55.0, 145.0) * intensity, "size": rng.randf_range(2.2, 5.5) * minf(intensity, 1.45), "rotation": rng.randf_range(-3.0, 3.0), "delay": rng.randf_range(0.0, 0.09), "life": rng.randf_range(0.42, 0.78)})
-    var smoke_count: int = 1 if effect_kind == "poise" else (2 if effect_kind in ["hurt", "flesh"] else (5 if effect_kind in ["wood", "stone", "crate", "slam"] else 3))
+    var smoke_count: int = 1 if effect_kind in ["poise","metal","brace"] else (2 if effect_kind in ["hurt", "flesh"] else (5 if effect_kind in ["wood", "stone", "crate", "slam"] else 3))
     for i in range(particle_budget(smoke_count,low)):
         clouds.append({"origin": Vector2(rng.randf_range(-15.0, 15.0), rng.randf_range(-8.0, 8.0)), "rise": Vector2(rng.randf_range(-21.0, 21.0), rng.randf_range(-24.0, -12.0)), "size": rng.randf_range(12.0, 22.0) * intensity, "delay": rng.randf_range(0.0, 0.17)})
     for i in range(particle_budget(6,low)):
@@ -50,10 +50,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
     var wood: bool = effect_kind in ["wood", "crate"]
     var blood: bool = effect_kind in ["hurt", "flesh"]
-    var dusty: bool = effect_kind in ["landing", "slam"]
+    var dusty: bool = effect_kind in ["landing", "slam","brace"]
     var particle_color: Color = Color("956e78") if wood else (Color("786e80") if not blood else Color("862c43"))
     if dusty:
         particle_color = Color("b1a5b5")
+    if effect_kind=="metal":
+        particle_color=Color("c4b8a2")
     if effect_kind == "poise":
         particle_color = Color("d9c0e3")
     var smoke_tint: Color = Color("80727c") if wood else (Color("9b94a5") if not blood else Color("77444f"))
@@ -63,7 +65,7 @@ func _draw() -> void:
         smoke_tint = Color("c3a6d3")
     # Ground compression ring fades before the denser clouds disperse.
     var ring_fade: float = pow(maxf(0.0, 1.0 - age / 0.37), 1.6)
-    if ring_fade > 0.01 and not blood:
+    if ring_fade > 0.01 and not blood and effect_kind not in ["metal","brace"]:
         draw_arc(Vector2(0.0, 3.0), (7.0 + age * (125.0 if effect_kind == "slam" else 80.0)) * intensity, 0.0, TAU, 38, Color(0.95, 0.83, 0.82, ring_fade * (0.43 if effect_kind == "slam" else 0.20)), 2.8 if effect_kind == "slam" else 1.7, true)
     for cloud in clouds:
         var t: float = age - float(cloud["delay"])
@@ -94,10 +96,10 @@ func _draw() -> void:
         draw_colored_polygon(PackedVector2Array([at + axis * sz, at + ortho * sz * 0.42, at - axis * sz * 0.8, at - ortho * sz * 0.5]), c)
         if not blood:
             draw_line(at-axis*sz*0.55,at+ortho*sz*0.42,c.lightened(0.24),0.7,true)
-    if effect_kind in ["slam", "stone", "wood", "poise"] and age < 0.22:
+    if effect_kind in ["slam", "stone", "wood", "poise","metal"] and age < 0.22:
         var flare: float = 1.0 - age / 0.22
         for spark in sparks:
-            var unit: Vector2 = spark_direction(direction if effect_kind=="poise" else Vector2.ZERO,float(spark["angle"]))
+            var unit: Vector2 = spark_direction(direction if effect_kind in ["poise","metal"] else Vector2.ZERO,float(spark["angle"]))
             var start: Vector2 = unit * float(spark["distance"]) * age * 1.4
             var end: Vector2=start+unit*(8.0+23.0*age)*intensity
             draw_line(start,end,Color(0.98,0.71,0.52,0.17*flare),3.0,true)

@@ -2271,15 +2271,15 @@ func _begin_attack(heavy: bool) -> void:
 	# Actual moving-air sound, without the old bright WAV transient on swords.
 	var swing_cue: String = "scythe_heavy" if heavy and active_attack_style == "scythe" else ("heavy_swing" if heavy else "swing")
 	if active_attack_style == "maul":
-		swing_cue = "blunt_swing"
+		swing_cue = "blunt_heavy_swing" if heavy else "blunt_swing"
 	elif active_attack_style=="axe":
 		swing_cue="axe_heavy_swing" if heavy else "axe_swing"
 	elif active_attack_style=="rapier":
 		swing_cue="rapier_thrust"
 	elif active_attack_style in ["dagger", "dual_dagger"] and not heavy:
 		swing_cue = "dagger_swing"
-	elif active_attack_style in ["spear", "halberd"] and not heavy:
-		swing_cue = "polearm_swing"
+	elif active_attack_style in ["spear", "halberd"]:
+		swing_cue = "polearm_heavy_swing" if heavy else "polearm_swing"
 	COMBAT_JUICE.play(get_tree().current_scene, global_position, "throw_charge" if throw_charge_active_v276 else swing_cue, -15.0 if throw_charge_active_v276 or swing_cue == "scythe_heavy" else (-16.5 if heavy else -18.5))
 	attack_hit_done = false
 	heavy_attack = heavy
@@ -2475,6 +2475,8 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 	var counter_shown: bool = false
 	var finisher_shown: bool = false
 	var struck_world: bool = false
+	var contact_point: Vector2=Vector2.INF
+	var contact_surface: String="flesh"
 	for candidate in get_tree().get_nodes_in_group("enemies"):
 		if not COMBAT_GEOMETRY.is_hittable(candidate):
 			continue
@@ -2487,14 +2489,21 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			continue
 		if not COMBAT_GEOMETRY.obstruction(self, global_position + Vector2(0, -18), candidate.global_position + Vector2(0, -18), COMBAT_GEOMETRY.WORLD_MASK).is_empty():
 			continue
+		var target_point: Vector2=candidate.global_position+Vector2(0,-24)
+		var target_surface: String=IMPACT_MATERIAL_V239.material_for(candidate,"flesh")
+		if COMBAT_JUICE.nearer_contact(global_position,contact_point,target_point):
+			contact_point=target_point
+			contact_surface=target_surface
 		candidate.call("hit", power, poise_bonus * (0.65 if twin_edge else 1.0) * (1.0 + _stat("poise_power_pct") / 100.0))
 		if sword != null and sword.active_weapon_mod(world.room == "lanternhaven") == "frostbite" and is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and candidate.has_method("apply_frost_slow"):
 			candidate.call("apply_frost_slow", 1.5, 0.78)
 			_spawn_spectacle("strike", candidate.global_position + Vector2(0,-27), Color("9ed5f6"), fx_motif, fx_tier, Color("c9e8ff"), fx_trail)
 		var blunt_contact: bool = sword != null and sword.physical_damage_kind() == "blunt"
-		if jump_attack_active or blunt_contact:
+		if target_surface in ["metal","stone"]:
+			PHYSICAL_FEEL.burst(get_tree().current_scene,target_point,target_surface,0.86 if heavy_attack or jump_attack_active else 0.42,attack_direction,sword.visual_seed() if sword!=null else 1)
+		elif jump_attack_active or blunt_contact:
 			PHYSICAL_FEEL.burst(get_tree().current_scene, candidate.global_position + Vector2(0, -14), "slam", 1.40 if jump_attack_active else 0.92, attack_direction, sword.visual_seed() if sword != null else 1)
-		if not blunt_contact and sword != null and IMPACT_MATERIAL_V239.material_for(candidate, "flesh") == "flesh":
+		if not blunt_contact and sword != null and target_surface == "flesh":
 			_spawn_blade_blood(candidate.global_position + Vector2(0.0, -32.0), fx_color, fx_accent, fx_impact, fx_tier, sword.visual_seed() if sword != null else 0)
 			# Daggers already have a physical blade and dedicated tip glow;
 			# the large crescent slash contradicted the stabbing motion.
@@ -2551,7 +2560,9 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 		var wall: Dictionary = get_world_2d().direct_space_state.intersect_ray(wall_ray)
 		if not wall.is_empty():
 			var surface: String = IMPACT_MATERIAL_V239.material_for(wall.get("collider"), "stone")
-			COMBAT_JUICE.play(get_tree().current_scene, wall["position"], "surface_" + surface, -14.0 if heavy_attack else -18.0)
+			COMBAT_JUICE.play(get_tree().current_scene, wall["position"],COMBAT_JUICE.contact_cue(active_attack_style,heavy_attack,false,false,sword!=null and sword.physical_damage_kind()=="blunt",surface,sword!=null),-15.0 if heavy_attack else -19.0)
+			if surface in ["metal","stone"]:
+				PHYSICAL_FEEL.burst(get_tree().current_scene,wall["position"],surface,0.60 if heavy_attack else 0.35,-attack_direction,sword.visual_seed() if sword!=null else 1)
 	if struck or struck_world:
 		# Only confirmed creature or world contact holds the active frame;
 		# misses never incur hitstop or resource gain.
@@ -2563,9 +2574,16 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			camera_kick=maxf(camera_kick,float(contact["kick"]))
 			camera_push=attack_direction*float(contact["push"])
 		body_art.pause()
-		_play_action_sfx(RIPOSTE_SFX if counter_hit and struck else HIT_SFX)
-		var contact_cue: String = str(contact["cue"]) if sword!=null and struck or counter_hit and struck else "hit"
-		COMBAT_JUICE.play(get_tree().current_scene, global_position, contact_cue, -14.0 if counter_hit and struck else -16.5)
+		# Main contact foley is spatial and played once per strike. The old
+		# generic baked hit masked the weapon-specific attack transient.
+		if struck:
+			var contact_cue: String=COMBAT_JUICE.contact_cue(active_attack_style,heavy_attack,jump_attack_active,counter_hit,sword!=null and sword.physical_damage_kind()=="blunt",contact_surface,sword!=null)
+			COMBAT_JUICE.play(get_tree().current_scene,contact_point,contact_cue,-13.5 if counter_hit else (-14.5 if heavy_attack or jump_attack_active else -17.5))
+			if counter_hit:
+				_play_action_sfx(RIPOSTE_SFX)
+		# A quiet grounded brace on heavy contact, not another damage event.
+		if heavy_attack and not jump_attack_active and not second_edge and active_attack_style in ["maul","axe","scythe","halberd"]:
+			PHYSICAL_FEEL.burst(get_tree().current_scene,global_position+Vector2(0,-5),"brace",0.48,-attack_direction,sword.visual_seed() if sword!=null else 1)
 		if struck_world and not struck:
 			camera_kick = maxf(camera_kick, 4.5 if jump_attack_active else 3.0)
 			camera_push = attack_direction * (4.0 if jump_attack_active else 2.5)
@@ -2805,11 +2823,11 @@ func _toggle_lock_target() -> void:
 
 # Original subdued one-shots; no external audio files or commercial samples.
 func _play_action_sfx(stream: AudioStream) -> void:
-	if action_sfx == null:
+	if action_sfx == null or COMBAT_JUICE.sound_level<=0.0:
 		return
 	# Older baked attack samples layered too loudly over the new, softer
 	# procedural foley. Keep contact audible without a metallic jump-scare.
-	action_sfx.volume_db = -18.0 if stream == HIT_SFX else (-16.0 if stream == SWING_SFX else (-12.0 if stream == RIPOSTE_SFX else -10.0))
+	action_sfx.volume_db = (-18.0 if stream == HIT_SFX else (-16.0 if stream == SWING_SFX else (-12.0 if stream == RIPOSTE_SFX else -10.0)))+linear_to_db(maxf(0.001,COMBAT_JUICE.sound_level))
 	action_sfx.stream = stream
 	action_sfx.play()
 

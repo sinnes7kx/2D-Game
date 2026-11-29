@@ -17,6 +17,17 @@ func _initialize() -> void:
 	for cue in ["heavy_blade_hit","polearm_impact","crushing_impact"]:
 		var sample: AudioStreamWAV=JUICE._render(cue)
 		assert(sample.mix_rate==JUICE.RATE and sample.data.size()>0)
+	assert(JUICE.contact_cue("maul",true,false,false,true,"metal",true)=="armor_heavy_hit")
+	assert(JUICE.contact_cue("maul",false,false,false,true,"metal",true)=="armor_light_hit")
+	assert(JUICE.contact_cue("maul",true,false,true,true,"metal",true)=="parry")
+	assert(JUICE.contact_cue("axe",true,false,false,false,"stone",true)=="masonry_heavy_hit")
+	assert(JUICE.contact_cue("dagger",false,false,false,false,"flesh",true)=="dagger_contact")
+	assert(JUICE.contact_cue("spear",true,false,false,false,"flesh",true)=="polearm_heavy_impact")
+	assert(JUICE.contact_cue("unarmed",true,false,false,false,"flesh",false)=="unarmed_heavy_hit")
+	assert(JUICE.nearer_contact(Vector2.ZERO,Vector2.INF,Vector2(20,0)))
+	assert(not JUICE.nearer_contact(Vector2.ZERO,Vector2(20,0),Vector2(30,0)))
+	assert(JUICE.nearer_contact(Vector2.ZERO,Vector2(20,0),Vector2(-20,0)))
+	assert(not JUICE.nearer_contact(Vector2.ZERO,Vector2(-20,0),Vector2(20,0)))
 	# Original balance fixture: light reach, heavy reach, light multiplier,
 	# heavy multiplier, light dot, heavy dot, poise. Independent of new module.
 	var expected: Dictionary = {
