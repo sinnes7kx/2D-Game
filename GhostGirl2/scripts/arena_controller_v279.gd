@@ -3,6 +3,10 @@ extends Node2D
 ## No normal monster drops or new save files; replays are for mastery.
 const BOSS = preload("res://scripts/arena_boss_v279.gd")
 const ORDER: Array[String] = ["iron","bell","astral","gravebound"]
+const GAUNTLET_REST: float=4.0
+var gauntlet_round: int=-1
+var gauntlet_seconds: float=0.0
+var gauntlet_last_seconds: float=-1.0
 var world: Node
 var active_boss: CharacterBody2D
 var pending_id: String = ""
@@ -92,7 +96,46 @@ func _build_hud() -> void:
 	hud.visible=false
 
 func busy() -> bool:
-	return not pending_id.is_empty() or is_instance_valid(active_boss)
+	return gauntlet_round>=0 or not pending_id.is_empty() or is_instance_valid(active_boss)
+
+static func gauntlet_id(index: int) -> String:
+	return ORDER[index] if index>=0 and index<ORDER.size() else ""
+
+func gauntlet_prompt() -> String:
+	if busy():
+		return "FOUR VOWS IN PROGRESS" if gauntlet_round>=0 else "DUEL IN PROGRESS"
+	return "E  FOUR VOWS · LAST %.1fs"%gauntlet_last_seconds if gauntlet_last_seconds>=0.0 else "E  FOUR VOWS · OPTIONAL BOSS RUN"
+
+func interact_gauntlet() -> String:
+	if not is_instance_valid(world) or world.room!="colosseum" or busy():
+		return ""
+	if world.player.carrying!=null:
+		return "PUT DOWN THE OBJECT BEFORE CHALLENGING"
+	gauntlet_round=0
+	gauntlet_seconds=0.0
+	duel_seconds=0.0
+	champion_run=false
+	damage_free=true
+	pending_id=gauntlet_id(gauntlet_round)
+	countdown=2.5
+	_prepare_duel_position()
+	hud.visible=true
+	return "FOUR VOWS · NO AUTO HEAL · EXIT TO RETREAT"
+
+func _prepare_duel_position() -> void:
+	world.player.rose_hook.cancel_hook()
+	world.player.clear_lock_target()
+	world.player.reset_action_state()
+	world.player.global_position=Vector2(900,760)
+	world.player.velocity=Vector2.ZERO
+	world.player.set_facing(Vector2.UP)
+	world.player.snap_render_after_teleport()
+
+func _boss_title(id: String) -> String:
+	var title: String=str(BOSS.DATA[id]["title"])
+	if gauntlet_round>=0:
+		return "%d / %d · %s"%[gauntlet_round+1,ORDER.size(),title]
+	return ("CHAMPION · " if champion_run else "")+title
 
 func prompt(id: String) -> String:
 	if world==null or not BOSS.DATA.has(id):
@@ -125,13 +168,7 @@ func interact_boss(id: String, request_champion: bool = false) -> String:
 	duel_seconds=0.0
 	damage_free=true
 	countdown=2.5
-	world.player.rose_hook.cancel_hook()
-	world.player.clear_lock_target()
-	world.player.reset_action_state()
-	world.player.global_position=Vector2(900,760)
-	world.player.velocity=Vector2.ZERO
-	world.player.set_facing(Vector2.UP)
-	world.player.snap_render_after_teleport()
+	_prepare_duel_position()
 	hud.visible=true
 	return str(BOSS.DATA[id]["hint"])
 
@@ -142,8 +179,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if not pending_id.is_empty():
 		countdown=maxf(0.0,countdown-delta)
-		title_label.text=("CHAMPION · " if champion_run else "")+str(BOSS.DATA[pending_id]["title"])
-		detail_label.text="DUEL BEGINS IN %.1f"%countdown
+		title_label.text=_boss_title(pending_id)
+		detail_label.text=("REST · NEXT BOSS IN %.1f" if gauntlet_round>0 else "DUEL BEGINS IN %.1f")%countdown
 		health_bar.max_value=1
 		health_bar.value=1
 		if countdown<=0.0:
@@ -185,6 +222,8 @@ func _physics_process(delta: float) -> void:
 		elif str(active_boss.get("boss_id"))=="iron":
 			hint="GUARDED · FLANK OR BREAK GUARD"
 		var status: String = ("II  ·  " if phase==2 else "")+hint
+		if gauntlet_round>=0:
+			status+="  ·  %.1fs"%(gauntlet_seconds+duel_seconds)
 		if champion_run and damage_free and int(active_boss.get("damage_taken_contacts"))==0:
 			status+="  ·  NO HIT"
 		detail_label.text=status
@@ -194,6 +233,11 @@ func _spawn() -> void:
 	pending_id=""
 	if is_instance_valid(active_boss) or not BOSS.DATA.has(id):
 		return
+	if gauntlet_round>=0:
+		# Safe separation at each new round. No health, stamina, dew or
+		# equipment refill; ordinary recovery and healing remain available.
+		_prepare_duel_position()
+		duel_seconds=0.0
 	var boss: CharacterBody2D = BOSS.new()
 	boss.set("boss_id",id)
 	boss.set("champion",champion_run)
@@ -204,12 +248,17 @@ func _spawn() -> void:
 	active_boss=boss
 	start_health=float(world.player.health)
 	last_health=start_health
-	title_label.text=("CHAMPION · " if champion_run else "")+str(BOSS.DATA[id]["title"])
+	title_label.text=_boss_title(id)
 	detail_label.text="PHASE 1"
 	health_bar.max_value=float(boss.get("maximum_health"))
 	health_bar.value=health_bar.max_value
 
 func _on_victory(id: String) -> void:
+	if not is_instance_valid(active_boss):
+		return # stale or duplicate defeat notification
+	if gauntlet_round>=0:
+		_advance_gauntlet(id)
+		return
 	var flawless: bool = champion_run and damage_free and is_instance_valid(active_boss) and int(active_boss.get("damage_taken_contacts"))==0 and float(world.player.health)>=last_health
 	active_boss=null
 	hud.visible=false
@@ -228,3 +277,23 @@ func _on_victory(id: String) -> void:
 	else:
 		world.ui.show_pickup("DUEL WON · CLAIM YOUR RELIC" if first else "DUEL WON · REMATCH COMPLETE",Color("e9d4af"))
 	champion_run=false
+
+# Practice-only sequence; never grant ordinary victory, relic or champion
+# flags. Leaving or dying destroys the room-local controller and the run.
+func _advance_gauntlet(id: String) -> void:
+	if gauntlet_round<0 or id!=gauntlet_id(gauntlet_round) or not is_instance_valid(active_boss) or not pending_id.is_empty():
+		return
+	active_boss=null
+	world.player.clear_lock_target()
+	gauntlet_seconds+=duel_seconds
+	duel_seconds=0.0
+	gauntlet_round+=1
+	pending_id=gauntlet_id(gauntlet_round)
+	if pending_id.is_empty():
+		gauntlet_last_seconds=gauntlet_seconds
+		gauntlet_round=-1
+		hud.visible=false
+		world.ui.show_pickup("FOUR VOWS COMPLETE · %.1fs COMBAT TIME"%gauntlet_last_seconds,Color("e9d4af"))
+	else:
+		countdown=GAUNTLET_REST
+		world.ui.show_pickup("VOW %d / %d COMPLETE · FOUR SECOND REST"%[gauntlet_round,ORDER.size()],Color("e9d4af"))
