@@ -608,6 +608,25 @@ static func _install_modular_combat_v294(frames: SpriteFrames) -> void:
 					frames.add_frame(target,frames.get_frame_texture(str(selected["clip"]),int(selected["frame"])),duration)
 				frames.set_meta("v294_reused_"+target,true)
 
+# Temporary visual fallback only: do not present a recycled dodge as
+# a two-handed heavy swing when a real original heavy body is available.
+# Genuine authored diagonal rows take priority, and aim remains eight-way.
+static func prefer_original_heavy(requested: String,target: String,direction: String,frames: SpriteFrames) -> bool:
+	if frames==null or direction not in ["front_left","front_right"] or not requested.contains("_heavy_") or requested.contains("_air_"):
+		return false
+	if not (requested.contains("axe_") or requested.contains("maul_") or requested.contains("halberd_") or requested.contains("scythe_")):
+		return false
+	if not bool(frames.get_meta("v294_reused_"+target,false)) or bool(frames.get_meta("authored_combat_"+target,false)):
+		return false
+	if not frames.has_animation(requested) or frames.get_frame_count(requested)!=8:
+		return false
+	var original_heavy_frames: int=0
+	for i in range(8):
+		var tile: Texture2D=frames.get_frame_texture(requested,i)
+		if tile!=null and tile.resource_path.begins_with("res://assets/ghost/cardinal_actions_v299/heavy_"):
+			original_heavy_frames+=1
+	return original_heavy_frames>=4
+
 static func combat_clip_v294(requested: String,direction: String,frames: SpriteFrames) -> String:
 	if frames==null or direction not in DIRECTIONS or (not requested.begins_with("attack_") and not requested.begins_with("wand_cast_")):
 		return requested
@@ -616,6 +635,8 @@ static func combat_clip_v294(requested: String,direction: String,frames: SpriteF
 	for face in ["front","back","left","right"]:
 		if requested.ends_with("_"+face):
 			var target: String = requested.trim_suffix(face)+direction
+			if prefer_original_heavy(requested,target,direction,frames):
+				return requested
 			return target if frames.has_animation(target) else requested
 	return requested
 
