@@ -286,7 +286,8 @@ func get_weapon_span(animation_name: String, frame_index: int) -> PackedVector2A
 	if span.size()==2 and player!=null and animation_name.contains("twinblade") and not str(player.get("relic_channel_v288")).is_empty():
 		var radius: float = span[0].distance_to(span[1])
 		span[1]=span[0]+Vector2.from_angle(float(player.get("relic_spin_angle_v288")))*radius
-	span=RENDER.heavy_two_hand_span(body,animation_name,frame_index,span)
+	if player==null or player.get("seraph_item_v292")==null:
+		span=RENDER.heavy_two_hand_span(body,animation_name,frame_index,span)
 	return RENDER.guard_span(body, span)
 
 func _base_weapon_span_v288(animation_name: String, frame_index: int) -> PackedVector2Array:
@@ -476,7 +477,6 @@ func _draw() -> void:
 			var colors_v294: Array[Color] = item_v283.glow_gradient_colors()
 			var mirror_v294: bool = animation_name.contains("seraph_scythe_") and animation_name.begins_with("attack_") and not animation_name.ends_with("left")
 			if animation_name.contains("axe_") and animation_name.begins_with("attack_"):
-				var diagonal_face: String = preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(animation_name)
 				# Positive angular sweep needs the blade on positive local Y;
 				# mirror the head and its glow, never the character or shaft.
 				mirror_v294 = not animation_name.ends_with("_left")
