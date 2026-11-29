@@ -2,9 +2,23 @@ extends SceneTree
 const POSE = preload("res://scripts/v172_weapon_pose.gd")
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
 const BLUNT = preload("res://scripts/blunt_weapon_family_v203.gd")
+const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
+const UI = preload("res://scripts/gothic_ui_v273.gd")
 const HEAD = preload("res://scripts/head_cosmetics_v202.gd")
 
 func _initialize() -> void:
+    var a: StyleBoxTexture=MATERIAL.plate(Color("100c13"),Color("7c6347"),10,true)
+    var b: StyleBoxTexture=MATERIAL.plate(Color("100c13"),Color("7c6347"),12,true)
+    assert(a.texture==b.texture and a.texture.get_size()==Vector2(128,96))
+    assert(a.get_content_margin(SIDE_LEFT)==10.0 and b.get_content_margin(SIDE_LEFT)==12.0)
+    var control: Control=Control.new()
+    UI.apply(control)
+    assert(control.theme.get_stylebox("panel","TooltipPanel") is StyleBoxTexture)
+    assert(control.theme.get_stylebox("panel","PopupMenu") is StyleBoxTexture)
+    control.free()
+    var game_source: String=FileAccess.get_file_as_string("res://scripts/game.gd")
+    assert(not game_source.contains('preload("res://scenes/rooms/'))
+    assert(game_source.contains("ROOM_CACHE_LIMIT: int = 3"))
     for face in ["front", "back", "left", "right"]:
         for frame in range(8):
             var wrist: Vector2 = HAND.hand_anchor(face, POSE.polearm_sequence()[frame], 0 if face == "left" else 1)

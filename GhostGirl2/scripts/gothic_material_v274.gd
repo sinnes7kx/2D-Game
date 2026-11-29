@@ -14,10 +14,13 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 	for y in range(96):
 		for x in range(128):
 			var edge: int = mini(mini(x,127-x),mini(y,95-y))
-			var grain: float = noise.get_noise_2d(float(x),float(y))*0.055
+			var grain: float = noise.get_noise_2d(float(x),float(y))*0.085
+			var fissure: float = noise.get_noise_2d(float(x)*0.12,float(y)*0.20)
+			var patina: float = -0.035*absf(fissure)+0.018*sin(float(x)*0.21+fissure*4.0)
 			var light: float = (0.50-float(y)/95.0)*0.105
 			var weave: float = sin(float(x)*1.57)*sin(float(y)*1.57)*0.012
-			var c: Color = bg.lightened(maxf(0.0,light+grain+weave)) if light+grain+weave>=0.0 else bg.darkened(-light-grain-weave)
+			var tone: float = light+grain+weave+patina
+			var c: Color = bg.lightened(tone) if tone>=0.0 else bg.darkened(-tone)
 			var lit: bool = x<128-x and x<=y or y<=x and y<96-y
 			if edge==0: c=Color("09070c")
 			elif edge==1: c=metal.darkened(0.54)
@@ -29,6 +32,8 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 			elif edge==9: c=bg.darkened(0.31)
 			elif edge==10: c=bg.lightened(0.075)
 			elif deep and edge<15: c=c.darkened(float(15-edge)*0.045)
+			elif edge>=15 and edge<19 and (x<23 or x>104) and (y<23 or y>72):
+				c=c.lerp(metal,0.19 if (x+y)%3==0 else 0.08)
 			img.set_pixel(x,y,c)
 	var texture: ImageTexture = ImageTexture.create_from_image(img)
 	textures[key]=texture

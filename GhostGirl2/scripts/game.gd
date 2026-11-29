@@ -5,34 +5,56 @@ const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 ## No dialogue, lore pop-ups, or runtime construction of puzzle props.
 
 const ROOMS = {
-	"colosseum": preload("res://scenes/rooms/colosseum.tscn"),
-	"sepulchre_ossuary": preload("res://scenes/rooms/sepulchre_ossuary.tscn"),
-	"sepulchre_thorn": preload("res://scenes/rooms/sepulchre_thorn.tscn"),
-	"sepulchre_crownless": preload("res://scenes/rooms/sepulchre_crownless.tscn"),
-	"lanternhaven": preload("res://scenes/rooms/lanternhaven.tscn"),
-	"westwood_road": preload("res://scenes/rooms/westwood_road.tscn"),
-	"moonwake_crypt": preload("res://scenes/rooms/moonwake_crypt.tscn"),
-	"hollow_veil_moor": preload("res://scenes/rooms/hollow_veil_moor.tscn"),
-	"garden": preload("res://scenes/rooms/garden.tscn"),
-	"crypt_gallery": preload("res://scenes/rooms/crypt_gallery.tscn"),
-	"garden_bridge": preload("res://scenes/rooms/garden_bridge.tscn"),
-	"garden_arbor": preload("res://scenes/rooms/garden_arbor.tscn"),
-	"moonthorn_woods": preload("res://scenes/rooms/moonthorn_woods.tscn"),
-	"weeping_brook": preload("res://scenes/rooms/weeping_brook.tscn"),
-	"briar_hollow": preload("res://scenes/rooms/briar_hollow.tscn"),
-	"reliquary_path": preload("res://scenes/rooms/reliquary_path.tscn"),
-	"blackbrick_court": preload("res://scenes/rooms/blackbrick_court.tscn"),
-	"ashen_causeway": preload("res://scenes/rooms/ashen_causeway.tscn"),
-	"ashglass_vault": preload("res://scenes/rooms/ashglass_vault.tscn"),
-	"bellwether_court": preload("res://scenes/rooms/bellwether_court.tscn"),
-	"candle_reliquary": preload("res://scenes/rooms/candle_reliquary.tscn"),
-	"chapel": preload("res://scenes/rooms/chapel.tscn"),
-	"cloister": preload("res://scenes/rooms/cloister.tscn"),
-	"sanctum": preload("res://scenes/rooms/sanctum.tscn"),
-	"lily_pond": preload("res://scenes/rooms/lily_pond.tscn"),
-	"glasshouse": preload("res://scenes/rooms/glasshouse.tscn"),
-	"observatory": preload("res://scenes/rooms/observatory.tscn")
+	"colosseum": "res://scenes/rooms/colosseum.tscn",
+	"sepulchre_ossuary": "res://scenes/rooms/sepulchre_ossuary.tscn",
+	"sepulchre_thorn": "res://scenes/rooms/sepulchre_thorn.tscn",
+	"sepulchre_crownless": "res://scenes/rooms/sepulchre_crownless.tscn",
+	"lanternhaven": "res://scenes/rooms/lanternhaven.tscn",
+	"westwood_road": "res://scenes/rooms/westwood_road.tscn",
+	"moonwake_crypt": "res://scenes/rooms/moonwake_crypt.tscn",
+	"hollow_veil_moor": "res://scenes/rooms/hollow_veil_moor.tscn",
+	"garden": "res://scenes/rooms/garden.tscn",
+	"crypt_gallery": "res://scenes/rooms/crypt_gallery.tscn",
+	"garden_bridge": "res://scenes/rooms/garden_bridge.tscn",
+	"garden_arbor": "res://scenes/rooms/garden_arbor.tscn",
+	"moonthorn_woods": "res://scenes/rooms/moonthorn_woods.tscn",
+	"weeping_brook": "res://scenes/rooms/weeping_brook.tscn",
+	"briar_hollow": "res://scenes/rooms/briar_hollow.tscn",
+	"reliquary_path": "res://scenes/rooms/reliquary_path.tscn",
+	"blackbrick_court": "res://scenes/rooms/blackbrick_court.tscn",
+	"ashen_causeway": "res://scenes/rooms/ashen_causeway.tscn",
+	"ashglass_vault": "res://scenes/rooms/ashglass_vault.tscn",
+	"bellwether_court": "res://scenes/rooms/bellwether_court.tscn",
+	"candle_reliquary": "res://scenes/rooms/candle_reliquary.tscn",
+	"chapel": "res://scenes/rooms/chapel.tscn",
+	"cloister": "res://scenes/rooms/cloister.tscn",
+	"sanctum": "res://scenes/rooms/sanctum.tscn",
+	"lily_pond": "res://scenes/rooms/lily_pond.tscn",
+	"glasshouse": "res://scenes/rooms/glasshouse.tscn",
+	"observatory": "res://scenes/rooms/observatory.tscn"
 }
+# Retain only the most recently visited packed rooms; startup no longer
+# forces every painted room and its dependencies into memory.
+const ROOM_CACHE_LIMIT: int = 3
+var room_cache: Dictionary = {}
+var room_cache_order: Array[String] = []
+
+func _packed_room(id: String) -> PackedScene:
+	if not ROOMS.has(id):
+		return null
+	var packed: PackedScene = room_cache.get(id) as PackedScene
+	if packed==null:
+		packed=ResourceLoader.load(ROOMS[id],"PackedScene") as PackedScene
+		if packed==null:
+			return null
+		room_cache[id]=packed
+	room_cache_order.erase(id)
+	room_cache_order.append(id)
+	while room_cache_order.size()>ROOM_CACHE_LIMIT:
+		var oldest: String=room_cache_order.pop_front()
+		room_cache.erase(oldest)
+	return packed
+
 const SWORD_LOOT_TABLE = [
 	preload("res://items/dusk_needle.tres"),
 	preload("res://items/thornwake_sabre.tres"),
@@ -878,6 +900,18 @@ func _touch_memory(id: String) -> void:
 func _enter_room(next_room: String) -> void:
 	if not ROOMS.has(next_room):
 		return
+	var packed: PackedScene = _packed_room(next_room)
+	if packed==null:
+		push_warning("Could not load room: "+next_room)
+		return
+	var next_view: Node2D=packed.instantiate() as Node2D
+	if next_view==null:
+		push_warning("Invalid room scene: "+next_room)
+		return
+	if not next_view.has_node("SpawnPoints/Default") or not next_view.has_node("PaintedRoom"):
+		next_view.free()
+		push_warning("Room missing required nodes: "+next_room)
+		return
 	ui.call("close_town_stash")
 	var previous_room: String = room
 	if player.carrying != null:
@@ -894,8 +928,7 @@ func _enter_room(next_room: String) -> void:
 	# Removing the old room immediately also removes its groups from targeting.
 	remove_child(room_view)
 	room_view.queue_free()
-	var packed: PackedScene = ROOMS[next_room] as PackedScene
-	room_view = packed.instantiate() as Node2D
+	room_view = next_view
 	room_view.name = "Room"
 	add_child(room_view)
 	move_child(room_view, 0)

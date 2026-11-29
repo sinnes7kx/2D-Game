@@ -312,10 +312,26 @@ static func _render_throw_v276(kind: String) -> AudioStreamWAV:
     stream.data=pcm
     return stream
 
+# Contact weight is chosen once per confirmed strike, not per enemy.
+static func melee_contact(style: String,heavy: bool,plunge: bool,counter: bool,blunt: bool) -> Dictionary:
+    if counter:
+        return {"cue":"parry","hold":0.105,"kick":7.0,"push":3.5}
+    if plunge:
+        return {"cue":"crushing_impact" if blunt else "heavy_blade_hit","hold":0.089,"kick":8.3,"push":6.5}
+    if blunt or style in ["maul","mace","morningstar","flail"]:
+        return {"cue":"crushing_impact" if heavy else "blunt_hit","hold":0.095 if heavy else 0.052,"kick":6.3 if heavy else 3.2,"push":4.8 if heavy else 2.4}
+    if style=="axe":
+        return {"cue":"axe_impact","hold":0.090 if heavy else 0.050,"kick":5.8 if heavy else 2.8,"push":4.5 if heavy else 2.1}
+    if style in ["scythe","halberd","spear"]:
+        return {"cue":"polearm_impact","hold":0.080 if heavy else 0.044,"kick":5.0 if heavy else 2.4,"push":4.0 if heavy else 1.9}
+    if style=="rapier":
+        return {"cue":"rapier_impact","hold":0.055 if heavy else 0.034,"kick":3.0 if heavy else 1.6,"push":2.5 if heavy else 1.5}
+    return {"cue":"heavy_blade_hit" if heavy else "blade_hit","hold":0.065 if heavy else 0.040,"kick":3.9 if heavy else 2.1,"push":3.5 if heavy else 1.8}
+
 static func _render(kind: String) -> AudioStreamWAV:
     if kind in ["throw_charge","throw_ready","throw_release","throw_impact"]:
         return _render_throw_v276(kind)
-    if kind in ["axe_impact", "rapier_impact", "blunt_hit", "blade_hit", "crossbow_fire", "crossbow_reload", "bow_release", "ground_slam", "combo_finisher", "evade"]:
+    if kind in ["axe_impact", "rapier_impact", "blunt_hit", "blade_hit", "heavy_blade_hit", "polearm_impact", "crushing_impact", "crossbow_fire", "crossbow_reload", "bow_release", "ground_slam", "combo_finisher", "evade"]:
         return _render_foley(kind)
     if kind.begins_with("surface_"):
         return _render_arrow("arrow_" + kind.trim_prefix("surface_"))
@@ -442,6 +458,24 @@ static func _render_foley(kind: String) -> AudioStreamWAV:
             mass = 0.17
             grit = 0.58
             ring = 0.095
+        "heavy_blade_hit":
+            duration = 0.26
+            fundamental = 108.0
+            mass = 0.49
+            grit = 0.78
+            ring = 0.055
+        "polearm_impact":
+            duration = 0.23
+            fundamental = 125.0
+            mass = 0.37
+            grit = 0.62
+            ring = 0.085
+        "crushing_impact":
+            duration = 0.39
+            fundamental = 62.0
+            mass = 0.77
+            grit = 0.54
+            ring = 0.018
         "blade_hit":
             duration = 0.17
             fundamental = 155.0

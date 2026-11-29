@@ -2,6 +2,7 @@ extends Control
 ## Content-aware height with independent scrollbars; never resizes the inventory.
 const ITEM_MARKUP = preload("res://scripts/item_rich_text.gd")
 const ANOMALY_TITLE = preload("res://scripts/anomalous_title_v252.gd")
+const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
 const SINGLE_WIDTH: float = 240.0
 const COLUMN_GAP: float = 8.0
@@ -146,12 +147,8 @@ func _on_equipped_dot_exit(_meta: Variant) -> void:
     equipped_hint.hide()
 
 func _quality_border(panel: PanelContainer, item: Variant) -> void:
-    var source: StyleBox = panel.get_theme_stylebox("panel")
-    if not (source is StyleBoxFlat):
-        return
-    var frame: StyleBoxFlat = source.duplicate(true) as StyleBoxFlat
-    frame.border_color = item.quality_color()
-    panel.add_theme_stylebox_override("panel", frame)
+    var metal: Color = Color("7c6347").lerp(item.quality_color(),0.55)
+    panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100c13"),metal,10,true))
 
 func _rare_details(item: Variant) -> String:
     var lines: Array[String] = ["RARE SEEDED APPEARANCE", "Cosmetic seed: %d" % item.cosmetic_seed_number()]
