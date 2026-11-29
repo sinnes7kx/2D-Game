@@ -39,6 +39,8 @@ func _verify() -> void:
 	west.restore_secret(bag)
 	moon.restore_secret(bag)
 	assert(not gate.open and not chest.is_in_group("interactable"))
+	await process_frame
+	assert(not gate.get_node("CollisionShape2D").disabled)
 	bag.allow_save=false
 	west.on_hook_latched()
 	assert(not west.activated and not bag.has_collected(west.discovery_id) and not gate.open)
@@ -70,5 +72,29 @@ func _verify() -> void:
 	room.free()
 	bag.free()
 	restored.free()
+	await _verify_reverse_order()
 	print("Drowned Rose: outline, route, two seals, save rollback, restored gate and one-time reward PASS")
 	quit(0)
+
+func _verify_reverse_order() -> void:
+	var room: Node2D=ROOM.instantiate() as Node2D
+	root.add_child(room)
+	var bag: TestInventory=TestInventory.new()
+	var west: Node=room.get_node("Gameplay/HookAnchors/WesternRose")
+	var moon: Node=room.get_node("Gameplay/HookAnchors/MoonRose")
+	var gate: Node=room.get_node("Gameplay/ReliquaryGate")
+	west.restore_secret(bag)
+	moon.restore_secret(bag)
+	moon.on_hook_latched()
+	assert(moon.activated and not gate.open)
+	bag.allow_save=false
+	west.on_hook_latched()
+	assert(not west.activated and not gate.open and bag.has_collected(moon.discovery_id))
+	assert(not bag.has_collected(west.discovery_id))
+	bag.allow_save=true
+	west.on_hook_latched()
+	assert(gate.open and bag.writes==3)
+	await process_frame
+	assert(gate.get_node("CollisionShape2D").disabled)
+	room.free()
+	bag.free()
