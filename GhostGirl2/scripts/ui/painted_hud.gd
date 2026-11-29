@@ -12,16 +12,35 @@ var dew_text: Label
 var weapon_views: Array[TextureRect]=[]
 var weapon_labels: Array[Label]=[]
 var inventory: Node
+var tabs: PanelContainer
+var tab_buttons: Array[Button]=[]
+var action_strip: PanelContainer
+var map_frame: PanelContainer
+var active_tab: int=0 # backpack first
+var layout_busy: bool=false
+var room_bound: bool=false
 
-static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vector2) -> Dictionary:
+# Wide displays keep both panels side by side. At smaller sizes switch
+# between full-size pages rather than shrinking all text and item targets.
+static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vector2,tab: int=0) -> Dictionary:
 	var gap: float=8.0
-	var top: float=120.0 if screen.y>=660.0 else 90.0
-	var bottom: float=92.0
+	var top: float=120.0
 	var total: float=left_size.x+right_size.x+gap
 	var high: float=maxf(left_size.y,right_size.y)
-	var fit: float=minf(1.0,minf(maxf(1.0,screen.x*0.76)/maxf(1.0,total),maxf(1.0,screen.y-top-bottom)/maxf(1.0,high)))
+	var fit: float=minf(1.0,minf(maxf(1.0,screen.x*0.88)/maxf(1.0,total),maxf(1.0,screen.y-top-16.0)/maxf(1.0,high)))
+	var compact: bool=fit<0.88
+	if compact:
+		top=58.0
+		var active_size: Vector2=right_size if tab==0 else left_size
+		fit=minf(1.0,minf(maxf(1.0,screen.x-28.0)/maxf(1.0,active_size.x),maxf(1.0,screen.y-top-14.0)/maxf(1.0,active_size.y)))
+		var x: float=maxf(8.0,screen.x-14.0-active_size.x*fit)
+		return {"scale":fit,"left":Vector2(x,top),"right":Vector2(x,top),"compact":true}
 	var x: float=maxf(8.0,screen.x-14.0-total*fit)
-	return {"scale":fit,"left":Vector2(x,top),"right":Vector2(x+(left_size.x+gap)*fit,top)}
+	return {"scale":fit,"left":Vector2(x,top),"right":Vector2(x+(left_size.x+gap)*fit,top),"compact":false}
+
+# Use the inverse canvas transform, not an unscaled rect, for item drops.
+static func contains_screen_point(panel: Control,point: Vector2) -> bool:
+	return is_instance_valid(panel) and panel.is_visible_in_tree() and Rect2(Vector2.ZERO,panel.size).has_point(panel.get_global_transform_with_canvas().affine_inverse()*point)
 
 func _rect(control: Control,preset: int,offsets: Rect2) -> void:
 	control.set_anchors_and_offsets_preset(preset)
@@ -96,7 +115,7 @@ func setup(controller: CanvasLayer) -> void:
 	_rect(overlay.get_node("LockHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-147,360,24))
 	_rect(overlay.get_node("CarryingHint") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-78,285,22))
 	_rect(overlay.get_node("PickupToast") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-106,375,24))
-	var map_frame: PanelContainer=_plate("MapFrame")
+	map_frame=_plate("MapFrame")
 	overlay.add_child(map_frame)
 	_rect(map_frame,Control.PRESET_TOP_RIGHT,Rect2(-228,33,214,84))
 	map_view=MAP.new()
@@ -104,7 +123,8 @@ func setup(controller: CanvasLayer) -> void:
 	map_view.custom_minimum_size=Vector2(192,64)
 	map_view.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	map_frame.hide()
-	var strip: PanelContainer=_plate("ActionStrip")
+	action_strip=_plate("ActionStrip")
+	var strip: PanelContainer=action_strip
 	overlay.add_child(strip)
 	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-222,-85,444,75))
 	var row: HBoxContainer=HBoxContainer.new()
@@ -137,6 +157,28 @@ func setup(controller: CanvasLayer) -> void:
 		if spec[0]=="N":
 			dew_text=description
 		stack.add_child(_label(str(spec[0]),11,Color("c4a684")))
+	tabs=_plate("InventoryPageTabs")
+	overlay.add_child(tabs)
+	tabs.z_index=35
+	_rect(tabs,Control.PRESET_TOP_RIGHT,Rect2(-318,12,304,38))
+	var tab_row: HBoxContainer=HBoxContainer.new()
+	tabs.add_child(tab_row)
+	for i in range(2):
+		var button: Button=Button.new()
+		button.text="Backpack" if i==0 else "Equipment"
+		button.toggle_mode=true
+		button.focus_mode=Control.FOCUS_NONE
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		tab_row.add_child(button)
+		button.pressed.connect(_select_tab.bind(i))
+		tab_buttons.append(button)
+	var tab_close: Button=Button.new()
+	tab_close.text="×"
+	tab_close.tooltip_text="Close inventory · Esc"
+	tab_close.focus_mode=Control.FOCUS_NONE
+	tab_close.pressed.connect(Callable(hud,"close_inventory_view"))
+	tab_row.add_child(tab_close)
+	tabs.hide()
 	var header: HBoxContainer=hud.get_node("Overlay/InventoryPanel/Layout/Header") as HBoxContainer
 	var close: Button=Button.new()
 	close.text="×"
@@ -147,29 +189,60 @@ func setup(controller: CanvasLayer) -> void:
 	var inv: Control=overlay.get_node("InventoryPanel") as Control
 	var eq: Control=overlay.get_node("EquipmentPanel") as Control
 	inv.visibility_changed.connect(func():
-		if inv.visible:
+		if not layout_busy:
 			call_deferred("layout_inventory"))
 	eq.visibility_changed.connect(func():
-		if eq.visible:
+		if not layout_busy:
 			call_deferred("layout_inventory"))
 	inv.resized.connect(func():
-		if inv.visible:
+		if inv.visible and not layout_busy:
 			call_deferred("layout_inventory"))
 	eq.resized.connect(func():
-		if eq.visible:
+		if eq.visible and not layout_busy:
 			call_deferred("layout_inventory"))
 	hud.get_viewport().size_changed.connect(func(): call_deferred("layout_inventory"))
 	call_deferred("layout_inventory")
 
-func layout_inventory() -> void:
-	if not is_instance_valid(overlay):
-		return
+func _select_tab(index: int) -> void:
+	if active_tab!=index:
+		# A held item is only a cursor reference; cancel it before changing
+		# pages so it cannot accidentally drop through the hidden panel.
+		hud.call("_cancel_cursor_item")
+		hud.call("dismiss_item_hover")
+	active_tab=index
+	layout_inventory()
+
+func open_inventory(tab: int=0) -> void:
+	active_tab=clampi(tab,0,1)
 	var inv: Control=overlay.get_node("InventoryPanel") as Control
 	var eq: Control=overlay.get_node("EquipmentPanel") as Control
+	# Decide which page is visible before activating the equipment viewport.
+	# Compact backpack opening must not build the hidden character preview.
+	inv.call("refresh")
+	eq.call("refresh")
+	layout_inventory(true)
+
+func layout_inventory(opening: bool=false) -> void:
+	if not is_instance_valid(overlay) or layout_busy:
+		return
+	layout_busy=true
+	var inv: Control=overlay.get_node("InventoryPanel") as Control
+	var eq: Control=overlay.get_node("EquipmentPanel") as Control
+	var opened: bool=opening or inv.visible or eq.visible
 	var dims: Vector2=hud.get_viewport().get_visible_rect().size
 	var left_size: Vector2=eq.size.max(eq.get_combined_minimum_size())
 	var right_size: Vector2=inv.size.max(inv.get_combined_minimum_size())
-	var fit: Dictionary=inventory_layout(dims,left_size,right_size)
+	var fit: Dictionary=inventory_layout(dims,left_size,right_size,active_tab)
+	var compact: bool=bool(fit["compact"])
+	tabs.visible=opened and compact
+	action_strip.visible=not opened
+	map_frame.visible=room_bound and not (opened and compact)
+	(overlay.get_node("LocationLabel") as Control).visible=not (opened and compact)
+	for i in range(tab_buttons.size()):
+		tab_buttons[i].set_pressed_no_signal(i==active_tab)
+	if opened:
+		inv.visible=not compact or active_tab==0
+		eq.visible=not compact or active_tab==1
 	for panel in [eq,inv]:
 		panel.set_anchors_preset(Control.PRESET_TOP_LEFT,true)
 		panel.scale=Vector2.ONE*float(fit["scale"])
@@ -179,6 +252,7 @@ func layout_inventory() -> void:
 			trim.global_position=panel.global_position
 			trim.size=panel.size
 			trim.scale=panel.scale
+	layout_busy=false
 
 func bind_inventory(value: Node) -> void:
 	if is_instance_valid(inventory) and inventory.equipment_changed.is_connected(_refresh_weapon):
@@ -196,7 +270,15 @@ func _refresh_weapon() -> void:
 			item=inventory.get_equipped("wand")
 	for i in range(weapon_views.size()):
 		weapon_views[i].texture=item.definition.icon if item!=null and item.definition!=null else null
-		weapon_labels[i].text="Cast" if item!=null and item.get_slot()=="wand" and i==0 else ("Charge" if item!=null and item.get_slot()=="wand" else ("Light" if i==0 else "Heavy"))
+		var style: String=item.weapon_style() if item!=null else ""
+		if item!=null and item.get_slot()=="wand":
+			weapon_labels[i].text="Cast" if i==0 else "Strong cast"
+		elif style=="bow":
+			weapon_labels[i].text="Shoot" if i==0 else "Draw"
+		elif style=="crossbow":
+			weapon_labels[i].text="Shoot" if i==0 else "Heavy"
+		else:
+			weapon_labels[i].text="Light" if i==0 else "Heavy"
 
 func update_meter(stamina: bool,current: float,maximum: float) -> void:
 	var label: Label=stamina_text if stamina else hp_text
@@ -212,6 +294,8 @@ func update_dew(current: int,maximum: int) -> void:
 			dew_text.text=value
 
 func bind_room(view: Node2D,actor: Node2D) -> void:
+	room_bound=view!=null
 	if is_instance_valid(map_view):
 		(map_view.get_parent() as Control).visible=view!=null
 		map_view.call("bind_room",view,actor)
+		layout_inventory()

@@ -14,7 +14,14 @@ static func project_point(point: Vector2,bounds: Rect2,target: Rect2) -> Vector2
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
+	visibility_changed.connect(_refresh_visibility)
 	set_process(false)
+
+func _refresh_visibility() -> void:
+	set_process(is_visible_in_tree() and is_instance_valid(actor) and world_bounds.has_area())
+	if is_processing():
+		last_point=Vector2.INF
+		queue_redraw()
 
 func bind_room(view: Node2D,player: Node2D) -> void:
 	actor=player
@@ -50,8 +57,7 @@ func bind_room(view: Node2D,player: Node2D) -> void:
 			if node is Node2D and node.is_visible_in_tree():
 				exits.append(node.global_position)
 	show()
-	set_process(true)
-	queue_redraw()
+	_refresh_visibility()
 
 func _append_bounds(points: PackedVector2Array,transform: Transform2D) -> void:
 	if points.is_empty() or walls.size()>=512:
@@ -68,7 +74,7 @@ func _process(delta: float) -> void:
 	if refresh_left>0.0:
 		return
 	refresh_left=0.10
-	if is_instance_valid(actor) and actor.global_position.distance_squared_to(last_point)>4.0:
+	if is_instance_valid(actor) and (not last_point.is_finite() or actor.global_position.distance_squared_to(last_point)>4.0):
 		last_point=actor.global_position
 		queue_redraw()
 

@@ -46,7 +46,15 @@ func _initialize() -> void:
         var right: Vector2=fit["right"]
         assert(left.x>=0.0)
         assert(right.x+664.0*float(fit["scale"])<=dims.x)
+        if not bool(fit["compact"]):
+            assert(left.x+454.0*float(fit["scale"])<right.x)
         assert(right.y+650.0*float(fit["scale"])<=dims.y)
+    var small: Dictionary=HUD_SKIN.inventory_layout(Vector2(1280,720),Vector2(454,614),Vector2(664,840),0)
+    assert(bool(small["compact"]) and float(small["scale"])>0.70)
+    var gear: Dictionary=HUD_SKIN.inventory_layout(Vector2(1280,720),Vector2(454,614),Vector2(664,840),1)
+    assert(bool(gear["compact"]) and is_equal_approx(float(gear["scale"]),1.0))
+    var large: Dictionary=HUD_SKIN.inventory_layout(Vector2(1920,1080),Vector2(454,614),Vector2(664,650))
+    assert(not bool(large["compact"]) and float(large["scale"])==1.0)
     assert(MAP.project_point(Vector2(50,25),Rect2(0,0,100,50),Rect2(10,20,200,100))==Vector2(110,70))
     assert(MAP.project_point(Vector2(-20,100),Rect2(0,0,100,50),Rect2(10,20,200,100))==Vector2(10,120))
     assert(MATERIAL.SLOT_ART.get_size()==Vector2(64,64))
