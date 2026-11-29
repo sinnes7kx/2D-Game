@@ -128,6 +128,11 @@ command -v "$GODOT" >/dev/null || { echo "Godot executable not found: $GODOT" >&
 echo "Godot: $("$GODOT" --version)"
 # Import once per run rather than once per test.
 "$GODOT" --headless --editor --path GhostGirl2 --import
+# Check important entrypoints explicitly: the editor import may log a parse
+# error without failing its exit status. Check-only does not run gameplay.
+for script in wand_idle_glimmer game hearth_light_v242 world/textured_weather_v311; do
+  "$GODOT" --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
+done
 if [[ "$mode" == full ]]; then
   python3 GhostGirl2/tests/validate_v1722.py
   python3 GhostGirl2/tests/validate_v1723.py

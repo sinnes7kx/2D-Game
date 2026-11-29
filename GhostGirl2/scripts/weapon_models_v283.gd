@@ -202,7 +202,7 @@ static func draw_melee(canvas: Node2D, id: String, grip: Vector2, tip: Vector2, 
 	var seraph: bool = id=="seraph_reaper_v292"
 	var rapier: bool = id.contains("rapier")
 	var painted: Texture2D = PAINTED_V287.texture(id,"held")
-	var rect: Rect2 = Rect2(-34,-52,136,76) if seraph else (Rect2(-14,-18,102,36) if rapier else Rect2(-25,-32,117,64))
+	var rect: Rect2 = Rect2(-60,-52,162,76) if seraph else (Rect2(-14,-18,102,36) if rapier else Rect2(-25,-32,117,64))
 	var tex: Texture2D = SERAPH if seraph else (painted if painted!=null else MODELS[id])
 	if painted!=null:
 		rect=PAINTED_V287.held_rect(id)
@@ -227,7 +227,7 @@ static func draw_melee(canvas: Node2D, id: String, grip: Vector2, tip: Vector2, 
 		else:
 			seeded_edge(canvas,edge,colors,look,phase,glow * (1.3 if seraph else 1.0))
 			if seraph:
-				seeded_edge(canvas,PackedVector2Array([Vector2(-27,0),Vector2(70,0)]),colors,look,phase,glow * 0.60)
+				seeded_edge(canvas,PackedVector2Array([Vector2(-53,0),Vector2(70,0)]),colors,look,phase,glow * 0.60)
 		if id.begins_with("gallows_") and painted==null:
 			var opposite: PackedVector2Array = PackedVector2Array()
 			for point in edge:

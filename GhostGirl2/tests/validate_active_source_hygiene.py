@@ -33,6 +33,46 @@ def find_conflicts(text: str) -> list[tuple[int, str]]:
             enumerate(text.splitlines(), start=1) if CONFLICT_MARKER.match(line)]
 
 
+# Preserve newlines while masking strings and comments, so literal text
+# inside a multiline string is not mistaken for executable indentation.
+LEXEME = re.compile(
+    r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:\\.|[^"\\\n])*"|'
+    r"'(?:\\.|[^'\\\n])*'|#[^\n]*"
+)
+
+
+def find_indentation(text: str) -> list[tuple[int, str]]:
+    def mask(match: re.Match[str]) -> str:
+        value = match.group()
+        if value.startswith("#"):
+            return " " * len(value)
+        # Keep a token at the opening quote but remove its contents.
+        return "x" + "".join("\n" if c == "\n" else " " for c in value[1:])
+
+    masked = LEXEME.sub(mask, text)
+    failures: list[tuple[int, str]] = []
+    style = None
+    depth = 0
+    continued = False
+    for number, line in enumerate(masked.splitlines(), start=1):
+        content = line.lstrip(" \t")
+        indent = line[:len(line) - len(content)]
+        if content.strip() and depth == 0 and not continued and indent:
+            if " " in indent and "\t" in indent:
+                failures.append((number, "mixed tabs and spaces in indentation"))
+            else:
+                current = "tabs" if indent.startswith("\t") else "spaces"
+                if style is None:
+                    style = current
+                elif current != style:
+                    failures.append((number, f"uses {current}, expected {style}"))
+        if content.strip():
+            depth = max(0, depth + sum(content.count(c) for c in "([{") -
+                        sum(content.count(c) for c in ")]}"))
+            continued = content.rstrip().endswith("\\")
+    return failures
+
+
 def audit(project: Path) -> list[str]:
     failures: list[str] = []
     duplicate = project / "scripts - Copy"
@@ -50,6 +90,9 @@ def audit(project: Path) -> list[str]:
             continue
         for line, marker in find_conflicts(text):
             failures.append(f"{path.relative_to(project)}:{line}: unresolved marker: {marker}")
+        if path.suffix == ".gd":
+            for line, reason in find_indentation(text):
+                failures.append(f"{path.relative_to(project)}:{line}: {reason}")
     return failures
 
 
@@ -57,6 +100,11 @@ def self_test() -> None:
     assert len(find_conflicts(START + " HEAD\n" + DIVIDER + "\n" + END + " branch\n")) == 3
     assert find_conflicts("a << 7\nversion >= 7\n# seven equals ======= in prose\n") == []
     assert find_conflicts("    " + START + " HEAD") == []
+    assert find_indentation("func a():\n\tpass\nfunc b():\n    pass\n") == [(4, "uses spaces, expected tabs")]
+    assert find_indentation("func a():\n    pass\nfunc b():\n\tpass\n") == [(4, "uses tabs, expected spaces")]
+    assert find_indentation("func a():\n\t pass\n") == [(2, "mixed tabs and spaces in indentation")]
+    assert find_indentation("func a():\n    pass\nfunc b():\n    pass\n") == []
+    assert find_indentation('func a():\n\tvar a = [\n        1, 2,\n\t]\n\tvar b = """a\n    literal\n"""\n\tpass\n') == []
     print("M0 active-source hygiene self-test: PASS")
 
 
@@ -71,7 +119,7 @@ def main() -> int:
         for failure in failures:
             print("ERROR:", failure, file=sys.stderr)
         return 1
-    print("M0 active-source hygiene: PASS (no conflict markers or duplicate scripts)")
+    print("M0 active-source hygiene: PASS (no conflict markers, duplicate scripts or mixed block indentation)")
     return 0
 
 

@@ -681,6 +681,8 @@ func _physics_process(delta: float) -> void:
 	var sprinting: bool = moving and not menu_open and Input.is_action_pressed("sprint") and stamina > 12.0
 	var speed_bonus: float = world.inventory.get_stat_total("move_speed_pct") if world.inventory != null else 0.0
 	var desired_speed: float = (SPRINT_SPEED if sprinting else WALK_SPEED) * (1.0 + speed_bonus / 100.0) * weapon_weight_speed(_weapon_style())
+	var travel_facing: Vector2=(direction.normalized() if moving else facing) if menu_open else _free_facing_direction(direction)
+	desired_speed*=GROUNDED.facing_speed_factor(direction,travel_facing)
 	# Shallow moor water impedes grounded movement; Moonfall's temporary ice
 	# restores normal footing. Jumping, dodging and the rose hook are unaffected.
 	desired_speed = GROUNDED.terrain_speed(self,desired_speed)
@@ -695,7 +697,7 @@ func _physics_process(delta: float) -> void:
 		PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -6), "landing", 0.35, -direction, roundi(visual_time * 51.0))
 	# Face the aim even when standing still, backpedalling or strafing.
 	# Committed actions return above this block and retain their own facing.
-	set_facing((direction.normalized() if moving else facing) if menu_open else _free_facing_direction(direction))
+	set_facing(travel_facing)
 	if moving:
 		blink_active = 0.0
 		var travel_prefix: String = _weapon_motion_prefix(true)

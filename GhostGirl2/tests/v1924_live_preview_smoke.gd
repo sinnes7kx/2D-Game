@@ -85,6 +85,10 @@ func _verify() -> void:
 	if twin.cosmetic_snapshot() != twin_before or bow.cosmetic_snapshot() != bow_before or twin.all_stats() != stats or inv.contents != slots_before or inv.equipment["sword"] != 1:
 		_fail("Read-only preview changed item ownership or identity")
 		return
+	for _i in range(5):
+		await process_frame
+	assert(actor.process_mode==Node.PROCESS_MODE_DISABLED)
+	assert(int(preview.get("snapshot_frames"))==0)
 	panel.hide()
 	if actor.process_mode != Node.PROCESS_MODE_DISABLED or vp.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 		_fail("Hidden preview still rendering")

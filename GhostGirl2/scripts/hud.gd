@@ -179,6 +179,12 @@ func _build_codex_bar() -> void:
 		button.add_theme_color_override("font_color",Color("d8b98f"))
 		button.button_down.connect(_open_codex_section.bind(str(entry[1])))
 		bar.add_child(button)
+	var map_button: Button=Button.new()
+	map_button.text="Map · M"
+	map_button.focus_mode=Control.FOCUS_NONE
+	map_button.custom_minimum_size=Vector2(104,40)
+	map_button.pressed.connect(_toggle_room_map)
+	bar.add_child(map_button)
 	codex_panel = CODEX_PANEL.new()
 	codex_panel.name = "CodexPanel"
 	$Overlay.add_child(codex_panel)
@@ -591,6 +597,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if is_instance_valid(painted_hud) and bool(painted_hud.call("map_is_open")):
+			if event.physical_keycode==KEY_M or event.keycode==KEY_ESCAPE:
+				painted_hud.call("toggle_map")
+			get_viewport().set_input_as_handled()
+			return
+		if event.physical_keycode==KEY_M:
+			_toggle_room_map()
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == KEY_TAB or event.physical_keycode in [KEY_I, KEY_B]:
 			# A single Diablo-like view contains equipment and backpack together.
 			var opening: bool = not (inventory_panel.visible or equipment_panel.visible)
@@ -642,6 +657,12 @@ func set_location(label_text: String) -> void:
 	location_time = 3.5
 	location_label.modulate.a = 1.0
 
+func _toggle_room_map() -> void:
+	if not is_instance_valid(painted_hud):
+		return
+	if bool(painted_hud.call("map_is_open")) or (not is_menu_open() and not has_cursor_item()):
+		painted_hud.call("toggle_map")
+
 func set_map_room(view: Node2D,actor: Node2D) -> void:
 	if is_instance_valid(painted_hud):
 		painted_hud.call("bind_room",view,actor)
@@ -668,17 +689,18 @@ func set_carrying(active: bool) -> void:
 # the optional PNG has not yet been imported into the Godot project.
 func _load_expression_atlas() -> void:
 	expression_textures=EMOTIONS.duplicate()
+	var sheet: Texture2D=preload("res://assets/ui/expressions_v304_compact.webp")
 	var path: String="res://assets/ui/expressions_v304.png"
-	if not ResourceLoader.exists(path,"Texture2D"):
-		return
-	var sheet: Texture2D=load(path) as Texture2D
-	if sheet==null or sheet.get_size()!=Vector2(1200,576):
-		return
+	if ResourceLoader.exists(path,"Texture2D"):
+		var full: Texture2D=load(path) as Texture2D
+		if full!=null and full.get_size()==Vector2(1200,576):
+			sheet=full
+	var cell: Vector2=sheet.get_size()/Vector2(5,2)
 	var names: Array[String]=["neutral","surprised","crying","worried","gentle_surprise","angry","focused","smiling","half_blink","full_blink"]
 	for i in range(names.size()):
 		var tile: AtlasTexture=AtlasTexture.new()
 		tile.atlas=sheet
-		tile.region=Rect2(float(i%5)*240.0,float(floori(float(i)/5.0))*288.0,240.0,288.0)
+		tile.region=Rect2(Vector2(float(i%5),float(floori(float(i)/5.0)))*cell,cell)
 		tile.filter_clip=true
 		expression_textures[names[i]]=tile
 
@@ -729,7 +751,7 @@ func is_gameplay_paused() -> bool:
 	return is_menu_open() and not allows_inventory_walk()
 
 func is_menu_open() -> bool:
-	return (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
+	return (is_instance_valid(painted_hud) and bool(painted_hud.call("map_is_open"))) or (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
 
 func set_ranged_recovery(remaining: float,ranged: bool) -> void:
 	if is_instance_valid(painted_hud):

@@ -125,21 +125,19 @@ func _verify() -> void:
     assert(MATERIAL.meter_fill(false).texture.get_size()==Vector2(176,19))
     assert(MATERIAL.meter_fill(false)==MATERIAL.meter_fill(false))
     for dims in [Vector2(1280,720),Vector2(1648,928),Vector2(1920,1080)]:
-        var fit: Dictionary=HUD_SKIN.inventory_layout(dims,Vector2(454,614),Vector2(664,650))
-        assert(float(fit["scale"])>0.0 and float(fit["scale"])<=1.0)
-        var left: Vector2=fit["left"]
-        var right: Vector2=fit["right"]
-        assert(left.x>=0.0)
-        assert(right.x+664.0*float(fit["scale"])<=dims.x)
-        if not bool(fit["compact"]):
-            assert(left.x+454.0*float(fit["scale"])<right.x)
-        assert(right.y+650.0*float(fit["scale"])<=dims.y)
-    var small: Dictionary=HUD_SKIN.inventory_layout(Vector2(1280,720),Vector2(454,614),Vector2(664,840),0)
-    assert(bool(small["compact"]) and float(small["scale"])>0.70)
-    var gear: Dictionary=HUD_SKIN.inventory_layout(Vector2(1280,720),Vector2(454,614),Vector2(664,840),1)
-    assert(bool(gear["compact"]) and is_equal_approx(float(gear["scale"]),1.0))
-    var large: Dictionary=HUD_SKIN.inventory_layout(Vector2(1920,1080),Vector2(454,614),Vector2(664,650))
-    assert(not bool(large["compact"]) and float(large["scale"])==1.0)
+        var fit: Dictionary=HUD_SKIN.inventory_layout(dims,Vector2(654,376),Vector2(654,360))
+        var scale: float=float(fit["scale"])
+        var top: Vector2=fit["left"]
+        var bottom: Vector2=fit["right"]
+        assert(scale>0.85 and scale<=1.0)
+        assert(is_equal_approx(top.x,bottom.x))
+        assert(top.x>=0.0 and top.x+654.0*scale<=dims.x)
+        assert(top.y+376.0*scale<bottom.y)
+        assert(bottom.y+360.0*scale<=dims.y)
+        assert(not bool(fit["compact"]))
+    assert(UI.shared_theme().default_font_size==18)
+    var portrait_atlas: Texture2D=preload("res://assets/ui/expressions_v304_compact.webp")
+    assert(portrait_atlas.get_size()==Vector2(300,144))
     assert(MAP.project_point(Vector2(50,25),Rect2(0,0,100,50),Rect2(10,20,200,100))==Vector2(110,70))
     assert(MAP.project_point(Vector2(-20,100),Rect2(0,0,100,50),Rect2(10,20,200,100))==Vector2(10,120))
     assert(MATERIAL.SLOT_ART.get_size()==Vector2(64,64))

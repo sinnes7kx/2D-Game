@@ -50,6 +50,7 @@ func _ready() -> void:
 		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("d5b79b")))
 		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("a59a98")))
 		button.focus_mode=Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size",15 if SLOT_NAMES[i]=="wings" else 17)
 		button.pressed.connect(_on_slot_pressed.bind(SLOT_NAMES[i]))
 		button.mouse_entered.connect(_on_slot_hovered.bind(SLOT_NAMES[i]))
 		button.mouse_exited.connect(_on_slot_hover_cleared)
@@ -143,14 +144,10 @@ func refresh() -> void:
 	if weapon!=null:
 		lines.append("Weapon damage: %.1f"%weapon.weapon_damage())
 	for bonus in totals:
-		lines.append("[font_size=14][color=#b4d2ff]%s[/color][/font_size]" % bonus)
+		lines.append("[font_size=16][color=#b4d2ff]%s[/color][/font_size]" % bonus)
 	if totals.is_empty():
 		lines.append("[color=#998f9f]No bonuses yet[/color]")
-	lines.append("\n[font_size=15][color=#e6c59b]EQUIPPED RELICS[/color][/font_size]")
-	for relic in active:
-		lines.append("[font_size=13]%s[/font_size]" % relic)
-	if active.is_empty():
-		lines.append("[color=#998f9f]No equipment worn[/color]")
+	# Equipped relic names already appear in the visible slots and hover details.
 	summary.text = "\n".join(lines)
 
 func _on_slot_pressed(slot: String) -> void:
@@ -264,6 +261,7 @@ func _edit_equipped_eyes() -> void:
 func _set_fx_intensity(value: float) -> void:
 	FX_SETTING.set_intensity(value)
 	fx_value.text = "%d%%" % roundi(FX_SETTING.intensity * 100.0)
+	live_preview.call("refresh")
 
 func _install_stats_toggle() -> void:
 	var layout: VBoxContainer = $Layout
@@ -275,9 +273,15 @@ func _install_stats_toggle() -> void:
 	stats_toggle.focus_mode=Control.FOCUS_NONE
 	stats_toggle.text="Stats"
 	stats_toggle.tooltip_text="Character statistics"
-	stats_toggle.position=Vector2(8,181)
-	stats_toggle.size=Vector2(102,34)
-	slots.add_child(stats_toggle)
+	var title: Label=$Layout/Title
+	var header_row: HBoxContainer=HBoxContainer.new()
+	header_row.name="EquipmentHeader"
+	layout.add_child(header_row)
+	layout.move_child(header_row,0)
+	stats_toggle.custom_minimum_size=Vector2(122,38)
+	header_row.add_child(stats_toggle)
+	title.reparent(header_row,false)
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stats_toggle.toggled.connect(_set_stats_expanded)
 	stats_window=PanelContainer.new()
 	stats_window.name="CharacterStatsWindow"
@@ -314,12 +318,14 @@ func _install_stats_toggle() -> void:
 	appearance_toggle.text="Appearance"
 	appearance_toggle.toggle_mode=true
 	appearance_toggle.focus_mode=Control.FOCUS_NONE
-	appearance_toggle.position=Vector2(309,181)
-	appearance_toggle.size=Vector2(102,34)
-	slots.add_child(appearance_toggle)
+	appearance_toggle.custom_minimum_size=Vector2(150,38)
+	header_row.add_child(appearance_toggle)
 	appearance_toggle.toggled.connect(_set_appearance_expanded)
 	_set_appearance_expanded(false)
-	custom_minimum_size.y=470.0
+	custom_minimum_size.y=0.0
+	$Layout/Subtitle.hide()
+	stats_toggle.add_theme_font_size_override("font_size",18)
+	appearance_toggle.add_theme_font_size_override("font_size",18)
 	item_rect_changed.connect(_place_stats)
 	slots.resized.connect(_place_stats)
 
@@ -349,14 +355,14 @@ func _place_stats() -> void:
 	var screen: Vector2=get_viewport_rect().size
 	var scale_x: float=maxf(0.01,transform.x.length())
 	var scale_y: float=maxf(0.01,transform.y.length())
-	var width: float=minf(320.0,(screen.x-20.0)/scale_x)
-	var height: float=minf(390.0,(screen.y-20.0)/scale_y)
+	var button_transform: Transform2D=stats_toggle.get_global_transform_with_canvas()
+	var below: Vector2=button_transform*Vector2(0,stats_toggle.size.y+6.0)
+	var width: float=minf(420.0,(screen.x-20.0)/scale_x)
+	var height: float=minf(540.0,maxf(120.0,screen.y-below.y-12.0)/scale_y)
 	stats_window.custom_minimum_size=Vector2(width,height)
 	stats_window.size=Vector2(width,height)
-	# Prefer a separate panel on the left; compact screens overlay the doll.
-	var desired: Vector2=transform*Vector2(-width-14.0,0.0)
-	if desired.x<10.0:
-		desired=transform*Vector2(0,0)
+	# Align directly below Stats rather than opening a detached window.
+	var desired: Vector2=below
 	desired=desired.clamp(Vector2(10,10),(screen-Vector2(width*scale_x,height*scale_y)-Vector2(10,10)).max(Vector2(10,10)))
 	stats_window.position=transform.affine_inverse()*desired
 

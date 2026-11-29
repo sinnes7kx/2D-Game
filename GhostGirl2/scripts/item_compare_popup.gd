@@ -6,7 +6,7 @@ const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
 const LIVE_GLOW=preload("res://scripts/visual_choices_v216.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
-const SINGLE_WIDTH: float = 272.0
+const SINGLE_WIDTH: float = 310.0
 const COLUMN_GAP: float = 8.0
 const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
 var pinned: bool = false
@@ -53,7 +53,7 @@ func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     rare_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
     impact_label = Label.new()
-    impact_label.add_theme_font_size_override("font_size", 11)
+    impact_label.add_theme_font_size_override("font_size", 14)
     impact_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     impact_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     current_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -139,12 +139,8 @@ func _set_preview(index: int, value: Variant) -> void:
             art.texture=viewport.get_texture()
             viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
             view["key"]=key
-        var animated: bool=LIVE_GLOW.effect_scale(value)>0.0
-        model.set_process(animated)
-        if animated:
-            viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
-        elif viewport.render_target_update_mode==SubViewport.UPDATE_ALWAYS:
-            viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+        # Hover artwork is a snapshot; only the Inspect window animates models.
+        model.set_process(false)
     else:
         if is_instance_valid(view["viewport"]):
             view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED

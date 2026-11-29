@@ -1,6 +1,7 @@
 extends SceneTree
 const TOWN = preload("res://scenes/rooms/lanternhaven.tscn")
 const ROAD = preload("res://scenes/rooms/westwood_road.tscn")
+const HEARTH = preload("res://scripts/hearth_light_v242.gd")
 func _initialize() -> void:
     call_deferred("_verify")
 
@@ -32,5 +33,19 @@ func _verify() -> void:
             return
     town.free()
     road.free()
+    var fire: Node2D=HEARTH.new()
+    root.add_child(fire)
+    assert(fire.get_child_count()==2)
+    var halo: Sprite2D=fire.get_node("TexturedHalo")
+    var flame: Sprite2D=fire.get_node("TexturedFlame")
+    assert(halo.material is ShaderMaterial and flame.material is ShaderMaterial)
+    assert(flame.texture==HEARTH.FLAME and HEARTH.FLAME.get_size()==Vector2(96,128))
+    assert(fire.call("arrow_fire_center_v272")==Vector2(0,-32))
+    assert(fire.is_in_group("arrow_fire_source_v272"))
+    fire.set("kind","lantern")
+    assert(fire.get_child_count()==2 and flame.texture==HEARTH.MOTE)
+    assert(fire.call("arrow_fire_center_v272")==Vector2.ZERO)
+    assert(not (flame.material as ShaderMaterial).get_shader_parameter("flame"))
+    fire.free()
     print("v2.42 PASS: hearth, plaza collision, ambience, routes and scenery retained")
     quit(0)

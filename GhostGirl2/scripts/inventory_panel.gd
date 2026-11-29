@@ -727,7 +727,8 @@ func _create_glow_editor() -> void:
 	debug_layer_switch.toggled.connect(_switch_debug_layers)
 	glow_editor = ScrollContainer.new()
 	glow_editor.name = "EditableGlowV216"
-	glow_editor.custom_minimum_size = Vector2(0, 214)
+	glow_editor.custom_minimum_size=Vector2.ZERO
+	glow_editor.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	glow_editor.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	host.add_child(glow_editor)
 	host.move_child(glow_editor, 0)
@@ -758,7 +759,7 @@ func _create_glow_editor() -> void:
 			var button: CheckBox = CheckBox.new()
 			button.text = str(labels[i])
 			button.button_group = group
-			button.add_theme_font_size_override("font_size", 11)
+			button.add_theme_font_size_override("font_size", 14)
 			grid.add_child(button)
 			var choice_value: int=7 if str(section["key"])=="glow" and i==2 else i-1
 			button.toggled.connect(_set_glow_choice.bind(str(section["key"]),choice_value))
@@ -822,7 +823,8 @@ func _create_eye_editor() -> void:
 	var host: VBoxContainer = $Layout/DetailsWell/DetailsVBox
 	eye_editor = ScrollContainer.new()
 	eye_editor.name = "EyeStyleEditorV215"
-	eye_editor.custom_minimum_size = Vector2(0, 142)
+	eye_editor.custom_minimum_size=Vector2.ZERO
+	eye_editor.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	eye_editor.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	host.add_child(eye_editor)
 	host.move_child(eye_editor, 0)
@@ -851,7 +853,7 @@ func _create_eye_editor() -> void:
 			var option: CheckBox = CheckBox.new()
 			option.text = str(labels[n])
 			option.button_group = group
-			option.add_theme_font_size_override("font_size", 11)
+			option.add_theme_font_size_override("font_size", 14)
 			choices_grid.add_child(option)
 			option.toggled.connect(_set_eye_choice.bind(str(section["key"]), n - 1))
 			eye_choices.append({"button": option, "category": str(section["key"]), "value": n - 1})

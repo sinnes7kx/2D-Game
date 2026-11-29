@@ -26,6 +26,13 @@ static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 		steel = steel.lightened(0.28)
 	elif finish == 3:
 		steel = steel.lerp(Color("695468"), 0.35)
+	var surface_palette: Array=look.get("surface_colors",metals)
+	var blade_palette: Array=look.get("blade_palette",[])
+	if bool(look.get("prism",false)) and blade_palette.size()==6:
+		# Independent grip decoration remains, but every blade pigment
+		# and animated metal surface must use the visible six-dot palette.
+		steel=GhostCosmeticRNGV152.sample_palette(blade_palette,0.5).lerp(Color("b5b9ca"),0.18)
+		surface_palette=blade_palette
 	return {
 		"shape": pattern % 5, "width_scale": float(look.get("forge_width", 1.0)),
 		"shoulder": float(look.get("forge_shoulder", 1.0)), "taper": float(look.get("forge_taper", 1.0)),
@@ -39,7 +46,7 @@ static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 		"surface_mode": int(look.get("surface_mode", 0)),
 		"surface_phase": float(look.get("surface_phase", 0.0)),
 		"surface_speed": float(look.get("surface_speed", 0.5)),
-		"surface_colors": look.get("surface_colors", metals),
+		"surface_colors": surface_palette,
 		"blade_palette": look.get("blade_palette", []),
 		"metal": steel, "shade": steel.darkened(0.44), "edge": steel.lightened(0.63),
 		"accent": accent, "grip": grip.darkened(0.58)

@@ -81,7 +81,7 @@ tooltip_text = "Compact backpack contents, keeping equipped item references inta
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.60, 0.54, 0.59, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 text = "10 × 4 CELLS   ·   CLICK TO LIFT   ·   CLICK TO PLACE"
 
 [node name="SlotsWell" type="PanelContainer" parent="Layout"]
@@ -116,7 +116,7 @@ text = "HOVER TO COMPARE"
 [node name="TestMythic" type="OptionButton" parent="Layout/DetailsHeader"]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 
 tooltip_text = "Debug build only: select visual signatures, rarity, color behavior and glow motifs. Nothing is saved."
 
@@ -157,20 +157,20 @@ tooltip_text = "Current cosmetic colors"
 
 [node name="RerollSeed" type="Button" parent="Layout/DetailsWell/DetailsVBox/SeedRow"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 text = "REROLL"
 tooltip_text = "Roll a fresh color and effect combination without changing stats"
 
 [node name="SaveSeed" type="Button" parent="Layout/DetailsWell/DetailsVBox/SeedRow"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 text = "SAVE ★"
 tooltip_text = "Save these exact colors and effects (up to 16 per item)"
 
 [node name="SavedSeeds" type="OptionButton" parent="Layout/DetailsWell/DetailsVBox/SeedRow"]
 custom_minimum_size = Vector2(125, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 text = "FAVORITES"
 tooltip_text = "Restore a color swatch without rerolling stats"
 
@@ -210,7 +210,7 @@ text = "DESTROY ITEM"
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.62, 0.56, 0.58, 1)
 text = "ALT details  ·  CTRL compare  ·  Right-click equip  ·  ESC cancel"
 

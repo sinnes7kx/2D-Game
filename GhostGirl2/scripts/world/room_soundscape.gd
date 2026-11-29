@@ -3,7 +3,7 @@ extends Node
 ## RNG, no persistent ownership changes. At most one bed and one local drip.
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const ROOT: String="res://assets/audio/ambience/"
-const FALLBACK_SCORE: String="res://assets/audio/rose_chime_nocturne_v305.wav"
+const FALLBACK_SCORE: String="res://assets/audio/lanterns_after_rain_v314.wav"
 var room_key: String=""
 var landmarks: Node2D
 var bed: AudioStreamPlayer
@@ -86,7 +86,7 @@ func _process(delta: float) -> void:
 	var audible: bool=gain>0.005 or target>0.0
 	var volume: float=linear_to_db(maxf(0.001,gain))
 	if bed!=null:
-		bed.volume_db=(-17.0 if using_fallback_score else -14.0)+volume
+		bed.volume_db=(-12.0 if using_fallback_score else -14.0)+volume
 		if audible and not bed.playing:
 			bed.play()
 		elif not audible and bed.playing:

@@ -28,6 +28,10 @@ func _verify() -> void:
 	assert(AUDIO.bed_kind("colosseum")=="ritual" and AUDIO.bed_kind("moonwake_crypt")=="crypt")
 	assert(is_equal_approx(AUDIO.approach_gain(0.0,1.0,0.4),0.5))
 	assert(AUDIO.approach_gain(0.5,0.0,1.0)==0.0)
+	var score: AudioStreamWAV=AUDIO.fallback_score()
+	assert(score!=null and score.get_length()>32.0 and score.get_length()<33.0)
+	assert(score.loop_mode==AudioStreamWAV.LOOP_FORWARD and score.loop_begin==0)
+	assert(score.loop_end==roundi(score.get_length()*score.mix_rate))
 	SETTINGS.audio_preset=2
 	assert(SETTINGS.audio_strength()==1.0)
 	SETTINGS.audio_preset=0

@@ -16,6 +16,8 @@ func _verify() -> void:
 	var item: GhostItemInstance = GhostItemGenerator.create(data,292101,"unique")
 	assert(SPECIAL.kind(item)=="seraph_descent")
 	assert(item.display_name()=="Seraph Reaper")
+	assert(MODELS.SERAPH.get_size()==Vector2(648,304))
+	assert(MODELS.SERAPH_BLADE.get_size()==MODELS.SERAPH.get_size())
 	assert(not SPECIAL.is_throw("seraph_descent"))
 	assert(SPECIAL.kind(GhostItemGenerator.create(data,292101,"normal")).is_empty())
 	assert(SKILL.height_at(0.0)==0.0)

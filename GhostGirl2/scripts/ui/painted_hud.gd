@@ -41,7 +41,7 @@ static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vect
 	var wide: float=maxf(left_size.x,right_size.x)
 	var high: float=left_size.y+right_size.y+gap
 	var fit: float=minf(1.0,minf(maxf(1.0,screen.x-28.0)/maxf(1.0,wide),maxf(1.0,screen.y-top-14.0)/maxf(1.0,high)))
-	return {"scale":fit,"left":Vector2(screen.x-14.0-left_size.x*fit,top),"right":Vector2(screen.x-14.0-right_size.x*fit,top+(left_size.y+gap)*fit),"compact":false}
+	return {"scale":fit,"left":Vector2(screen.x-14.0-wide*fit,top),"right":Vector2(screen.x-14.0-wide*fit,top+(left_size.y+gap)*fit),"compact":false}
 
 # Use the inverse canvas transform, not an unscaled rect, for item drops.
 static func contains_screen_point(panel: Control,point: Vector2) -> bool:
@@ -150,10 +150,26 @@ func setup(controller: CanvasLayer) -> void:
 	_rect(overlay.get_node("PickupToast") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-106,375,24))
 	map_frame=_plate("MapFrame")
 	overlay.add_child(map_frame)
-	_rect(map_frame,Control.PRESET_TOP_RIGHT,Rect2(-228,33,214,84))
+	map_frame.z_index=80
+	map_frame.mouse_filter=Control.MOUSE_FILTER_STOP
+	_rect(map_frame,Control.PRESET_CENTER,Rect2(-290,-260,580,520))
+	var map_layout: VBoxContainer=VBoxContainer.new()
+	map_frame.add_child(map_layout)
+	var map_header: HBoxContainer=HBoxContainer.new()
+	map_layout.add_child(map_header)
+	var map_title: Label=_label("ROOM MAP",22)
+	map_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	map_header.add_child(map_title)
+	var map_close: Button=Button.new()
+	map_close.text="Close · M"
+	map_close.focus_mode=Control.FOCUS_NONE
+	map_close.pressed.connect(map_frame.hide)
+	map_header.add_child(map_close)
 	map_view=MAP.new()
-	map_frame.add_child(map_view)
-	map_view.custom_minimum_size=Vector2(192,64)
+	map_layout.add_child(map_view)
+	map_view.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	map_view.custom_minimum_size=Vector2(320,220)
+	map_layout.add_child(_label("Gold squares: exits   ·   Pale arrow: you",15))
 	map_view.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	map_frame.hide()
 	action_strip=_plate("ActionStrip")
@@ -285,13 +301,19 @@ func layout_inventory(opening: bool=false) -> void:
 	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,106))
 	var left_size: Vector2=eq.get_combined_minimum_size()
 	var right_size: Vector2=inv.get_combined_minimum_size()
-	eq.size=left_size
-	inv.size=right_size
+	var width: float=maxf(left_size.x,right_size.x)
+	left_size.x=width
+	right_size.x=width
+	if not eq.size.is_equal_approx(left_size):
+		eq.size=left_size
+	if not inv.size.is_equal_approx(right_size):
+		inv.size=right_size
 	var fit: Dictionary=inventory_layout(dims,left_size,right_size,active_tab)
 	var compact: bool=bool(fit["compact"])
 	tabs.visible=opened and compact
 	action_strip.visible=not opened
-	map_frame.visible=room_bound and not (opened and compact)
+	if opened:
+		map_frame.hide()
 	(overlay.get_node("LocationLabel") as Control).visible=not (opened and compact)
 	for i in range(tab_buttons.size()):
 		tab_buttons[i].set_pressed_no_signal(i==active_tab)
@@ -381,9 +403,24 @@ func update_dew(current: int,maximum: int) -> void:
 		if dew_text.text!=value:
 			dew_text.text=value
 
+func map_is_open() -> bool:
+	return is_instance_valid(map_frame) and map_frame.visible
+
+func toggle_map() -> void:
+	if not room_bound or not is_instance_valid(map_frame):
+		return
+	if map_frame.visible:
+		map_frame.hide()
+		return
+	var screen: Vector2=hud.get_viewport().get_visible_rect().size
+	var extent: Vector2=Vector2(minf(680.0,screen.x-30.0),minf(580.0,screen.y-40.0))
+	_rect(map_frame,Control.PRESET_CENTER,Rect2(-extent*0.5,extent))
+	map_frame.show()
+
 func bind_room(view: Node2D,actor: Node2D) -> void:
 	room_bound=view!=null
 	if is_instance_valid(map_view):
-		(map_view.get_parent() as Control).visible=view!=null
+		if view==null:
+			map_frame.hide()
 		map_view.call("bind_room",view,actor)
 		layout_inventory()
