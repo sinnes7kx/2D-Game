@@ -436,7 +436,7 @@ func _process(delta: float) -> void:
 	var selected: GhostItemInstance = wand if wand_pose and wand != null else (sword if sword != null else wand)
 	if selected != item:
 		refresh()
-	elif item != null and (last_uid != item.cosmetic_uid or last_seed != item.visual_seed() or last_signature != item.visual_signature() or last_fx_key != _fx_key(item)):
+	elif item != null and (last_fx_key != _fx_key(item)):
 		refresh()
 	_sync_transform_parent()
 	# Redraw once when a visible effect disappears. Off must not keep
@@ -447,7 +447,7 @@ func _process(delta: float) -> void:
 	had_visible_fx = visible_fx
 
 func _fx_key(value: GhostItemInstance) -> String:
-	return "%s:%s:%s:%s:%s:%s:%d:%d:%d:%s" % [value.effect_palette_channel(), value.debug_color_mode, value.debug_glow_motif, value.debug_surface_mode, value.debug_forge_guard, value.debug_forge_grip, value.glow_level_override, value.bow_glow_mode_override, value.bow_projectile_style_override, str(value.rainbow_skin)]
+	return value.presentation_key()
 
 func _ink(progress: float, opacity: float) -> Color:
 	var tint: Color = paint_a.lerp(paint_b, clampf(progress, 0.0, 1.0))
