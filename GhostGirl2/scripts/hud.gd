@@ -208,6 +208,8 @@ func _on_presentation_setting(action: String) -> void:
 			ATMOSPHERE_MENU.cycle()
 		"ambience":
 			ATMOSPHERE_MENU.cycle_audio()
+		"music":
+			ATMOSPHERE_MENU.cycle_music()
 		"grade":
 			if is_instance_valid(grade) and grade.has_method("cycle"):
 				grade.call("cycle")
@@ -230,6 +232,7 @@ func _on_presentation_setting(action: String) -> void:
 		"graphics":PERF_V230.label(),
 		"atmosphere":ATMOSPHERE_MENU.NAMES[ATMOSPHERE_MENU.preset],
 		"ambience":ATMOSPHERE_MENU.AUDIO_NAMES[ATMOSPHERE_MENU.audio_preset],
+		"music":ATMOSPHERE_MENU.AUDIO_NAMES[ATMOSPHERE_MENU.music_preset],
 		"cloth":"On" if SILK_V226.enabled else "Off",
 		"shake":"%d%%"%roundi(COMBAT_JUICE.shake_level*100.0),
 		"sound":"%d%%"%roundi(COMBAT_JUICE.sound_level*100.0),
