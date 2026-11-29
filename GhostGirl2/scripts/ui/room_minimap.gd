@@ -1,6 +1,10 @@
 extends Control
 ## Small schematic map from static room geometry; no enemy or loot tracking.
+const PLAYER_MARKER=preload("res://assets/ui/map_player_v315.svg")
 var actor: Node2D
+var room_view: Node2D
+var geometry_dirty: bool=true
+var marker: TextureRect
 var world_bounds: Rect2
 var walls: Array[Rect2]=[]
 var outlines: Array[PackedVector2Array]=[]
@@ -14,25 +18,54 @@ static func project_point(point: Vector2,bounds: Rect2,target: Rect2) -> Vector2
 
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	resized.connect(queue_redraw)
+	marker=TextureRect.new()
+	marker.name="PlayerMarker"
+	marker.texture=PLAYER_MARKER
+	marker.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	marker.size=Vector2(24,24)
+	marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(marker)
+	marker.hide()
+	resized.connect(_resize_map)
 	visibility_changed.connect(_refresh_visibility)
 	set_process(false)
 
 func _refresh_visibility() -> void:
-	set_process(is_visible_in_tree() and is_instance_valid(actor) and world_bounds.has_area())
-	if is_processing():
-		last_point=Vector2.INF
-		queue_redraw()
+	if not is_visible_in_tree():
+		set_process(false)
+		return
+	if geometry_dirty:
+		_rebuild_geometry()
+	set_process(is_instance_valid(actor) and world_bounds.has_area())
+	last_point=Vector2.INF
+	_update_marker()
+
+func _resize_map() -> void:
+	queue_redraw()
+	_update_marker()
 
 func bind_room(view: Node2D,player: Node2D) -> void:
+	room_view=view
 	actor=player
+	geometry_dirty=true
+	if view==null:
+		world_bounds=Rect2()
+		hide()
+		set_process(false)
+		return
+	show()
+	_refresh_visibility()
+
+func _rebuild_geometry() -> void:
+	geometry_dirty=false
+	var view: Node2D=room_view
 	walls.clear()
 	outlines.clear()
 	exits.clear()
 	last_point=Vector2.INF
-	if view==null:
-		hide()
-		set_process(false)
+	if not is_instance_valid(view):
+		world_bounds=Rect2()
+		queue_redraw()
 		return
 	var painted: Sprite2D=view.get_node_or_null("PaintedRoom") as Sprite2D
 	var dimensions: Vector2=Vector2(painted.texture.get_size()) if painted!=null and painted.texture!=null else Vector2(2389,1792)
@@ -66,8 +99,7 @@ func bind_room(view: Node2D,player: Node2D) -> void:
 		for node in portals.get_children():
 			if node is Node2D and node.is_visible_in_tree():
 				exits.append(node.global_position)
-	show()
-	_refresh_visibility()
+	queue_redraw()
 
 func _append_bounds(points: PackedVector2Array,transform: Transform2D) -> void:
 	if points.is_empty() or walls.size()>=512:
@@ -86,15 +118,27 @@ func _process(delta: float) -> void:
 	refresh_left=0.10
 	if is_instance_valid(actor) and (not last_point.is_finite() or actor.global_position.distance_squared_to(last_point)>4.0):
 		last_point=actor.global_position
-		queue_redraw()
+		_update_marker()
+
+func _map_target() -> Rect2:
+	if not world_bounds.has_area():
+		return Rect2()
+	var available: Vector2=(size-Vector2(24,24)).max(Vector2.ONE)
+	var scale_factor: float=minf(available.x/world_bounds.size.x,available.y/world_bounds.size.y)
+	var dimensions: Vector2=world_bounds.size*scale_factor
+	return Rect2((size-dimensions)*0.5,dimensions)
+
+func _update_marker() -> void:
+	if not is_instance_valid(marker):
+		return
+	marker.visible=is_instance_valid(actor) and world_bounds.has_area() and is_visible_in_tree()
+	if marker.visible:
+		marker.position=project_point(actor.global_position,world_bounds,_map_target())-marker.size*0.5
 
 func _draw() -> void:
 	if not world_bounds.has_area():
 		return
-	var available: Vector2=(size-Vector2(10,10)).max(Vector2.ONE)
-	var scale_factor: float=minf(available.x/world_bounds.size.x,available.y/world_bounds.size.y)
-	var dimensions: Vector2=world_bounds.size*scale_factor
-	var target: Rect2=Rect2((size-dimensions)*0.5,dimensions)
+	var target: Rect2=_map_target()
 	draw_rect(target,Color("16131c"))
 	draw_rect(target,Color("806650"),false,1.0)
 	for wall in walls:
@@ -108,7 +152,4 @@ func _draw() -> void:
 		draw_polyline(points,Color("766b78"),1.0,true)
 	for exit in exits:
 		var at: Vector2=project_point(exit,world_bounds,target)
-		draw_rect(Rect2(at-Vector2(2,2),Vector2(4,4)),Color("caa575"))
-	if is_instance_valid(actor):
-		var at: Vector2=project_point(actor.global_position,world_bounds,target)
-		draw_colored_polygon(PackedVector2Array([at+Vector2(0,-4),at+Vector2(3,3),at+Vector2(0,1),at+Vector2(-3,3)]),Color("f4d7b4"))
+		draw_rect(Rect2(at-Vector2(3,3),Vector2(6,6)),Color("caa575"))
