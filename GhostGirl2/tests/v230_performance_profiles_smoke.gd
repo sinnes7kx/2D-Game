@@ -1,6 +1,8 @@
 extends SceneTree
 const PERF = preload("res://scripts/performance_profiles_v230.gd")
 const WARM=preload("res://scripts/world/room_warm_policy.gd")
+const WEATHER=preload("res://scripts/world/textured_weather_v311.gd")
+const RAIN=preload("res://scripts/moor_rain.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -57,6 +59,27 @@ func _verify() -> void:
 	assert(WARM.nearest_destination(candidates,known,{},{"c":true,"d":true},"a",Vector2.ZERO)=="")
 	var tied: Array=[{"id":"d","opened":true,"position":Vector2(50,0)},{"id":"c","opened":true,"position":Vector2(-50,0)}]
 	assert(WARM.nearest_destination(tied,known,{},{},"a",Vector2.ZERO)=="c")
+	assert(WEATHER.RAIN.get_size()==Vector2(16,64))
+	assert(WEATHER.GLINT.get_size()==Vector2(64,32))
+	assert(WEATHER.MOTE.get_size()==Vector2(32,32) and WEATHER.PETAL.get_size()==Vector2(32,32))
+	assert(RAIN.visible_count(140,0.38,1.0)==53)
+	assert(RAIN.visible_count(140,0.38,0.60)==32)
+	assert(RAIN.visible_count(140,0.0,1.0)==0)
+	var host: Node2D=Node2D.new()
+	root.add_child(host)
+	var batch: MultiMeshInstance2D=WEATHER.make_batch(host,2,32,Rect2(-100,-100,200,200))
+	assert(batch.multimesh.instance_count==32)
+	assert(batch.multimesh.visible_instance_count==0)
+	assert(batch.texture==WEATHER.MOTE and batch.material is ShaderMaterial)
+	WEATHER.seed_instance(batch,0,Vector2(5,9),Color(0.2,0.4,0.6,0.8))
+	var before_transform: Transform2D=batch.multimesh.get_instance_transform_2d(0)
+	assert(before_transform.origin.is_equal_approx(Vector2(5,9)))
+	WEATHER.show_count(batch,999)
+	assert(batch.visible and batch.multimesh.visible_instance_count==32)
+	WEATHER.show_count(batch,0)
+	assert(not batch.visible and batch.multimesh.visible_instance_count==0)
+	assert(batch.multimesh.get_instance_transform_2d(0).is_equal_approx(before_transform))
+	host.free()
 	print("v2.30 PASS: visual-only profiles, cadence budgets and bounded room-warm policy")
 	quit(0)
 

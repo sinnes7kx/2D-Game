@@ -3,6 +3,10 @@ extends Node2D
 const SETTINGS = preload("res://scripts/atmosphere_settings_v278.gd")
 const PERF = preload("res://scripts/performance_profiles_v230.gd")
 const VEIL = preload("res://assets/effects/lanternhaven_veil_v290.gdshader")
+const WEATHER=preload("res://scripts/world/textured_weather_v311.gd")
+var mote_batch: MultiMeshInstance2D
+var last_sources: Array[Vector2]=[]
+var last_budget: int=-1
 const RATE: int = 16000
 const SECONDS: int = 12
 static var cached_wind: AudioStreamWAV
@@ -67,6 +71,8 @@ func _ready() -> void:
 	sound.bus="Master"
 	sound.volume_db=-30.0
 	add_child(sound)
+	var bounds: Rect2=ambience.call("_room_bounds") if is_instance_valid(ambience) else Rect2(0,0,2400,1800)
+	mote_batch=WEATHER.make_batch(self,2,48,bounds.grow(180.0))
 	_refresh()
 
 func _refresh() -> void:
@@ -83,38 +89,32 @@ func _refresh() -> void:
 		sound.volume_db=-23.0+linear_to_db(strength)
 	elif sound.playing:
 		sound.stop()
-	queue_redraw()
+	_sync_motes()
 
 func _process(delta: float) -> void:
 	clock+=delta
 	pending+=delta
 	if old_revision!=SETTINGS.revision or old_perf!=PERF.revision:
 		_refresh()
-	if PERF.due(pending,PERF.ambient_hz()):
-		pending=PERF.remainder(pending,PERF.ambient_hz())
-		queue_redraw()
+	if pending>=0.2:
+		pending=0.0
+		_sync_motes()
 
-func _draw() -> void:
-	if not is_instance_valid(ambience):
+func _sync_motes() -> void:
+	if not is_instance_valid(ambience) or not is_instance_valid(mote_batch):
 		return
-	var budget: int = mote_budget()
-	if budget<=0:
-		return
-	var active: Array[PointLight2D] = []
+	var sources: Array[Vector2]=[]
 	for lamp in ambience.get("lights"):
 		if is_instance_valid(lamp) and lamp.enabled:
-			active.append(lamp)
-	if active.is_empty():
-		return
-	var strength: float = SETTINGS.strength()
-	for i in range(budget):
-		var lamp: PointLight2D = active[i%active.size()]
-		var seed_phase: float = float(i)*2.399963
-		var cycle: float = fposmod(clock*(0.075+float(i%5)*0.012)+float(i)*0.618,1.0)
-		var fade: float = sin(PI*cycle)
-		var radius: float = 22.0+float(i%9)*9.0
-		var at: Vector2 = to_local(lamp.global_position)+Vector2(cos(seed_phase+clock*0.24)*radius,35.0-cycle*108.0+sin(clock*0.42+seed_phase)*12.0)
-		var alpha: float = fade*strength*(0.18+0.07*sin(clock*1.3+seed_phase))
-		var ink: Color = lamp.color.lerp(Color("ebd1b3"),0.48)
-		draw_circle(at,2.5,Color(ink.r,ink.g,ink.b,alpha*0.23))
-		draw_circle(at,0.85+float(i%3)*0.25,Color(ink.r,ink.g,ink.b,alpha))
+			sources.append(to_local(lamp.global_position))
+	var budget: int=mote_budget() if not sources.is_empty() else 0
+	if budget!=last_budget or sources!=last_sources:
+		last_budget=budget
+		last_sources=sources.duplicate()
+		for i in range(budget):
+			var at: Vector2=sources[i%sources.size()]+Vector2(cos(float(i)*2.399963)*(22.0+float(i%9)*9.0),35.0)
+			WEATHER.seed_instance(mote_batch,i,at,Color(fposmod(float(i)*0.618,1.0),float(i%5)/4.0,float(i%7)/6.0,float(i%3)/2.0))
+		WEATHER.show_count(mote_batch,budget)
+	var mat: ShaderMaterial=mote_batch.material as ShaderMaterial
+	mat.set_shader_parameter("strength",SETTINGS.strength()*0.55)
+	mat.set_shader_parameter("ink",Color("ebd1b3"))

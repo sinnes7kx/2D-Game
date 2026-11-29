@@ -1,63 +1,75 @@
 @tool
 extends Node2D
-const PERF_V230 = preload("res://scripts/performance_profiles_v230.gd")
-var redraw_clock: float = 0.0
-var last_profile_revision: int = -1
-## Draws restrained glints on top of the existing painted pond, without
-## replacing the user's background art or obscuring Ghost Girl.
-@export_range(3, 24, 1) var glint_count: int = 11
-@export_range(0.0, 1.0, 0.05) var glint_strength: float = 0.45
-var phase: float = 0.0
-var local_centers: Array[Vector3] = []
+## Texture-backed expanding ripples on editable water polygons.
+const WEATHER=preload("res://scripts/world/textured_weather_v311.gd")
+const PERF=preload("res://scripts/performance_profiles_v230.gd")
+const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
+@export_range(3,24,1) var glint_count: int=11
+@export_range(0.0,1.0,0.05) var glint_strength: float=0.45
+var local_centers: Array[Vector3]=[]
+var batch: MultiMeshInstance2D
+var revision: int=-1
+var perf_revision: int=-1
+var old_strength: float=-1.0
+var old_count: int=-1
 
 func _ready() -> void:
     _create_glints()
 
 func _create_glints() -> void:
+    old_count=glint_count
     local_centers.clear()
-    var water: GhostWaterBody = get_parent() as GhostWaterBody
-    if water == null or not water.has_node("WaterPolygon"):
+    if is_instance_valid(batch):
+        batch.hide()
+        batch.queue_free()
+        batch=null
+    var water: GhostWaterBody=get_parent() as GhostWaterBody
+    if water==null:
         return
-    var points: PackedVector2Array = (water.get_node("WaterPolygon") as CollisionPolygon2D).polygon
-    if points.size() < 3:
+    var polygon: CollisionPolygon2D=water.get_node_or_null("WaterPolygon") as CollisionPolygon2D
+    if polygon==null or polygon.polygon.size()<3:
         return
-    # Use the polygon's actual bounding rectangle for candidate locations.
-    var min_x: float = points[0].x
-    var min_y: float = points[0].y
-    var max_x: float = points[0].x
-    var max_y: float = points[0].y
-    for v in points:
-        min_x = minf(min_x, v.x)
-        max_x = maxf(max_x, v.x)
-        min_y = minf(min_y, v.y)
-        max_y = maxf(max_y, v.y)
-    var rng := RandomNumberGenerator.new()
-    rng.seed = 121202 + points.size() * 13
-    for _i in range(glint_count * 8):
-        var candidate: Vector2 = Vector2(rng.randf_range(min_x, max_x), rng.randf_range(min_y, max_y))
-        if Geometry2D.is_point_in_polygon(candidate, points):
-            local_centers.append(Vector3(candidate.x, candidate.y, rng.randf_range(0.0, TAU)))
-            if local_centers.size() >= glint_count:
-                break
+    var points: PackedVector2Array=PackedVector2Array()
+    for point in polygon.polygon:
+        points.append(to_local(polygon.to_global(point)))
+    var bounds: Rect2=Rect2(points[0],Vector2.ZERO)
+    for point in points:
+        bounds=bounds.expand(point)
+    batch=WEATHER.make_batch(self,1,glint_count,bounds.grow(40.0))
+    var rng: RandomNumberGenerator=RandomNumberGenerator.new()
+    rng.seed=121202+points.size()*13
+    for _i in range(glint_count*16):
+        var at: Vector2=Vector2(rng.randf_range(bounds.position.x,bounds.end.x),rng.randf_range(bounds.position.y,bounds.end.y))
+        if not Geometry2D.is_point_in_polygon(at,points):
+            continue
+        var distance: float=INF
+        for edge in range(points.size()):
+            var nearest: Vector2=Geometry2D.get_closest_point_to_segment(at,points[edge],points[(edge+1)%points.size()])
+            distance=minf(distance,at.distance_to(nearest))
+        if distance<10.0:
+            continue
+        var seed: float=rng.randf()
+        WEATHER.seed_instance(batch,local_centers.size(),at,Color(seed,rng.randf(),minf(1.0,distance/40.0),0.0))
+        local_centers.append(Vector3(at.x,at.y,seed*TAU))
+        if local_centers.size()>=glint_count:
+            break
+    _refresh()
 
-func _process(delta: float) -> void:
-    phase += delta
-    redraw_clock += delta
-    var hz: float = 0.0 if Engine.is_editor_hint() else PERF_V230.ambient_hz()
-    if last_profile_revision != PERF_V230.revision or PERF_V230.due(redraw_clock, hz):
-        last_profile_revision = PERF_V230.revision
-        redraw_clock = PERF_V230.remainder(redraw_clock, hz)
-        queue_redraw()
-
-func _draw() -> void:
-    if glint_strength <= 0.0:
+func _refresh() -> void:
+    if not is_instance_valid(batch):
         return
-    for i in range(local_centers.size()):
-        var spot: Vector3 = local_centers[i]
-        var t: float = fposmod(phase * (0.6 + float(i % 3) * 0.10) + spot.z, TAU) / TAU
-        var loc: Vector2 = Vector2(spot.x, spot.y)
-        var radius: float = 9.0 + 21.0 * t
-        var alpha: float = glint_strength * 0.20 * sin(t * PI)
-        draw_arc(loc, radius, 0.12 * PI, 0.88 * PI, 15, Color(0.67, 0.75, 0.88, alpha), 1.2, true)
-        if i % 3 == 0:
-            draw_line(loc + Vector2(-6.0, 0.0), loc + Vector2(6.0, 0.0), Color(0.77, 0.81, 0.93, alpha * 0.7), 1.1, true)
+    revision=SETTINGS.revision
+    perf_revision=PERF.revision
+    old_strength=glint_strength
+    var amount: float=glint_strength*(1.0 if Engine.is_editor_hint() else SETTINGS.strength())
+    var density: float=0.55 if PERF.profile==PERF.Profile.LOW and not Engine.is_editor_hint() else 1.0
+    WEATHER.show_count(batch,roundi(local_centers.size()*density) if amount>0.0 else 0)
+    var mat: ShaderMaterial=batch.material as ShaderMaterial
+    mat.set_shader_parameter("strength",amount)
+    mat.set_shader_parameter("ink",Color("b1c6e4"))
+
+func _process(_delta: float) -> void:
+    if old_count!=glint_count:
+        _create_glints()
+    elif revision!=SETTINGS.revision or perf_revision!=PERF.revision or old_strength!=glint_strength:
+        _refresh()
