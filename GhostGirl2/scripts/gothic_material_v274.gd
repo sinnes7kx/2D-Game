@@ -181,8 +181,6 @@ static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
 static func hotbar_style() -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=kit_texture("hotbar")
-	style.set_content_margin(SIDE_LEFT,60.0)
-	style.set_content_margin(SIDE_RIGHT,60.0)
-	style.set_content_margin(SIDE_TOP,35.0)
-	style.set_content_margin(SIDE_BOTTOM,18.0)
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		style.set_content_margin(side,0.0)
 	return style
