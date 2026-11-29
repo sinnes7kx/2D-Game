@@ -129,7 +129,7 @@ func restore_special_effect(saved: Dictionary) -> void:
 	if white:
 		effect_palette_code_v303="000000"
 	special_effect_v303=0
-	if SPECIAL_ROLL.eligible(quality,get_slot()) and (old_sig>0 or white):
+	if quality in ["rare","set","unique"] and SPECIAL_ROLL.eligible(quality,get_slot()) and (old_sig>0 or white):
 		special_effect_v303=1+SPECIAL_ROLL.ticket(drop_effect_identity(),"legacy-category")%SPECIAL_ROLL.EFFECT_NAMES.size()
 
 func has_special_effect() -> bool:
