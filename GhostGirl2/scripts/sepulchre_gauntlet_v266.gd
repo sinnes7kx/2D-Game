@@ -35,6 +35,8 @@ var hud_delay: float = 0.0
 var awakened_seals: int = 0
 const REQUIRED_SEALS: int = 2
 var pending_wells: Array[int] = []
+var cancel_left: float=0.0
+const CANCEL_WINDOW: float=3.0
 
 static func recipe(level: int, round_index: int) -> Array[String]:
 	match clampi(round_index,1,3):
@@ -83,8 +85,8 @@ func on_seal_awakened() -> void:
 func prompt_text() -> String:
 	match phase:
 		WAITING: return ("E  BEGIN MOONTHORN VIGIL" if woodland_vigil else "E  AWAKEN THE SEPULCHRE") if awakened_seals >= REQUIRED_SEALS else "FIND THE RITUAL SEALS · %d / %d" % [awakened_seals, REQUIRED_SEALS]
-		WARNING: return "THE BELLS AWAKEN"
-		BATTLE: return "DEFEAT THE GUARDIANS"
+		WARNING: return cancel_prompt() if woodland_vigil else "THE BELLS AWAKEN"
+		BATTLE: return cancel_prompt() if woodland_vigil else "DEFEAT THE GUARDIANS"
 		CLEARED: return ("E  CLAIM VIGIL REWARD" if woodland_vigil else "E  CLAIM DEPTH REWARD") if not reward_claimed else ("VIGIL CLEARED · RETURN TO RESET" if woodland_vigil else "DEPTH CLEARED · DESCEND OR RETURN")
 	return ""
 
@@ -95,9 +97,15 @@ func interact() -> String:
 	if phase == CLEARED:
 		return _claim_reward(game)
 	if phase != WAITING:
+		if woodland_vigil and phase in [WARNING,BATTLE]:
+			if request_cancel():
+				_abandon_vigil(game)
+				return "VIGIL ABANDONED · NO REWARD"
+			return "PRESS E AGAIN WITHIN 3 SECONDS TO ABANDON"
 		return ""
 	if awakened_seals < REQUIRED_SEALS:
 		return "AWAKEN BOTH RITUAL SEALS FIRST"
+	cancel_left=0.0
 	run_seed = randi_range(100000,2147000000)
 	wave = 0
 	elapsed = 0.0
@@ -114,6 +122,7 @@ func _process(delta: float) -> void:
 	var game: Node = _game()
 	if game == null or game.ui.is_menu_open():
 		return
+	cancel_left=maxf(0.0,cancel_left-delta)
 	if phase == WARNING or phase == BATTLE:
 		elapsed += delta
 		var hp: float = float(game.player.health)
@@ -133,6 +142,8 @@ func _process(delta: float) -> void:
 			if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
 				return
 		enemies.clear()
+		if woodland_vigil:
+			_clear_vigil_projectiles()
 		if wave >= 3:
 			phase = CLEARED
 			var descent: Node = get_node_or_null("../Portals/Descent")
@@ -164,6 +175,52 @@ static func well_order(seed_value: int, count: int, needed: int) -> Array[int]:
 		chosen.append(pool[index])
 		pool.remove_at(index)
 	return chosen
+
+func cancel_prompt() -> String:
+	return "E  CONFIRM ABANDON VIGIL" if cancel_left>0.0 else "E  ABANDON VIGIL (CONFIRM)"
+
+# Only the optional woodland hunt can be abandoned at its altar. The
+# existing underground descent retains its original interaction semantics.
+func request_cancel() -> bool:
+	if not woodland_vigil or phase not in [WARNING,BATTLE]:
+		return false
+	if cancel_left>0.0:
+		cancel_left=0.0
+		return true
+	cancel_left=CANCEL_WINDOW
+	return false
+
+func _clear_vigil_projectiles() -> void:
+	for bolt in get_tree().get_nodes_in_group("vigil_projectile"):
+		if is_instance_valid(bolt) and bolt.get_meta("vigil_owner",-1)==get_instance_id():
+			bolt.set_physics_process(false)
+			bolt.queue_free()
+
+func _abandon_vigil(game: Node) -> void:
+	# Keep awakened seals for a retry in the same visit. No reward, no
+	# refund, no unrelated world enemies or projectiles touched.
+	if not woodland_vigil or phase not in [WARNING,BATTLE]:
+		return
+	for enemy in enemies:
+		if is_instance_valid(enemy):
+			enemy.set_physics_process(false)
+			if enemy.is_in_group("enemies"):
+				enemy.remove_from_group("enemies")
+			enemy.queue_free()
+	enemies.clear()
+	_clear_vigil_projectiles()
+	pending_wells.clear()
+	phase=WAITING
+	wave=0
+	elapsed=0.0
+	hit_count=0
+	warning=0.0
+	cancel_left=0.0
+	reward_claimed=false
+	run_seed=0
+	game.ui.set_echo_trial_progress(false)
+	set_process(false)
+	queue_redraw()
 
 func _prepare_wave() -> void:
 	var markers: Node = get_node("../SpawnWells")
@@ -204,6 +261,8 @@ func _spawn_wave(game: Node) -> void:
 				enemy.set("windup_duration",1.12)
 		# Spawn points are editor nodes; no random positions inside collision.
 		enemy.position=to_local(point)
+		if woodland_vigil:
+			enemy.set_meta("vigil_owner",get_instance_id())
 		add_child(enemy)
 		enemy.global_position = point
 		if kind!="wraith":
@@ -212,7 +271,7 @@ func _spawn_wave(game: Node) -> void:
 		enemies.append(enemy)
 	pending_wells.clear()
 	phase = BATTLE
-	game.ui.show_pickup(("THORN SENTINEL AWAKENS" if woodland_vigil else "GUARDIAN AWAKENS") if wave==3 else "WAVE %d / 3" % wave,Color("d4b8c5"))
+	game.ui.show_pickup(("THORN SENTINEL · JUMP ROOTS, SIDESTEP LINES" if woodland_vigil else "GUARDIAN AWAKENS") if wave==3 else "WAVE %d / 3" % wave,Color("d4b8c5"))
 
 func _claim_reward(game: Node) -> String:
 	if reward_claimed:
