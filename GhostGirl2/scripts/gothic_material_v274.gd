@@ -50,6 +50,7 @@ static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBox
 # Imported original UI art; use the same material in both physical grids.
 const SLOT_ART = preload("res://assets/ui/gothic/engraved_slot.svg")
 const DISPLAY_ART = preload("res://assets/ui/gothic/relic_display.svg")
+static var _slot_draw_styles: Dictionary = {}
 
 static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
@@ -63,7 +64,11 @@ static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTextur
 static func draw_slot(canvas: CanvasItem,rect: Rect2,ink: Color=Color.WHITE,opacity: float=1.0,selected: bool=false) -> void:
 	if rect.size.x<=0.0 or rect.size.y<=0.0:
 		return
-	canvas.draw_texture_rect(SLOT_ART,rect,false,Color(1.0,1.0,1.0,opacity))
+	var bucket: int=clampi(roundi(opacity*100.0),0,100)
+	if not _slot_draw_styles.has(bucket):
+		_slot_draw_styles[bucket]=slot_style(Color(1.0,1.0,1.0,float(bucket)/100.0),0.0)
+	var style: StyleBoxTexture=_slot_draw_styles[bucket]
+	style.draw(canvas.get_canvas_item(),rect)
 	if ink!=Color.WHITE or selected:
 		var edge: Color=Color("dfbd89") if selected else ink
 		edge.a=opacity*(0.92 if selected else 0.63)
@@ -72,12 +77,39 @@ static func draw_slot(canvas: CanvasItem,rect: Rect2,ink: Color=Color.WHITE,opac
 		if inset.size.x>0.0 and inset.size.y>0.0:
 			canvas.draw_rect(inset,Color(edge.r,edge.g,edge.b,0.07*opacity))
 
+# Socket spacing adapts to narrow stash items; all centers stay inside.
+static func socket_positions(rect: Rect2,count: int) -> PackedVector2Array:
+	var result: PackedVector2Array=PackedVector2Array()
+	if count<=0:
+		return result
+	var pitch: float=minf(9.0,maxf(0.0,rect.size.x-12.0)/float(maxi(1,count-1)))
+	for i in range(count):
+		result.append(rect.position+Vector2(rect.size.x-6.0-float(i)*pitch,7.0))
+	return result
+
 static func draw_sockets(canvas: CanvasItem,rect: Rect2,item: Variant,opacity: float=1.0) -> void:
-	for i in range(int(item.sockets)):
-		var at: Vector2=rect.position+Vector2(rect.size.x-7.0-float(i)*9.0,7.0)
-		canvas.draw_circle(at,3.8,Color(0.06,0.045,0.07,opacity))
+	var positions: PackedVector2Array=socket_positions(rect,int(item.sockets))
+	var radius: float=3.2 if positions.size()<2 else minf(3.2,positions[0].distance_to(positions[1])*0.43)
+	for i in range(positions.size()):
+		var at: Vector2=positions[i]
+		canvas.draw_circle(at,radius+0.6,Color(0.06,0.045,0.07,opacity))
 		var ink: Color=Color("b8d5ff") if i<item.socketed.size() else Color("9b7955")
 		ink.a=opacity
-		canvas.draw_arc(at,3.2,0.0,TAU,14,ink,1.0,true)
+		canvas.draw_arc(at,radius,0.0,TAU,14,ink,1.0,true)
 		if i<item.socketed.size():
-			canvas.draw_circle(at,1.8,ink)
+			canvas.draw_circle(at,radius*0.56,ink)
+
+# Static collector accent. Tooltips own animated glitter; the grid never
+# schedules continuous redraws merely because rare items are visible.
+static func draw_palette_trim(canvas: CanvasItem,rect: Rect2,item: Variant,opacity: float=1.0) -> void:
+	if item==null or not (item.has_special_effect() or item.rainbow_skin):
+		return
+	var colors: Array[Color]=item.glow_gradient_colors()
+	if colors.size()!=6 or rect.size.x<12.0:
+		return
+	var start: Vector2=rect.position+Vector2(5.0,rect.size.y-3.0)
+	var width: float=(rect.size.x-10.0)/6.0
+	for i in range(6):
+		var ink: Color=colors[i]
+		ink.a=opacity*(0.85 if item.is_prismatic() else 0.58)
+		canvas.draw_line(start+Vector2(float(i)*width,0),start+Vector2(float(i+1)*width,0),ink,1.3,true)
