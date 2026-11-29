@@ -41,12 +41,12 @@ static func recipe(level: int, round_index: int) -> Array[String]:
 			match level:
 				1: return ["mourner","blade_hunter","wraith","wraith"]
 				2: return ["warder","bell_keeper","blade_hunter","occultist"]
-				_: return ["warder","bell_keeper","blade_hunter","occultist","mourner"]
+				_: return ["graveguard","bell_keeper","blade_hunter","occultist","mourner"]
 		_:
 			match level:
 				1: return ["elite_warder","wraith"]
 				2: return ["elite_bell_keeper","blade_hunter"]
-				_: return ["elite_blade_hunter","occultist","warder"]
+				_: return ["elite_graveguard","occultist","warder"]
 
 func _ready() -> void:
 	add_to_group("interactable")
@@ -176,6 +176,10 @@ func _spawn_wave(game: Node) -> void:
 			enemy.set("move_speed",85.0+depth*6.0)
 			enemy.set("notice_range",1800.0)
 			enemy.set("loot_template",null)
+			if kind.trim_prefix("elite_")=="graveguard":
+				enemy.set("move_speed",76.0+depth*4.0)
+				enemy.set("attack_distance",125.0)
+				enemy.set("windup_duration",1.02)
 		# Spawn points are editor nodes; no random positions inside collision.
 		add_child(enemy)
 		enemy.global_position = point

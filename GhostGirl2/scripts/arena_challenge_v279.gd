@@ -1,7 +1,7 @@
 @tool
 extends Node2D
 const BOSS = preload("res://scripts/arena_boss_v279.gd")
-@export_enum("iron","bell","astral") var boss_id: String = "iron"
+@export_enum("iron","bell","astral","gravebound") var boss_id: String = "iron"
 var controller: Node
 var displayed_mastery: int = -1
 

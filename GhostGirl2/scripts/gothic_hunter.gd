@@ -10,9 +10,10 @@ const FIRE_STEERING: Script = preload("res://scripts/environment_navigation_v146
 const HEX_BOLT_SCENE: PackedScene = preload("res://scenes/enemy_hex_bolt.tscn")
 const COMBAT_RESPONSE_V157: Script = preload("res://scripts/combat_response_v157.gd")
 # New v0.9 authored animations. Old enemy archetypes still use their silhouettes.
+const GRAVEGUARD_ART: Texture2D = preload("res://assets/enemies/graveguard/graveguard.svg")
 const BLADE_HUNTER_FRAMES: SpriteFrames = preload("res://assets/enemies/blade_hunter/animations.tres")
 const OCCULTIST_FRAMES: SpriteFrames = preload("res://assets/enemies/occultist/animations.tres")
-@export_enum("mourner", "warder", "bell_keeper", "blade_hunter", "occultist") var archetype: String = "mourner"
+@export_enum("mourner", "warder", "bell_keeper", "blade_hunter", "occultist", "graveguard") var archetype: String = "mourner"
 @export var maximum_health: float = 56.0
 @export var move_speed: float = 95.0
 @export var notice_range: float = 510.0
@@ -174,6 +175,19 @@ func _physics_process(delta: float) -> void:
 					"bell_keeper", "blade_hunter":
 						state = LUNGE
 						remaining = 0.32 if archetype == "bell_keeper" else 0.23
+					"graveguard":
+						# Slow, locked cleaver arc; scenery still blocks contact.
+						if not strike_done and graveguard_contact(offset,last_target,attack_distance) and _can_see_player(girl):
+							if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
+								return
+							if girl.has_method("register_confirmed_evade"):
+								girl.call("register_confirmed_evade",self,global_position)
+							girl.call("receive_damage",strike_damage,global_position)
+						strike_done=true
+						state=RECOVER
+						remaining=1.45
+						attack_visual_hold=0.18
+						COMBAT_JUICE.play(get_tree().current_scene,global_position,"heavy_swing",-18.0)
 					"occultist":
 						_release_hex_bolt(girl)
 						attack_visual_hold = 0.42
@@ -306,6 +320,9 @@ func _release_hex_bolt(girl: CharacterBody2D) -> void:
 # Local obstacle steering rather than always running into the nearest wall.
 # This is deliberately lightweight: rooms have hand-editable collision geometry
 # but no automatically generated navmesh yet.
+static func graveguard_contact(offset: Vector2,axis: Vector2,reach: float) -> bool:
+	return offset.length_squared()<=pow(reach+24.0,2.0) and (offset.length_squared()<1.0 or axis.dot(offset.normalized())>=0.42)
+
 func _pursuit_heading(desired: Vector2) -> Vector2:
 	var origin: Vector2 = global_position + Vector2(0, -20)
 	var options: Array[float] = [0.0, 0.40, -0.40, 0.82, -0.82, 1.42, -1.42, 2.2, -2.2]
@@ -318,6 +335,10 @@ func _pursuit_heading(desired: Vector2) -> Vector2:
 		query.exclude = [get_rid()]
 		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			continue
+		# The unobstructed direct heading is provably the highest score.
+		# Skip the other eight raycasts in the common open-floor case.
+		if is_zero_approx(angle):
+			return direction
 		var score: float = direction.dot(desired) - absf(angle) * 0.075
 		if score > best_score:
 			best = direction
@@ -366,6 +387,10 @@ func hit(amount: float, poise_multiplier: float = 1.0) -> void:
 		return
 	# A whiffed enemy attack creates a real punish window: not just UI decoration.
 	var applied_damage: float = amount * (1.16 if state == RECOVER else 1.0)
+	if archetype=="graveguard" and state==WARN:
+		var attacker: Node2D=get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
+		if attacker!=null and last_target.dot((attacker.global_position-global_position).normalized())>0.42:
+			applied_damage*=0.70
 	hp = maxf(0.0, hp - applied_damage)
 	stagger_flash = 0.22
 	hit_number_time = 0.64
@@ -490,7 +515,11 @@ func _draw() -> void:
 	# Legacy silhouettes remain only for mourner/warder/bell_keeper.
 	# New AnimatedSprite2D frames replace them for blade_hunter and occultist.
 	draw_circle(Vector2(0, 11), 18.0, Color(0, 0, 0, 0.20))
-	if not _illustrated_enemy():
+	if archetype=="graveguard":
+		var lean: float = last_target.x*(5.0 if state==WARN else 1.0)
+		var tint: Color = Color("e6c6b7") if stagger_flash>0.0 else Color.WHITE
+		draw_texture_rect(GRAVEGUARD_ART,Rect2(-48+lean,-104,96,109),false,tint)
+	elif not _illustrated_enemy():
 		var gray: Color = Color("a1a0a4") if archetype == "mourner" else (Color("8c7a76") if archetype == "blade_hunter" else (Color("706b80") if archetype == "occultist" else Color("77767d")))
 		if stagger_flash > 0.0:
 			gray = Color("dbc6bb")
@@ -545,9 +574,9 @@ func _draw() -> void:
 		var tell_progress: float = clampf(1.0 - remaining / maxf(0.05, active_warning_duration), 0.0, 1.0)
 		var pulse: float = sin(scene_time * 13.0) * 0.08
 		var warning_color: Color = Color(0.88, 0.44, 0.39, 0.57 + pulse)
-		var sweep: float = PI if archetype == "warder" else (0.57 if archetype == "bell_keeper" else (0.38 if archetype == "blade_hunter" else 1.1))
+		var sweep: float = acos(0.42) if archetype=="graveguard" else PI if archetype == "warder" else (0.57 if archetype == "bell_keeper" else (0.38 if archetype == "blade_hunter" else 1.1))
 		var angle: float = last_target.angle()
-		draw_arc(Vector2.ZERO, attack_distance + (35.0 if archetype == "warder" else 0.0), -PI if archetype == "warder" else angle - sweep, PI if archetype == "warder" else angle + sweep, 52, warning_color, 3.0, true)
+		draw_arc(Vector2.ZERO, attack_distance + (24.0 if archetype=="graveguard" else (35.0 if archetype == "warder" else 0.0)), -PI if archetype == "warder" else angle - sweep, PI if archetype == "warder" else angle + sweep, 52, warning_color, 3.0, true)
 		# The thin inner sweep closes as the real windup reaches its release;
 		# a different tint per archetype makes attack timing readable.
 		var tell_color: Color = Color("b7a1ed") if archetype == "occultist" else (Color("efc88f") if archetype == "warder" else Color("edb0a2"))
