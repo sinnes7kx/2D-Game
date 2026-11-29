@@ -15,7 +15,7 @@ func set_pose(item: GhostItemInstance,span: PackedVector2Array,behind: bool,delt
 	if item==null or span.size()!=2 or strength<=0.0 or FX.intensity<=0.0:
 		hide()
 		return
-	var next: String="%s:%s:%s:%s:%s:%s:%s:%s:%s:%s" % [item.get_instance_id(),item.cosmetic_uid,item.visual_seed(),item.gradient_version,item.debug_collector_tier,item.debug_color_mode,item.debug_glow_motif,item.effect_palette_channel(),item.visual_signature(),item.mythic_layer_variant()]
+	var next: String=item.presentation_key()
 	if key!=next:
 		key=next
 		look=item.collector_appearance()
