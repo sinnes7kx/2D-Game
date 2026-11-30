@@ -19,6 +19,16 @@ func _initialize() -> void:
 	assert(ART.blade_material({"surface_mode":1})==ART.DAMASCUS_ART)
 	assert(ART.blade_material({"surface_mode":6})==ART.BRUSHED_ART)
 	assert(ART.CHROME_ART.get_size()==Vector2(192,64))
+	var shaft_start: Vector2=Vector2(-20,5)
+	var shaft_end: Vector2=Vector2(50,-34)
+	assert(ART.chrome_shaft_patch(shaft_start,shaft_end,4.0,{},0.0).is_empty())
+	assert(ART.chrome_shaft_patch(shaft_start,shaft_start,4.0,{"chrome":true},0.0).is_empty())
+	var shaft_a: Dictionary=ART.chrome_shaft_patch(shaft_start,shaft_end,4.0,{"chrome":true},0.0)
+	var shaft_b: Dictionary=ART.chrome_shaft_patch(shaft_start,shaft_end,4.0,{"chrome":true},1.0)
+	assert(shaft_a["points"]==ART.shaft_material_patch(shaft_start,shaft_end,4.0)["points"])
+	assert(shaft_a["points"]==shaft_b["points"] and shaft_a["uv"]!=shaft_b["uv"])
+	for uv in shaft_b["uv"]:
+		assert(uv.x>=0.0 and uv.x<=1.0 and uv.y>=0.0 and uv.y<=1.0)
 	var chrome_base: GhostItemData=load("res://items/vesper_arming_sword_v235.tres") as GhostItemData
 	var chrome_seed: int=-1
 	for seed in range(200000):

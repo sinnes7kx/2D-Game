@@ -134,7 +134,9 @@ static func _draw_ironwood(canvas: Node2D,id: String,pigment: Color,surface: Col
 	canvas.draw_line(Vector2(butt,0),Vector2(haft_end,0),Color("211d24"),5.8,true)
 	canvas.draw_line(Vector2(butt+1,0),Vector2(haft_end,0),wood,3.8,true)
 	ART.draw_shaft_material(canvas,Vector2(butt+1,0),Vector2(haft_end,0),3.8,ART.WOOD_ART)
+	ART.draw_chrome_shaft(canvas,Vector2(butt+1,0),Vector2(haft_end,0),3.8,look,phase)
 	ART.draw_shaft_material(canvas,Vector2(-11,0),Vector2(9,0),3.8,ART.LEATHER_ART)
+	ART.draw_chrome_shaft(canvas,Vector2(-11,0),Vector2(9,0),3.8,look,phase,0.48)
 	canvas.draw_line(Vector2(butt+2,-1),Vector2(haft_end-4,-1),wood.lightened(0.28),0.7,true)
 	for j in range(7):
 		var x: float = -11.0+float(j)*3.2
