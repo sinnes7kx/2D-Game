@@ -38,6 +38,8 @@ The numbered domain sections below retain their established identifiers for cros
 
 ## 01 — Foundation and technical cleanup (continuous P0 safeguards)
 
+- **P0 Hollow Veil Moor FPS:** owner reports 6 FPS on Balanced, 403 draws, 1115 MiB texture memory. Source inspection finds 210 regular enemies plus boss and a missing scene attachment for the existing distance director. Restore room-owned director with camera/player hysteresis and only self-owned suspension/resume; exclude boss/summons, keep all enemy nodes/collisions, puzzle and save data. No speculative Moor preload or retained Moor cache; clear neighboring packed-room cache on entry. Balanced Moor uses one fog layer and at most two pooled ambient lights; Low one light, High original effects. FPS overlay adds active/asleep counts. Source checks/assertions only; measured FPS, frame time, texture residency and gameplay remain pending. Further atlas/texture compression or streaming is a separate task if needed; original art unchanged.
+
 - [ ] Commit pending painted NPC sprites and other required external raster/audio assets at correct paths; verify hashes, imports and availability.
 - [ ] Resolve outstanding Godot parser, import, scene, shader and runtime issues; test the actual project instead of relying on source inspection.
 - [ ] Audit obsolete files, duplicated scripts and legacy systems before safe cleanup. Refactor incrementally with reference checks.

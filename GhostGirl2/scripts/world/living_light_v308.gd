@@ -8,6 +8,7 @@ const FX_LEVEL=preload("res://scripts/fx_intensity_v1924.gd")
 const GROUP: String="living_light_v308"
 const MAX_EVENTS: int=3
 var actor: Node2D
+var room_key: String=""
 var fill: PointLight2D
 var lamps: Array[PointLight2D]=[]
 var events: Array[Dictionary]=[]
@@ -25,6 +26,11 @@ static func event_budget() -> int:
 		PERF.Profile.LOW: return 0
 		PERF.Profile.HIGH: return 3
 		_: return 2
+
+static func room_event_budget(key: String,quality: int,requested: int) -> int:
+	if key=="hollow_veil_moor" and quality!=PERF.Profile.HIGH:
+		return mini(requested,1)
+	return requested
 
 static func contact_profile(kind: String) -> Dictionary:
 	match kind:
@@ -76,7 +82,7 @@ func _make_light(label: String) -> PointLight2D:
 	return lamp
 
 func request_light(where: Vector2,tint: Color,diameter: float,energy: float,life: float,follow: Node2D=null) -> void:
-	var budget: int=event_budget()
+	var budget: int=room_event_budget(room_key,PERF.profile,event_budget())
 	if budget==0 or lamps.is_empty() or energy<=0.0 or life<=0.0:
 		return
 	# Don't evict every nearby spark during rapid multihit combat: merge
@@ -152,7 +158,7 @@ func _process(delta: float) -> void:
 	weapon_tint=weapon_tint.lerp(target_tint,blend)
 	weapon_strength=lerpf(weapon_strength,target_strength,blend)
 	_update_fill()
-	var budget: int=event_budget()
+	var budget: int=room_event_budget(room_key,PERF.profile,event_budget())
 	for i in range(lamps.size()):
 		var lamp: PointLight2D=lamps[i]
 		var e: Dictionary=events[i]
