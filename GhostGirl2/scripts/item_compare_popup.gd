@@ -6,6 +6,7 @@ const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
 const LIVE_GLOW=preload("res://scripts/visual_choices_v216.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
+const PALETTE_STRIP = preload("res://scripts/ui/tooltip_palette_strip.gd")
 const SINGLE_WIDTH: float = 310.0
 const COLUMN_GAP: float = 8.0
 const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
@@ -17,6 +18,7 @@ var _equipped_item: Variant = null
 var _current_glitter: Control
 var _equipped_glitter: Control
 var _previews: Array[Dictionary] = []
+var _palette_strips: Array[Control] = []
 var _last_mouse: Vector2=Vector2.INF
 var _last_popup_size: Vector2=Vector2.ZERO
 var _last_screen: Vector2=Vector2.ZERO
@@ -82,6 +84,11 @@ func _ready() -> void:
     equipped_body.meta_hover_ended.connect(_on_equipped_dot_exit)
     _previews.append(_make_preview(current_panel,current_body))
     _previews.append(_make_preview(equipped_panel,equipped_body))
+    for panel in [current_panel,equipped_panel]:
+        var strip: Control = PALETTE_STRIP.new()
+        strip.name = "PaletteStrip"
+        panel.get_node("Layout").add_child(strip)
+        _palette_strips.append(strip)
     columns.minimum_size_changed.connect(_invalidate_fit)
     visibility_changed.connect(_visibility_changed)
     set_process(visible)
@@ -188,14 +195,16 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     impact_label.hide()
     current_title.add_theme_color_override("font_color", item.quality_color())
     # ALT pins the compact tooltip; detailed roll history lives in P/Inspect.
-    current_body.text = ITEM_MARKUP.item_info(item, _advanced, true)
+    current_body.text = ITEM_MARKUP.item_info(item, _advanced, true, false)
+    _palette_strips[0].call("bind",item)
+    _palette_strips[1].call("bind",equipped if comparing else null)
     _invalidate_fit()
     if comparing:
         equipped_title.text = "EQUIPPED · " + equipped.display_name()
         equipped_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
         _quality_border(equipped_panel, equipped)
         equipped_title.add_theme_color_override("font_color", equipped.quality_color())
-        equipped_body.text = ITEM_MARKUP.changes(item, equipped, true) + "\n\n" + ITEM_MARKUP.item_info(equipped, _advanced, true)
+        equipped_body.text = ITEM_MARKUP.changes(item, equipped, true) + "\n\n" + ITEM_MARKUP.item_info(equipped, _advanced, true, false)
     _current_glitter.call("bind",item,true)
     _equipped_glitter.call("bind",equipped,comparing)
     var screen: Vector2 = get_viewport_rect().size
@@ -211,6 +220,8 @@ func set_pinned(active: bool) -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE
     current_body.mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE
     equipped_body.mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE
+    for strip in _palette_strips:
+        strip.call("set_interactive",pinned)
     if not pinned:
         current_hint.hide()
         equipped_hint.hide()

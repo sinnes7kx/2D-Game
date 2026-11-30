@@ -59,6 +59,8 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Replace Range with the weapon family beside damage in the hover card; hide item level in hover (including ALT), preserve underlying reach and iLvl in Inspect. Suppress comparison Range deltas only in hover. Six rolled color dots remain intact. Disable scrollbars on both cards and fit their actual wrapped content, scaling the entire card only when it would exceed the viewport. Keep pinning and skill hover. Source assertions refreshed; in-engine layout and readability remain pending.
 
+- Extend the compact tooltip with a stable full-width 36px palette strip: each of the six unchanged dots has a 24px-wide hit cell and the entire row responds while ALT pins the card. Show minimal serif Prismatic only for genuine rarity, otherwise Palette, and exact hex on a swatch cell. No new permanent title or scroll region. Unique descriptions always visible on hover with a warmer serif italic font. Existing Inspect markup preserved. Authored source checks; F5 pending.
+
 ### Phase 01 foundation validation recovery (2026-11-30)
 
 - Restore the missing cardinal ranged smoke registration (104 scripts now registered exactly once), refresh four stale offline checks against the current shared glow/wand/impact implementations, and remove 79 observed stale external texture UID hints while preserving resource paths and content. No item rolls, save schema or gameplay code changes.

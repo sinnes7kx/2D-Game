@@ -15,6 +15,7 @@ const WEAPON_SURFACE = preload("res://scripts/weapon_surface_v190.gd")
 const SKILLS = preload("res://scripts/unique_specials_v261.gd")
 static var _body_font: SystemFont
 static var _title_font: SystemFont
+static var _flavour_font: SystemFont
 
 static func body_font() -> Font:
 	if _body_font == null:
@@ -28,9 +29,17 @@ static func title_font() -> Font:
 		_title_font.font_names = PackedStringArray(["Georgia", "Noto Serif", "DejaVu Serif"])
 	return _title_font
 
+static func flavour_font() -> Font:
+	if _flavour_font == null:
+		_flavour_font = SystemFont.new()
+		_flavour_font.font_names = PackedStringArray(["Georgia", "Noto Serif", "DejaVu Serif"])
+		_flavour_font.font_italic = true
+	return _flavour_font
+
 static func style_body(label: RichTextLabel) -> void:
 	label.add_theme_font_override("normal_font", body_font())
 	label.add_theme_font_override("bold_font", title_font())
+	label.add_theme_font_override("italics_font", flavour_font())
 	label.add_theme_font_size_override("normal_font_size", 16)
 	label.add_theme_constant_override("line_separation", 3)
 	label.meta_underlined = false
@@ -186,7 +195,7 @@ static func weapon_category(style: String) -> String:
 		"blade":"SWORD","sword":"SWORD"
 	}.get(style,"WEAPON"))
 
-static func item_info(item: Variant, advanced: bool = false, hover_layout: bool = false) -> String:
+static func item_info(item: Variant, advanced: bool = false, hover_layout: bool = false, inline_palette: bool = true) -> String:
 	if item == null or item.definition == null:
 		return ""
 	var out: Array[String] = []
@@ -197,7 +206,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		category=weapon_category(item.weapon_style())
 	var unique_socketable: bool = item.definition.unique and item_class in ["gem", "rune"]
 	var title: String = special_title_markup(item)
-	if not title.is_empty():
+	if not title.is_empty() and (not hover_layout or inline_palette):
 		out.append(_hover_center(title,hover_layout))
 	# Hover shows the weapon family beside damage, not duplicated above it.
 	# Item level is retained in Inspect but hidden from the compact card.
@@ -264,11 +273,13 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	var flavor: String = str(item.definition.description).strip_edges()
 	if item.quality=="unique" and str(item.definition.item_id)=="rosemirror_twinblade_v170":
 		flavor="A rose remembers every wound."
-	if (advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))) and not flavor.is_empty():
-		out.append(_hover_center("[font_size=14][color=#bba38e][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout))
-	var dots: String = _cosmetic_dots(item)
-	if not dots.is_empty():
-		out.append("[center]"+dots+"[/center]")
+	var show_flavour: bool = advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))
+	if show_flavour and not flavor.is_empty():
+		out.append(_hover_center("[font_size=14][color=#c8b29d][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout))
+	if inline_palette:
+		var dots: String = _cosmetic_dots(item)
+		if not dots.is_empty():
+			out.append("[center]"+dots+"[/center]")
 	return "\n".join(out)
 
 static func impact_text(_item: Variant) -> String:
