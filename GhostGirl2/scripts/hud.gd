@@ -139,6 +139,7 @@ func _build_debug_admin() -> void:
 	debug_admin.theme=preload("res://scripts/gothic_ui_v273.gd").shared_theme().duplicate() as Theme
 	debug_admin.theme.default_font_size=14
 	debug_admin.transient=true
+	debug_admin.exclusive=true
 	debug_admin.visible=false
 	debug_admin.min_size=Vector2i(300,220)
 	add_child(debug_admin)

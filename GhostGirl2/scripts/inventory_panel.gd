@@ -506,7 +506,7 @@ func _ensure_spawn_lab() -> bool:
 func _open_spawn_lab() -> void:
 	if _ensure_spawn_lab():
 		cursor_cancel_requested.emit()
-		var admin: Window=get_parent().get_parent().get_node_or_null("DebugAdminMenu") as Window
+		var admin: Window=get_node_or_null("../../DebugAdminMenu") as Window
 		if is_instance_valid(admin):
 			admin.hide()
 		spawn_lab.call("open_lab",inventory)
