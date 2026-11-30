@@ -42,12 +42,8 @@ func _verify() -> void:
 	if not str(body.animation).ends_with("_left"):
 		_fail("Directional preview did not switch sprite")
 		return
-	var fx: HSlider = panel.get_node("Layout/PreviewControls/FXIntensity")
-	fx.value = 0.5
-	await process_frame
-	if not is_equal_approx(FX.intensity, 0.5) or not is_equal_approx(actor.get_node("Ghost/EquippedPrestigeFX").self_modulate.a, GENTLE.EFFECT_ALPHA * 0.5):
-		_fail("Slider did not change actual held effect opacity")
-		return
+	assert(panel.get_node_or_null("Layout/PreviewControls/FXIntensity")==null)
+	assert(is_equal_approx(FX.DEFAULT_INTENSITY,1.0))
 	var inventory_panel: Control = PANEL.instantiate()
 	root.add_child(inventory_panel)
 	inventory_panel.call("bind_inventory", inv)
@@ -75,11 +71,12 @@ func _verify() -> void:
 		if not dropdown.is_item_disabled(dropdown.get_item_index(70)) or dropdown.is_item_disabled(dropdown.get_item_index(62)):
 			_fail("Bow compatibility rules incorrect")
 			return
-	fx.value = 1.5
+	FX.set_intensity(FX.DEFAULT_INTENSITY)
+	preview.call("refresh")
 	await process_frame
 	await process_frame
 	var material: ShaderMaterial = actor.get_node("Ghost/BowPaletteV139").material as ShaderMaterial
-	if not is_equal_approx(float(material.get_shader_parameter("fx_intensity")), 1.5):
+	if not is_equal_approx(float(material.get_shader_parameter("fx_intensity")), FX.DEFAULT_INTENSITY):
 		_fail("Bow material intensity not updated")
 		return
 	if twin.cosmetic_snapshot() != twin_before or bow.cosmetic_snapshot() != bow_before or twin.all_stats() != stats or inv.contents != slots_before or inv.equipment["sword"] != 1:
@@ -97,7 +94,7 @@ func _verify() -> void:
 	inventory_panel.free()
 	panel.free()
 	inv.free()
-	print("v1.92.4 PASS: isolated live rig, directions, equipped debug effect, slider, bow compatibility, hidden preview, item invariants")
+	print("v1.92.4 PASS: isolated live rig, directions, equipped debug effect, fixed default FX, bow compatibility, hidden preview, item invariants")
 	quit(0)
 
 func _fail(message: String) -> void:

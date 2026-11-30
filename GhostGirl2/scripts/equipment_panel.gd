@@ -10,10 +10,7 @@ const UI = preload("res://scripts/gothic_ui_v273.gd")
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
 const PREVIEW = preload("res://scripts/equipment_preview_v1924.gd")
-const FX_SETTING = preload("res://scripts/fx_intensity_v1924.gd")
 var live_preview: SubViewportContainer
-var fx_value: Label
-var fx_slider: HSlider
 var eye_edit_button: Button
 var stats_toggle: Button
 var stats_window: PanelContainer
@@ -25,7 +22,11 @@ func _display_icon(item: Variant) -> Texture2D:
 		return null
 	# Keep the authored icon intact in equipment slots. The mythic badge stays
 	# in the details UI instead of swapping the slot icon for a flipped texture.
-	return item.definition.icon
+	var icon: AtlasTexture=AtlasTexture.new()
+	icon.atlas=item.definition.icon
+	icon.region=MATERIAL.icon_region(item.definition.icon)
+	icon.filter_clip=true
+	return icon
 
 
 func _ready() -> void:
@@ -179,7 +180,7 @@ func _install_live_preview() -> void:
 	slots.move_child(live_preview, doll.get_index())
 	doll.hide()
 	var layout: VBoxContainer = $Layout
-	layout.add_theme_constant_override("separation", 7)
+	layout.add_theme_constant_override("separation", 12)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "PreviewControls"
 	layout.add_child(row)
@@ -191,31 +192,6 @@ func _install_live_preview() -> void:
 	direction.tooltip_text = "Eight headings; diagonal original-skin unarmed artwork when installed. Equipped weapons retain their validated cardinal poses."
 	direction.item_selected.connect(func(i: int) -> void: live_preview.call("set_direction", i))
 	row.add_child(direction)
-	var fx_label: Label = Label.new()
-	fx_label.text = "FX"
-	fx_label.tooltip_text = "Held weapon glow and animated material intensity (session only)"
-	row.add_child(fx_label)
-	fx_slider = HSlider.new()
-	fx_slider.name = "FXIntensity"
-	fx_slider.min_value = 0.0
-	fx_slider.max_value = 2.0
-	fx_slider.step = 0.05
-	fx_slider.value = FX_SETTING.intensity
-	fx_slider.custom_minimum_size.x = 90
-	fx_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fx_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fx_slider.tooltip_text = "0% hides adjustable light, 100% original strength, 200% stronger"
-	row.add_child(fx_slider)
-	fx_value = Label.new()
-	fx_value.custom_minimum_size.x = 43
-	fx_value.text = "%d%%" % roundi(FX_SETTING.intensity * 100.0)
-	row.add_child(fx_value)
-	fx_slider.value_changed.connect(_set_fx_intensity)
-	var reset: Button = Button.new()
-	reset.text = "Reset"
-	reset.tooltip_text = "Restore 200% effects intensity"
-	reset.pressed.connect(func() -> void: fx_slider.value = FX_SETTING.DEFAULT_INTENSITY)
-	row.add_child(reset)
 	var zoom_reset: Button = Button.new()
 	zoom_reset.text = "1×"
 	zoom_reset.tooltip_text = "Reset character preview zoom"
@@ -257,11 +233,6 @@ func _edit_equipped_eyes() -> void:
 	var eyes: GhostItemInstance = inventory.get_equipped("wings")
 	if eyes != null and eyes.definition != null and str(eyes.definition.item_id) == "v202_luminous_eyes":
 		edit_eyes_requested.emit(eyes)
-
-func _set_fx_intensity(value: float) -> void:
-	FX_SETTING.set_intensity(value)
-	fx_value.text = "%d%%" % roundi(FX_SETTING.intensity * 100.0)
-	live_preview.call("refresh")
 
 func _install_stats_toggle() -> void:
 	var layout: VBoxContainer = $Layout

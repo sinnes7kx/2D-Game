@@ -17,7 +17,7 @@ var last_key: String=""
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("786553"),12))
+	add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("786553"),6))
 	var layout: VBoxContainer=VBoxContainer.new()
 	layout.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(layout)
@@ -26,7 +26,7 @@ func _ready() -> void:
 	heading.add_theme_color_override("font_color",Color("d8c4ac"))
 	layout.add_child(heading)
 	art=TextureRect.new()
-	art.custom_minimum_size=Vector2(170,105)
+	art.custom_minimum_size=Vector2(130,82)
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE

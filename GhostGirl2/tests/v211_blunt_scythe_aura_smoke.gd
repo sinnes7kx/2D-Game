@@ -55,15 +55,8 @@ func _verify() -> void:
 	var lens: Control = LENS.new()
 	root.add_child(lens)
 	lens.open_item(scythe)
-	var selector: OptionButton = lens.get("scythe_glow_choices") as OptionButton
-	if selector == null or selector.item_count != 3 or not selector.get_parent().visible:
-		_fail("Collector's Lens lacks Natural, Off and 70%")
-		return
-	selector.select(2)
-	selector.item_selected.emit(2)
-	if LENS.glow_choice_index(5)!=2 or selector.get_item_text(2)!="70% glow":
-		_fail("Lens 70% selector disconnected")
-		return
+	assert(lens.find_child("ScytheGlowPreviewV211",true,false)==null)
+	assert(bool((lens.get("model") as Node).get("glow_enabled")))
 	lens.close_lens()
 	if inv._serialize_item(scythe, Vector2i.ZERO) != original:
 		_fail("Scythe previews altered stats or cosmetic seed")

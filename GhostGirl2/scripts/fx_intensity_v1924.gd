@@ -1,6 +1,6 @@
 extends RefCounted
 ## Session-only display preference. Never part of an item seed or save.
-const DEFAULT_INTENSITY: float = 2.0
+const DEFAULT_INTENSITY: float = 1.0
 static var intensity: float = DEFAULT_INTENSITY
 static var revision: int = 0
 

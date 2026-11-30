@@ -25,23 +25,7 @@ func _ready() -> void:
 static func rolled_level(item: GhostItemInstance) -> int:
 	if item == null or item.definition == null or item.weapon_style() != "scythe":
 		return 0
-	# Explicit debug effect preview can illuminate any original scythe.
-	if OS.is_debug_build() and item.has_debug_palette_preview() and item.debug_border_tier>0:
-		return 7
-	# Explicit owner-selected glow overrides the default roll, never its seed.
-	if item.glow_level_override >= 0:
-		return CHOICES.normalized_glow_level(item.glow_level_override)
-	if item.is_prismatic() or (item.has_debug_palette_preview() and item.visual_border_tier()==2):
-		return 7
-	if not item.has_special_effect() and not item.rainbow_skin:
-		return 0
-	# Domain-separated digest: distinct from stats, material, existing FX.
-	var identity: String = item.cosmetic_uid.to_lower() if RNG.is_valid_uid(item.cosmetic_uid) else "legacy-%d" % item.visual_seed()
-	var digest: PackedByteArray = ("ghost-girl-v211-scythe-aura:" + identity).sha256_buffer()
-	# Keep the original zero/nonzero ticket; all positive outcomes now use 70%.
-	if int(digest[0]) < 179: # 179/256 ~= 69.9%
-		return 0
-	return 7
+	return 7 if CHOICES.effect_scale(item)>0.0 else 0
 
 static func opacity(level_index: int) -> float:
 	return 0.70 if level_index>0 else 0.0

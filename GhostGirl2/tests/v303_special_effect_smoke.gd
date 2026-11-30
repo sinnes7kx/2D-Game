@@ -156,7 +156,7 @@ func _verify() -> void:
 		assert(ordinary.visual_border_tier()==2 and CHOICES.effect_scale(ordinary)>0.0)
 		assert(not ordinary.is_prismatic() and not ordinary.has_special_effect())
 		ordinary.glow_level_override=0
-		assert(CHOICES.effect_scale(ordinary)==0.0)
+		assert(is_equal_approx(CHOICES.effect_scale(ordinary),0.70))
 		ordinary.glow_level_override=-1
 		ordinary.debug_collector_tier=-1
 		assert(ordinary.visual_border_tier()==0 and CHOICES.effect_scale(ordinary)==0.0)

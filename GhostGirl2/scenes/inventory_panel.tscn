@@ -34,7 +34,7 @@ content_margin_right = 10.0
 content_margin_bottom = 8.0
 
 [node name="InventoryPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(654, 0)
+custom_minimum_size = Vector2(790, 0)
 mouse_filter = 0
 script = ExtResource("1_controller")
 theme_override_styles/panel = SubResource("GothicFrame")
@@ -85,7 +85,7 @@ visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.60, 0.54, 0.59, 1)
 theme_override_font_sizes/font_size = 16
-text = "10 × 4 CELLS   ·   CLICK TO LIFT   ·   CLICK TO PLACE"
+text = "11 × 6 CELLS   ·   CLICK TO LIFT   ·   CLICK TO PLACE"
 
 [node name="SlotsWell" type="PanelContainer" parent="Layout"]
 layout_mode = 2
@@ -93,7 +93,7 @@ size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("ItemWell")
 
 [node name="Slots" type="Control" parent="Layout/SlotsWell"]
-custom_minimum_size = Vector2(572, 312)
+custom_minimum_size = Vector2(704, 384)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 0
