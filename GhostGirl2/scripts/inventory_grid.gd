@@ -7,8 +7,8 @@ signal item_activated(index: int)
 signal item_hovered(index: int)
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
-const CELL: float = 46.0
-const COLS: int = 10
+const CELL: float = 52.0
+const COLS: int = 11
 const ROWS: int = 6
 var inventory = null
 var page: int = 0
@@ -115,8 +115,8 @@ func setup(source: Node) -> void:
 		inventory.contents_changed.connect(queue_redraw)
 	queue_redraw()
 
-func set_page(next_page: int) -> void:
-	var next: int=clampi(next_page,0,7)
+func set_page(_next_page: int) -> void:
+	var next: int=0
 	if page==next:
 		return
 	page=next
@@ -206,8 +206,8 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	for r in range(ROWS):
 		for c in range(COLS):
-			var rect: Rect2 = Rect2(Vector2(c, r) * CELL, Vector2(CELL - 2, CELL - 2))
-			MATERIAL.draw_slot(self,rect,Color.WHITE,1.0,false)
+			var rect: Rect2 = Rect2(Vector2(c, r) * CELL, Vector2(CELL, CELL))
+			MATERIAL.draw_clean_grid_cell(self,rect)
 	if inventory == null:
 		return
 	for index in range(inventory.contents.size()):
@@ -224,7 +224,7 @@ func _draw() -> void:
 		MATERIAL.draw_item_well(self,bounds,rarity,0.67 if held else 1.0,selected)
 		if not held and item.definition != null and item.definition.icon != null:
 			var shown_icon: Texture2D = _display_icon(item)
-			MATERIAL.draw_item_icon(self,shown_icon,bounds)
+			MATERIAL.draw_item_icon(self,shown_icon,bounds.grow(-3.0))
 		if held:
 			draw_string(get_theme_default_font(), bounds.position + Vector2(5, bounds.size.y * 0.5), "HELD", HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x - 8, 12, Color(0.96, 0.82, 0.66))
 		# Names remain in the full hover tooltip; the grid prioritizes art.

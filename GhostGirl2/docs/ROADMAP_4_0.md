@@ -48,6 +48,11 @@ The numbered domain sections below retain their established identifiers for cros
 
 ## 02 — Visual overhaul and real textures
 
+### Owner-directed single-page backpack
+- Replace the paginated backpack with an 11×6 grid using quiet blackened bevel raster cells and an inset frame, larger 52px logical cells and compact weapon footprints. Remove the Inventory title and backpack page controls; preserve Vault, Sort, existing X close, item hover and actual spatial placement. Only the stash has pages.
+- On the first disk load of an older save, move unequipped non-quest backpack items into the existing stash without deleting its original contents. Keep worn and quest items in backpack; retain unknown or unplaceable records in recovery, preserve rolled identity, and back up the pre-migration save before writing. Raise stash record capacity to 1024 while still requiring physical space. New saves mark layout version; normal reload does not empty backpack. Source implementation and regression assertions only; real Godot, backup/recovery, layout and large-collection performance review pending.
+
+
 Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and stone fire bowl. Existing collision, prop placement and animated flame are retained. [Asset and verification notes](lanternhaven_visits_and_textures.md)
 
 - Local follow-up implements dark gothic workstation and building materials, a brighter working stash door, intermittent smithing audio, three additional melody notes, reduced preview build time, larger backpack art and click feedback, and subtle footprints on authored soft paths. [Verification and remaining review](town_and_inventory_followup.md)

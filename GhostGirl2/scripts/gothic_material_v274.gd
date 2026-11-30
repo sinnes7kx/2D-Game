@@ -97,6 +97,22 @@ static func draw_slot(canvas: CanvasItem,rect: Rect2,ink: Color=Color.WHITE,opac
 		if inset.size.x>0.0 and inset.size.y>0.0:
 			canvas.draw_rect(inset,Color(edge.r,edge.g,edge.b,0.07*opacity))
 
+# The owner-approved clean black grid uses a quiet, continuous bevel
+# rather than a separate ornate frame around each empty square.
+const CLEAN_GRID_CELL = preload("res://assets/ui/gothic/clean_inventory_cell.png")
+const CLEAN_GRID_FRAME = preload("res://assets/ui/gothic/clean_inventory_frame.png")
+
+static func draw_clean_grid_cell(canvas: CanvasItem,rect: Rect2) -> void:
+	canvas.draw_texture_rect(CLEAN_GRID_CELL,rect,false)
+
+static func clean_grid_frame() -> StyleBoxTexture:
+	var style: StyleBoxTexture = StyleBoxTexture.new()
+	style.texture=CLEAN_GRID_FRAME
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		style.set_texture_margin(side,16.0)
+		style.set_content_margin(side,12.0)
+	return style
+
 # Socket spacing adapts to narrow stash items; all centers stay inside.
 static func socket_positions(rect: Rect2,count: int) -> PackedVector2Array:
 	var result: PackedVector2Array=PackedVector2Array()

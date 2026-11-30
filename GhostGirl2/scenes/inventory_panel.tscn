@@ -51,19 +51,22 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.82, 0.69, 0.53, 1)
 theme_override_font_sizes/font_size = 21
-text = "INVENTORY"
+text = ""
 
 [node name="PreviousPage" type="Button" parent="Layout/Header"]
+visible = false
 layout_mode = 2
 text = "‹"
 
 [node name="PageNumber" type="Label" parent="Layout/Header"]
+visible = false
 custom_minimum_size = Vector2(60, 0)
 layout_mode = 2
 horizontal_alignment = 1
-text = "1 / 8"
+text = ""
 
 [node name="NextPage" type="Button" parent="Layout/Header"]
+visible = false
 layout_mode = 2
 text = "›"
 
@@ -90,7 +93,7 @@ size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("ItemWell")
 
 [node name="Slots" type="Control" parent="Layout/SlotsWell"]
-custom_minimum_size = Vector2(460, 276)
+custom_minimum_size = Vector2(572, 312)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 0

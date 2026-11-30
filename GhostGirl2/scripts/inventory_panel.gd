@@ -49,10 +49,14 @@ var inspect_host: VBoxContainer
 func _ready() -> void:
 	preload("res://scripts/gothic_ui_v273.gd").apply(self)
 	preload("res://scripts/gothic_ui_v273.gd").title($Layout/Header/Title)
-	$Layout/Subheading.text="BACKPACK  ·  10 × 6  ·  8 PAGES"
+	$Layout/Header/Title.text=""
+	$Layout/Subheading.text=""
+	for control in [$Layout/Header/PreviousPage,page_number,$Layout/Header/NextPage]:
+		control.hide()
 	var material = preload("res://scripts/gothic_material_v274.gd")
 	for well in [$Layout/SlotsWell,$Layout/DetailsWell]:
 		well.add_theme_stylebox_override("panel",material.plate(Color("100e15"),Color("6d553c"),12,true))
+	$Layout/SlotsWell.add_theme_stylebox_override("panel",material.clean_grid_frame())
 	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()
 	trim.name = "GothicEngraving"
 	trim.top_level = true
@@ -67,8 +71,6 @@ func _ready() -> void:
 	slots.connect("item_cancel_requested", Callable(self, "_on_cancel_cursor"))
 	slots.connect("item_activated", Callable(self, "_on_activate_item"))
 	slots.connect("item_hovered", Callable(self, "_on_slot_hovered"))
-	$Layout/Header/PreviousPage.pressed.connect(_change_page.bind(-1))
-	$Layout/Header/NextPage.pressed.connect(_change_page.bind(1))
 	$Layout/Header/SortBackpack.pressed.connect(_sort_backpack)
 	equip_button.pressed.connect(_equip)
 	inspect_button.pressed.connect(_inspect_selected)
@@ -236,12 +238,9 @@ func _drop_selected() -> void:
 	if selected_index >= 0:
 		cursor_drop_requested.emit(selected_index)
 
-func _change_page(direction: int) -> void:
-	active_page = clampi(active_page + direction, 0, 7)
-	slots.call("set_page", active_page)
-	page_number.text = "%d / 8" % (active_page + 1)
-	_clear()
-	refresh()
+func _change_page(_direction: int) -> void:
+	active_page = 0
+	slots.call("set_page",0)
 
 func _sort_backpack() -> void:
 	if inventory == null:
@@ -251,7 +250,7 @@ func _sort_backpack() -> void:
 		notice.text = "Backpack organized — equipped items unchanged"
 		slots.call("set_page", 0)
 		active_page = 0
-		page_number.text = "1 / 8"
+		page_number.text = ""
 		_clear()
 		refresh()
 	else:
@@ -524,9 +523,9 @@ func _select_test_spawn(item: GhostItemInstance) -> void:
 	var index: int=inventory.contents.find(item)
 	if index<0:
 		return
-	active_page=clampi(floori(float(inventory.get_position(index).y)/6.0),0,7)
+	active_page=0
 	slots.call("set_page",active_page)
-	page_number.text="%d / 8"%[active_page+1]
+	page_number.text=""
 	_on_slot_pressed(index)
 	notice.text="TEST ITEM · UNSAVED SESSION · RELAUNCH TO RESTORE"
 
@@ -905,10 +904,9 @@ func focus_eye_item(item: GhostItemInstance) -> void:
 	# Equipment stays equipped: this is selection only, no item transfer.
 	selected_index = index
 	selected_identity=item
-	var grid_position: Vector2i = inventory.grid_positions[index] if index < inventory.grid_positions.size() else Vector2i.ZERO
-	active_page = clampi(floori(float(grid_position.y) / 6.0), 0, 7)
+	active_page = 0
 	slots.call("set_page", active_page)
-	page_number.text = "%d / 8" % (active_page + 1)
+	page_number.text = ""
 	refresh()
 
 # Preview categories use the existing TEST ONLY IDs and debug overrides.

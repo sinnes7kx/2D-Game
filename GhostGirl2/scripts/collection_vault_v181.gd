@@ -166,8 +166,6 @@ func _ready() -> void:
 	layout.add_child(physical_grid)
 	_button(grid_tools,"◀ Stash",func(): physical_grid.call("step_page",true,-1))
 	_button(grid_tools,"Stash ▶",func(): physical_grid.call("step_page",true,1))
-	_button(grid_tools,"◀ Bag",func(): physical_grid.call("step_page",false,-1))
-	_button(grid_tools,"Bag ▶",func(): physical_grid.call("step_page",false,1))
 	_button(grid_tools,"Close",hide)
 	grid_note=Label.new()
 	grid_note.text="Click to pick/place · Ctrl-click transfer · right-click cancel"
