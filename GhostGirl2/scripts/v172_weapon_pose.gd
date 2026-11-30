@@ -618,12 +618,12 @@ func _draw_v176_twinblade(grip: Vector2, tip: Vector2, rose: bool) -> void:
 	var rear_root: Vector2 = spans[1][0]
 	var look: Dictionary = MODULAR.equipped_profile(self, body)
 	if not look.is_empty():
-		MODULAR.draw_grip(self, rear_root, front_root, 3.0, look)
+		MODULAR.draw_grip(self, rear_root, front_root, 3.0, look,v180_elapsed)
 		var width: float = MODULAR.twinblade_width(rose)
-		MODULAR.draw_blade(self, front_root, tip, width, look)
-		MODULAR.draw_blade(self, rear_root, rear, width, look)
+		MODULAR.draw_blade(self, front_root, tip, width, look,v180_elapsed)
+		MODULAR.draw_blade(self, rear_root, rear, width, look,v180_elapsed)
 		# Use the same edge paths, bloom and seeded detail as Collector's Lens.
-		# Keep both metal heads separate and never illuminate the central grip.
+		# Keep both emitted cutting-edge glows separate; Chrome grip is physical reflection.
 		var paths: Array[PackedVector2Array]=[]
 		for blade_span in spans:
 			for side in [-1.0,1.0]:
