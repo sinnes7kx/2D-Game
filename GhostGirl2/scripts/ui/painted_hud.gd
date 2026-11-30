@@ -18,6 +18,8 @@ var hud: CanvasLayer
 var overlay: Control
 var map_view: Control
 var hp_text: Label
+var portrait_frame: PanelContainer
+var portrait_rose: TextureRect
 var stamina_text: Label
 var dew_text: Label
 var weapon_views: Array[TextureRect]=[]
@@ -53,6 +55,32 @@ func _rect(control: Control,preset: int,offsets: Rect2) -> void:
 	control.offset_top=offsets.position.y
 	control.offset_right=offsets.end.x
 	control.offset_bottom=offsets.end.y
+
+# Bottom-left cluster, clear of the utility row (top at -54) and action strip.
+# On narrow screens lift the entire cluster above the center strip.
+static func resource_layout(screen_width: float) -> Dictionary:
+	var strip_width: float=minf(630.0,maxf(280.0,screen_width-24.0))
+	var strip_left: float=(screen_width-strip_width)*0.5
+	var lift: float=54.0 if strip_left<284.0 else 0.0
+	return {
+		"frame":Rect2(13,-174-lift,89,101),
+		"portrait":Rect2(20,-169-lift,75,90),
+		"rose":Rect2(13,-184-lift,89,28),
+		"health":Rect2(104,-174-lift,82,101),
+		"stamina":Rect2(190,-174-lift,82,101),
+		"carrying":Rect2(19,-214-lift,285,22),
+		"pickup":Rect2(19,-242-lift,375,24)
+	}
+
+func layout_resources(screen_width: float) -> void:
+	var regions: Dictionary=resource_layout(screen_width)
+	_rect(portrait_frame,Control.PRESET_BOTTOM_LEFT,regions["frame"])
+	_rect(overlay.get_node("ExpressionPortrait") as Control,Control.PRESET_BOTTOM_LEFT,regions["portrait"])
+	_rect(portrait_rose,Control.PRESET_BOTTOM_LEFT,regions["rose"])
+	_rect(overlay.get_node("HealthMeter") as Control,Control.PRESET_BOTTOM_LEFT,regions["health"])
+	_rect(overlay.get_node("StaminaMeter") as Control,Control.PRESET_BOTTOM_LEFT,regions["stamina"])
+	_rect(overlay.get_node("CarryingHint") as Control,Control.PRESET_BOTTOM_LEFT,regions["carrying"])
+	_rect(overlay.get_node("PickupToast") as Control,Control.PRESET_BOTTOM_LEFT,regions["pickup"])
 
 # Six core controls and a wider technique cell for the equipped skill.
 static func action_cell(index: int) -> Rect2:
@@ -106,36 +134,39 @@ func setup(controller: CanvasLayer) -> void:
 	overlay.theme=THEME.shared_theme()
 	var portrait: TextureRect=overlay.get_node("ExpressionPortrait") as TextureRect
 	var face_frame: PanelContainer=_plate("PortraitFrame")
+	portrait_frame=face_frame
 	face_frame.add_theme_stylebox_override("panel",MATERIAL.slot_style(Color.WHITE,4.0))
 	overlay.add_child(face_frame)
 	overlay.move_child(face_frame,portrait.get_index())
-	_rect(face_frame,Control.PRESET_TOP_LEFT,Rect2(13,10,89,101))
-	_rect(portrait,Control.PRESET_TOP_LEFT,Rect2(20,15,75,90))
 	portrait.modulate=Color.WHITE
 	var rose: TextureRect=TextureRect.new()
+	portrait_rose=rose
+	rose.name="PortraitRose"
 	rose.texture=MATERIAL.kit_texture("rose")
 	rose.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	rose.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rose.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(rose)
-	_rect(rose,Control.PRESET_TOP_LEFT,Rect2(13,0,89,28))
 	var hp: ProgressBar=overlay.get_node("HealthMeter") as ProgressBar
 	var sp: ProgressBar=overlay.get_node("StaminaMeter") as ProgressBar
 	for bar in [hp,sp]:
-		bar.add_theme_stylebox_override("background",MATERIAL.plate(Color("0b0910"),Color("8b6a48"),2,true))
+		# Keep the existing Range and visibility contract; draw no horizontal bar.
+		bar.add_theme_stylebox_override("background",StyleBoxEmpty.new())
 		bar.add_theme_stylebox_override("fill",StyleBoxEmpty.new())
 		var paint: Control=METER.new()
-		paint.call("bind",bar,bar==sp)
+		paint.call("bind",bar,bar==sp,true)
 		bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		bar.show_percentage=false
-	_rect(hp,Control.PRESET_TOP_LEFT,Rect2(104,22,224,22))
-	_rect(sp,Control.PRESET_TOP_LEFT,Rect2(104,48,224,19))
-	hp_text=_label("",12,Color("fff0e0"))
-	stamina_text=_label("",12,Color("d9e8ff"))
-	hp.add_child(hp_text)
-	sp.add_child(stamina_text)
-	hp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stamina_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hp_text=_label("",13,Color("fff0e0"))
+	stamina_text=_label("",13,Color("d9e8ff"))
+	for bar in [hp,sp]:
+		var title: Label=_label("STAMINA" if bar==sp else "HEALTH",10,Color("d6bea6"))
+		bar.add_child(title)
+		_anchor_region(title,Rect2(0,0.68,1,0.14))
+		var amount: Label=stamina_text if bar==sp else hp_text
+		bar.add_child(amount)
+		_anchor_region(amount,Rect2(0,0.82,1,0.18))
+	layout_resources(hud.get_viewport().get_visible_rect().size.x)
 	overlay.get_node("HealingDew").hide()
 	var location: Label=overlay.get_node("LocationLabel") as Label
 	_rect(location,Control.PRESET_TOP_RIGHT,Rect2(-244,7,230,25))
@@ -143,11 +174,9 @@ func setup(controller: CanvasLayer) -> void:
 	location.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	location.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	location.modulate.a=1.0
-	_rect(overlay.get_node("VigilStatus") as Control,Control.PRESET_TOP_LEFT,Rect2(17,114,500,24))
+	_rect(overlay.get_node("VigilStatus") as Control,Control.PRESET_TOP_LEFT,Rect2(17,15,500,24))
 	_rect(overlay.get_node("ContextHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-154,360,26))
 	_rect(overlay.get_node("LockHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-179,360,24))
-	_rect(overlay.get_node("CarryingHint") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-78,285,22))
-	_rect(overlay.get_node("PickupToast") as Control,Control.PRESET_BOTTOM_LEFT,Rect2(19,-106,375,24))
 	map_frame=_plate("MapFrame")
 	overlay.add_child(map_frame)
 	map_frame.z_index=80
@@ -297,6 +326,7 @@ func layout_inventory(opening: bool=false) -> void:
 	var eq: Control=overlay.get_node("EquipmentPanel") as Control
 	var opened: bool=opening or inv.visible or eq.visible
 	var dims: Vector2=hud.get_viewport().get_visible_rect().size
+	layout_resources(dims.x)
 	var bar_width: float=minf(630.0,maxf(280.0,dims.x-24.0))
 	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,106))
 	var left_size: Vector2=eq.get_combined_minimum_size()
