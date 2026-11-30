@@ -102,8 +102,13 @@ func _physics_process(delta: float) -> void:
 	# even when it strikes a wall or creature. This does not add damage.
 	if not is_crossbow_bolt and not returning and not secondary_projectile and element_index == 3:
 		_reveal_hidden_near_sweep(start, end)
-	if not is_crossbow_bolt and not returning and not secondary_projectile and _check_world_elements(start, end):
-		return
+	if not is_crossbow_bolt and not returning and not secondary_projectile:
+		if _check_elemental_barrier(wall,end_ignited):
+			_impact(end,"water")
+			queue_free()
+			return
+		if _check_world_elements(start,end):
+			return
 	# Charged jump shots can strike painted moon targets. This is checked
 	# against the SAME swept segment as walls/enemies, without extra arrows.
 	if not is_crossbow_bolt and not returning and not secondary_projectile and _check_elemental_targets(start, end):
@@ -206,6 +211,20 @@ func _freeze_water_on_sweep(start: Vector2, end: Vector2) -> bool:
 			if bool(water.call("freeze_arrow_segment", start, end, 10.0)):
 				return true
 	return false
+
+# An actual collision with the unfrozen bridge can clip the arrow before
+# its center-radius trigger. The struck barrier belongs to that puzzle;
+# do not extend the swept segment through unrelated walls.
+func _check_elemental_barrier(wall: Dictionary, ignited: bool) -> bool:
+	if ARCHERY_ENV.effective_element(element_index,ignited)!=2:
+		return false
+	var collider: Node=wall.get("collider") as Node
+	if not is_instance_valid(collider) or collider.name!="UnfrozenBarrier":
+		return false
+	var bridge: Node=collider.get_parent()
+	if not is_instance_valid(bridge) or not bridge.is_in_group("v139_elemental_world") or not bridge.has_method("on_elemental_arrow_hit"):
+		return false
+	return bool(bridge.call("on_elemental_arrow_hit",2,formation_index,charged,launched_in_air))
 
 func _check_world_elements(start: Vector2, end: Vector2) -> bool:
 	var segment: Vector2 = end - start
