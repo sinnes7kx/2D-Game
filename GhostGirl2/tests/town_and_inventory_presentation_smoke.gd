@@ -27,6 +27,9 @@ func _verify() -> void:
 	if not _forge_and_score():
 		_fail("Forge art, intermittent audio, ambience mute or town loop")
 		return
+	if not _workstation_textures():
+		_fail("Workstation raster size, original anchor or transparent edges")
+		return
 	if not _footprints():
 		_fail("Footprint ground gating, alternating feet, fade or teleport guard")
 		return
@@ -125,6 +128,32 @@ func _forge_and_score() -> bool:
 	var loop := SCORE.TOWN != ORIGINAL_TOWN and is_equal_approx(SCORE.TOWN.get_length(), ORIGINAL_TOWN.get_length()) and SCORE.TOWN.mix_rate == ORIGINAL_TOWN.mix_rate
 	town.free()
 	return raster and loop and silent_before_beat and strike and muted and stopped
+
+func _workstation_textures() -> bool:
+	var town := TOWN.instantiate()
+	var stations := town.get_node("Gameplay/WorkstationsV321")
+	var expected: Dictionary = {
+		"LedgerDesk": Vector2(1260,1033),
+		"ForgeAnvil": Vector2(1040,1750),
+		"BowBench": Vector2(1310,1960),
+		"RelicDisplay": Vector2(2700,2050)
+	}
+	var valid: bool = stations.y_sort_enabled
+	for station_name in expected:
+		var station: Node2D = stations.get_node(station_name)
+		var art: Sprite2D = station.get_node("Art")
+		valid = valid and station.position == expected[station_name]
+		valid = valid and art.texture.resource_path.ends_with(".png")
+		valid = valid and art.texture.get_size() * art.scale == Vector2(128,100)
+		valid = valid and art.offset * art.scale == Vector2(0,-39) and art.z_index == -1
+		if station_name in ["LedgerDesk","RelicDisplay"]:
+			var pixels: Image = art.texture.get_image()
+			var bounds: Rect2i = pixels.get_used_rect()
+			valid = valid and pixels.get_size() == Vector2i(256,200)
+			valid = valid and bounds.position.x > 0 and bounds.position.y > 0
+			valid = valid and bounds.end.x < 256 and bounds.end.y < 200
+	town.free()
+	return valid
 
 func _footprints() -> bool:
 	var room := Node2D.new()
