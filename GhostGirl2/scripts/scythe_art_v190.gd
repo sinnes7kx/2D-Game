@@ -91,7 +91,7 @@ static func draw_scythe(canvas: Node2D, grip: Vector2, head: Vector2, p: Diction
 	var axis: Vector2 = (head - grip).normalized()
 	var foot: Vector2 = grip - axis * 35.0
 	var trim: Color = p["ornament_ink"]
-	FORGED.draw_haft(canvas,foot,grip,head,3.6,p)
+	FORGED.draw_haft(canvas,foot,grip,head,3.6,p,phase)
 	var edges: Array[PackedVector2Array] = contours(head, axis, p, side)
 	var outer: PackedVector2Array = edges[0]
 	var inner: PackedVector2Array = edges[1]

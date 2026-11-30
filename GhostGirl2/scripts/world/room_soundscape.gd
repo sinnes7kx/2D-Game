@@ -1,12 +1,18 @@
 extends Node
 ## Room-owned soundscape. Imported loops, no runtime synthesis, no gameplay
-## RNG, no persistent ownership changes. At most one bed and one local drip.
+## RNG, no persistent ownership changes. One bed, one local drip and at
+## most one infrequent woodland spatial cue.
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const ROOT: String="res://assets/audio/ambience/"
 const FALLBACK_SCORE: String="res://assets/audio/lanterns_after_rain_v314.wav"
 const WOODLAND_BED=preload("res://assets/audio/wind_in_the_blackwood.wav")
+const WOODLAND_CUE=preload("res://assets/audio/blackwood_distant_branches.wav")
 var room_key: String=""
 var landmarks: Node2D
+var listener_actor: Node2D
+var woodland_cue: AudioStreamPlayer2D
+var cue_left: float=0.0
+var cue_index: int=0
 var bed: AudioStreamPlayer
 var drip: AudioStreamPlayer2D
 var gain: float=0.0
@@ -63,9 +69,22 @@ func _has_scene_score() -> bool:
 			return true
 	return false
 
-func setup(key: String,root: Node2D) -> void:
+static func woodland_cue_allowed(key: String) -> bool:
+	return key in ["hollow_veil_moor","moonthorn_woods","briar_hollow"]
+
+# No shared random stream: this never affects combat, loot or cosmetic RNG.
+static func cue_interval(key: String,index: int) -> float:
+	return 19.0+float(posmod(key.hash()+index*7919,17))
+
+static func cue_offset(key: String,index: int) -> Vector2:
+	var side: float=-1.0 if posmod(index+key.hash(),2)==0 else 1.0
+	var vertical: float=float(posmod(index*11+key.hash(),9)-4)*36.0
+	return Vector2(side*(350.0+float(posmod(index*53+key.hash(),141))),vertical)
+
+func setup(key: String,root: Node2D,actor: Node2D=null) -> void:
 	room_key=key
 	landmarks=root
+	listener_actor=actor
 
 func _ready() -> void:
 	SETTINGS.ensure_loaded()
@@ -95,16 +114,43 @@ func _ready() -> void:
 			drip.attenuation=1.5
 			add_child(drip)
 			drip.global_position=marker.global_position
-	set_process(bed!=null or drip!=null)
+	if woodland_cue_allowed(room_key) and is_instance_valid(listener_actor):
+		woodland_cue=AudioStreamPlayer2D.new()
+		woodland_cue.name="DistantBranches"
+		woodland_cue.stream=WOODLAND_CUE
+		woodland_cue.max_distance=900.0
+		woodland_cue.attenuation=1.1
+		woodland_cue.volume_db=-60.0
+		woodland_cue.max_polyphony=1
+		add_child(woodland_cue)
+		cue_left=8.0+float(posmod(room_key.hash(),9))
+	set_process(bed!=null or drip!=null or woodland_cue!=null)
 
 static func approach_gain(current: float,target: float,delta: float) -> float:
 	return move_toward(clampf(current,0.0,1.0),clampf(target,0.0,1.0),maxf(0.0,delta)*1.25)
+
+func _update_woodland_cue(delta: float,target: float,volume: float) -> void:
+	if not is_instance_valid(woodland_cue):
+		return
+	if target<=0.0 or not is_instance_valid(listener_actor):
+		woodland_cue.stop()
+		return
+	woodland_cue.volume_db=-4.0+volume
+	cue_left=maxf(0.0,cue_left-maxf(delta,0.0))
+	if cue_left>0.0 or woodland_cue.playing:
+		return
+	woodland_cue.global_position=listener_actor.global_position+cue_offset(room_key,cue_index)
+	woodland_cue.pitch_scale=0.93+float(posmod(cue_index*7,15))*0.01
+	woodland_cue.play()
+	cue_index+=1
+	cue_left=cue_interval(room_key,cue_index)
 
 func _process(delta: float) -> void:
 	var target: float=SETTINGS.audio_strength()
 	gain=approach_gain(gain,target,delta)
 	var audible: bool=gain>0.005 or target>0.0
 	var volume: float=linear_to_db(maxf(0.001,gain))
+	_update_woodland_cue(delta,target,volume)
 	if bed!=null:
 		bed.volume_db=(-12.0 if using_fallback_score else -14.0)+volume
 		if audible and not bed.playing:

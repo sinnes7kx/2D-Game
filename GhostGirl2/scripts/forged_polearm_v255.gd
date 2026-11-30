@@ -3,7 +3,7 @@ extends RefCounted
 ## changes; all geometry uses the caller's existing authored endpoints.
 const ART = preload("res://scripts/modular_weapon_art_v178.gd")
 
-static func draw_haft(canvas: Node2D, foot: Vector2, grip: Vector2, head: Vector2, width: float, p: Dictionary) -> void:
+static func draw_haft(canvas: Node2D, foot: Vector2, grip: Vector2, head: Vector2, width: float, p: Dictionary, phase: float=-1.0) -> void:
 	if foot.distance_squared_to(head) < 16.0:
 		return
 	var axis: Vector2 = (head-foot).normalized()
@@ -14,6 +14,7 @@ static func draw_haft(canvas: Node2D, foot: Vector2, grip: Vector2, head: Vector
 	canvas.draw_line(foot,head,Color("221c22"),width+1.6,true)
 	canvas.draw_line(foot,head,wood,width,true)
 	ART.draw_shaft_material(canvas,foot,head,width,ART.WOOD_ART)
+	ART.draw_chrome_shaft(canvas,foot,head,width,p,phase)
 	canvas.draw_line(foot-n*width*0.27,head-n*width*0.27,wood.lightened(0.30),0.72,true)
 	canvas.draw_line(foot+n*width*0.28,head+n*width*0.28,wood.darkened(0.42),0.85,true)
 	# Broken longitudinal grain, fixed to the shaft rather than animated.
@@ -21,7 +22,7 @@ static func draw_haft(canvas: Node2D, foot: Vector2, grip: Vector2, head: Vector
 		var u: float = 0.08 + float(i)*0.14
 		var lateral: Vector2 = n*width*(0.14 if i%2==0 else -0.12)
 		canvas.draw_line(foot.lerp(head,u)+lateral,foot.lerp(head,minf(u+0.085,0.94))+lateral,wood.darkened(0.19),0.45,true)
-	ART.draw_grip(canvas,grip-axis*9.0,grip+axis*9.0,width+0.65,p)
+	ART.draw_grip(canvas,grip-axis*9.0,grip+axis*9.0,width+0.65,p,phase)
 	for at in [foot+axis*3.0,head-axis*8.0,head-axis*2.0]:
 		canvas.draw_line(at-n*width*0.66,at+n*width*0.66,shadow,3.0,true)
 		canvas.draw_line(at-n*width*0.54-axis*0.75,at+n*width*0.54-axis*0.75,steel.lightened(0.22),0.8,true)

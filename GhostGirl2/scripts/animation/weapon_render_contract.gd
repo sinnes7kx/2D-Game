@@ -94,7 +94,7 @@ static func edge_paths(geometry: Dictionary,profile: Dictionary) -> Array[Packed
 static func draw_straight(canvas: Node2D,geometry: Dictionary,profile: Dictionary,phase: float=0.0) -> void:
 	if geometry.is_empty() or profile.is_empty():
 		return
-	ART.draw_grip(canvas,geometry["grip"],geometry["root"],geometry["grip_width"],profile)
+	ART.draw_grip(canvas,geometry["grip"],geometry["root"],geometry["grip_width"],profile,phase)
 	ART.draw_blade(canvas,geometry["root"],geometry["tip"],geometry["width"],profile,phase)
 
 static func draw_light(canvas: Node2D,paths: Array[PackedVector2Array],colors: Array[Color],look: Dictionary,phase: float,scale: float) -> void:
@@ -250,7 +250,7 @@ static func draw_polearm(canvas: Node2D,span: PackedVector2Array,trident: bool,p
 	var axis: Vector2=(span[1]-span[0]).normalized()
 	var head: Vector2=span[1]-axis*(25.0 if trident else 24.0)
 	var forged=preload("res://scripts/forged_polearm_v255.gd")
-	forged.draw_haft(canvas,span[0]-axis*(48.0 if trident else 22.0),span[0],head,3.8,profile)
+	forged.draw_haft(canvas,span[0]-axis*(48.0 if trident else 22.0),span[0],head,3.8,profile,phase)
 	for i in range(heads.size()):
 		var part: Dictionary=heads[i]
 		if trident and i<2:

@@ -92,12 +92,13 @@ static func draw_heavy(canvas: Node2D, grip: Vector2, head: Vector2, p: Dictiona
 	canvas.draw_line(foot,head,Color(p["grip"]).lerp(Color("594239"),0.30) if style == "maul" else p["grip"],3.8,true)
 	if style == "maul":
 		ART.draw_shaft_material(canvas,foot,head,3.8,ART.WOOD_ART)
+		ART.draw_chrome_shaft(canvas,foot,head,3.8,p,phase)
 		canvas.draw_line(head-axis*17.0,head-axis*6.0,Color("3c3a40"),7.0,true)
 		canvas.draw_line(head-axis*16.0+n*2.7,head-axis*7.0+n*2.7,Color("88858a"),0.8,true)
-	ART.draw_grip(canvas,grip-axis*9.0,grip+axis*9.0,4.3,p)
+	ART.draw_grip(canvas,grip-axis*9.0,grip+axis*9.0,4.3,p,phase)
 	canvas.draw_line(foot-n*3.0,foot+n*3.0,trim,1.7,true)
 	if style=="halberd":
-		FORGED.draw_haft(canvas,foot,grip,head,4.0,p)
+		FORGED.draw_haft(canvas,foot,grip,head,4.0,p,phase)
 		var outline: PackedVector2Array = halberd_outline(head,axis,p,side)
 		var center: Vector2 = head-axis*3.0+n*side*6.0
 		for i in range(outline.size()):

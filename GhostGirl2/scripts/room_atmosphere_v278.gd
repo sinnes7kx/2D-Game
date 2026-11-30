@@ -52,6 +52,14 @@ static func room_light_budget(key: String,profile_id: int,requested: int) -> int
 static func woodland_room(key: String) -> bool:
 	return key in ["hollow_veil_moor","moonthorn_woods","briar_hollow"]
 
+# Keep the expensive Moor profile bounded. Canopy contrast is evaluated
+# inside the existing backdrop material, not another CanvasItem pass.
+static func canopy_strength(key: String,quality: int,amount: float) -> float:
+	if not woodland_room(key) or quality==PERF.Profile.LOW:
+		return 0.0
+	var depth: float=0.58 if key=="moonthorn_woods" else (0.50 if key=="hollow_veil_moor" else 0.42)
+	return depth*(1.0 if quality==PERF.Profile.HIGH else 0.75)*clampf(amount,0.0,1.0)
+
 static func detail_strength(key: String,quality: int,amount: float) -> float:
 	if not woodland_room(key) or quality==PERF.Profile.LOW:
 		return 0.0
@@ -62,8 +70,10 @@ static func profile(key: String) -> Dictionary:
 		return {"ink":Color("858ba7"),"far":0.095,"near":0.035,"drift":3.2}
 	if key=="hollow_veil_moor":
 		return {"ink":Color("69798b"),"far":0.092,"near":0.042,"drift":4.0}
-	if key in ["moonthorn_woods","briar_hollow"]:
-		return {"ink":Color("687a85"),"far":0.088,"near":0.024,"drift":3.0}
+	if key=="moonthorn_woods":
+		return {"ink":Color("627b86"),"far":0.092,"near":0.024,"drift":2.5}
+	if key=="briar_hollow":
+		return {"ink":Color("747786"),"far":0.084,"near":0.023,"drift":2.8}
 	if key in WET_ROOMS and key!="moonthorn_woods":
 		return {"ink":Color("85899f"),"far":0.115,"near":0.062,"drift":8.0}
 	if key=="colosseum":
@@ -139,7 +149,7 @@ func _ready() -> void:
 	_refresh()
 	var soundscape: Node=SOUNDSCAPE.new()
 	soundscape.name="RoomSoundscape"
-	soundscape.call("setup",room_key,room_root)
+	soundscape.call("setup",room_key,room_root,actor)
 	add_child(soundscape)
 	if room_key=="lanternhaven":
 		var details: Node2D = preload("res://scripts/lanternhaven_atmosphere_v290.gd").new()
@@ -257,6 +267,7 @@ func _refresh() -> void:
 		if woodland_material!=null:
 			woodland_material.set_shader_parameter("detail_strength",detail_strength(room_key,PERF.profile,strength))
 			woodland_material.set_shader_parameter("woodland_grade",strength)
+			woodland_material.set_shader_parameter("canopy_strength",canopy_strength(room_key,PERF.profile,strength))
 		far_mist.visible=strength>0.0
 		near_mist.visible=SETTINGS.foreground_fog() and foreground_allowed(room_key,PERF.profile)
 		_update_readability()

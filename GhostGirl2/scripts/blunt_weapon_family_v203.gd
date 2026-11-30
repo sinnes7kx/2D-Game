@@ -56,8 +56,10 @@ static func draw_blunt(canvas: Node2D, grip: Vector2, head: Vector2, profile: Di
 	canvas.draw_line(heel, shaft_tip, Color("201b20"), 5.4, true)
 	canvas.draw_line(heel, shaft_tip, Color(profile["grip"]).lerp(Color("594239"), 0.38), 3.9, true)
 	ART.draw_shaft_material(canvas,heel,shaft_tip,3.9,ART.WOOD_ART)
+	ART.draw_chrome_shaft(canvas,heel,shaft_tip,3.9,profile,time)
 	canvas.draw_line(grip - axis * 12.0, grip + axis * 13.0, Color("2c2429"), 4.6, true)
 	ART.draw_shaft_material(canvas,grip-axis*12.0,grip+axis*13.0,4.6,ART.LEATHER_ART)
+	ART.draw_chrome_shaft(canvas,grip-axis*12.0,grip+axis*13.0,4.6,profile,time,0.48)
 	for i in range(10):
 		var wrap: Vector2 = grip - axis * 11.0 + axis * float(i) * 2.5
 		canvas.draw_line(wrap - n * 1.8, wrap + n * 1.8 + axis * 0.9, Color("78665e"), 0.55, true)

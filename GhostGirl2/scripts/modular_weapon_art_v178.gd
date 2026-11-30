@@ -59,6 +59,34 @@ static func draw_shaft_material(canvas: Node2D, start: Vector2, end: Vector2, wi
 		canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,0.68)]),patch["uv"],art)
 
 
+# The same neutral raster reflection used on the blade is clipped to the
+# physical shaft. Leather lacing/collars draw on top, not under bloom.
+static func chrome_shaft_patch(start: Vector2,end: Vector2,width: float,p: Dictionary,phase: float) -> Dictionary:
+	if not bool(p.get("chrome",false)):
+		return {}
+	var patch: Dictionary=shaft_material_patch(start,end,width)
+	if patch.is_empty():
+		return {}
+	patch["uv"]=chrome_uv(patch["uv"],phase)
+	return patch
+
+static func draw_chrome_shaft(canvas: Node2D,start: Vector2,end: Vector2,width: float,p: Dictionary,phase: float=-1.0,opacity: float=0.76) -> void:
+	var time: float=float(Time.get_ticks_msec()%3600000)/1000.0 if phase<0.0 else phase
+	var patch: Dictionary=chrome_shaft_patch(start,end,width,p,time)
+	if patch.is_empty():
+		return
+	var alpha: float=clampf(opacity,0.0,1.0)
+	canvas.draw_polygon(patch["points"],PackedColorArray([Color(1.0,1.0,1.0,alpha)]),patch["uv"],CHROME_ART)
+	var n: Vector2=(end-start).normalized().orthogonal()
+	var edge: Vector2=n*width*0.22
+	# Restrained continuous polished rim plus a traveling reflection. All
+	# points remain within the measured cross section, including the ends.
+	canvas.draw_line(start.lerp(end,0.04)-edge,end.lerp(start,0.04)-edge,Color(0.82,0.88,0.94,alpha*0.65),minf(0.65,width*0.19),true)
+	var u: float=0.50+0.40*sin(time*1.25)
+	var from_at: Vector2=start.lerp(end,maxf(0.04,u-0.09))-edge
+	var to_at: Vector2=start.lerp(end,minf(0.96,u+0.09))-edge
+	canvas.draw_line(from_at,to_at,Color(0.97,0.97,1.0,alpha*0.9),minf(0.9,width*0.24),true)
+
 # Object-local planar projection for broad forged heads. UVs follow the
 # weapon axis, never the room, camera, or swing direction.
 static func head_material_uv(outline: PackedVector2Array, axis: Vector2) -> PackedVector2Array:
@@ -200,7 +228,7 @@ static func edge_points(root: Vector2, tip: Vector2, base_width: float, p: Dicti
 	factors[2] *= float(p.get("taper", 1.0))
 	return PackedVector2Array([root + normal * w * factors[0] * side, root.lerp(tip, 0.30) + normal * w * factors[1] * side, root.lerp(tip, 0.76) + normal * w * factors[2] * side, tip])
 
-static func draw_grip(canvas: Node2D, start: Vector2, end: Vector2, width: float, p: Dictionary) -> void:
+static func draw_grip(canvas: Node2D, start: Vector2, end: Vector2, width: float, p: Dictionary, phase: float=-1.0) -> void:
 	var axis: Vector2 = (end - start).normalized()
 	var normal: Vector2 = Vector2(-axis.y, axis.x)
 	var tint: Color = p["grip"]
@@ -211,6 +239,7 @@ static func draw_grip(canvas: Node2D, start: Vector2, end: Vector2, width: float
 	canvas.draw_line(start, end, Color("211b29"), w + 1.6, true)
 	canvas.draw_line(start, end, tint, w, true)
 	draw_shaft_material(canvas,start,end,w,LEATHER_ART)
+	draw_chrome_shaft(canvas,start,end,w,p,phase,0.48)
 	# Rounded leather/metal cross section, lit consistently along the grip.
 	canvas.draw_line(start - normal * w * 0.26, end - normal * w * 0.26, tint.lightened(0.20), maxf(0.55,w*0.19), true)
 	canvas.draw_line(start + normal * w * 0.28, end + normal * w * 0.28, tint.darkened(0.36), maxf(0.55,w*0.22), true)

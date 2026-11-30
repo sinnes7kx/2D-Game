@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _grip(a: Vector2, b: Vector2, width: float, hand: int) -> void:
-	ART.draw_grip(self, a, b, width, profiles[hand])
+	ART.draw_grip(self, a, b, width, profiles[hand],elapsed)
 
 func _blade(a: Vector2, b: Vector2, width: float, hand: int) -> void:
 	ART.draw_blade(self, a, b, width, profiles[hand], elapsed)
