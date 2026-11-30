@@ -1,6 +1,7 @@
-[gd_scene load_steps=88 format=3]
+[gd_scene load_steps=89 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/world/hollow_veil_moor_v118.jpg" id="bg"]
+[ext_resource type="Script" path="res://scripts/moor_performance_director_v1462.gd" id="moor_budget"]
 [ext_resource type="Script" path="res://scripts/world/ground_footprints.gd" id="footprints"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="PackedScene" path="res://scenes/rose_wraith.tscn" id="wraith"]
@@ -132,6 +133,9 @@ radius = 27.0
 texture = ExtResource("bg")
 centered = false
 z_index = -50
+
+[node name="MoorPerformanceDirector" type="Node" parent="."]
+script = ExtResource("moor_budget")
 
 [node name="GroundFootprints" type="Node2D" parent="."]
 z_index = -40

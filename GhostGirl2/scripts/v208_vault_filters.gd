@@ -6,19 +6,22 @@ const FAMILIES: Array[String] = ["all", "sword", "wand", "dress", "wings", "helm
 const QUALITIES: Array[String] = ["all", "normal", "magic", "rare", "set", "unique"]
 
 # Collector classifications use persisted genuine rolls, never debug overrides.
-const COLLECTION_FILTERS: Array[String] = ["All treasures","Special effects","Prismatic","Protected","On display","Not displayed","Ethereal"]
+const COLLECTION_FILTERS: Array[String] = ["All treasures","Special effects","Prismatic","Protected","On display","Not displayed","Ethereal","Chrome"]
 
 static func collector_label(item: GhostItemInstance) -> String:
 	if item==null:
 		return ""
+	var labels: Array[String]=[]
 	if item.is_prismatic():
-		return "Prismatic · "+item.special_effect_name()
-	if item.has_special_effect():
-		return "Special effect · "+item.special_effect_name()
-	return "Ordinary appearance"
+		labels.append("Prismatic · "+item.special_effect_name())
+	elif item.has_special_effect():
+		labels.append("Special effect · "+item.special_effect_name())
+	if item.has_chrome():
+		labels.append("Chrome")
+	return "Ordinary appearance" if labels.is_empty() else " · ".join(labels)
 
 static func collector_rank(item: GhostItemInstance) -> int:
-	return 2 if item.is_prismatic() else (1 if item.has_special_effect() else 0)
+	return 2 if item.is_prismatic() else (1 if item.has_special_effect() or item.has_chrome() else 0)
 
 static func matches_collection(item: GhostItemInstance,mode: int) -> bool:
 	match mode:
@@ -28,6 +31,7 @@ static func matches_collection(item: GhostItemInstance,mode: int) -> bool:
 		4: return item.exhibition_slot>=0
 		5: return item.exhibition_slot<0
 		6: return item.ethereal
+		7: return item.has_chrome()
 	return true
 
 static func filtered(items: Array, family: String = "all", quality: String = "all", order: int = 0, favorites_only: bool = false, query: String = "", collection_mode: int = 0) -> Array[GhostItemInstance]:

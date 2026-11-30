@@ -124,7 +124,6 @@ func _ready() -> void:
 	stash_grid.connect("item_hovered",Callable(self,"_show_item_hover"))
 	stash_grid.connect("item_hover_cleared",Callable(self,"_hide_item_hover"))
 	item_compare_popup.z_index=180
-	inventory_panel.connect("vault_requested", Callable(self, "_open_collection_vault"))
 	_build_codex_bar()
 	_build_debug_admin()
 	inventory_panel.call("install_auxiliary_controls",debug_admin.get_node("Margin/Scroll/Controls") if is_instance_valid(debug_admin) else null,collector_lens.get("appearance_host"))
@@ -366,6 +365,9 @@ func _process(delta: float) -> void:
 			var texture_mib: float = float(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) / 1048576.0
 			var draw_calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			fps_readout.text = "%s  ·  %d FPS\nAvg %.1f ms  ·  Peak %.1f ms\nDraws: %d  ·  Tex: %.0f MiB" % [PERF_V230.label(), roundi(fps), 1000.0 / maxf(1.0, fps), fps_peak_ms, draw_calls, texture_mib]
+			var budget: Node=get_parent().get_node_or_null("Room/MoorPerformanceDirector")
+			if is_instance_valid(budget):
+				fps_readout.text+="\nMoor AI: %d active · %d asleep"%[int(budget.get("awake_enemies")),int(budget.get("sleeping_enemies"))]
 			fps_peak_ms = 0.0
 	if hover_pending>=0.0:
 		hover_pending-=delta
@@ -889,20 +891,10 @@ func _open_collector_lens(item: GhostItemInstance) -> void:
 	inventory_panel.call("focus_item_for_inspection",item)
 	collector_lens.call("open_item", item)
 
-func _open_collection_vault(item: GhostItemInstance) -> void:
-	if inventory_data == null:
-		return
-	if cursor_item_index >= 0:
-		_cancel_cursor_item()
-	_hide_item_hover()
-	collection_vault.call("open_vault", inventory_data, item, -1, _town_stash_access)
-
-func open_exhibition(slot: int, item: GhostItemInstance) -> void:
-	if inventory_data == null:
-		return
-	_hide_item_hover()
-	collection_vault.call("open_vault", inventory_data, item, slot, _town_stash_access)
-	if item != null:
+# Existing public displays retain their saved contents and inspection only.
+# New showcases will belong to future player-owned houses.
+func open_exhibition(_slot: int, item: GhostItemInstance) -> void:
+	if inventory_data != null and item != null:
 		_open_collector_lens(item)
 
 func _town_stash_access() -> bool:
@@ -910,8 +902,12 @@ func _town_stash_access() -> bool:
 	return world != null and world.has_method("can_access_town_stash") and bool(world.call("can_access_town_stash"))
 
 func open_town_stash() -> void:
-	if _town_stash_access():
-		_open_collection_vault(null)
+	if inventory_data==null or not _town_stash_access():
+		return
+	if cursor_item_index>=0:
+		_cancel_cursor_item()
+	_hide_item_hover()
+	collection_vault.call("open_town_storage",inventory_data,_town_stash_access)
 
 func close_town_stash() -> void:
 	if is_instance_valid(collection_vault):

@@ -210,6 +210,8 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		out.append(_hover_center(title,hover_layout))
 	if item.has_chrome():
 		out.append(_hover_center("[font_size=16][color=#e6f0ff][b]Chrome[/b][/color][/font_size]",hover_layout))
+	elif item.has_debug_chrome_preview():
+		out.append(_hover_center("[font_size=14][color=#b6c8df]Chrome · TEST ONLY[/color][/font_size]",hover_layout))
 	# Weapon family sits beside damage in every item view. Level and
 	# reach remain real item data, but neither is a visible label for now.
 	if slot != "sword":
