@@ -6,6 +6,7 @@ extends Node2D
 @export_enum("root_knot", "bell_stone") var puzzle_kind: String = "root_knot"
 @export var discovery_id: String = "v202_world_puzzle"
 @export var reward_chest_path: NodePath
+@export var puzzle_art: Texture2D
 @export_range(25.0, 100.0, 1.0) var trigger_radius: float = 55.0
 var inventory: Node = null
 var resolved: bool = false
@@ -131,7 +132,9 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var glow: float = 0.7 + 0.2 * sin(phase * 1.6)
-	if puzzle_kind == "root_knot":
+	if puzzle_art != null:
+		draw_texture_rect(puzzle_art, Rect2(-36, -68, 72, 88), false)
+	elif puzzle_kind == "root_knot":
 		for side in [-1.0, 1.0]:
 			draw_line(Vector2(side * 31, 17), Vector2(side * 8, -48), Color("4f4053"), 12.0, true)
 			draw_line(Vector2(side * 8, -48), Vector2(-side * 21, -20), Color("7c6877"), 7.0, true)

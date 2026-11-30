@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/world/weeping_brook.png" id="background"]
 [ext_resource type="Texture2D" path="res://assets/world/layers/weeping_brook_foreground.png" id="foreground"]
@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ambience/firefly_ambience.tscn" id="firefly"]
 
 [ext_resource type="Script" path="res://scripts/world_critter_v202.gd" id="v202_critter"]
+[ext_resource type="Texture2D" path="res://assets/world/props/brook_moss_anchor.png" id="brook_anchor_art"]
 
 [sub_resource type="RectangleShape2D" id="col0"]
 size = Vector2(3072, 158)
@@ -166,22 +167,27 @@ position = Vector2(570, 910)
 [node name="WestBrokenBalustrade" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1300, 550)
 script = ExtResource("anchor")
+anchor_art = ExtResource("brook_anchor_art")
 
 [node name="EastBrokenBalustrade" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1710, 550)
 script = ExtResource("anchor")
+anchor_art = ExtResource("brook_anchor_art")
 
 [node name="MossStoneNearBridge" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1740, 900)
 script = ExtResource("anchor")
+anchor_art = ExtResource("brook_anchor_art")
 
 [node name="WillowBranch" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(570, 720)
 script = ExtResource("anchor")
+anchor_art = ExtResource("brook_anchor_art")
 
 [node name="SecretWaterfallHook" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(2440, 600)
 script = ExtResource("anchor")
+anchor_art = ExtResource("brook_anchor_art")
 
 [node name="FutureSecrets" type="Node2D" parent="Gameplay"]
 
