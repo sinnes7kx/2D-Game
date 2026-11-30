@@ -3,6 +3,8 @@ const PERF = preload("res://scripts/performance_profiles_v230.gd")
 const WARM=preload("res://scripts/world/room_warm_policy.gd")
 const WEATHER=preload("res://scripts/world/textured_weather_v311.gd")
 const RAIN=preload("res://scripts/moor_rain.gd")
+const MOOR=preload("res://scripts/moor_performance_director_v1462.gd")
+const ATM=preload("res://scripts/room_atmosphere_v278.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -42,6 +44,26 @@ func _verify() -> void:
 	if PERF.profile != PERF.Profile.BALANCED:
 		_fail("Profile cycle failed to restore balanced")
 		return
+	# Scene wiring regression: the dormant director must actually be present.
+	var scene_text: String=FileAccess.get_file_as_string("res://scenes/rooms/hollow_veil_moor.tscn")
+	# Raw tscn is available in source/headless tests, not necessarily exports.
+	assert(scene_text.contains('[node name="MoorPerformanceDirector" type="Node" parent="."]'))
+	assert(scene_text.contains('script = ExtResource("moor_budget")'))
+	var view: Rect2=Rect2(-640,-360,1280,720)
+	assert(not MOOR.should_sleep(Vector2(900,0),Vector2.ZERO,view,1500.0,300.0))
+	assert(MOOR.should_sleep(Vector2(2400,0),Vector2.ZERO,view,1950.0,500.0))
+	assert(not MOOR.should_sleep(Vector2(2400,0),Vector2.ZERO,Rect2(-3000,-2000,6000,4000),1950.0,500.0))
+	assert(not MOOR.should_sleep(Vector2(0,0),Vector2.ZERO,view,1500.0,300.0))
+	assert(not WARM.cache_allowed("hollow_veil_moor") and WARM.cache_allowed("lanternhaven"))
+	assert(WARM.nearest_destination([{"id":"hollow_veil_moor","opened":true,"position":Vector2(1,0)}],{"hollow_veil_moor":"moor"},{},{},"a",Vector2.ZERO)=="")
+	assert(not ATM.foreground_allowed("hollow_veil_moor",PERF.Profile.BALANCED))
+	assert(ATM.foreground_allowed("hollow_veil_moor",PERF.Profile.HIGH))
+	assert(ATM.foreground_allowed("lanternhaven",PERF.Profile.BALANCED))
+	assert(ATM.room_light_budget("hollow_veil_moor",PERF.Profile.BALANCED,6)==2)
+	assert(ATM.room_light_budget("hollow_veil_moor",PERF.Profile.LOW,3)==1)
+	assert(ATM.room_light_budget("hollow_veil_moor",PERF.Profile.HIGH,8)==8)
+	assert(ATM.room_light_budget("hollow_veil_moor",PERF.Profile.BALANCED,0)==0)
+	assert(ATM.room_light_budget("lanternhaven",PERF.Profile.BALANCED,6)==6)
 	var known: Dictionary={"a":"a","b":"b","c":"c","d":"d"}
 	var candidates: Array=[{"id":"a","opened":true,"position":Vector2(1,0)},{"id":"b","opened":false,"position":Vector2(2,0)},{"id":"c","opened":true,"position":Vector2(100,0)},{"id":"d","opened":true,"position":Vector2(420,0)}]
 	assert(WARM.nearest_destination(candidates,known,{},{},"a",Vector2.ZERO)=="c")

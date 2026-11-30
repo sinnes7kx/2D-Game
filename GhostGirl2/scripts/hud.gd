@@ -366,6 +366,9 @@ func _process(delta: float) -> void:
 			var texture_mib: float = float(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) / 1048576.0
 			var draw_calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			fps_readout.text = "%s  ·  %d FPS\nAvg %.1f ms  ·  Peak %.1f ms\nDraws: %d  ·  Tex: %.0f MiB" % [PERF_V230.label(), roundi(fps), 1000.0 / maxf(1.0, fps), fps_peak_ms, draw_calls, texture_mib]
+			var budget: Node=get_parent().get_node_or_null("Room/MoorPerformanceDirector")
+			if is_instance_valid(budget):
+				fps_readout.text+="\nMoor AI: %d active · %d asleep"%[int(budget.get("awake_enemies")),int(budget.get("sleeping_enemies"))]
 			fps_peak_ms = 0.0
 	if hover_pending>=0.0:
 		hover_pending-=delta
