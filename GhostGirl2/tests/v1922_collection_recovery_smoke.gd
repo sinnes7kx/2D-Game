@@ -21,45 +21,43 @@ func _verify() -> void:
 	missing["resource"] = "res://items/recovery_fixture_missing_v1922.tres"
 	missing["future_metadata"] = {"custom_field": ["keep", 14]}
 	var fixture: Dictionary = {"items": [missing, known, overflow], "equipment": {"sword": 1}, "collected": {"fixture_pickup": true}, "grid_rows": 4, "vault": []}
-	inv.capacity = 1
-	if not inv._restore_save_data(fixture):
+	if not inv._restore_save_data(fixture,true):
 		_fail("Legacy fixture failed to load")
 		return
-	if inv.contents.size() != 1 or inv.unresolved_backpack.size() != 2 or inv.get_equipped("sword") != inv.contents[0]:
+	if inv.contents.size() != 1 or inv.unresolved_backpack.size() != 1 or inv.vault.size()!=1 or inv.get_equipped("sword") != inv.contents[0]:
 		_fail("Missing resource shifted equipment or discarded overflow")
 		return
-	if inv.get_position(0) != Vector2i(0,7) or inv.contents[0].all_stats() != first.all_stats() or not inv.contents[0].collector_locked:
+	if inv.get_position(0).y >= INV.GRID_ROWS or inv.contents[0].all_stats() != first.all_stats() or not inv.contents[0].collector_locked:
 		_fail("Old grid migration or saved stat/protection failed")
 		return
 	var panel: Control = PANEL.instantiate()
 	root.add_child(panel)
 	panel.call("bind_inventory", inv)
-	if not str(panel.get_node("Layout/InventoryNotice").text).contains("2 item(s)"):
+	if not str(panel.get_node("Layout/InventoryNotice").text).contains("1 item(s)"):
 		_fail("Recovery notice missing from inventory")
 		return
 	panel.free()
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(inv._build_save_data()))
-	var raw_metadata: Dictionary = saved["unresolved_backpack"][0].get("future_metadata", {}) if saved["unresolved_backpack"].size() == 2 else {}
+	var raw_metadata: Dictionary = saved["unresolved_backpack"][0].get("future_metadata", {}) if saved["unresolved_backpack"].size() == 1 else {}
 	var custom: Array = raw_metadata.get("custom_field", [])
 	# JSON parses all numbers as floats; compare the preserved semantic fields.
 	if custom.size() != 2 or str(custom[0]) != "keep" or float(custom[1]) != 14.0:
 		_fail("Unknown raw metadata lost on serialization")
 		return
-	inv.capacity = 72
-	if not inv._restore_save_data(saved) or inv.contents.size() != 2 or inv.unresolved_backpack.size() != 1:
+	if not inv._restore_save_data(saved) or inv.contents.size() != 1 or inv.vault.size()!=1 or inv.unresolved_backpack.size() != 1:
 		_fail("Overflow did not recover after capacity restored")
 		return
-	if inv.contents[1].item_seed != second.item_seed or inv.contents[1].cosmetic_uid != first.cosmetic_uid or not inv.contents[1].collector_locked or inv.get_equipped("sword") != inv.contents[0]:
+	if inv.vault[0].item_seed != second.item_seed or inv.vault[0].cosmetic_uid != first.cosmetic_uid or not inv.vault[0].collector_locked or inv.get_equipped("sword") != inv.contents[0]:
 		_fail("Recovery changed identity or equipped another item")
 		return
 	# Simulate the missing resource becoming available again; preserve the
 	# exact record's rolls and metadata until recovery is actually possible.
 	var retry: Dictionary = inv._build_save_data()
 	retry["unresolved_backpack"][0]["resource"] = base.resource_path
-	if not inv._restore_save_data(retry) or inv.contents.size() != 3 or not inv.unresolved_backpack.is_empty():
+	if not inv._restore_save_data(retry) or inv.contents.size() != 2 or inv.vault.size()!=1 or not inv.unresolved_backpack.is_empty():
 		_fail("Restored definition did not recover")
 		return
-	if inv.contents[2].cosmetic_snapshot() != first.cosmetic_snapshot() or inv.contents[2].all_stats() != first.all_stats():
+	if inv.contents[1].cosmetic_snapshot() != first.cosmetic_snapshot() or inv.contents[1].all_stats() != first.all_stats():
 		_fail("Recovered item's appearance or stats changed")
 		return
 	var before: Dictionary = inv._build_save_data()

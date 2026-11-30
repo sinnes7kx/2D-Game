@@ -34,11 +34,16 @@ func _verify() -> void:
 					print("Roundtrip mismatch: ", key, ": ", snapshot[key], " -> ", restored.cosmetic_snapshot().get(key))
 		_fail("Save round trip lost appearance, stats or protection")
 		return
-	inv.capacity = 0
+	var gem: GhostItemData=preload("res://items/moon_gem.tres")
+	for y in range(INV.GRID_ROWS):
+		for x in range(INV.GRID_COLUMNS):
+			inv.contents.append(GhostItemGenerator.create(gem,181200+y*INV.GRID_COLUMNS+x,"normal"))
+			inv.grid_positions.append(Vector2i(x,y))
 	if inv.vault_withdraw(0, false) or inv.vault[0] != item:
 		_fail("Full backpack lost stored item")
 		return
-	inv.capacity = 72
+	inv.contents.clear()
+	inv.grid_positions.clear()
 	if not inv.vault_withdraw(0, false) or inv.contents[0] != item or not inv.vault.is_empty():
 		_fail("Withdrawal did not preserve exact instance")
 		return

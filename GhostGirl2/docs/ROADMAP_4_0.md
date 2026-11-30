@@ -48,6 +48,10 @@ The numbered domain sections below retain their established identifiers for cros
 
 ## 02 — Visual overhaul and real textures
 
+### Owner-directed single-page backpack
+- Replace the paginated backpack with an 11×6 grid using quiet blackened bevel raster cells and an inset frame, larger 52px logical cells and compact weapon footprints. Remove the Inventory title and backpack page controls; preserve Vault, Sort, existing X close, item hover and actual spatial placement. Only the stash has pages.
+- On the first disk load of an older save, move unequipped non-quest backpack items into the existing stash without deleting its original contents. Keep worn and quest items in backpack; retain unknown or unplaceable records in recovery, preserve rolled identity, and back up the pre-migration save before writing. Raise stash record capacity to 1024 while still requiring physical space. New saves mark layout version; normal reload does not empty backpack. Source implementation and regression assertions only; real Godot, backup/recovery, layout and large-collection performance review pending. Ordinary reload retains item order; storage transfer checks physical capacity as well as record capacity and restores positions on failed writes.
+
 ### Regional gothic art direction (owner requested)
 - Keep Lanternhaven and the woods as the familiar, warm-amber and moonlit woodland baseline; beyond them, move toward distinct decaying gothic architecture, dark textured stone, muted floral motifs, worn iron and selective candlelight. Preserve Ghost Girl's exact appearance and each approved room's identity. Avoid mere recolors, mirrored backgrounds, flat placeholder geometry and combat-obscuring ornament.
 - Initial source slice: the three Sepulchre arenas now have separately rendered raster backgrounds (Ossuary: worn burial nave and arched niches; Thorn Reliquary: diagonal tiles and rose mosaic; Crownless: large slate slabs and memorial compass). Original arena extents, collisions, portals, spawn wells and rituals are preserved. The old SVGs remain as references. This is a material and composition pass, not a finished hand-painted architectural rebuild; engine review pending.
@@ -204,3 +208,5 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 | **v4.0** | **Cohesive RPG release, subject to all release gates** |
 
 The version ranges are flexible planning windows, not a feature count, fixed deadline or promise. Prioritize a small collection-safe playable vertical slice. Immediate order: complete the four open Lanternhaven event categories, then begin actual texture replacement, then the dedicated integration/reliability/UI phase. Animation work may overlap texture refinement where needed, but no cosmetic expansion bypasses P0 save/import/runtime blockers. Performance and refinement run throughout. The latest owner instruction hides iLvl for now, preserving its future ALT-only design. Maintain existing master-roadmap safeguards; never treat unchecked items as shipped.
+
+Single-page follow-up: town stash has a direct page picker, Ctrl-click fallback to another fitting page, and Store all for unequipped non-quest items (one atomic save, rollback on failure, no destruction). Backpack sort also rolls back on failed writes. Added synthetic regression assertions; engine execution remains pending.

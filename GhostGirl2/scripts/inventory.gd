@@ -61,9 +61,10 @@ const LEGACY_GROUND_FILE: String="user://ghost_girl_ground_loot_v1.json"
 # Presence of ground_drops in the atomic save is the migration marker.
 var ground_initialized: bool=false
 var ground_drops: Array[Dictionary]=[]
-const GRID_COLUMNS: int = 10
+const GRID_COLUMNS: int = 11
 const GRID_ROWS: int = 6
-const GRID_PAGES: int = 8
+const GRID_PAGES: int = 1
+const BACKPACK_LAYOUT_VERSION: int = 1
 ## Retained for old scene compatibility; the actual capacity is spatial.
 @export_range(6, 480, 1) var capacity: int = 480
 var last_add_failure: String = ""
@@ -75,7 +76,7 @@ var contents: Array[GhostItemInstance] = []
 var grid_positions: Array[Vector2i] = []  # y = page * GRID_ROWS + local row
 var equipment: Dictionary = {"dress": -1, "wings": -1, "helm": -1, "trinket": -1, "charm": -1, "wand": -1, "sword": -1, "companion": -1}
 var collected_pickups: Dictionary = {}
-const VAULT_CAPACITY: int = 240
+const VAULT_CAPACITY: int = 1024
 const STASH_COLS: int = 12
 const STASH_ROWS: int = 12
 const STASH_PAGES: int = 32
@@ -98,6 +99,17 @@ func get_item_size(item: GhostItemInstance) -> Vector2i:
 	if item == null or item.definition == null:
 		return Vector2i.ONE
 	var definition: GhostItemData = item.definition
+	# Compact weapon footprints are shared by backpack and stash. Other
+	# item definitions retain their authored dimensions.
+	if definition.item_class == "equipment":
+		if definition.equip_slot == "wand":
+			return Vector2i(1,2)
+		if definition.equip_slot == "sword":
+			match definition.weapon_style:
+				"maul", "axe", "bow", "crossbow", "dual_sword", "dual_dagger": return Vector2i(2,2)
+				"scythe": return Vector2i(2,3)
+				"spear", "halberd": return Vector2i(1,3)
+				_: return Vector2i(1,2)
 	if definition.inventory_width > 0 and definition.inventory_height > 0:
 		return Vector2i(definition.inventory_width, definition.inventory_height)
 	if definition.item_class != "equipment":
@@ -348,12 +360,36 @@ func stash_fits_v284(item: GhostItemInstance,pos: Vector2i) -> bool:
 func stash_open_v284(item: GhostItemInstance,preferred_page: int=-1) -> Vector2i:
 	var first: int = preferred_page if preferred_page>=0 else 0
 	var last: int = first+1 if preferred_page>=0 else STASH_PAGES
+	var footprint: Vector2i = get_item_size(item)
+	if first>=STASH_PAGES or footprint.x>STASH_COLS or footprint.y>STASH_ROWS:
+		return Vector2i(-1,-1)
+	# Build a compact occupancy mask once per search, rather than testing
+	# every existing item against every candidate on all 32 pages.
+	var occupied: PackedByteArray = PackedByteArray()
+	occupied.resize(STASH_COLS*STASH_ROWS*STASH_PAGES)
+	for other in stash_positions_v284:
+		if other==item:
+			continue
+		var p: Vector2i = stash_positions_v284[other]
+		if not _grid_bounds_v284(other,p,STASH_COLS,STASH_ROWS,STASH_PAGES):
+			continue
+		var extent: Vector2i = get_item_size(other)
+		for dy in range(extent.y):
+			for dx in range(extent.x):
+				occupied[(p.y+dy)*STASH_COLS+p.x+dx]=1
 	for page in range(first,last):
-		for y in range(STASH_ROWS):
-			for x in range(STASH_COLS):
-				var pos: Vector2i = Vector2i(x,page*STASH_ROWS+y)
-				if stash_fits_v284(item,pos):
-					return pos
+		for y in range(STASH_ROWS-footprint.y+1):
+			for x in range(STASH_COLS-footprint.x+1):
+				var free: bool = true
+				for dy in range(footprint.y):
+					for dx in range(footprint.x):
+						if occupied[(page*STASH_ROWS+y+dy)*STASH_COLS+x+dx]!=0:
+							free=false
+							break
+					if not free:
+						break
+				if free:
+					return Vector2i(x,page*STASH_ROWS+y)
 	return Vector2i(-1,-1)
 
 func sync_stash_v284() -> void:
@@ -493,10 +529,15 @@ func sort_backpack() -> bool:
 						break
 		if not found:
 			return false  # Leave the original layout unchanged if it cannot fit.
+	var previous: Array[Vector2i] = grid_positions.duplicate()
 	for i in range(contents.size()):
 		grid_positions[i] = placed[i]
+	if grid_positions == previous:
+		return true
+	if not _commit_inventory_edit():
+		grid_positions = previous
+		return false
 	contents_changed.emit()
-	save_game()
 	return true
 
 func _sort_position_clear(pos: Vector2i, size: Vector2i, placed: Dictionary) -> bool:
@@ -743,7 +784,8 @@ func _load_legacy_ground(source: String) -> bool:
 	# before its first format-changing write, including grid migrations.
 	if source==SAVE_FILE and FileAccess.file_exists(source):
 		migration_backup_source=source
-		migration_backup_tag=".pre-ground"
+		if migration_backup_tag != ".pre-single-backpack":
+			migration_backup_tag=".pre-ground"
 	if not save_game():
 		return false
 	return true
@@ -760,7 +802,7 @@ func _build_save_data() -> Dictionary:
 	var saved_vault: Array[Dictionary] = unresolved_vault.duplicate(true)
 	for item in vault:
 		saved_vault.append(_serialize_item(item, stash_position_v284(item)))
-	var data: Dictionary={"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
+	var data: Dictionary={"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "grid_columns": GRID_COLUMNS, "grid_pages": GRID_PAGES, "backpack_layout_v1": BACKPACK_LAYOUT_VERSION, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
 	if ground_initialized:
 		data["ground_drops"]=ground_drops.duplicate(true)
 	return data
@@ -870,25 +912,30 @@ func load_game() -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
-	if not parsed is Dictionary or not _restore_save_data(parsed):
+	var migrate: bool = parsed is Dictionary and int(parsed.get("backpack_layout_v1",0)) < BACKPACK_LAYOUT_VERSION
+	if not parsed is Dictionary or not _restore_save_data(parsed,migrate):
 		save_block_reason = "Inventory save is invalid; original file preserved. Saving disabled."
 		push_warning(save_block_reason)
 		return
 	save_block_reason = ""
+	if migrate and source == SAVE_FILE:
+		migration_backup_source=source
+		migration_backup_tag=".pre-single-backpack"
 	var imports_ground: bool=not ground_initialized and FileAccess.file_exists(LEGACY_GROUND_FILE)
 	if not _load_legacy_ground(source):
 		save_block_reason="Legacy ground loot needs recovery; original files preserved. Saving disabled."
 		push_warning(save_block_reason)
 		return
-	if not imports_ground and (source == LEGACY_SAVE_FILE or int(parsed.get("grid_rows", 4)) != GRID_ROWS):
+	if not imports_ground and (migrate or source == LEGACY_SAVE_FILE or int(parsed.get("grid_rows", 4)) != GRID_ROWS):
 		# Legacy v1 stays intact even after the v2 file is created.
 		if source == SAVE_FILE:
 			migration_backup_source = source
-		save_game()
+		if not save_game():
+			save_block_reason="Backpack migration could not be saved; original collection preserved. Saving disabled."
 
 # Validate before touching live state. Reject malformed containers instead
 # of quietly rewriting a partial collection over the original file.
-func _restore_save_data(data: Dictionary) -> bool:
+func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	if not data.has("items"):
 		return false
 	for key in ["items", "vault", "unresolved_backpack"]:
@@ -915,11 +962,30 @@ func _restore_save_data(data: Dictionary) -> bool:
 	var restored_indices: Dictionary = {}
 	var saved_items: Array = data.get("items", [])
 	var saved_grid_rows: int = maxi(1, int(data.get("grid_rows", 4)))
-	for saved_index in range(saved_items.size()):
+	var saved_equipment: Dictionary = data.get("equipment", {})
+	var equipped_indices: Dictionary = {}
+	for slot in equipment.keys():
+		var idx: int = int(saved_equipment.get(slot,-1))
+		if idx>=0 and idx<saved_items.size():
+			equipped_indices[idx]=true
+	var order: Array[int] = []
+	# Reserve space for worn equipment first; leave quest objects in bag.
+	if migrate_legacy:
+		for i in range(saved_items.size()):
+			if equipped_indices.has(i):
+				order.append(i)
+	for i in range(saved_items.size()):
+		if not migrate_legacy or not equipped_indices.has(i):
+			order.append(i)
+	var deferred_stash: Array[Dictionary] = []
+	for saved_index in order:
 		var saved: Dictionary = saved_items[saved_index]
 		var item: GhostItemInstance = _deserialize_item(saved)
 		if item != null:
 			item.exhibition_slot = -1
+			if migrate_legacy and not equipped_indices.has(saved_index) and item.definition.item_class!="quest":
+				deferred_stash.append({"item":item,"record":saved})
+				continue
 			var wanted: Vector2i = Vector2i(int(saved.get("grid_x", -1)), int(saved.get("grid_y", -1)))
 			if wanted.y >= 0 and saved_grid_rows != GRID_ROWS:
 				var old_page: int = int(floor(float(wanted.y) / float(saved_grid_rows)))
@@ -937,6 +1003,10 @@ func _restore_save_data(data: Dictionary) -> bool:
 	for saved in data.get("unresolved_backpack", []):
 		var item: GhostItemInstance = _deserialize_item(saved)
 		if item != null:
+			if migrate_legacy and item.definition.item_class!="quest":
+				item.exhibition_slot=-1
+				deferred_stash.append({"item":item,"record":saved})
+				continue
 			var pos: Vector2i = _first_open(item)
 			if pos.x >= 0:
 				item.exhibition_slot = -1
@@ -957,6 +1027,16 @@ func _restore_save_data(data: Dictionary) -> bool:
 			if stash_fits_v284(stored,wanted):
 				stash_positions_v284[stored]=wanted
 	sync_stash_v284()
+	# Preserve all original stash contents before adding legacy backpack
+	# treasures. Unplaceable records stay in the existing recovery stream.
+	for pending in deferred_stash:
+		var item: GhostItemInstance = pending["item"]
+		var pos: Vector2i = stash_open_v284(item) if vault.size()+unresolved_vault.size()<VAULT_CAPACITY else Vector2i(-1,-1)
+		if pos.x>=0:
+			vault.append(item)
+			stash_positions_v284[item]=pos
+		else:
+			unresolved_backpack.append(pending["record"].duplicate(true))
 	_normalize_exhibition()
 	collected_pickups.clear()
 	for key in (data.get("collected", {}) as Dictionary).keys():
@@ -979,7 +1059,7 @@ func recovery_notice() -> String:
 	if not save_block_reason.is_empty():
 		return save_block_reason
 	if not unresolved_backpack.is_empty():
-		return "%d item(s) safely held for recovery. Free backpack space, restore missing resources, then reload." % unresolved_backpack.size()
+		return "%d item(s) safely held for recovery. Free storage space, restore missing resources, then reload." % unresolved_backpack.size()
 	return ""
 
 func _deserialize_item(saved: Dictionary) -> GhostItemInstance:
@@ -1182,6 +1262,46 @@ func deliver_relic_samples_v282(persist: bool = true, ids: Array[String] = RELIC
 	contents_changed.emit()
 	return result
 
+# The town UI checks access. Commit all fitting transfers together.
+func store_all_backpack_v1(preferred_page: int = -1) -> Dictionary:
+	sync_stash_v284()
+	var previous_contents: Array[GhostItemInstance] = contents.duplicate()
+	var previous_grid: Array[Vector2i] = grid_positions.duplicate()
+	var previous_vault: Array[GhostItemInstance] = vault.duplicate()
+	var previous_stash: Dictionary = stash_positions_v284.duplicate()
+	var previous_equipment: Dictionary = equipment.duplicate()
+	var moved: int = 0
+	var blocked: int = 0
+	for index in range(contents.size()-1,-1,-1):
+		var item: GhostItemInstance = contents[index]
+		if item == null or item.definition == null or item.definition.item_class == "quest" or equipment.values().has(index):
+			continue
+		if vault.size()+unresolved_vault.size() >= VAULT_CAPACITY:
+			blocked+=1
+			continue
+		var pos: Vector2i = stash_open_v284(item,preferred_page) if preferred_page>=0 else Vector2i(-1,-1)
+		if pos.x<0:
+			pos=stash_open_v284(item)
+		if pos.x<0:
+			blocked+=1
+			continue
+		_remove_item_at(index)
+		vault.append(item)
+		stash_positions_v284[item]=pos
+		moved+=1
+	if moved==0:
+		return {"ok":true,"moved":0,"blocked":blocked}
+	if not _commit_inventory_edit():
+		contents=previous_contents
+		grid_positions=previous_grid
+		vault=previous_vault
+		stash_positions_v284=previous_stash
+		equipment=previous_equipment
+		return {"ok":false,"moved":0,"blocked":blocked}
+	contents_changed.emit()
+	equipment_changed.emit()
+	return {"ok":true,"moved":moved,"blocked":blocked}
+
 func vault_store(index: int, persist: bool = true) -> bool:
 	var item: GhostItemInstance = get_item(index)
 	# Any recognized equipment item is a collectible, not just weapons.
@@ -1193,12 +1313,18 @@ func vault_store(index: int, persist: bool = true) -> bool:
 	for slot in equipment.keys():
 		if equipped_index(str(slot)) == index:
 			return false
+	sync_stash_v284()
+	var stash_pos: Vector2i = stash_open_v284(item)
+	if stash_pos.x < 0:
+		return false
 	var position_before: Vector2i = grid_positions[index]
 	var equipment_before: Dictionary = equipment.duplicate(true)
 	vault.append(item)
+	stash_positions_v284[item]=stash_pos
 	_remove_item_at(index)
 	if persist and not _commit_inventory_edit():
 		vault.pop_back()
+		stash_positions_v284.erase(item)
 		contents.insert(index, item)
 		grid_positions.insert(index, position_before)
 		equipment = equipment_before
@@ -1215,14 +1341,18 @@ func vault_withdraw(index: int, persist: bool = true) -> bool:
 	if pos.x < 0:
 		return false
 	var previous_slot: int = item.exhibition_slot
+	var previous_pos: Vector2i = stash_position_v284(item)
 	item.exhibition_slot = -1
 	vault.remove_at(index)
+	stash_positions_v284.erase(item)
 	contents.append(item)
 	grid_positions.append(pos)
 	if persist and not _commit_inventory_edit():
 		contents.pop_back()
 		grid_positions.pop_back()
 		vault.insert(index, item)
+		if previous_pos.x>=0:
+			stash_positions_v284[item]=previous_pos
 		item.exhibition_slot = previous_slot
 		return false
 	contents_changed.emit()

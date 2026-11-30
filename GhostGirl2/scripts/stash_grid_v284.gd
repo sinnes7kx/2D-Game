@@ -1,6 +1,7 @@
 extends Control
 signal item_hovered(item: Variant,equipped: Variant)
 signal item_hover_cleared
+signal stash_page_changed(page: int)
 ## Two physical grids; the cursor reserves its source until a valid drop.
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const UI = preload("res://scripts/gothic_ui_v273.gd")
@@ -19,7 +20,7 @@ var note: Label
 var tabs: Label
 
 func _ready() -> void:
-	custom_minimum_size=Vector2(744,430)
+	custom_minimum_size=Vector2(768,430)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(func():
 		mouse=Vector2(-100,-100)
@@ -42,22 +43,34 @@ func cancel() -> void:
 	item_hover_cleared.emit()
 	queue_redraw()
 
+func set_stash_page(next_page: int) -> void:
+	if inventory==null:
+		return
+	var next: int = clampi(next_page,0,inventory.STASH_PAGES-1)
+	if next==stash_page:
+		return
+	stash_page=next
+	hovered=null
+	item_hover_cleared.emit()
+	stash_page_changed.emit(stash_page)
+	queue_redraw()
+
 func step_page(stash: bool,step: int) -> void:
 	if stash:
-		stash_page=clampi(stash_page+step,0,inventory.STASH_PAGES-1)
+		set_stash_page(stash_page+step)
 	else:
-		bag_page=clampi(bag_page+step,0,inventory.GRID_PAGES-1)
+		bag_page=0
 	queue_redraw()
 
 func _zone(at: Vector2) -> Dictionary:
 	for stash in [true,false]:
 		var origin: Vector2 = STASH_ORIGIN if stash else BAG_ORIGIN
-		var cols: int = 12 if stash else 10
+		var cols: int = 12 if stash else 11
 		var rows: int = 12 if stash else 6
 		var local: Vector2 = (at-origin)/CELL
 		var cell: Vector2i = Vector2i(floori(local.x),floori(local.y))
 		if cell.x>=0 and cell.y>=0 and cell.x<cols and cell.y<rows:
-			var page: int = stash_page if stash else bag_page
+			var page: int = stash_page if stash else 0
 			return {"stash":stash,"cell":cell,"pos":Vector2i(cell.x,page*rows+cell.y),"page":page}
 	return {}
 
@@ -103,8 +116,10 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 	if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-		step_page(event.position.x<400,-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
-		accept_event()
+		var wheel_zone: Dictionary = _zone(event.position)
+		if not wheel_zone.is_empty() and bool(wheel_zone["stash"]):
+			step_page(true,-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
+			accept_event()
 		return
 	if event.button_index!=MOUSE_BUTTON_LEFT:
 		return
@@ -139,7 +154,13 @@ func _gui_input(event: InputEvent) -> void:
 	if event.ctrl_pressed:
 		var to_stash: bool = not bool(z["stash"])
 		var pos: Vector2i = inventory.stash_open_v284(item,stash_page) if to_stash else inventory._first_open(item)
+		if to_stash and pos.x<0:
+			pos=inventory.stash_open_v284(item)
 		if pos.x>=0 and inventory.transfer_grid_v284(item,to_stash,pos):
+			if to_stash:
+				set_stash_page(floori(float(pos.y)/float(inventory.STASH_ROWS)))
+			hovered=null
+			item_hover_cleared.emit()
 			_say("Item transferred.")
 		else:
 			_say("No fitting space, equipped item or save unavailable.")
@@ -156,16 +177,16 @@ func _draw() -> void:
 		return
 	var font: Font = UI.title_font()
 	draw_string(font,Vector2(0,20),"STASH   %d / %d"%[stash_page+1,inventory.STASH_PAGES],HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("d9bd90"))
-	draw_string(font,Vector2(410,20),"BACKPACK   %d / %d"%[bag_page+1,inventory.GRID_PAGES],HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("d9bd90"))
+	draw_string(font,Vector2(410,20),"BACKPACK",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("d9bd90"))
 	for stash in [true,false]:
 		var origin: Vector2 = STASH_ORIGIN if stash else BAG_ORIGIN
-		var cols: int = 12 if stash else 10
+		var cols: int = 12 if stash else 11
 		var rows: int = 12 if stash else 6
-		var page: int = stash_page if stash else bag_page
+		var page: int = stash_page if stash else 0
 		for y in range(rows):
 			for x in range(cols):
-				var r: Rect2 = Rect2(origin+Vector2(x,y)*CELL,Vector2.ONE*(CELL-1))
-				MATERIAL.draw_slot(self,r)
+				var r: Rect2 = Rect2(origin+Vector2(x,y)*CELL,Vector2.ONE*CELL)
+				MATERIAL.draw_clean_grid_cell(self,r)
 		var items: Array = inventory.vault if stash else inventory.contents
 		for i in range(items.size()):
 			var item: GhostItemInstance = items[i]
