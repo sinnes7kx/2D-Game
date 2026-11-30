@@ -2,6 +2,7 @@
 extends Node2D
 ## Editor-placeable hook target for the timed Rose Path.
 const CHIME: AudioStream = preload("res://assets/audio/hook_chime.wav")
+const LANTERN_ART: Texture2D = preload("res://assets/world/props/bridge_rose_lantern.png")
 @export_range(1, 3, 1) var order: int = 1
 var clock: float = 0.0
 var flash: float = 0.0
@@ -45,11 +46,9 @@ func _draw() -> void:
     var tint: Color = Color("edc6e5") if illuminated else Color("947e93")
     var pulse: float = 0.12 + 0.05 * sin(clock * 3.0)
     draw_circle(Vector2(0, -10), 30.0, Color(0.83, 0.54, 0.83, pulse if illuminated else 0.05))
-    draw_line(Vector2(0, -49), Vector2(0, -31), Color("a19398"), 3, true)
-    draw_colored_polygon(PackedVector2Array([Vector2(-14, -27), Vector2(14, -27), Vector2(19, 3), Vector2(-19, 3)]), Color("29202e"))
-    draw_line(Vector2(-14, -27), Vector2(14, -27), tint, 2.4, true)
-    draw_line(Vector2(-19, 3), Vector2(19, 3), tint, 2.4, true)
-    draw_circle(Vector2(0, -10), 8.0, tint)
+    draw_texture_rect(LANTERN_ART, Rect2(-32, -51, 64, 80), false)
+    if illuminated:
+        draw_circle(Vector2(0, -10), 8.0, Color(0.94, 0.60, 0.83, 0.25 + pulse))
     draw_arc(Vector2(0, -10), 25.0, 0.0, TAU, 34, Color(tint.r, tint.g, tint.b, 0.60), 2.4, true)
     for i in range(order):
         draw_circle(Vector2((float(i) - (float(order) - 1.0) * 0.5) * 11.0, 17), 3.0, tint)

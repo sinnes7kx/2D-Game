@@ -8,6 +8,7 @@ extends Node2D
 @export_enum("bell", "blossom", "mirror") var kind: String = "bell"
 @export_range(0, 3, 1) var orientation: int = 0
 @export var lit: bool = false
+@export var blossom_art: Texture2D
 @export var tint: Color = Color(0.87, 0.72, 0.98)
 var phase: float = 0.0
 
@@ -33,12 +34,15 @@ func _draw() -> void:
             draw_circle(Vector2(0, 17), 5.0, tone)
             draw_circle(Vector2(0, -28), 4.0, tone)
         "blossom":
-            for i in range(7):
-                var theta: float = TAU * float(i) / 7.0 + phase * 0.08
-                var p: Vector2 = Vector2(cos(theta), sin(theta)) * 15.0
-                draw_circle(p, 10.5, Color(tone.r, tone.g, tone.b, 0.77))
-                draw_circle(p + Vector2(-2, -3), 4.0, Color(1.0, 0.97, 1.0, 0.36))
-            draw_circle(Vector2.ZERO, 8.0, Color(0.97, 0.82, 0.57))
+            if blossom_art != null:
+                draw_texture_rect(blossom_art, Rect2(-36, -36, 72, 72), false)
+            else:
+                for i in range(7):
+                    var theta: float = TAU * float(i) / 7.0 + phase * 0.08
+                    var p: Vector2 = Vector2(cos(theta), sin(theta)) * 15.0
+                    draw_circle(p, 10.5, Color(tone.r, tone.g, tone.b, 0.77))
+                    draw_circle(p + Vector2(-2, -3), 4.0, Color(1.0, 0.97, 1.0, 0.36))
+                draw_circle(Vector2.ZERO, 8.0, Color(0.97, 0.82, 0.57))
             if lit:
                 for j in range(7):
                     var theta2: float = TAU * float(j) / 7.0 + phase * 0.4
