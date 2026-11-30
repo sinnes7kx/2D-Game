@@ -13,6 +13,9 @@ const ROOMS = {
 	"sepulchre_thorn": "res://scenes/rooms/sepulchre_thorn.tscn",
 	"sepulchre_crownless": "res://scenes/rooms/sepulchre_crownless.tscn",
 	"lanternhaven": "res://scenes/rooms/lanternhaven.tscn",
+	"lanternhaven_east_house": "res://scenes/rooms/lanternhaven_east_house.tscn",
+	"lanternhaven_east_loft": "res://scenes/rooms/lanternhaven_east_loft.tscn",
+	"lanternhaven_east_cellar": "res://scenes/rooms/lanternhaven_east_cellar.tscn",
 	"westwood_road": "res://scenes/rooms/westwood_road.tscn",
 	"moonwake_crypt": "res://scenes/rooms/moonwake_crypt.tscn",
 	"hollow_veil_moor": "res://scenes/rooms/hollow_veil_moor.tscn",
@@ -225,6 +228,9 @@ const ROOM_TITLES = {
 	"sepulchre_thorn": "DEPTH 2 · THE THORN RELIQUARY",
 	"sepulchre_crownless": "DEPTH 3 · THE CROWNLESS SEPULCHRE",
 	"lanternhaven": "LANTERNHAVEN · SAFE HAVEN",
+	"lanternhaven_east_house": "LANTERNHAVEN · EAST HOUSE",
+	"lanternhaven_east_loft": "EAST HOUSE · LOFT",
+	"lanternhaven_east_cellar": "EAST HOUSE · CELLAR",
 	"westwood_road": "WESTWOOD ROAD · THE HOLLOW PINES",
 	"moonwake_crypt": "MOONWAKE CRYPT",
 	"hollow_veil_moor": "HOLLOW VEIL MOOR",
@@ -648,7 +654,7 @@ func _portal_unlocked(destination: String) -> bool:
 	if destination=="drowned_rose_reliquary":
 		return RELIQUARY_ART.available()
 	match room:
-		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum"]
+		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum", "lanternhaven_east_house"]
 		"sepulchre_ossuary", "sepulchre_thorn", "sepulchre_crownless": return destination == "lanternhaven"
 		"moonwake_crypt": return true
 		"garden": return garden_key_used if destination == "chapel" else true

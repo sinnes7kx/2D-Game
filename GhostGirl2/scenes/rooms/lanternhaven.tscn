@@ -153,6 +153,9 @@ position = Vector2(1450, 1810)
 [node name="From_colosseum" type="Marker2D" parent="SpawnPoints" unique_id=393918948]
 position = Vector2(3070, 1200)
 
+[node name="From_lanternhaven_east_house" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2875, 932)
+
 [node name="Collision" type="Node2D" parent="." unique_id=839413409]
 
 [node name="WestWall" type="StaticBody2D" parent="Collision" unique_id=2015141390]
@@ -245,6 +248,14 @@ shape = SubResource("StashCollisionShape")
 
 [node name="Portals" type="Node2D" parent="." unique_id=1453371437]
 y_sort_enabled = true
+
+[node name="lanternhaven_east_house" type="Node2D" parent="Portals"]
+position = Vector2(2875, 847)
+script = ExtResource("2_portal")
+interaction_name = "Enter the East House"
+destination = "lanternhaven_east_house"
+opened = true
+draw_portal_effect = false
 
 [node name="moonwake_crypt" type="Node2D" parent="Portals" unique_id=1155610357]
 position = Vector2(1800, 2130)

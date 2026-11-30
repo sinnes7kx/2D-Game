@@ -4,9 +4,15 @@ extends Node2D
 @export var interaction_name: String = "Garden gate"
 @export var destination: String = "garden"
 @export var opened: bool = false
+@export var draw_portal_effect: bool = true:
+	set(value):
+		draw_portal_effect = value
+		set_process(value)
+		queue_redraw()
 var pulse: float = 0.0
 
 func _ready() -> void:
+	set_process(draw_portal_effect)
 	if not Engine.is_editor_hint():
 		add_to_group("interactable")
 		add_to_group("room_portal")
@@ -16,6 +22,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if not draw_portal_effect:
+		return
 	var c := Color(0.80, 0.66, 1.0, 0.95) if opened else Color(0.56, 0.42, 0.70, 0.82)
 	var alpha := 0.35 + sin(pulse * 2.7) * 0.15
 	draw_arc(Vector2(0, -16), 48.0, PI, TAU, 32, Color(c.r, c.g, c.b, alpha), 5.0, true)
