@@ -59,8 +59,8 @@ func _ready() -> void:
 	var low: bool = PERF.profile == PERF.Profile.LOW
 	var extent: Vector2 = Vector2(160, 260) if low else Vector2(224, 364)
 	if healing:
-		extent = Vector2(116, 188) if low else Vector2(160, 260)
-	var ground: float = 0.86
+		extent = Vector2(116, 232) if low else Vector2(160, 320)
+	var ground: float = 0.9 if healing else 0.86
 	pillar.position = Vector2(-extent.x * 0.5, -extent.y * ground)
 	pillar.size = extent
 	visual = ShaderMaterial.new()
@@ -74,14 +74,21 @@ func _ready() -> void:
 	visual.set_shader_parameter("sparkle_amount", 0.22 if low else 0.42)
 	visual.set_shader_parameter("rings", 1 if low else 3)
 	if healing:
-		visual.set_shader_parameter("color_main", Color("73bca1"))
-		visual.set_shader_parameter("color_core", Color("e4fff0"))
-		visual.set_shader_parameter("beam_width", 0.10)
-		visual.set_shader_parameter("beam_height", 0.64)
-		visual.set_shader_parameter("energy", 0.48 if low else 0.68)
-		visual.set_shader_parameter("sparkle_amount", 0.15 if low else 0.30)
+		# Owner-approved healing material: match the reference inspector.
+		visual.set_shader_parameter("color_main", Color("62b991"))
+		visual.set_shader_parameter("color_core", Color("fff7db"))
+		visual.set_shader_parameter("beam_width", 0.15)
+		visual.set_shader_parameter("beam_height", 0.9)
+		visual.set_shader_parameter("rect_aspect", 2.0)
+		visual.set_shader_parameter("energy", 0.48 if low else 0.65)
+		visual.set_shader_parameter("speed", 1.0)
+		visual.set_shader_parameter("sparkle_amount", 0.15 if low else 0.42)
 		visual.set_shader_parameter("rings", 1 if low else 2)
-		visual.set_shader_parameter("ground_glow", 0.65)
+		visual.set_shader_parameter("ring_perspective", 0.28)
+		visual.set_shader_parameter("ground_glow", 1.0)
+	else:
+		visual.set_shader_parameter("color_main", Color("ffeecb"))
+		visual.set_shader_parameter("color_core", Color.WHITE)
 	pillar.material = visual
 	add_child(pillar)
 	chime = AudioStreamPlayer.new()
