@@ -43,6 +43,30 @@ func _initialize() -> void:
 	assert(WEAPON_RENDER.fit_two_wrist_shaft(shaft,Vector2.INF,Vector2.ZERO)==shaft)
 	assert(WEAPON_RENDER.fit_two_wrist_shaft(shaft,Vector2.ZERO,Vector2(0,30))==shaft)
 	assert(WEAPON_RENDER.fit_two_wrist_shaft(shaft,Vector2.ZERO,Vector2(90,0))==shaft)
+	# Combo finisher is a real three-pulse action with an unchanged total
+	# pre-modifier damage/poise budget. Normal heavy retains its old timing.
+	assert(is_equal_approx(RULES.twinblade_finisher_weight(0)+RULES.twinblade_finisher_weight(1)+RULES.twinblade_finisher_weight(2),2.0*PLAYER.TWINBLADE_HIT_POWER_V272))
+	assert(RULES.twinblade_finisher_weight(-1)==0.0 and RULES.twinblade_finisher_weight(3)==0.0)
+	assert(not PLAYER.twinblade_second_due_v272(true,0.51,1.0))
+	assert(PLAYER.twinblade_second_due_v272(true,0.30,1.0))
+	assert(not PLAYER.twinblade_second_due_v272(true,0.53,1.0,true))
+	assert(PLAYER.twinblade_second_due_v272(true,0.52,1.0,true))
+	assert(not PLAYER.twinblade_second_due_v272(false,0.0,1.0,true))
+	assert(not PLAYER.twinblade_third_due(true,0.25,1.0))
+	assert(PLAYER.twinblade_third_due(true,0.24,1.0))
+	assert(not PLAYER.twinblade_third_due(false,0.0,1.0))
+	assert(not PLAYER.twinblade_third_due(true,0.0,0.0))
+	for heading in range(8):
+		var grip: Vector2=Vector2(12,-7)
+		var original: PackedVector2Array=PackedVector2Array([grip,grip+Vector2.from_angle(heading*PI/4.0)*76.0])
+		assert(WEAPON_RENDER.twinblade_combo_span(original,Vector2.RIGHT,0.0)==original)
+		assert(WEAPON_RENDER.twinblade_combo_span(original,Vector2.RIGHT,1.0)==original)
+		for step in range(101):
+			var span: PackedVector2Array=WEAPON_RENDER.twinblade_combo_span(original,Vector2.RIGHT,float(step)/100.0)
+			assert(span[0]==grip and is_equal_approx(span[0].distance_to(span[1]),76.0))
+		var final_cut: PackedVector2Array=WEAPON_RENDER.twinblade_combo_span(original,Vector2.RIGHT,0.76)
+		assert(absf(final_cut[1].y-final_cut[0].y)<0.001)
+	assert(WEAPON_RENDER.twinblade_combo_span(PackedVector2Array(),Vector2.RIGHT,0.5).is_empty())
 	# Original balance fixture: light reach, heavy reach, light multiplier,
 	# heavy multiplier, light dot, heavy dot, poise. Independent of new module.
 	var expected: Dictionary = {
