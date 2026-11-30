@@ -13,6 +13,7 @@
 [ext_resource type="Shader" path="res://assets/effects/lanternhaven_materials.gdshader" id="road_surface_shader"]
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_material_atlas.png" id="road_material_atlas"]
 [ext_resource type="Texture2D" path="res://assets/world/westwood_surface_mask.svg" id="road_surface_mask"]
+[ext_resource type="Texture2D" path="res://assets/world/westwood_roadside_shrine.webp" id="roadside_shrine"]
 
 [sub_resource type="CircleShape2D" id="v241_prop_shape"]
 radius = 24.0
@@ -93,6 +94,17 @@ y_sort_enabled = true
 y_sort_enabled = true
 [node name="FellableTrees" type="Node2D" parent="Gameplay"]
 y_sort_enabled = true
+[node name="RoadsideShrine" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(2528, 652)
+collision_layer = 2
+collision_mask = 0
+[node name="Stonework" type="Sprite2D" parent="Gameplay/RoadsideShrine"]
+texture = ExtResource("roadside_shrine")
+centered = false
+offset = Vector2(-384, -512)
+scale = Vector2(0.34375, 0.34375)
+[node name="Footprint" type="CollisionPolygon2D" parent="Gameplay/RoadsideShrine"]
+polygon = PackedVector2Array(-111, -18, -64, -32, 56, -40, 111, -23, 106, -9, 14, -3, -83, -7)
 [node name="lanternhaven" type="Node2D" parent="Gameplay/Portals"]
 position = Vector2(2800, 800)
 script = ExtResource("portal")

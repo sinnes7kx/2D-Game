@@ -48,6 +48,11 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 - Keep the status cluster and transient pickup/carry text separate from the center action strip, with a narrow-width lift. Move the optional Vigil status into the freed top-left space. No new asset transfer or claim of completed environmental texture work; the jewel geometry is a lightweight UI-only drawing, reusing existing portrait art and trim.
 - Extend the existing registered v232 smoke fixture with ratio, depletion and responsive layout checks. Source changes only; Godot import, headless and interactive F5, readability, narrow-window and older-hardware review remain outstanding.
 
+### Westwood roadside shrine (2026-11-30; headless verified)
+
+- A ruined basalt shrine with a carved rose, roots and cold stone sits beside the first lantern on Westwood Road. The single 768×512 alpha WebP displays at 264×176 world units with a small solid footprint off the travel line. It uses the existing light and mist and costs roughly 1.5 MiB decoded as RGBA8. Westwood uses the existing woodland wind bed when an authored ambience loop is unavailable. Audio settings, portal destinations, loot and save schema are preserved. No migration is needed.
+- Godot 4.7.2 imported the art and passed the Westwood scenery smoke plus a headless main-scene check of both portal interactions, the shrine footprint, the open road and room-owned audio mute and cleanup. Existing UID warnings and baseline preflight and atmosphere-smoke failures remain. Interactive F5, visual/audio tuning and older-GPU profiling are still open.
+
 ### Westwood textured ground and level-up presentation (2026-11-30; source implementation, runtime review pending)
 
 - Restore missing Lanternhaven containers and align raster sprites to original collision. Sample existing painted dirt/road atlas through an authored Westwood path mask with tree and lantern silhouette cutouts. Keep geometry, navigation, saves and previous Lanternhaven shading defaults. New original layered wood-break audio is generated offline and uses the existing capped/mutable audio path. No new standalone forest, furniture or NPC artwork claimed.
