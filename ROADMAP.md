@@ -10,7 +10,9 @@ _Last updated: 2026-11-30 · Godot 4 · living design and delivery plan, not a c
 
 The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains the detailed approved development plan. It supplements this canonical master roadmap and retains the collection-first north star, save integrity, seeded rarity, approachable PvE, showcasing, secure future trading and optional competitive track. It does not erase historical plans or declare pending source/asset work complete.
 
-**Latest owner-directed sequence: finish existing UI → genuine textured environmental/HUD/item artwork → walkable town-house interiors → subsequent RPG milestones.** P0 save, import and runtime safeguards remain continuous release gates, not deferred bugs. The detailed roadmap distinguishes source-present and verified work.
+**Latest owner-directed sequence: finish existing UI → genuine textured environmental/HUD/item artwork → walkable town-house interiors → subsequent RPG milestones.**
+
+**Housing showcase revision (latest owner decision):** retire the standalone collection vault/showcase screen; player-owned houses will eventually provide personal display rooms, furniture and item showcases. Physical town stash is ordinary storage, not a showcase destination. Keep legacy vault save records, existing display assignments, favorites, locks, unresolved items and transfer safety. Current public displays remain inspectable only. No housing or global ownership system is implemented. Historical collection-vault plans below are superseded where they conflict with this direction. P0 save, import and runtime safeguards remain continuous release gates, not deferred bugs. The detailed roadmap distinguishes source-present and verified work.
 
 | Target | Primary focus |
 | --- | --- |

@@ -194,7 +194,8 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 - [ ] Higher-difficulty optional world variants, modified dungeons, rare boss encounters and boss-specific loot pools without excluding casual collectors from the core tradeable item hunt.
 - [ ] Collection completion rewards, exceptionally rare cosmetic appearances, optional challenge arenas, endgame crafting materials and build experimentation.
 - [ ] Talent/equipment loadouts and New Game Plus as design candidates; review reset boundaries so owned collections and provenance remain safe.
-- [ ] Continue the existing master roadmap's showcase/exhibition, collection vault, social inspection, secure trading architecture and optional verified leaderboards. Do not imply current offline items or scores have global authority.
+- Latest owner decision: remove the standalone collection vault/showcase UI. Future player-owned houses become the personal item showcase, with furnishings/display placement and exact stored item identity; housing remains a later milestone after UI and art. Ordinary physical town stash remains storage only. Existing saved vault records, locks, favorites, unresolved records and exhibition assignments are preserved. Existing public displays allow inspection only, no new assignments through the retired vault. Source implementation removes inventory Vault button and remote HUD entry, keeps town grid access, and provides a withdrawal-only list for known unplaced records if necessary. No housing implemented yet. Godot verification pending.
+- [ ] Continue social inspection, secure trading architecture and optional verified leaderboards without implying offline items or scores have global authority.
 
 ## 12 — Final polish and optimization
 

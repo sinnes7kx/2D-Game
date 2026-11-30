@@ -40,6 +40,9 @@ var transfer_access: Callable
 var header_title: Label
 var physical_grid: Control
 var grid_mode: bool = false
+# Runtime uses only physical town storage. The former collection view is
+# retained internally for compatibility tests and exceptional item recovery.
+var town_storage_only: bool = false
 var grid_toggle: Button
 var grid_tools: HBoxContainer
 var grid_note: Label
@@ -238,7 +241,7 @@ func _ready() -> void:
 	hide()
 
 func _set_grid_mode(value: bool) -> void:
-	grid_mode=value and _can_transfer()
+	grid_mode=(value or (town_storage_only and _unplaced_items().is_empty())) and _can_transfer()
 	if physical_grid==null:
 		return
 	physical_grid.call("cancel")
@@ -247,8 +250,13 @@ func _set_grid_mode(value: bool) -> void:
 	grid_note.visible=grid_mode
 	for control in [filter_row,advanced_row,gallery_row,details,exhibition_row,action_row,count_label]:
 		control.visible=not grid_mode
-	grid_toggle.visible=_can_transfer()
-	grid_toggle.text="Collection list" if grid_mode else "Item grids"
+	grid_toggle.visible=_can_transfer() and (not town_storage_only or not _unplaced_items().is_empty())
+	grid_toggle.text=("Recover stored items" if grid_mode else "Back to storage") if town_storage_only else ("Collection list" if grid_mode else "Item grids")
+	if town_storage_only:
+		exhibition_row.hide()
+		source_view.hide()
+	else:
+		source_view.show()
 	if grid_mode and inventory!=null:
 		physical_grid.call("setup",inventory,transfer_access)
 		stash_page_picker.max_value=inventory.STASH_PAGES
@@ -279,7 +287,39 @@ func _button(parent: HBoxContainer, label_text: String, callback: Callable) -> B
 	b.pressed.connect(callback)
 	return b
 
+# Known items lacking a physical location must remain recoverable without
+# bulk migration or deleting unknown saved records.
+func _unplaced_items() -> Array[GhostItemInstance]:
+	var result: Array[GhostItemInstance]=[]
+	if inventory!=null:
+		for item in inventory.vault:
+			if inventory.stash_position_v284(item).x<0:
+				result.append(item)
+	return result
+
+func open_town_storage(value: Node, access: Callable) -> void:
+	if value==null or not access.is_valid() or not bool(access.call()):
+		return
+	town_storage_only=true
+	transfer_access=access
+	inventory=value
+	inventory.sync_stash_v284()
+	selected_item=null
+	header_title.text="❦  LANTERNHAVEN STASH"
+	source_view.select(0)
+	search.clear()
+	favorites.set_pressed_no_signal(false)
+	family_filter.select(0)
+	quality_filter.select(0)
+	order_filter.select(0)
+	collector_filter.select(0)
+	show()
+	_set_grid_mode(true)
+
+# Legacy internal API, no player-facing entry point. Preserve old regression
+# fixtures and save/identity contracts until housing is implemented.
 func open_vault(value: Node, candidate: GhostItemInstance, preferred_slot: int = -1, access: Callable = Callable()) -> void:
+	town_storage_only=false
 	transfer_access = access
 	header_title.text = "❦  LANTERNHAVEN STASH" if _can_transfer() else "❦  TREASURE COLLECTION"
 	inventory = value
@@ -305,7 +345,7 @@ func refresh() -> void:
 		return
 	list.clear()
 	shown.clear()
-	var candidates: Array = inventory.vault if source_view.selected == 0 else inventory.contents
+	var candidates: Array = _unplaced_items() if town_storage_only else (inventory.vault if source_view.selected == 0 else inventory.contents)
 	var filtered: Array[GhostItemInstance] = FILTERS.filtered(candidates, FILTERS.FAMILIES[family_filter.selected], FILTERS.QUALITIES[quality_filter.selected], order_filter.selected, favorites.button_pressed, search.text,collector_filter.selected)
 	for item in filtered:
 		var worn: bool = inventory.get_equipped(item.get_slot())==item
@@ -328,6 +368,10 @@ func refresh() -> void:
 	withdraw.visible=source_view.selected==0
 	deposit.visible=source_view.selected==1
 	equip.visible=source_view.selected==1
+	exhibition_row.visible=not town_storage_only and source_view.selected==0
+	withdraw.visible=town_storage_only or source_view.selected==0
+	deposit.visible=not town_storage_only and source_view.selected==1
+	equip.visible=not town_storage_only and source_view.selected==1
 	if shown.has(selected_item):
 		list.select(shown.find(selected_item))
 	else:
@@ -404,6 +448,8 @@ func _update_buttons() -> void:
 		lock.text = "Protect"
 
 func _store() -> void:
+	if town_storage_only:
+		return
 	if not _can_transfer():
 		details.text = "Return to the town stash to transfer items."
 		return
@@ -422,8 +468,12 @@ func _withdraw() -> void:
 		return
 	var idx: int = inventory.vault.find(selected_item)
 	if inventory.vault_withdraw(idx):
-		source_view.select(1)
-		refresh()
+		if town_storage_only:
+			selected_item=null
+			_set_grid_mode(_unplaced_items().is_empty())
+		else:
+			source_view.select(1)
+			refresh()
 	else:
 		details.text = "Cannot withdraw: backpack full or save unavailable. Item remains in vault."
 
@@ -450,12 +500,16 @@ func _refresh_displays() -> void:
 	display_slot.select(clampi(prior, 0, display_slot.item_count - 1))
 
 func _assign_display() -> void:
+	if town_storage_only:
+		return
 	if selected_item != null and inventory.set_exhibition(selected_item, display_slot.selected):
 		refresh()
 	else:
 		details.text = "Could not assign display. The collection remains unchanged."
 
 func _remove_display() -> void:
+	if town_storage_only:
+		return
 	if selected_item != null and inventory.set_exhibition(selected_item, -1):
 		refresh()
 
@@ -463,6 +517,8 @@ func _can_transfer() -> bool:
 	return bool(transfer_access.call()) if transfer_access.is_valid() else true
 
 func _equip_selected_v273() -> void:
+	if town_storage_only:
+		return
 	if inventory==null or selected_item==null or not inventory.contents.has(selected_item):
 		return
 	var idx: int = inventory.contents.find(selected_item)
