@@ -375,6 +375,8 @@ static func nearer_contact(origin: Vector2,current: Vector2,candidate: Vector2) 
 static func _render(kind: String) -> AudioStreamWAV:
     if kind == "level_up":
         return preload("res://assets/audio/level_up_bell.wav")
+    if kind == "healing_glass":
+        return preload("res://assets/audio/healing_glass.wav")
     if kind == "wood_container_break":
         return preload("res://assets/audio/wood_container_break.wav")
     if kind in ["bow_draw","bow_nock"]:

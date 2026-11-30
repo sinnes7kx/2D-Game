@@ -1,34 +1,65 @@
 extends Node2D
-## Presentation only: invoke after a confirmed level-up, never grant XP or write saves.
+## Shared one-shot light pillar: level gains and successful dew heals are presentation only.
 const SHADER = preload("res://assets/effects/levelup.gdshader")
 const CHIME = preload("res://assets/audio/level_up_bell.wav")
+const HEAL_CHIME = preload("res://assets/audio/healing_glass.wav")
 const AUDIO = preload("res://scripts/combat_juice_v194.gd")
 const PERF = preload("res://scripts/performance_profiles_v230.gd")
 const DURATION: float = 1.9
 const EFFECT_NAME: String = "LevelUpPresentation"
+const HEAL_NAME: String = "HealingPresentation"
+const HEAL_DURATION: float = 1.05
+var healing: bool = false
+var duration: float = DURATION
 var age: float = 0.0
 var pillar: ColorRect
 var visual: ShaderMaterial
 var chime: AudioStreamPlayer
 
 static func play_on(actor: Node2D) -> Node2D:
+	return _spawn(actor, false)
+
+static func play_heal_on(actor: Node2D, before: float, after: float) -> Node2D:
+	if not is_finite(before) or not is_finite(after) or after <= before:
+		return null
+	return _spawn(actor, true)
+
+static func clear_on(actor: Node2D) -> void:
+	if not is_instance_valid(actor):
+		return
+	for effect_name in [EFFECT_NAME, HEAL_NAME]:
+		var effect: Node2D = actor.get_node_or_null(effect_name) as Node2D
+		if is_instance_valid(effect):
+			effect.hide()
+			effect.set_process(false)
+			var voice: AudioStreamPlayer = effect.get_node_or_null("LevelUpBell") as AudioStreamPlayer
+			if voice != null:
+				voice.stop()
+			effect.queue_free()
+
+static func _spawn(actor: Node2D, is_healing: bool) -> Node2D:
 	if not is_instance_valid(actor) or not actor.is_inside_tree() or actor.is_queued_for_deletion():
 		return null
-	var existing: Node2D = actor.get_node_or_null(EFFECT_NAME) as Node2D
+	var effect_name: String = HEAL_NAME if is_healing else EFFECT_NAME
+	var existing: Node2D = actor.get_node_or_null(effect_name) as Node2D
 	if is_instance_valid(existing):
 		return existing
 	var effect: Node2D = load("res://scripts/ui/level_up_effect.gd").new()
-	effect.name = EFFECT_NAME
+	effect.name = effect_name
+	effect.set("healing", is_healing)
 	actor.add_child(effect)
 	return effect
 
 func _ready() -> void:
 	z_index = 25
+	duration = HEAL_DURATION if healing else DURATION
 	pillar = ColorRect.new()
 	pillar.name = "LightPillar"
 	pillar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var low: bool = PERF.profile == PERF.Profile.LOW
 	var extent: Vector2 = Vector2(160, 260) if low else Vector2(224, 364)
+	if healing:
+		extent = Vector2(116, 188) if low else Vector2(160, 260)
 	var ground: float = 0.86
 	pillar.position = Vector2(-extent.x * 0.5, -extent.y * ground)
 	pillar.size = extent
@@ -42,23 +73,32 @@ func _ready() -> void:
 	visual.set_shader_parameter("energy", 0.62 if low else 0.88)
 	visual.set_shader_parameter("sparkle_amount", 0.22 if low else 0.42)
 	visual.set_shader_parameter("rings", 1 if low else 3)
+	if healing:
+		visual.set_shader_parameter("color_main", Color("73bca1"))
+		visual.set_shader_parameter("color_core", Color("e4fff0"))
+		visual.set_shader_parameter("beam_width", 0.10)
+		visual.set_shader_parameter("beam_height", 0.64)
+		visual.set_shader_parameter("energy", 0.48 if low else 0.68)
+		visual.set_shader_parameter("sparkle_amount", 0.15 if low else 0.30)
+		visual.set_shader_parameter("rings", 1 if low else 2)
+		visual.set_shader_parameter("ground_glow", 0.65)
 	pillar.material = visual
 	add_child(pillar)
 	chime = AudioStreamPlayer.new()
 	chime.name = "LevelUpBell"
-	chime.stream = CHIME
+	chime.stream = HEAL_CHIME if healing else CHIME
 	chime.bus = "Master"
 	add_child(chime)
 	if AUDIO.sound_level > 0.0:
-		chime.volume_db = -10.0 + linear_to_db(AUDIO.sound_level)
+		chime.volume_db = (-16.0 if healing else -10.0) + linear_to_db(AUDIO.sound_level)
 		chime.play()
 
 func _process(delta: float) -> void:
-	age = minf(DURATION, age + maxf(delta, 0.0))
-	visual.set_shader_parameter("progress", age / DURATION)
+	age = minf(duration, age + maxf(delta, 0.0))
+	visual.set_shader_parameter("progress", age / duration)
 	if AUDIO.sound_level <= 0.0:
 		chime.stop()
 	elif chime.playing:
-		chime.volume_db = -10.0 + linear_to_db(AUDIO.sound_level)
-	if age >= DURATION:
+		chime.volume_db = (-16.0 if healing else -10.0) + linear_to_db(AUDIO.sound_level)
+	if age >= duration:
 		queue_free()

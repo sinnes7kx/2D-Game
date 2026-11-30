@@ -7,7 +7,7 @@ func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
-    for cue in ["swing", "hit", "parry", "dodge", "spell", "spell_heavy", "spell_release", "spell_release_heavy", "spell_hit", "debris", "evade", "arrow_flesh", "arrow_wood", "arrow_stone", "arrow_metal", "arrow_water", "arrow_magic","armor_heavy_hit","armor_light_hit","masonry_heavy_hit","unarmed_heavy_hit","dagger_contact","polearm_heavy_impact","blunt_heavy_swing","polearm_heavy_swing","level_up","wood_container_break"]:
+    for cue in ["swing", "hit", "parry", "dodge", "spell", "spell_heavy", "spell_release", "spell_release_heavy", "spell_hit", "debris", "evade", "arrow_flesh", "arrow_wood", "arrow_stone", "arrow_metal", "arrow_water", "arrow_magic","armor_heavy_hit","armor_light_hit","masonry_heavy_hit","unarmed_heavy_hit","dagger_contact","polearm_heavy_impact","blunt_heavy_swing","polearm_heavy_swing","level_up","wood_container_break","healing_glass"]:
         var clip: AudioStreamWAV = JUICE._render(cue)
         if clip == null or clip.data.size() < 1000 or clip.mix_rate != JUICE.RATE:
             _fail("Missing or malformed generated cue: " + cue)
@@ -52,6 +52,21 @@ func _verify() -> void:
     var reduced_rect: ColorRect = reduced.get_node("LightPillar")
     assert(reduced_rect.size.x < light_rect.size.x and reduced_rect.material != mat)
     assert((reduced_rect.material as ShaderMaterial).get_shader_parameter("rings") == 1)
+    assert(LEVEL_FX.play_heal_on(hero_two,100.0,100.0) == null)
+    assert(LEVEL_FX.play_heal_on(hero_two,100.0,80.0) == null)
+    var heal: Node2D = LEVEL_FX.play_heal_on(hero_two,57.0,100.0)
+    assert(heal != null and heal != reduced and LEVEL_FX.play_heal_on(hero_two,57.0,100.0) == heal)
+    var heal_rect: ColorRect = heal.get_node("LightPillar")
+    var heal_mat: ShaderMaterial = heal_rect.material
+    assert(heal_mat.shader == mat.shader and heal_mat != mat)
+    assert(heal_mat.get_shader_parameter("color_main") == Color("73bca1"))
+    assert(heal_rect.size.x < reduced_rect.size.x)
+    assert(not (heal.get_node("LevelUpBell") as AudioStreamPlayer).playing)
+    assert((heal.get_node("LevelUpBell") as AudioStreamPlayer).stream == LEVEL_FX.HEAL_CHIME)
+    heal.call("_process", LEVEL_FX.HEAL_DURATION)
+    assert(heal.is_queued_for_deletion())
+    LEVEL_FX.clear_on(hero_two)
+    assert(reduced.is_queued_for_deletion() and not reduced.visible)
     PERF.profile = previous_profile
     JUICE.set_sound_level(1.0)
     JUICE.set_shake_level(1.0)
