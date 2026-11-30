@@ -9,6 +9,9 @@ const SOUNDSCAPE=preload("res://scripts/world/room_soundscape.gd")
 const TEXTURES = preload("res://scripts/atmosphere_textures_v278.gd")
 const PERF = preload("res://scripts/performance_profiles_v230.gd")
 const MIST = preload("res://assets/effects/world_mist_v278.gdshader")
+const WOODLAND_DETAIL = preload("res://assets/effects/woodland_material_detail.gdshader")
+const WOODLAND_TEXTURE = preload("res://assets/world/materials/woodland_microrelief.png")
+var woodland_material: ShaderMaterial
 const MAX_LIGHTS: int = 8
 const WET_ROOMS: Array[String] = ["hollow_veil_moor","weeping_brook","lily_pond","briar_hollow","moonthorn_woods"]
 const WARM_ROOMS: Array[String] = ["lanternhaven","candle_reliquary","blackbrick_court","ashglass_vault","ashen_causeway","bellwether_court"]
@@ -46,9 +49,21 @@ static func room_light_budget(key: String,profile_id: int,requested: int) -> int
 		return requested
 	return mini(requested,1 if profile_id==PERF.Profile.LOW else 2)
 
+static func woodland_room(key: String) -> bool:
+	return key in ["hollow_veil_moor","moonthorn_woods","briar_hollow"]
+
+static func detail_strength(key: String,quality: int,amount: float) -> float:
+	if not woodland_room(key) or quality==PERF.Profile.LOW:
+		return 0.0
+	return (0.62 if quality==PERF.Profile.HIGH else 0.46)*clampf(amount,0.0,1.0)
+
 static func profile(key: String) -> Dictionary:
 	if key=="drowned_rose_reliquary":
 		return {"ink":Color("858ba7"),"far":0.095,"near":0.035,"drift":3.2}
+	if key=="hollow_veil_moor":
+		return {"ink":Color("69798b"),"far":0.092,"near":0.042,"drift":4.0}
+	if key in ["moonthorn_woods","briar_hollow"]:
+		return {"ink":Color("687a85"),"far":0.088,"near":0.024,"drift":3.0}
 	if key in WET_ROOMS and key!="moonthorn_woods":
 		return {"ink":Color("85899f"),"far":0.115,"near":0.062,"drift":8.0}
 	if key=="colosseum":
@@ -79,6 +94,12 @@ func _ready() -> void:
 	SETTINGS.ensure_loaded()
 	_collect_anchors()
 	var bounds: Rect2 = _room_bounds()
+	var painted: Sprite2D=room_root.get_node_or_null("PaintedRoom") as Sprite2D
+	if woodland_room(room_key) and is_instance_valid(painted) and painted.material==null:
+		woodland_material=ShaderMaterial.new()
+		woodland_material.shader=WOODLAND_DETAIL
+		woodland_material.set_shader_parameter("microrelief",WOODLAND_TEXTURE)
+		painted.material=woodland_material
 	far_mist=_make_mist(bounds,-43,0.0,0.84)
 	near_mist=_make_mist(bounds,38,4.0,0.56)
 	var emissive: CanvasItemMaterial = CanvasItemMaterial.new()
@@ -109,6 +130,7 @@ func _ready() -> void:
 	var living: Node2D=LIVING_LIGHT.new()
 	living.name="LivingLightV308"
 	living.set("actor",actor)
+	living.set("room_key",room_key)
 	add_child(living)
 	lantern_air=LANTERN_AIR.new()
 	lantern_air.name="LanternAirV309"
@@ -232,11 +254,15 @@ func _refresh() -> void:
 	var strength: float = SETTINGS.strength()
 	if changed:
 		var p: Dictionary = profile(room_key)
+		if woodland_material!=null:
+			woodland_material.set_shader_parameter("detail_strength",detail_strength(room_key,PERF.profile,strength))
+			woodland_material.set_shader_parameter("woodland_grade",strength)
 		far_mist.visible=strength>0.0
 		near_mist.visible=SETTINGS.foreground_fog() and foreground_allowed(room_key,PERF.profile)
 		_update_readability()
 		for rect in [far_mist,near_mist]:
 			var mat: ShaderMaterial = rect.material as ShaderMaterial
+			mat.set_shader_parameter("economical",room_key=="hollow_veil_moor" and PERF.profile!=PERF.Profile.HIGH)
 			mat.set_shader_parameter("fog_ink",p["ink"])
 			mat.set_shader_parameter("density",float(p["far"] if rect==far_mist else p["near"])*strength)
 			mat.set_shader_parameter("drift",float(p["drift"])*(1.0 if rect==far_mist else 1.65))

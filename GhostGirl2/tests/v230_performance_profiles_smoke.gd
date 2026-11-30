@@ -5,6 +5,9 @@ const WEATHER=preload("res://scripts/world/textured_weather_v311.gd")
 const RAIN=preload("res://scripts/moor_rain.gd")
 const MOOR=preload("res://scripts/moor_performance_director_v1462.gd")
 const ATM=preload("res://scripts/room_atmosphere_v278.gd")
+const AIR=preload("res://scripts/world/lantern_air_v309.gd")
+const LIVING=preload("res://scripts/world/living_light_v308.gd")
+const GRADE=preload("res://scripts/gothic_grade_v277.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -64,6 +67,18 @@ func _verify() -> void:
 	assert(ATM.room_light_budget("hollow_veil_moor",PERF.Profile.HIGH,8)==8)
 	assert(ATM.room_light_budget("hollow_veil_moor",PERF.Profile.BALANCED,0)==0)
 	assert(ATM.room_light_budget("lanternhaven",PERF.Profile.BALANCED,6)==6)
+	assert(ATM.WOODLAND_TEXTURE.get_size()==Vector2(512,512))
+	assert(ATM.detail_strength("hollow_veil_moor",PERF.Profile.LOW,1.0)==0.0)
+	assert(ATM.detail_strength("hollow_veil_moor",PERF.Profile.BALANCED,1.0)>0.0)
+	assert(ATM.detail_strength("moonthorn_woods",PERF.Profile.HIGH,1.0)>ATM.detail_strength("moonthorn_woods",PERF.Profile.BALANCED,1.0))
+	assert(ATM.detail_strength("lanternhaven",PERF.Profile.HIGH,1.0)==0.0)
+	assert(AIR.room_budget("hollow_veil_moor",PERF.Profile.BALANCED,2)==0)
+	assert(AIR.room_budget("hollow_veil_moor",PERF.Profile.HIGH,4)==4)
+	assert(LIVING.room_event_budget("hollow_veil_moor",PERF.Profile.BALANCED,2)==1)
+	assert(LIVING.room_event_budget("lanternhaven",PERF.Profile.BALANCED,2)==2)
+	assert(not GRADE.grade_allowed("hollow_veil_moor",PERF.Profile.LOW,2))
+	assert(GRADE.grade_allowed("hollow_veil_moor",PERF.Profile.BALANCED,2))
+	assert(GRADE.grade_allowed("lanternhaven",PERF.Profile.LOW,2))
 	var known: Dictionary={"a":"a","b":"b","c":"c","d":"d"}
 	var candidates: Array=[{"id":"a","opened":true,"position":Vector2(1,0)},{"id":"b","opened":false,"position":Vector2(2,0)},{"id":"c","opened":true,"position":Vector2(100,0)},{"id":"d","opened":true,"position":Vector2(420,0)}]
 	assert(WARM.nearest_destination(candidates,known,{},{},"a",Vector2.ZERO)=="c")
