@@ -73,11 +73,14 @@ func _draw() -> void:
     var crown: GhostItemInstance = _item("helm")
     var face: String = _face()
     var horns: bool = accessory != null and accessory.definition != null and str(accessory.definition.item_id)=="v202_rose_horns"
-    var charm: GhostItemInstance = _item("trinket")
-    if charm == null:
-        charm = _item("charm")
-    if charm != null and (accessory == null or accessory.definition == null or str(accessory.definition.item_id) != "v202_crescent_halo"):
-        _draw_seeded_halo(charm, face, crown != null, horns)
+    # The legacy trinket key is the headgear well. A charm/ring must
+    # never fall back to a halo, even when headgear is empty.
+    var headgear: GhostItemInstance = _item("trinket")
+    if headgear != null and (accessory == null or accessory.definition == null or str(accessory.definition.item_id) != "v202_crescent_halo"):
+        _draw_seeded_halo(headgear, face, crown != null, horns)
+    var ring: GhostItemInstance = _item("charm")
+    if ring!=null:
+        _draw_hand_ring(ring,face)
     if crown != null and crown.definition != null:
         _draw_crown(str(crown.definition.item_id), crown.palette_color(), face, horns)
     if accessory != null and accessory.definition != null:
@@ -92,6 +95,44 @@ func _draw() -> void:
                 _draw_halo(accent, face, accessory, crown != null)
             "v202_rose_horns":
                 _draw_horns(accent, face)
+
+# Follow the displayed wrist, never a fixed screen/ground offset. Hidden
+# wrists stay hidden; the ordinary hand marker is the legacy pose fallback.
+func _draw_hand_ring(item: GhostItemInstance,face: String) -> void:
+    var body: AnimatedSprite2D=_body_sprite()
+    if body==null or not body.is_visible_in_tree():
+        return
+    var diagonal=preload("res://scripts/ghost_diagonal_art_v247.gd")
+    var clip: String=str(body.animation)
+    var wrist: Vector2=diagonal.hand_local(body)
+    if wrist==Vector2.INF and not diagonal.diagonal_name(clip).is_empty():
+        return
+    if wrist==Vector2.INF:
+        var melee=preload("res://scripts/cardinal_melee_frames_v298.gd")
+        var sample: int=melee.sample_for(body,clip,body.frame)
+        if sample>=0:
+            wrist=melee.sample_wrist(melee.face_for(clip),sample,0 if face=="left" else 1)
+        elif sample==-2:
+            var actor: Node=body.get_parent()
+            var hand: Node2D=actor.get_node_or_null("Hand") as Node2D
+            if hand!=null:
+                wrist=body.to_local(hand.global_position)
+    if not wrist.is_finite():
+        return
+    var at: Vector2=to_local(body.to_global(wrist))
+    var ink: Color=item.palette_color().lerp(Color("f0d7b4"),0.6)
+    if item.has_special_effect():
+        ink=item.glow_gradient_colors()[0].lerp(Color.WHITE,0.28)
+    var twinkle: float=pow(0.5+0.5*sin(phase*2.7+float(posmod(item.visual_seed(),97))*0.19),12.0)
+    draw_circle(at,5.0,Color(ink.r,ink.g,ink.b,0.13))
+    draw_arc(at,2.4,0.0,TAU,16,Color("483542"),1.8,true)
+    draw_arc(at,2.4,0.0,TAU,16,ink.lightened(0.25),0.9,true)
+    var gem: Vector2=at+Vector2(1.7,-1.7)
+    draw_circle(gem,1.3,ink.lerp(Color.WHITE,0.58))
+    if HALO_FX.intensity>0.0:
+        var shine: Color=Color(ink.r,ink.g,ink.b,HALO_FX.alpha(0.65*twinkle))
+        draw_line(gem-Vector2(3.0,0),gem+Vector2(3.0,0),shine,0.85,true)
+        draw_line(gem-Vector2(0,3.0),gem+Vector2(0,3.0),shine,0.85,true)
 
 # This channel is independent from loot/stat rolls and persists through the
 # existing cosmetic UID / seed snapshots, favorites and vault serialization.
@@ -231,10 +272,10 @@ func _draw_halo(color: Color, face: String, item: GhostItemInstance, crown: bool
         color=EYE_RNG.sample_palette(item.glow_gradient_colors(),0.5+0.5*sin(phase*0.25))
     var shimmer: float = 0.73+0.14*sin(phase*2.0)
     # Retain the original round crescent; keep its decoration on the same ring.
-    draw_arc(center,22.0,-PI,PI,36,Color(color.r,color.g,color.b,0.13*shimmer),6.0,true)
-    draw_arc(center,22.0,-PI,PI,36,Color(color.r,color.g,color.b,0.90*shimmer),2.2,true)
-    draw_line(center+Vector2(-5,-21),center+Vector2(5,-21),Color("fff5df"),1.2,true)
-    _draw_halo_fx(item,center,Vector2(22,22))
+    draw_arc(center,17.0,-PI,PI,32,Color(color.r,color.g,color.b,0.13*shimmer),4.0,true)
+    draw_arc(center,17.0,-PI,PI,32,Color(color.r,color.g,color.b,0.90*shimmer),1.7,true)
+    draw_line(center+Vector2(-4,-16),center+Vector2(4,-16),Color("fff5df"),1.0,true)
+    _draw_halo_fx(item,center,Vector2(17,17))
     draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _draw_horns(color: Color, face: String) -> void:
@@ -356,7 +397,7 @@ func _draw_seeded_halo(item: GhostItemInstance, face: String, crown: bool, horns
     var metal: Color = halo_look["metal"]
     var edge: Color = halo_look["edge"]
     var kind: int = int(halo_look["kind"])
-    var radius: Vector2 = Vector2(23.0 if str(layout["face"]) in ["front","back"] else 19.0,7.0)
+    var radius: Vector2 = Vector2(17.5 if str(layout["face"]) in ["front","back"] else 14.5,5.2)
     _draw_halo_fx(item, center, radius)
     var segments: int = 36
     var points: PackedVector2Array = PackedVector2Array()

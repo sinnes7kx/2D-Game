@@ -137,6 +137,18 @@ func _verify() -> void:
     dial_source.value=0.0
     assert(is_zero_approx(dial_source.ratio))
     dial_source.free()
+    var equipment_scene: Node=preload("res://scenes/equipment_panel.tscn").instantiate()
+    var slot_panel: Control=equipment_scene.get_node("Layout/EquipmentSlots")
+    for slot in ["Wings","Dress","Companion","Trinket","Wand","Helm","Charm","Sword"]:
+        var well: Button=slot_panel.get_node(slot)
+        assert(is_equal_approx(well.size.x,well.size.y))
+        assert(well.icon_alignment==HORIZONTAL_ALIGNMENT_CENTER)
+    equipment_scene.free()
+    var lore=preload("res://scripts/item_rich_text.gd")
+    var dress_item: GhostItemInstance=GhostItemGenerator.create(preload("res://items/thornlace_dress.tres"),23299,"rare")
+    assert(not lore.flavour_markup(dress_item,false,true).is_empty())
+    assert(lore.flavour_markup(dress_item,false,false)==lore.flavour_markup(dress_item,true,false))
+    assert(preload("res://scripts/equipment_panel.gd").empty_slot_hint("trinket")=="Headgear")
     for screen_width in [960.0,1280.0,1648.0,1920.0]:
         var cluster: Dictionary=HUD_SKIN.resource_layout(screen_width)
         var frame: Rect2=cluster["frame"]

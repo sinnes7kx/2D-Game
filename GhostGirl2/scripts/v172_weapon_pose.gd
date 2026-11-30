@@ -282,11 +282,16 @@ func get_weapon_span(animation_name: String, frame_index: int) -> PackedVector2A
 		if not heading.is_zero_approx():
 			var local_axis: Vector2 = body.to_local(body.global_position+heading).normalized()
 			var left: bool = face.ends_with("left") or animation_name.ends_with("_left")
+			var actual_wrist: Vector2=preload("res://scripts/ghost_diagonal_art_v247.gd").hand_local(body)
+			if not face.is_empty() and actual_wrist.is_finite():
+				span[0]=actual_wrist
 			span[1]=span[0]+MODELS_V283.seraph_axis(local_axis,progress,impact,left)*68.0
 	if span.size()==2 and player!=null and animation_name.contains("twinblade") and not str(player.get("relic_channel_v288")).is_empty():
 		var radius: float = span[0].distance_to(span[1])
 		span[1]=span[0]+Vector2.from_angle(float(player.get("relic_spin_angle_v288")))*radius
-	if player==null or player.get("seraph_item_v292")==null:
+	# Seraph's dedicated blade sweep already uses its measured primary wrist.
+	# A generic two-hand fit can shift that shaft between frames.
+	if not animation_name.contains("seraph_scythe_") and (player==null or player.get("seraph_item_v292")==null):
 		span=RENDER.heavy_two_hand_span(body,animation_name,frame_index,span)
 	span=RENDER.guard_span(body,span)
 	if span.size()==2 and player!=null and animation_name.begins_with("attack_") and animation_name.contains("twinblade") and animation_name.contains("_heavy_") and player.has_method("twinblade_combo_active") and bool(player.call("twinblade_combo_active")):
