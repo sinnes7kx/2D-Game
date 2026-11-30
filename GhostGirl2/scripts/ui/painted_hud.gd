@@ -65,16 +65,16 @@ func _rect(control: Control,preset: int,offsets: Rect2) -> void:
 static func resource_layout(screen_width: float) -> Dictionary:
 	var strip_width: float=action_strip_width(screen_width)
 	var strip_left: float=(screen_width-strip_width)*0.5
-	var lift: float=54.0 if strip_left<284.0 else 0.0
+	var lift: float=54.0 if strip_left<330.0 else 0.0
 	return {
-		"frame":Rect2(13,-174-lift,89,101),
-		"portrait":Rect2(20,-169-lift,75,90),
-		"rose":Rect2(13,-184-lift,89,28),
-		"health":Rect2(104,-174-lift,82,101),
-		"stamina":Rect2(190,-174-lift,82,101),
-		"carrying":Rect2(19,-214-lift,285,22),
-		"pickup":Rect2(19,-242-lift,375,24),
-		"dew":Rect2(104,-70-lift,82,16)
+		"frame":Rect2(13,-211-lift,126,138),
+		"portrait":Rect2(20,-204-lift,112,124),
+		"rose":Rect2(13,-221-lift,126,28),
+		"health":Rect2(143,-174-lift,82,101),
+		"stamina":Rect2(229,-174-lift,82,101),
+		"carrying":Rect2(19,-251-lift,330,22),
+		"pickup":Rect2(19,-279-lift,375,24),
+		"dew":Rect2(143,-70-lift,82,16)
 	}
 
 func layout_resources(screen_width: float) -> void:

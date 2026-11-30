@@ -26,9 +26,9 @@ static func wand_profile(item: Variant) -> Dictionary:
 	var result: Dictionary=for_element(element).duplicate()
 	result["bonus"]=0.15
 	match element:
-		1: result["effect"]="Burns enemies for 10% spell damage over 2s"
-		2: result["effect"]="Chills enemies for 1.8 seconds"
-		3: result["effect"]="Blinds enemies for 2 seconds"
+		1: result["effect"]="Burns for 10% spell damage over 2s · Ignites objects"
+		2: result["effect"]="Chills for 1.8 seconds · Freezes susceptible objects"
+		3: result["effect"]="Blinds for 2 seconds · Reveals hidden objects"
 	return result
 
 static func tooltip_profile(item: Variant) -> Dictionary:

@@ -53,6 +53,7 @@ quick_tests=(
   v245_eight_direction_smoke.gd
   v247_diagonal_art_smoke.gd
   v250_weapon_mods_smoke.gd
+  elemental_spell_environment_smoke.gd
   v252_anomalous_wisp_smoke.gd
   v266_sepulchre_smoke.gd
   drowned_rose_reliquary_smoke.gd

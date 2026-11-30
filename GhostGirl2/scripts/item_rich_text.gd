@@ -201,7 +201,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	var out: Array[String] = []
 	var slot: String = str(item.get_slot())
 	var item_class: String = str(item.definition.item_class)
-	var category: String = ("HEAD ACCESSORY" if slot == "wings" else ("TIARA / DIADEM" if slot == "helm" else slot)) if slot != "none" else item_class
+	var category: String = ("HEAD ACCESSORY" if slot == "wings" else ("TIARA / DIADEM" if slot == "helm" else ("HEADGEAR" if slot=="trinket" else ("RING / CHARM" if slot=="charm" else slot)))) if slot != "none" else item_class
 	if slot=="sword":
 		category=weapon_category(item.weapon_style())
 	var unique_socketable: bool = item.definition.unique and item_class in ["gem", "rune"]
@@ -291,8 +291,12 @@ static func flavour_markup(item: Variant, _advanced: bool, hover_layout: bool) -
 	if item == null or item.definition == null:
 		return ""
 	var flavor: String = str(item.definition.description).strip_edges()
-	if item.quality=="unique" and str(item.definition.item_id)=="rosemirror_twinblade_v170":
-		flavor="A rose remembers every wound."
+	if item.quality=="unique" or item.definition.unique:
+		match str(item.definition.item_id):
+			"rosemirror_twinblade_v170": flavor="A rose remembers every wound. The mirror keeps only the second."
+			"seraph_reaper_v292": flavor="A pale wing of silver, carried by the keeper of the last sanctuary. No bell rang for the fifth."
+			"mourning_longsword": flavor="She buried her name beneath the roots, where the road forgets the moon."
+			"v202_crescent_halo": flavor="The moon has no reflection in the water beneath the silent bell."
 	if not flavor.is_empty():
 		return _hover_center("[font_size=14][color=#c8b29d][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout)
 	return ""

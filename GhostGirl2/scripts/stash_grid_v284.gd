@@ -153,6 +153,17 @@ func _gui_input(event: InputEvent) -> void:
 	if item==null:
 		return
 	if event.ctrl_pressed:
+		if bool(z["stash"]):
+			_say("Move this item to the backpack before equipping.")
+		elif item.get_slot()=="none":
+			_say("This item cannot be equipped.")
+		elif inventory.toggle_equipped_at(inventory.contents.find(item)):
+			_say("Equipment updated.")
+			hovered=null
+			item_hover_cleared.emit()
+		else:
+			_say("Equipment change unavailable; item preserved.")
+	elif event.shift_pressed:
 		var to_stash: bool = not bool(z["stash"])
 		var pos: Vector2i = inventory.stash_open_v284(item,stash_page) if to_stash else inventory._first_open(item)
 		if to_stash and pos.x<0:

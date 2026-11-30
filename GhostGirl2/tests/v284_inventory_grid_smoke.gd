@@ -16,6 +16,15 @@ func _verify() -> void:
 	assert(bag.place_or_swap_v284(0,0,5,0,false))
 	assert(bag.get_position(0)==Vector2i(5,0))
 	assert(bag.get_position(1)==Vector2i(0,0))
+	# Deliberately blocked save: neither hand swap nor unequip may mutate gear.
+	bag.save_block_reason="smoke: blocked write"
+	bag.equipment["sword"]=0
+	assert(not bag.toggle_equipped_at(0))
+	assert(bag.get_equipped("sword")==a)
+	assert(not bag.toggle_equipped_at(1))
+	assert(bag.get_equipped("sword")==a)
+	bag.equipment["sword"]=-1
+	bag.save_block_reason=""
 	assert(not bag.place_or_swap_v284(0,0,9,5,false))
 	assert(bag.get_position(0)==Vector2i(5,0))
 	assert(bag.GRID_PAGES==1 and bag.GRID_COLUMNS==11 and bag.GRID_ROWS==6)
@@ -49,6 +58,8 @@ func _verify() -> void:
 		assert(spawned!=null and lab.is_palette_lab_active())
 		assert(spawned.item_seed==sample.item_seed and spawned.cosmetic_uid==sample.cosmetic_uid and spawned.all_stats()==sample.all_stats())
 		assert(lab.get_equipped("sword")==spawned and not spawned.has_special_effect())
+		assert(lab.toggle_equipped_at(0) and lab.get_equipped("sword")==null)
+		assert(lab.toggle_equipped_at(0) and lab.get_equipped("sword")==spawned)
 		assert(spawned.birth_roll_uid_v1.is_empty() and spawned.birth_roll_code_v1.is_empty())
 		assert(not lab.save_game())
 		assert(not lab.place_or_swap_v284(0,1,0,0))

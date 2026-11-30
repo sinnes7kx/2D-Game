@@ -801,7 +801,7 @@ func _process(delta: float) -> void:
 		var hover_x: float = jump_direction.x * 2.0 * arc
 		var height: float = float(air_pose["height"])
 		body_art.position = BASE_ART_POS + Vector2(hover_x, -height)
-		body_art.rotation = float(air_pose["rotation"])
+		body_art.rotation = 0.0
 		body_art.scale = Vector2.ONE * (BASE_ART_SCALE + float(air_pose["stretch"]))
 		# Hand marker stays attached to her raised art, not the ground shadow.
 		hand.position = _hand_position_for_facing() + Vector2(hover_x, -height * 0.88)
@@ -1033,6 +1033,8 @@ func _resume_timed_action() -> void:
 	PLAYBACK.resume_action(body_art,action_animation_rate)
 
 func set_facing(direction: Vector2) -> void:
+	if jump_time_left>0.0:
+		return # Facing is committed at takeoff for the entire jump.
 	if direction.length_squared() < DIRECTIONS_V245.DEAD_ZONE_SQUARED:
 		return
 	facing_octant = DIRECTIONS_V245.octant(direction, facing_octant)
@@ -1340,7 +1342,6 @@ func _begin_jump() -> void:
 	previous_light = false
 	buffered_attack_valid = false
 	jump_duration = JUMP_DURATION
-	jump_time_left = jump_duration
 	jump_origin = global_position
 	collision_mask &= ~JUMPABLE_BARRIER_MASK
 	jump_attack_active = false
@@ -1354,6 +1355,7 @@ func _begin_jump() -> void:
 		jump_direction = Vector2.DOWN
 	jump_direction = jump_direction.normalized()
 	set_facing(_free_facing_direction(movement))
+	jump_time_left=jump_duration
 	body_art.speed_scale = 1.0
 	var clip: String = _diagonal_action_clip("jump", _weapon_motion_prefix(true) + facing_name)
 	_play_action_frames(clip, jump_duration)
@@ -1377,10 +1379,9 @@ func _begin_jump_attack(_from_heavy_button: bool = true) -> void:
 	jump_attack_triggered = false
 	heavy_attack = true
 	active_attack_style = _weapon_style()
-	attack_direction = _combat_aim_direction().normalized()
+	attack_direction = facing.normalized()
 	if attack_direction.length_squared() < 0.001:
 		attack_direction = jump_direction
-	set_facing(attack_direction)
 	jump_strike_direction = attack_direction
 	COMBAT_JUICE.play(get_tree().current_scene, global_position, "jump_swing", -14.0)
 	var attack_animation: String = ""
@@ -1396,24 +1397,7 @@ func _begin_jump_attack(_from_heavy_button: bool = true) -> void:
 	# The physical hit remains the existing single jump-hit event.
 	_play_action_frames(AIR_V203.air_name(attack_animation), maxf(0.26, jump_time_left))
 
-func _refresh_air_facing() -> void:
-	# Ranged draws, casts and committed strikes own their own animation.
-	if jump_attack_active or bow_draw_active or bow_time_left > 0.0 or crossbow_stage != 0:
-		return
-	var before: String = facing_eight_name
-	set_facing(_free_facing_direction(_movement_input()))
-	if before == facing_eight_name:
-		return
-	var clip: String = _diagonal_action_clip("jump", _weapon_motion_prefix(true) + facing_name)
-	if clip == str(body_art.animation) or not body_art.sprite_frames.has_animation(clip):
-		return
-	# Match the current point in the jump instead of restarting it.
-	var phase: float = clampf(1.0 - jump_time_left / maxf(0.01, jump_duration), 0.0, 0.999)
-	_play_action_frames(clip, jump_duration)
-	GENTLE.seek_phase(body_art, phase)
-
 func _advance_jump(delta: float) -> void:
-	_refresh_air_facing()
 	jump_time_left = maxf(0.0, jump_time_left - delta)
 	var progress: float = 1.0 - jump_time_left / maxf(0.01, jump_duration)
 	var speed_scale: float = 0.88 + 0.20 * sin(progress * PI)

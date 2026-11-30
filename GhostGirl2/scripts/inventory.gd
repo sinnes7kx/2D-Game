@@ -282,23 +282,40 @@ func equip_at(index: int) -> bool:
 	var item: GhostItemInstance = get_item(index)
 	if item == null or item.is_broken() or item.get_slot() == "none" or not equipment.has(item.get_slot()):
 		return false
+	var before: Dictionary=equipment.duplicate()
 	# A sword and wand share the active hand; equipping either holsters the other.
 	if item.get_slot() == "sword":
 		equipment["wand"] = -1
 	elif item.get_slot() == "wand":
 		equipment["sword"] = -1
 	equipment[item.get_slot()] = index
+	if not _commit_inventory_edit():
+		equipment=before
+		return false
 	equipment_changed.emit()
 	contents_changed.emit()
-	save_game()
 	return true
+
+# Shared Ctrl-click toggle. Both inventory surfaces use the same save-safe
+# equipment transaction; a rejected write never reports success.
+func toggle_equipped_at(index: int) -> bool:
+	var item: GhostItemInstance=get_item(index)
+	if item==null or not equipment.has(item.get_slot()):
+		return false
+	if equipped_index(item.get_slot())==index:
+		unequip(item.get_slot())
+		return equipped_index(item.get_slot())!=index
+	return equip_at(index)
 
 func unequip(slot: String) -> void:
 	if equipment.has(slot) and equipped_index(slot) >= 0:
+		var previous: int=equipped_index(slot)
 		equipment[slot] = -1
+		if not _commit_inventory_edit():
+			equipment[slot]=previous
+			return
 		equipment_changed.emit()
 		contents_changed.emit()
-		save_game()
 
 # Reserve the held item in its original slot until an atomic move commits.
 # Single-item swaps exchange footprints; multi-item overlap is never destructive.

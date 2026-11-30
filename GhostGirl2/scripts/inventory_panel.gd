@@ -9,7 +9,7 @@ signal cursor_drop_requested(index: int)
 const ITEM_MARKUP = preload("res://scripts/item_rich_text.gd")
 const LOOK_CHOICES_V219 = preload("res://scripts/visual_choices_v216.gd")
 ## Spatial 10x4 D2-style backpack, 8 pages; all item indices stay save-compatible.
-## Right-click to equip; drag to move; socketing and destruction use explicit actions.
+## Ctrl+left-click toggles equipment; drag to move; socketing and destruction use explicit actions.
 var inventory
 var selected_index: int = -1
 var selected_identity: GhostItemInstance
@@ -315,7 +315,8 @@ func _on_activate_item(index: int) -> void:
 	_on_slot_pressed(index)
 	var item: Variant = inventory.get_item(index)
 	if item != null and item.get_slot() != "none":
-		inventory.equip_at(index)
+		if not inventory.toggle_equipped_at(index):
+			notice.text="Equipment change unavailable; item preserved."
 		refresh()
 
 func _on_move_item(index: int, page: int, col: int, row: int) -> void:

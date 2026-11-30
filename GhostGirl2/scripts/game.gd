@@ -367,6 +367,9 @@ func _roll_sword_drop(original: GhostItemData, seed_value: int) -> GhostItemData
 		if posmod(seed_value, 97) == 0:
 			return preload("res://items/moonwisp_companion_v239.tres")
 		if posmod(seed_value, 113) == 0:
+			# Preserve the old halo lane and old saved resource path.
+			if posmod(int(seed_value/113),2)==0:
+				return preload("res://items/quiet_orbit_halo.tres")
 			return preload("res://items/v202_crescent_halo.tres")
 		return original
 	var sword_seed: int = int(seed_value / 7)
@@ -1155,12 +1158,13 @@ func cast_spell(direction: Vector2, charged: bool = false) -> void:
 	if inventory.get_equipped("wand") == null:
 		return
 	var bolt = MOON_SPELL_SCENE.instantiate()
-	add_child(bolt)
-	removed_room_items.append(bolt)
+	# Configure before _ready: the existing launch light reads position,
+	# charged/form and seeded color immediately when it enters the tree.
 	var aim: Vector2 = direction.normalized() if direction.length_squared() > 0.001 else player.facing
-	bolt.global_position = WAND_ANCHORS_V216.world_tip(player)
+	var launch_position: Vector2=WAND_ANCHORS_V216.world_tip(player)
+	bolt.position=to_local(launch_position)
 	var intended: Vector2 = player.spell_aim_point
-	bolt.direction = (intended - bolt.global_position).normalized() if intended.distance_squared_to(bolt.global_position) > 25.0 else aim
+	bolt.direction = (intended-launch_position).normalized() if intended.distance_squared_to(launch_position)>25.0 else aim
 	bolt.owner_rid = player.get_rid()
 	bolt.caster = player
 	bolt.damage = (35.0 if charged else 14.0) * (1.0 + inventory.get_stat_total("spell_power_pct") / 100.0) * _ethereal_wand_power()
@@ -1196,22 +1200,27 @@ func cast_spell(direction: Vector2, charged: bool = false) -> void:
 		var release_fx: Node2D = Node2D.new()
 		release_fx.set_script(WAND_RELEASE_SCRIPT_V156)
 		add_child(release_fx)
-		release_fx.global_position = bolt.global_position
+		release_fx.global_position = launch_position
 		release_fx.call("configure", bolt.effect_color, bolt.accent_color, bolt.gradient_c, wand.visual_seed(), charged, wand.visual_signature(), wand.mythic_layer_variant())
 
 	if wand != null and wand.active_weapon_mod(room == "lanternhaven") == "returning_projectiles":
 		bolt.can_return = true
 		bolt.damage *= 0.85
-	if wand != null and wand.active_weapon_mod(room == "lanternhaven") == "extra_projectiles":
+	var extra_volley: bool=wand!=null and wand.active_weapon_mod(room=="lanternhaven")=="extra_projectiles"
+	if extra_volley:
+		bolt.damage*=0.50
+	add_child(bolt)
+	removed_room_items.append(bolt)
+	if extra_volley:
 		var mod = preload("res://scripts/weapon_mods_v250.gd")
 		var original_heading: Vector2 = bolt.direction
-		bolt.damage *= 0.50
 		for index in [0, 2]:
 			var extra = MOON_SPELL_SCENE.instantiate()
 			mod.copy_launch(bolt, extra, ["owner_rid", "caster", "damage", "charged", "speed", "element_index", "effect_motif", "full_palette", "effect_color", "accent_color", "gradient_c", "rare_signature", "mythic_layer_variant", "trail_style", "effect_tier", "impact_style", "spell_form", "effect_seed"])
 			extra.direction = original_heading.rotated(mod.angle(index, 3))
+			extra.secondary_projectile=true
+			extra.position=bolt.position
 			add_child(extra)
-			extra.global_position = bolt.global_position
 			removed_room_items.append(extra)
 	_wear_cast_wand(wand)
 

@@ -98,10 +98,11 @@ stretch_mode = 5
 
 [node name="Wings" type="Button" parent="Layout/EquipmentSlots" unique_id=1912665575]
 layout_mode = 0
-offset_left = 282.0
+offset_left = 334.0
 offset_top = 0.0
-offset_right = 466.0
-offset_bottom = 78.0
+offset_right = 414.0
+offset_bottom = 80.0
+icon_alignment = 1
 theme_override_colors/font_color = Color(0.76, 0.66, 0.61, 1)
 theme_override_colors/font_disabled_color = Color(0.52, 0.48, 0.48, 1)
 theme_override_font_sizes/font_size = 12
@@ -114,10 +115,11 @@ expand_icon = true
 
 [node name="Companion" type="Button" parent="Layout/EquipmentSlots"]
 layout_mode = 0
-offset_left = 12.0
+offset_left = 52.0
 offset_top = 12.0
-offset_right = 192.0
+offset_right = 152.0
 offset_bottom = 112.0
+icon_alignment = 1
 theme_override_colors/font_color = Color(0.76, 0.66, 0.61, 1)
 theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("SlotIron")
@@ -129,10 +131,11 @@ expand_icon = true
 
 [node name="Helm" type="Button" parent="Layout/EquipmentSlots"]
 layout_mode = 0
-offset_left = 556.0
+offset_left = 596.0
 offset_top = 12.0
-offset_right = 736.0
+offset_right = 696.0
 offset_bottom = 112.0
+icon_alignment = 1
 theme_override_colors/font_color = Color(0.76, 0.66, 0.61, 1)
 theme_override_colors/font_disabled_color = Color(0.52, 0.48, 0.48, 1)
 theme_override_font_sizes/font_size = 11
@@ -145,10 +148,11 @@ expand_icon = true
 
 [node name="Dress" type="Button" parent="Layout/EquipmentSlots" unique_id=1340228098]
 layout_mode = 0
-offset_left = 282.0
+offset_left = 334.0
 offset_top = 342.0
-offset_right = 466.0
+offset_right = 414.0
 offset_bottom = 422.0
+icon_alignment = 1
 theme_override_colors/font_color = Color(0.76, 0.66, 0.61, 1)
 theme_override_colors/font_disabled_color = Color(0.52, 0.48, 0.48, 1)
 theme_override_font_sizes/font_size = 12
@@ -161,10 +165,11 @@ expand_icon = true
 
 [node name="Trinket" type="Button" parent="Layout/EquipmentSlots" unique_id=720210023]
 layout_mode = 0
-offset_left = 12.0
+offset_left = 52.0
 offset_top = 142.0
-offset_right = 192.0
+offset_right = 152.0
 offset_bottom = 242.0
+icon_alignment = 1
 theme_override_colors/font_color = Color(0.76, 0.66, 0.61, 1)
 theme_override_colors/font_disabled_color = Color(0.52, 0.48, 0.48, 1)
 theme_override_font_sizes/font_size = 12
@@ -177,10 +182,11 @@ expand_icon = true
 
 [node name="Charm" type="Button" parent="Layout/EquipmentSlots" unique_id=1100446088]
 layout_mode = 0
-offset_left = 556.0
+offset_left = 596.0
 offset_top = 142.0
-offset_right = 736.0
+offset_right = 696.0
 offset_bottom = 242.0
+icon_alignment = 1
 theme_override_colors/font_color = Color(0.76, 0.66, 0.61, 1)
 theme_override_colors/font_disabled_color = Color(0.52, 0.48, 0.48, 1)
 theme_override_font_sizes/font_size = 12
@@ -193,10 +199,11 @@ expand_icon = true
 
 [node name="Wand" type="Button" parent="Layout/EquipmentSlots" unique_id=1143376054]
 layout_mode = 0
-offset_left = 12.0
+offset_left = 52.0
 offset_top = 272.0
-offset_right = 192.0
+offset_right = 152.0
 offset_bottom = 372.0
+icon_alignment = 1
 theme_override_colors/font_color = Color(0.76, 0.66, 0.61, 1)
 theme_override_colors/font_disabled_color = Color(0.52, 0.48, 0.48, 1)
 theme_override_font_sizes/font_size = 12
@@ -209,10 +216,11 @@ expand_icon = true
 
 [node name="Sword" type="Button" parent="Layout/EquipmentSlots" unique_id=1376239204]
 layout_mode = 0
-offset_left = 556.0
+offset_left = 596.0
 offset_top = 272.0
-offset_right = 736.0
+offset_right = 696.0
 offset_bottom = 372.0
+icon_alignment = 1
 theme_override_colors/font_color = Color(0.76, 0.66, 0.61, 1)
 theme_override_font_sizes/font_size = 12
 theme_override_styles/normal = SubResource("SlotIron")
@@ -238,5 +246,5 @@ bbcode_enabled = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.55, 0.58, 1)
 theme_override_font_sizes/font_size = 12
-text = "CLICK occupied slot to unequip  ·  I / C to close"
+text = "CTRL + CLICK to equip / unequip  ·  I / C to close"
 horizontal_alignment = 1

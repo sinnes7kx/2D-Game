@@ -40,6 +40,7 @@ const POWERS: Dictionary = {
 	"hunter_sable_dress":["Night Mourning","stamina_efficiency_pct",8,"vitality_pct",7],
 	"moonwisp_companion_v239":["Last Lantern","stamina_recovery_pct",8,"move_speed_pct",2],
 	"v202_crescent_halo":["Saint Eclipse","spell_power_pct",8,"stamina_recovery_pct",8],
+	"quiet_orbit_halo":["Unbroken Orbit","spell_power_pct",8,"cast_speed_pct",6],
 	"v202_moonlit_tiara":["Pale Coronation","vitality_pct",8,"cast_speed_pct",6],
 	"v202_starfall_diadem":["Heaven's Tears","spell_power_pct",13,"cast_speed_pct",5],
 	"v202_rose_horns":["Briar Crown","poise_power_pct",10,"heavy_power_pct",6],

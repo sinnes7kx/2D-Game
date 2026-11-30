@@ -25,13 +25,31 @@ func _verify() -> void:
     var game: Node = GAME.new()
     var original: GhostItemData = load("res://items/dusk_needle.tres") as GhostItemData
     var seen: Dictionary = {}
-    for i in range(1, 25):
+    # The elemental lane added in #230 expands this deterministic pool.
+    # Enumerate a full combined period, not the old 24-roll sample.
+    for i in range(1, 2311):
         var found: GhostItemData = game.call("_roll_sword_drop", original, i * 23) as GhostItemData
         if found != null and found.weapon_style == "bow":
             seen[str(found.item_id)] = true
-    if seen.size() != 6:
-        _fail("Six bows not obtainable in the existing bow lane")
-        return
+    var expected: Array[String]=["thornrose_bow","moonveil_bow","blackthorn_bow_v234","reliquary_silver_bow_v234","mourning_yew_bow_v238","vesper_recurve_bow_v238","frostveil_bow_v277","winterthorn_bow","cinder_yew_bow","dawnlace_bow"]
+    for id in expected:
+        if not seen.has(id):
+            _fail("Bow missing from the expanded drop lane: "+id)
+            return
+    assert(seen.size()==expected.size())
+    var old_halo: GhostItemData=game.call("_roll_sword_drop",original,113) as GhostItemData
+    var new_halo: GhostItemData=game.call("_roll_sword_drop",original,226) as GhostItemData
+    assert(old_halo.item_id=="v202_crescent_halo" and old_halo.equip_slot=="wings")
+    assert(new_halo.item_id=="quiet_orbit_halo" and new_halo.equip_slot=="trinket")
+    var halo: GhostItemInstance=GhostItemGenerator.create(new_halo,234226,"unique")
+    assert(HEAD.is_halo_item(halo) and halo.display_name()=="The Quiet Orbit")
+    var trinket: GhostItemInstance=GhostItemGenerator.create(preload("res://items/mourning_locket.tres"),234227,"rare")
+    assert(not HEAD.is_halo_item(trinket))
+    var inv: Node=preload("res://scripts/inventory.gd").new()
+    var saved: Dictionary=inv._serialize_item(halo,Vector2i.ZERO)
+    var recovered: GhostItemInstance=inv._deserialize_item(saved)
+    assert(recovered!=null and recovered.get_slot()=="trinket" and recovered.cosmetic_uid==halo.cosmetic_uid)
+    inv.free()
     game.free()
     for face in ["front", "back", "left", "right"]:
         if HEAD.body_halo_center(null, face, false) != HEAD.halo_center(face, "idle_" + face, 0, false):

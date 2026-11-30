@@ -137,6 +137,35 @@ func _verify() -> void:
     dial_source.value=0.0
     assert(is_zero_approx(dial_source.ratio))
     dial_source.free()
+    # The neutral/recovered ring pose must share the same source wrist as
+    # the weapon rig, including flip and sprite offset.
+    var carry_rules=preload("res://scripts/cardinal_paired_carry_v296.gd")
+    var ring_body: AnimatedSprite2D=AnimatedSprite2D.new()
+    var ring_frames: SpriteFrames=SpriteFrames.new()
+    ring_frames.add_animation("idle_front")
+    var ring_tile: Texture2D=load(carry_rules.source_path("idle_front",0)) as Texture2D
+    assert(ring_tile!=null)
+    ring_frames.add_frame("idle_front",ring_tile)
+    ring_body.sprite_frames=ring_frames
+    ring_body.animation="idle_front"
+    ring_body.offset=Vector2(3,-7)
+    var ring_anchor: Vector2=carry_rules.grip("idle_front",0,1)
+    assert(HEAD.ring_wrist_local(ring_body,"front").is_equal_approx(ring_anchor+ring_body.offset))
+    ring_body.flip_h=true
+    assert(HEAD.ring_wrist_local(ring_body,"front").is_equal_approx(Vector2(-ring_anchor.x,ring_anchor.y)+ring_body.offset))
+    ring_body.free()
+    var equipment_scene: Node=preload("res://scenes/equipment_panel.tscn").instantiate()
+    var slot_panel: Control=equipment_scene.get_node("Layout/EquipmentSlots")
+    for slot in ["Wings","Dress","Companion","Trinket","Wand","Helm","Charm","Sword"]:
+        var well: Button=slot_panel.get_node(slot)
+        assert(is_equal_approx(well.size.x,well.size.y))
+        assert(well.icon_alignment==HORIZONTAL_ALIGNMENT_CENTER)
+    equipment_scene.free()
+    var lore=preload("res://scripts/item_rich_text.gd")
+    var dress_item: GhostItemInstance=GhostItemGenerator.create(preload("res://items/thornlace_dress.tres"),23299,"rare")
+    assert(not lore.flavour_markup(dress_item,false,true).is_empty())
+    assert(lore.flavour_markup(dress_item,false,false)==lore.flavour_markup(dress_item,true,false))
+    assert(preload("res://scripts/equipment_panel.gd").empty_slot_hint("trinket")=="Headgear")
     for screen_width in [960.0,1280.0,1648.0,1920.0]:
         var cluster: Dictionary=HUD_SKIN.resource_layout(screen_width)
         var frame: Rect2=cluster["frame"]
@@ -148,6 +177,7 @@ func _verify() -> void:
         var strip_width: float=HUD_SKIN.action_strip_width(screen_width)
         var strip: Rect2=Rect2((screen_width-strip_width)*0.5,-113,strip_width,106)
         assert(frame.encloses(face))
+        assert(face.size.x>=112.0 and face.size.y>=124.0)
         assert(frame.end.x<hp_dial.position.x and hp_dial.end.x<sp_dial.position.x)
         assert(sp_dial.end.y<-54.0 and frame.end.y<-54.0)
         assert(not strip.intersects(frame) and not strip.intersects(hp_dial) and not strip.intersects(sp_dial))

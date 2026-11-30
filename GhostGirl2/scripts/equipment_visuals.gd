@@ -60,9 +60,8 @@ func _item_has_ambient_particles(item: GhostItemInstance) -> bool:
 
 func _rebuild_ambient_sources(feather: GhostItemInstance, amulet: GhostItemInstance, wand_item: GhostItemInstance) -> void:
 	ambient_particle_sources.clear()
-	var fabric: GhostItemInstance = inventory.get_equipped("dress") if inventory != null else null
-	if _item_has_ambient_particles(fabric):
-		ambient_particle_sources.append({"anchor": Vector2(0, 8), "radius": Vector2(18, 34), "color": _item_ambient_color(fabric), "palette": fabric.effect_dot_colors(), "category": fabric.special_effect_v303, "count": 4})
+	# Fabric has its own restrained seeded glints. Do not duplicate them
+	# with the generic floating ambient particle cluster.
 	if _item_has_ambient_particles(feather):
 		ambient_particle_sources.append({"anchor": Vector2(0, -76), "radius": Vector2(16, 10), "color": _item_ambient_color(feather), "palette": feather.effect_dot_colors(), "category": feather.special_effect_v303, "count": 3})
 	if _item_has_ambient_particles(amulet):
@@ -84,9 +83,11 @@ func _rebuild_ambient_sources(feather: GhostItemInstance, amulet: GhostItemInsta
 		var anchor: Vector2 = Vector2(0, 7)
 		if slot in ["wings", "helm"]:
 			anchor = Vector2(0, -76)
-		var halo_particle: bool = slot in ["trinket", "charm"]
+		var halo_particle: bool = slot=="trinket"
+		if slot=="charm":
+			continue # Never put ring/jewel particles above her head.
 		if halo_particle and gear != amulet:
-			continue # Only the visible accessory supplies halo particles.
+			continue
 		for jewel in gear.socketed:
 			if not (jewel is Dictionary):
 				continue
@@ -183,19 +184,16 @@ func refresh() -> void:
 	last_dress = fabric
 	last_dress_palette = fabric.palette_index if fabric != null else -1
 	dress_signature = fabric.visual_signature() if fabric != null else 0
-	dress_aura_enabled = dress_signature in [4, 5]
+	dress_aura_enabled = false # Seeded fabric glints, not overhead dress halos.
 	if fabric != null:
 		var cloth_gradient: Array[Color] = fabric.glow_gradient_colors()
 		dress_glow_color = cloth_gradient[0]
 		dress_glow_color_b = cloth_gradient[-1]
 		dress_palette = cloth_gradient
-	# Signature 4 owns a constant halo. The old blinking drawn-body aura is
-	# skipped for this signature, while small firefly particles remain.
+	# Retain the legacy node for scene compatibility, but never render a
+	# dress as an overhead halo. Original fabric pixels remain untouched.
 	if mythic_dress_halo != null:
-		mythic_dress_halo.visible = dress_signature == 4
-		if dress_signature == 4:
-			var halo_tint: Color = dress_glow_color.lerp(dress_glow_color_b, 0.52).lightened(0.31)
-			mythic_dress_halo.modulate = Color(halo_tint.r, halo_tint.g, halo_tint.b, 0.42)
+		mythic_dress_halo.visible = false
 	var cloth_shader: ShaderMaterial = player_art.material as ShaderMaterial
 	if cloth_shader != null:
 		cloth_shader.set_shader_parameter("tint_strength", 0.0)
@@ -212,10 +210,10 @@ func refresh() -> void:
 	if accessories_glow:
 		accessory_color = feather.glow_gradient_colors()[1]
 	var amulet: GhostItemInstance = inventory.get_equipped("trinket")
-	if amulet == null:
-		amulet = inventory.get_equipped("charm")
-	# Existing charm/trinket stats and identity stay intact; its presentation
-	# now belongs to the seeded head halo, not the floating chest sprite.
+	if not HEAD_COSMETICS_V202.is_halo_item(amulet):
+		amulet=null
+	# Only genuine halo headgear supplies halo particles; old trinkets
+	# and ring/charm equipment retain stats without creating false halos.
 	pendant.hide()
 	var weapon: GhostItemInstance = inventory.get_equipped("sword")
 	if weapon == null:
@@ -326,7 +324,7 @@ func _draw() -> void:
 			var face: String = str(get_parent().get("facing_name"))
 			var crown: bool = inventory.get_equipped("helm") != null
 			var accessory: GhostItemInstance = inventory.get_equipped("wings")
-			if accessory != null and accessory.definition != null and str(accessory.definition.item_id) == "v202_crescent_halo":
+			if HEAD_COSMETICS_V202.is_halo_item(accessory) and not HEAD_COSMETICS_V202.is_halo_item(inventory.get_equipped("trinket")):
 				continue # The dedicated crescent already has its own light.
 			anchor = HEAD_COSMETICS_V202.body_halo_center(player_art, face, crown)
 		_draw_firefly_cluster(anchor, src.get("radius", Vector2(10, 10)), src.get("color", Color(0.85, 0.8, 0.95, 1.0)), int(src.get("count", 2)), int(src.get("category",0)), src.get("palette",[]))
@@ -336,7 +334,7 @@ func _draw() -> void:
 		for i in range(3):
 			var p: Vector2 = Vector2(cos(aura_time * 0.8 + i * 2.1) * 14.0, -31.0 + sin(aura_time + i * 2.1) * 10.0)
 			draw_circle(p, 1.5, Color(accessory_color.r, accessory_color.g, accessory_color.b, 0.17))
-	if last_dress != null and (last_dress.has_special_effect() or dress_ethereal_alpha<1.0) and ETHEREAL_FX.intensity > 0.0:
+	if last_dress != null and (last_dress.has_special_effect() or dress_signature>=4 or dress_ethereal_alpha<1.0) and ETHEREAL_FX.intensity > 0.0:
 		_draw_dress_sparkles()
 	if not dress_aura_enabled:
 		return
@@ -418,20 +416,29 @@ func _draw_ethereal_shine() -> void:
 			draw_line(point - Vector2(0, 2.4), point + Vector2(0, 2.4), Color(ink.r, ink.g, ink.b, brightness * 0.65), 0.7, true)
 
 func _draw_dress_sparkles() -> void:
-	var count: int = 7 if last_dress.has_special_effect() else 4
-	if dress_signature >= 4 or dress_ethereal_alpha < 1.0:
-		count += 4
+	# Tiny seeded threads stay on the bodice/skirt, never recolor the dress.
+	var seed_value: int=last_dress.visual_seed()
+	var count: int=10 if last_dress.has_special_effect() else 6
+	var variant: int=posmod(seed_value,3)
+	# The saved seed selects a sparse glint, cross-star or rolling shimmer.
+	# Avoid the old broad body aura; keep the existing small overlay budget.
 	for i in range(count):
-		var life: float = fposmod(aura_time * (0.32 + float(i % 4) * 0.05) + float(i) / float(count), 1.0)
-		var a: float = aura_time * 0.85 + float(i) * 2.4
-		var point: Vector2 = Vector2(8.0 + sin(a) * (18.0 + float(i % 3) * 5.0), -25.0 + life * 76.0)
-		var ink: Color = GhostCosmeticRNGV152.sample_palette(dress_palette, float(i) / float(count)).lerp(Color.WHITE, 0.48)
-		var gain: float = ETHEREAL_FX.alpha(pow(sin(life * PI), 2.0) * 0.83)
-		draw_circle(point, 5.0, Color(ink.r, ink.g, ink.b, gain * 0.12))
-		draw_circle(point, 1.55, Color(ink.r, ink.g, ink.b, gain))
-		if i % 2 == 0:
-			draw_line(point - Vector2(3.0, 0), point + Vector2(3.0, 0), Color(ink.r, ink.g, ink.b, gain * 0.8), 0.85, true)
-			draw_line(point - Vector2(0, 3.0), point + Vector2(0, 3.0), Color(ink.r, ink.g, ink.b, gain * 0.8), 0.85, true)
+		var place: float=float(posmod(seed_value+7919*i,997))/997.0
+		var across: float=float(posmod(seed_value+104729*i,991))/990.0*2.0-1.0
+		var y: float=5.0+place*49.0
+		var width: float=lerpf(9.0,20.0,place)
+		var point: Vector2=Vector2(across*width,y)
+		var life: float=fposmod(aura_time*(0.25+float(i%3)*0.065)+float(posmod(seed_value+i*53,127))/127.0,1.0)
+		if variant==2:
+			life=fposmod(aura_time*0.36-place*0.52+float(posmod(seed_value,127))/127.0,1.0)
+		var exponent: float=10.0 if variant==0 else (5.0 if variant==1 else 2.5)
+		var gain: float=ETHEREAL_FX.alpha(pow(sin(life*PI),exponent)*0.76)
+		var ink: Color=GhostCosmeticRNGV152.sample_palette(dress_palette,place).lerp(Color.WHITE,0.65)
+		draw_circle(point,2.3,Color(ink.r,ink.g,ink.b,gain*0.15))
+		draw_circle(point,0.8,Color(ink.r,ink.g,ink.b,gain))
+		if variant==1 or (variant==2 and i%2==0):
+			draw_line(point-Vector2(1.8,0),point+Vector2(1.8,0),Color(ink.r,ink.g,ink.b,gain*0.7),0.6,true)
+			draw_line(point-Vector2(0,1.8),point+Vector2(0,1.8),Color(ink.r,ink.g,ink.b,gain*0.7),0.6,true)
 
 # All separately drawn weapon layers have their own material. Only legacy
 # baked sword/dagger/spear art needs a frame-guide protection corridor.

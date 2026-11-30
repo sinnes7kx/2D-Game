@@ -100,6 +100,16 @@ func _initialize() -> void:
 	light_fx.set_intensity(previous_fx)
 	light_vignette.free()
 	assert(elements.cold_duration(2)==1.8 and elements.cold_factor(2)==0.68)
+	var puzzle_rules=preload("res://scripts/combat/elemental_spell_environment.gd")
+	assert(is_equal_approx(puzzle_rules.circle_entry(Vector2.ZERO,Vector2(100,0),Vector2(60,0),10.0),0.5))
+	assert(puzzle_rules.circle_entry(Vector2.ZERO,Vector2(40,0),Vector2(60,0),10.0)<0.0)
+	assert(puzzle_rules.circle_entry(Vector2.ZERO,Vector2(100,0),Vector2(60,20),10.0)<0.0)
+	assert(puzzle_rules.circle_entry(Vector2.ZERO,Vector2(100,0),Vector2.ZERO,10.0)==0.0)
+	for element in [1,2,3]:
+		assert(puzzle_rules.can_activate(element,false,false))
+		assert(not puzzle_rules.can_activate(element,true,false))
+		assert(not puzzle_rules.can_activate(element,false,true))
+	assert(not puzzle_rules.can_activate(-1,false,false))
 	var winter: GhostItemInstance=GhostItemGenerator.create(load("res://items/winterthorn_bow.tres") as GhostItemData,444,"unique")
 	assert(markup.item_info(winter,false).contains("Cold as a Woman's Heart"))
 	var item_storage=preload("res://scripts/inventory.gd").new()
@@ -122,6 +132,9 @@ func _initialize() -> void:
 	assert(barrier_shot.call("_check_elemental_barrier",{"collider":bridge.get_node("UnfrozenBarrier")},false))
 	assert(float(bridge.get("frozen_left"))>0.0)
 	assert(not barrier_shot.call("_check_elemental_barrier",{},false))
+	assert(puzzle_rules.barrier_target({"collider":bridge.get_node("UnfrozenBarrier")},2)==bridge)
+	assert(puzzle_rules.barrier_target({"collider":bridge.get_node("UnfrozenBarrier")},1)==null)
+	assert(puzzle_rules.barrier_target({},2)==null)
 	barrier_shot.free()
 	bridge.free()
 	var drywood: Node2D=preload("res://scripts/elemental_flammable_v139.gd").new()
@@ -158,7 +171,7 @@ func _initialize() -> void:
 	burn.apply(16.0)
 	assert(burn.advance(3.0)==16.0) # catch-up remains bounded to two ticks
 	assert(burn.advance(1.0)==0.0)
-	assert(innate.POWERS.size()==59)
+	assert(innate.POWERS.size()==60)
 	var resources: Array[String] = []
 	_collect_equipment_paths_v274("res://items",resources)
 	var covered: int = 0
@@ -177,7 +190,7 @@ func _initialize() -> void:
 		assert(not unique_names.has(label),"Duplicate unique power: "+label)
 		unique_names[label]=true
 		covered+=1
-	assert(covered==98)
+	assert(covered==99)
 	var passive_item: GhostItemInstance = GhostItemGenerator.create(preload("res://items/bloodrose_falchion.tres"),123456,"unique")
 	var fixed_bonus: Dictionary = innate.bonuses(passive_item)
 	assert(fixed_bonus.size()==2)
