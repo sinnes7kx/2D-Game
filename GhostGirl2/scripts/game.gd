@@ -198,6 +198,11 @@ const CROSSBOW_LOOT_V236 = [
 	preload("res://items/vesper_latch_crossbow_v237.tres"),
 	preload("res://items/ossuary_arbalest_v237.tres")
 ]
+const ELEMENTAL_BOW_LOOT = [
+	preload("res://items/winterthorn_bow.tres"),
+	preload("res://items/cinder_yew_bow.tres"),
+	preload("res://items/dawnlace_bow.tres")
+]
 const BOW_LOOT_TABLE = [
 	preload("res://items/thornrose_bow.tres"),
 	preload("res://items/moonveil_bow.tres"),
@@ -282,6 +287,9 @@ func _ready() -> void:
 	var grade: CanvasLayer = preload("res://scripts/gothic_grade_v277.gd").new()
 	grade.name="GothicGradeV277"
 	add_child(grade)
+	var light_feedback: CanvasLayer=preload("res://scripts/ui/light_vignette.gd").new()
+	light_feedback.name="LightVignette"
+	add_child(light_feedback)
 	var score: AudioStreamPlayer=preload("res://scripts/world/continuous_score_v315.gd").new()
 	score.name="ContinuousScoreV315"
 	add_child(score)
@@ -343,6 +351,9 @@ func _roll_sword_drop(original: GhostItemData, seed_value: int) -> GhostItemData
 			return CROSSBOW_LOOT_V236[posmod(int(seed_value / 115), CROSSBOW_LOOT_V236.size())] as GhostItemData
 		if posmod(int(seed_value / 23), 7) == 0:
 			return preload("res://items/frostveil_bow_v277.tres")
+		# Independent new-base lane, keeping the crossbow and Frostveil lanes.
+		if posmod(int(seed_value / 23), 11) < 3:
+			return ELEMENTAL_BOW_LOOT[posmod(int(seed_value / 23), 11)] as GhostItemData
 		return BOW_LOOT_TABLE[posmod(int(seed_value / 23), BOW_LOOT_TABLE.size())] as GhostItemData
 	# New v2.03 blunt heads arrive in a small separate new-drop lane.
 	# Preserve the existing 1/7 sword table index mapping for old seeds.
@@ -384,6 +395,9 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	var light_feedback: Node=get_node_or_null("LightVignette")
+	if is_instance_valid(light_feedback):
+		light_feedback.call("clear")
 	var score: Node=get_node_or_null("ContinuousScoreV315")
 	if is_instance_valid(score):
 		score.call("set_room",room)
@@ -1158,6 +1172,10 @@ func cast_spell(direction: Vector2, charged: bool = false) -> void:
 	# This is one gameplay projectile even for twin/triple wisps or beams.
 	var wand: GhostItemInstance = inventory.get_equipped("wand")
 	if wand != null:
+		var elemental_rules=preload("res://scripts/combat/unique_elements.gd")
+		var elemental: Dictionary=elemental_rules.wand_profile(wand)
+		bolt.element_index=int(elemental.get("element",-1))
+		bolt.damage=elemental_rules.spell_power(bolt.damage,wand)
 		var appearance: Dictionary = wand.effect_rolls()
 		bolt.effect_motif = int(appearance["motif"])
 		# Cosmetic colour is entirely independent from damage/loot rolls.
@@ -1190,7 +1208,7 @@ func cast_spell(direction: Vector2, charged: bool = false) -> void:
 		bolt.damage *= 0.50
 		for index in [0, 2]:
 			var extra = MOON_SPELL_SCENE.instantiate()
-			mod.copy_launch(bolt, extra, ["owner_rid", "caster", "damage", "charged", "speed", "effect_motif", "full_palette", "effect_color", "accent_color", "gradient_c", "rare_signature", "mythic_layer_variant", "trail_style", "effect_tier", "impact_style", "spell_form", "effect_seed"])
+			mod.copy_launch(bolt, extra, ["owner_rid", "caster", "damage", "charged", "speed", "element_index", "effect_motif", "full_palette", "effect_color", "accent_color", "gradient_c", "rare_signature", "mythic_layer_variant", "trail_style", "effect_tier", "impact_style", "spell_form", "effect_seed"])
 			extra.direction = original_heading.rotated(mod.angle(index, 3))
 			add_child(extra)
 			extra.global_position = bolt.global_position

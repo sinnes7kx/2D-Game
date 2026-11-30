@@ -2,6 +2,7 @@ extends Node2D
 const RelicPaletteV139 = preload("res://scripts/procedural_relic_palette_v139.gd")
 const ARROW_AUDIO = preload("res://scripts/arrow_impact_audio_v233.gd")
 const ARCHERY_ENV = preload("res://scripts/archery_environment_v272.gd")
+const UNIQUE_ELEMENTS=preload("res://scripts/combat/unique_elements.gd")
 const EMBED = preload("res://scripts/embedded_arrow_v272.gd")
 var physical_archery: bool = true
 var ignited_v272: bool = false
@@ -25,6 +26,8 @@ var trail_style: int = 0
 var visual_variant: int = -1
 # v1.38 independent saved bow visual/puzzle rolls.
 var element_index: int = 0
+# Captured at launch from the genuine equipped unique, not its cosmetic roll.
+var fixed_element: int = -1
 var formation_index: int = 0
 var bow_glow_index: int = 0
 var bow_trail_index: int = 0
@@ -99,8 +102,13 @@ func _physics_process(delta: float) -> void:
 	# even when it strikes a wall or creature. This does not add damage.
 	if not is_crossbow_bolt and not returning and not secondary_projectile and element_index == 3:
 		_reveal_hidden_near_sweep(start, end)
-	if not is_crossbow_bolt and not returning and not secondary_projectile and _check_world_elements(start, end):
-		return
+	if not is_crossbow_bolt and not returning and not secondary_projectile:
+		if _check_elemental_barrier(wall,end_ignited):
+			_impact(end,"water")
+			queue_free()
+			return
+		if _check_world_elements(start,end):
+			return
 	# Charged jump shots can strike painted moon targets. This is checked
 	# against the SAME swept segment as walls/enemies, without extra arrows.
 	if not is_crossbow_bolt and not returning and not secondary_projectile and _check_elemental_targets(start, end):
@@ -136,10 +144,14 @@ func _physics_process(delta: float) -> void:
 			hit_ids[target_id] = true
 			ignited_v272=_fire_at_v272(start,point)
 			var material: String = ARROW_AUDIO.material_for(target, "flesh")
-			target.call("hit", ARCHERY_ENV.impact_power(damage,ignited_v272), contact_stagger_v276())
+			target.call("hit", ARCHERY_ENV.impact_power(damage,ignited_v272), UNIQUE_ELEMENTS.stagger_power(contact_stagger_v276(),fixed_element))
 			confirmed_contact_v276(target,point)
+			if fixed_element==3 and is_instance_valid(target) and not target.is_queued_for_deletion() and target.has_method("apply_light_blindness"):
+				target.call("apply_light_blindness")
+			if fixed_element==1 and is_instance_valid(target) and not target.is_queued_for_deletion() and target.has_method("apply_elemental_burn"):
+				target.call("apply_elemental_burn", damage*0.10)
 			if ARCHERY_ENV.effective_element(element_index,ignited_v272) == 2 and target.has_method("apply_frost_slow") and is_instance_valid(target) and not target.is_queued_for_deletion():
-				target.call("apply_frost_slow", 1.35, 0.78)
+				target.call("apply_frost_slow", UNIQUE_ELEMENTS.cold_duration(fixed_element), UNIQUE_ELEMENTS.cold_factor(fixed_element))
 			_impact(point, material)
 			if not returning and (not charged or hit_ids.size() >= 2):
 				if can_return:
@@ -201,6 +213,20 @@ func _freeze_water_on_sweep(start: Vector2, end: Vector2) -> bool:
 			if bool(water.call("freeze_arrow_segment", start, end, 10.0)):
 				return true
 	return false
+
+# An actual collision with the unfrozen bridge can clip the arrow before
+# its center-radius trigger. The struck barrier belongs to that puzzle;
+# do not extend the swept segment through unrelated walls.
+func _check_elemental_barrier(wall: Dictionary, ignited: bool) -> bool:
+	if ARCHERY_ENV.effective_element(element_index,ignited)!=2:
+		return false
+	var collider: Node=wall.get("collider") as Node
+	if not is_instance_valid(collider) or collider.name!="UnfrozenBarrier":
+		return false
+	var bridge: Node=collider.get_parent()
+	if not is_instance_valid(bridge) or not bridge.is_in_group("v139_elemental_world") or not bridge.has_method("on_elemental_arrow_hit"):
+		return false
+	return bool(bridge.call("on_elemental_arrow_hit",2,formation_index,charged,launched_in_air))
 
 func _check_world_elements(start: Vector2, end: Vector2) -> bool:
 	var segment: Vector2 = end - start
@@ -421,4 +447,4 @@ func _draw_fire_v272() -> void:
 	draw_line(tip,tip-direction*12.0,Color(1.0,0.84,0.44,0.86),1.7,true)
 
 func _fire_at_v272(start: Vector2,end: Vector2) -> bool:
-	return ignited_v272 or (physical_archery and ARCHERY_ENV.crosses_fire(self,start,end))
+	return UNIQUE_ELEMENTS.can_collect_fire(fixed_element) and (ignited_v272 or (physical_archery and ARCHERY_ENV.crosses_fire(self,start,end)))

@@ -598,6 +598,9 @@ func apply_cosmetic_seed(number: int) -> void:
 		bow_trail_index = int(bow_look["trail"])
 		bow_detail_index = int(bow_look["detail"])
 
+func fixed_bow_element() -> int:
+	return preload("res://scripts/combat/unique_elements.gd").fixed_element(self)
+
 func bow_rolls() -> Dictionary:
 	var defaults: Dictionary = GhostBowImprintsV138.roll(visual_seed(), quality)
 	var imprint: Dictionary = {
@@ -607,6 +610,9 @@ func bow_rolls() -> Dictionary:
 		"trail": bow_trail_index if bow_trail_index >= 0 else int(defaults["trail"]),
 		"detail": bow_detail_index if bow_detail_index >= 0 else int(defaults["detail"])
 	}
+	var fixed: int = fixed_bow_element()
+	if fixed>=0:
+		imprint["element"]=fixed
 	imprint["procedural"] = RelicPaletteV139.build(visual_seed(), quality, int(imprint["element"]))
 	return imprint
 

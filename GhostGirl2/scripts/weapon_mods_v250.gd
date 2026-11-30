@@ -13,6 +13,9 @@ const LABELS: Dictionary = {
 	"cleaving": "25% Wider Melee Attack Arc"
 }
 const NAMES: Dictionary = {
+	"winterthorn_bow": "Winter's Bite",
+	"cinder_yew_bow": "The Widow's Pyre",
+	"dawnlace_bow": "Saint's Last Light",
 	"seraph_reaper_v292": "Seraph Reaper",
 	"ivory_duelist_rapier_v286": "Ivory Riposte",
 	"nightglass_rapier_v286": "Nightglass Reversal",
