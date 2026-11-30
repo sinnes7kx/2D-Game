@@ -208,6 +208,8 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	var title: String = special_title_markup(item)
 	if not title.is_empty() and (not hover_layout or inline_palette):
 		out.append(_hover_center(title,hover_layout))
+	if item.has_chrome():
+		out.append(_hover_center("[font_size=16][color=#e6f0ff][b]Chrome[/b][/color][/font_size]",hover_layout))
 	# Hover shows the weapon family beside damage, not duplicated above it.
 	# Item level is retained in Inspect but hidden from the compact card.
 	if not hover_layout or slot != "sword":

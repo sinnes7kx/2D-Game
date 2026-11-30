@@ -570,6 +570,7 @@ func make_palette_test_sample(template: GhostItemData,quality: String,seed_value
 	item.apply_cosmetic_uid(uid if GhostCosmeticRNGV152.is_valid_uid(uid) else GhostCosmeticRNGV152.fresh_uid())
 	item.stamp_origin("DEBUG PALETTE LAB")
 	item.special_effect_v303=0
+	item.chrome_v1=false
 	item.effect_palette_code_v303=""
 	item.birth_roll_code_v1=""
 	item.birth_roll_uid_v1=""
@@ -864,6 +865,7 @@ func _serialize_item(item: GhostItemInstance, pos: Vector2i) -> Dictionary:
 		"eye_palette_override": item.eye_palette_override,
 		"glow_level_override": item.glow_level_override,
 		"rainbow_skin": item.rainbow_skin,
+		"chrome_v1": item.has_chrome(),
 		"bow_glow_mode_override": item.bow_glow_mode_override,
 		"bow_projectile_style_override": item.bow_projectile_style_override,
 		"cosmetic_seed": item.cosmetic_seed,
@@ -1144,6 +1146,7 @@ func _deserialize_item(saved: Dictionary) -> GhostItemInstance:
 	item.max_durability = clampi(int(saved.get("max_durability", 80)), 1, 140) if item.ethereal else 0
 	item.durability = clampi(int(saved.get("durability", item.max_durability)), 0, item.max_durability)
 	item.restore_special_effect(saved)
+	item.restore_chrome(saved)
 	return item
 
 # Explicit developer-requested test delivery. The vault is preferred, and

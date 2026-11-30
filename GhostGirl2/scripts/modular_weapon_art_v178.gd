@@ -7,6 +7,7 @@ const BRUSHED_ART: Texture2D = preload("res://assets/equipment/materials/brushed
 const DAMASCUS_ART: Texture2D = preload("res://assets/equipment/materials/damascus_steel.png")
 const LEATHER_ART: Texture2D = preload("res://assets/equipment/materials/worn_leather.png")
 const WOOD_ART: Texture2D = preload("res://assets/equipment/materials/wood_grain.png")
+const CHROME_ART: Texture2D = preload("res://assets/equipment/materials/chrome_reflections.png")
 
 # Neutral raster relief, not a new roll. The existing surface family selects
 # the underlying steel treatment. All palette and silhouette inputs stay intact.
@@ -26,14 +27,25 @@ static func material_patch(left: PackedVector2Array, right: PackedVector2Array, 
 		return {"points":PackedVector2Array([left[2],left[3],right[2]]),"uv":PackedVector2Array([Vector2(a,0),Vector2(b,0.5),Vector2(a,1)])}
 	return {"points":PackedVector2Array([left[segment],left[segment+1],right[segment+1],right[segment]]),"uv":PackedVector2Array([Vector2(a,0),Vector2(b,0),Vector2(b,1),Vector2(a,1)])}
 
-static func draw_material_blade(canvas: Node2D, left: PackedVector2Array, right: PackedVector2Array, p: Dictionary) -> void:
-	var art: Texture2D=blade_material(p)
+static func chrome_uv(uv: PackedVector2Array, phase: float) -> PackedVector2Array:
+	var shifted: PackedVector2Array=uv.duplicate()
+	var offset: float=0.15+0.15*sin(phase*1.25)
+	for i in range(shifted.size()):
+		shifted[i].x=clampf(shifted[i].x*0.70+offset,0.0,1.0)
+	return shifted
+
+static func draw_material_blade(canvas: Node2D, left: PackedVector2Array, right: PackedVector2Array, p: Dictionary, phase: float=0.0) -> void:
+	var chrome: bool=bool(p.get("chrome",false))
+	var art: Texture2D=CHROME_ART if chrome else blade_material(p)
 	# Keep rare animated pigment and prismatic color visibly dominant.
 	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
 	for segment in range(3):
 		var patch: Dictionary=material_patch(left,right,segment)
 		if not patch.is_empty():
-			canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,strength)]),patch["uv"],art)
+			var uv: PackedVector2Array=patch["uv"]
+			if chrome:
+				uv=chrome_uv(uv,phase)
+			canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,0.90 if chrome else strength)]),uv,art)
 
 static func shaft_material_patch(start: Vector2, end: Vector2, width: float, u0: float=0.0, u1: float=1.0) -> Dictionary:
 	if width<=0.0 or start.distance_squared_to(end)<0.001:
@@ -138,6 +150,7 @@ static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 		"etch_count": int(look.get("forge_etch_count", 3)),
 		"ornament_ink": GhostCosmeticRNGV152.sample_palette(look.get("forge_ornament_colors", accents), 0.35 + float(hand) * 0.30),
 		"material": tier, "finish": finish, "ornament": ornament,
+		"chrome": bool(look.get("chrome",false)),
 		"surface_mode": int(look.get("surface_mode", 0)),
 		"surface_phase": float(look.get("surface_phase", 0.0)),
 		"surface_speed": float(look.get("surface_speed", 0.5)),
@@ -251,7 +264,7 @@ static func draw_blade(canvas: Node2D, root: Vector2, tip: Vector2, width: float
 			elif l0.distance_squared_to(r0)<0.001:
 				face=PackedVector2Array([l0,l1,r1])
 			canvas.draw_colored_polygon(face,Color(ink.r,ink.g,ink.b,0.68))
-	draw_material_blade(canvas,left,right,p)
+	draw_material_blade(canvas,left,right,p,time)
 	_draw_forged_bevels(canvas, left, right, p)
 	# Broken highlights read as worn, ground steel, not a neon outline.
 	for i in range(3):
@@ -433,4 +446,4 @@ static func apply_equipped_opacity(canvas: Node2D, body: AnimatedSprite2D) -> vo
 # Cached profiles are reused; no new rolls or per-frame hashing.
 static func surface_is_animated(owner: Node, body: AnimatedSprite2D, hand: int = 0) -> bool:
 	var p: Dictionary = equipped_profile(owner, body, hand)
-	return not p.is_empty() and SURFACE.animated(int(p.get("surface_mode", 0)))
+	return not p.is_empty() and (bool(p.get("chrome",false)) or SURFACE.animated(int(p.get("surface_mode", 0))))

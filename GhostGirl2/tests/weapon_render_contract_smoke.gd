@@ -18,6 +18,40 @@ func _initialize() -> void:
 	assert(ART.blade_material({"surface_mode":0})==ART.BRUSHED_ART)
 	assert(ART.blade_material({"surface_mode":1})==ART.DAMASCUS_ART)
 	assert(ART.blade_material({"surface_mode":6})==ART.BRUSHED_ART)
+	assert(ART.CHROME_ART.get_size()==Vector2(192,64))
+	var chrome_base: GhostItemData=load("res://items/vesper_arming_sword_v235.tres") as GhostItemData
+	var chrome_seed: int=-1
+	for seed in range(200000):
+		if GhostItemInstance.chrome_ticket("%s:%d"%[chrome_base.item_id,seed])==0:
+			chrome_seed=seed
+			break
+	assert(chrome_seed>=0)
+	var chrome_item: GhostItemInstance=GhostItemGenerator.create(chrome_base,chrome_seed,"rare")
+	assert(chrome_item.has_chrome())
+	var chrome_stats: Dictionary=chrome_item.all_stats()
+	var chrome_look: Dictionary=chrome_item.cosmetic_snapshot()
+	var chrome_profile: Dictionary=ART.weapon_profile(chrome_item.collector_appearance(),str(chrome_base.item_id))
+	assert(bool(chrome_profile.get("chrome",false)))
+	var chrome_key: String=chrome_item.presentation_key()
+	assert(chrome_item.all_stats()==chrome_stats and chrome_item.cosmetic_snapshot()==chrome_look)
+	var chrome_inv: Node=preload("res://scripts/inventory.gd").new()
+	var chrome_record: Dictionary=chrome_inv.call("_serialize_item",chrome_item,Vector2i.ZERO)
+	var chrome_restored: GhostItemInstance=chrome_inv.call("_deserialize_item",chrome_record)
+	assert(chrome_restored.has_chrome() and chrome_restored.all_stats()==chrome_stats)
+	chrome_record.erase("chrome_v1")
+	var chrome_legacy: GhostItemInstance=chrome_inv.call("_deserialize_item",chrome_record)
+	assert(not chrome_legacy.has_chrome() and chrome_legacy.all_stats()==chrome_stats)
+	chrome_item.chrome_v1=false
+	assert(chrome_item.presentation_key()!=chrome_key and chrome_item.all_stats()==chrome_stats)
+	chrome_item.chrome_v1=true
+	chrome_item.apply_appearance_snapshot(chrome_look)
+	assert(chrome_item.has_chrome() and chrome_item.all_stats()==chrome_stats)
+	chrome_inv.free()
+	var coords: PackedVector2Array=PackedVector2Array([Vector2.ZERO,Vector2.ONE])
+	assert(ART.chrome_uv(coords,0.0)!=ART.chrome_uv(coords,1.0))
+	for sample_phase in [0.0,1.0,2.0,100.0]:
+		for coord in ART.chrome_uv(coords,sample_phase):
+			assert(coord.x>=0.0 and coord.x<=1.0 and coord.y>=0.0 and coord.y<=1.0)
 	var material_origin: Vector2=Vector2(12,-7)
 	for shape in range(5):
 		for index in range(8):
