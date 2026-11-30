@@ -283,6 +283,9 @@ func _ready() -> void:
 	var grade: CanvasLayer = preload("res://scripts/gothic_grade_v277.gd").new()
 	grade.name="GothicGradeV277"
 	add_child(grade)
+	var light_feedback: CanvasLayer=preload("res://scripts/ui/light_vignette.gd").new()
+	light_feedback.name="LightVignette"
+	add_child(light_feedback)
 	var score: AudioStreamPlayer=preload("res://scripts/world/continuous_score_v315.gd").new()
 	score.name="ContinuousScoreV315"
 	add_child(score)
@@ -388,6 +391,9 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	var light_feedback: Node=get_node_or_null("LightVignette")
+	if is_instance_valid(light_feedback):
+		light_feedback.call("clear")
 	var score: Node=get_node_or_null("ContinuousScoreV315")
 	if is_instance_valid(score):
 		score.call("set_room",room)
