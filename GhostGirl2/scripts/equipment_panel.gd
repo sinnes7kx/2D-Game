@@ -14,7 +14,6 @@ var live_preview: SubViewportContainer
 var eye_edit_button: Button
 var stats_toggle: Button
 var stats_window: PanelContainer
-var appearance_toggle: Button
 const SLOT_NAMES = ["dress", "wings", "helm", "trinket", "charm", "wand", "sword", "companion"]
 
 func _display_icon(item: Variant) -> Texture2D:
@@ -54,7 +53,7 @@ func _ready() -> void:
 		button.text=""
 		button.tooltip_text=empty_slot_hint(SLOT_NAMES[i])
 		button.disabled=true
-		button.pressed.connect(_on_slot_pressed.bind(SLOT_NAMES[i]))
+		button.gui_input.connect(_on_slot_input.bind(SLOT_NAMES[i]))
 		button.mouse_entered.connect(_on_slot_hovered.bind(SLOT_NAMES[i]))
 		button.mouse_exited.connect(_on_slot_hover_cleared)
 		button.resized.connect(_resize_prismatic_slot.bind(button))
@@ -64,6 +63,8 @@ static func empty_slot_hint(key: String) -> String:
 	match key:
 		"wings": return "Head accessory"
 		"helm": return "Tiara / Diadem"
+		"trinket": return "Headgear"
+		"charm": return "Ring / Charm"
 		"companion": return "Familiar"
 		"sword": return "Weapon"
 		_: return key.capitalize()
@@ -111,7 +112,7 @@ func refresh() -> void:
 		# Full item details use the HUD's cursor-following tooltip. Prevent a
 		# second Godot-native button tooltip from overlapping it.
 		if item != null:
-			var label: String = "Head Accessory" if key == "wings" else ("Tiara / Diadem" if key == "helm" else key.capitalize())
+			var label: String = "Head Accessory" if key == "wings" else empty_slot_hint(key)
 			active.append("%s: %s  ·  %s" % [label, item.display_name(), item.quality.capitalize()])
 	var totals: Array[String] = []
 	var keys: Dictionary={}
@@ -143,8 +144,10 @@ func refresh() -> void:
 	# Equipped relic names already appear in the visible slots and hover details.
 	summary.text = "\n".join(lines)
 
-func _on_slot_pressed(slot: String) -> void:
-	inventory.unequip(slot)
+func _on_slot_input(event: InputEvent,slot: String) -> void:
+	if inventory!=null and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and event.ctrl_pressed:
+		inventory.unequip(slot)
+		(slots.get_node(slot.capitalize()) as Control).accept_event()
 
 func _on_slot_hovered(slot: String) -> void:
 	if inventory == null:
@@ -277,18 +280,10 @@ func _install_stats_toggle() -> void:
 	summary.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	summary.show()
 	stats_window.hide()
-	appearance_toggle=Button.new()
-	appearance_toggle.text="Appearance"
-	appearance_toggle.toggle_mode=true
-	appearance_toggle.focus_mode=Control.FOCUS_NONE
-	appearance_toggle.custom_minimum_size=Vector2(150,38)
-	header_row.add_child(appearance_toggle)
-	appearance_toggle.toggled.connect(_set_appearance_expanded)
 	_set_appearance_expanded(false)
 	custom_minimum_size.y=0.0
 	$Layout/Subtitle.hide()
 	stats_toggle.add_theme_font_size_override("font_size",18)
-	appearance_toggle.add_theme_font_size_override("font_size",18)
 	item_rect_changed.connect(_place_stats)
 	slots.resized.connect(_place_stats)
 
@@ -301,9 +296,7 @@ func _close_auxiliary_if_hidden() -> void:
 		if is_instance_valid(stats_toggle):
 			stats_toggle.set_pressed_no_signal(false)
 			_set_stats_expanded(false)
-		if is_instance_valid(appearance_toggle):
-			appearance_toggle.set_pressed_no_signal(false)
-			_set_appearance_expanded(false)
+
 
 func _set_stats_expanded(expanded: bool) -> void:
 	stats_window.visible=expanded

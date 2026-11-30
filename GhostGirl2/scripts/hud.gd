@@ -212,9 +212,13 @@ func _build_codex_bar() -> void:
 		button.button_down.connect(_open_codex_section.bind(str(entry[1])))
 		bar.add_child(button)
 	var map_button: Button=Button.new()
-	map_button.text="Map · M"
+	map_button.text=""
+	map_button.icon=preload("res://assets/ui/map_folded.svg")
+	map_button.expand_icon=true
+	map_button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	map_button.tooltip_text="Map · M"
 	map_button.focus_mode=Control.FOCUS_NONE
-	map_button.custom_minimum_size=Vector2(104,40)
+	map_button.custom_minimum_size=Vector2(44,40)
 	map_button.pressed.connect(_toggle_room_map)
 	bar.add_child(map_button)
 	codex_panel = CODEX_PANEL.new()
@@ -503,7 +507,7 @@ func _build_controls_window() -> void:
 		["MOVEMENT", [["WASD / Arrows","Move independently of cursor"],["Mouse","Aim / face cursor"],["Shift","Sprint"],["Space","Backstep away from aim"],["C","Jump"],["L / Wheel","Target lock / cycle"]]],
 		["COMBAT", [["Mouse1","Light attack"],["Mouse2","Heavy attack / hold charge where supported"],["F / Mouse4 / P / Mouse3","Parry · time incoming melee contact"],["1 / Shift + Mouse2","Equipped unique skill · hold/release where supported"],["WASD + held charge","Backpedal or strafe at 45% walking speed"],["Space during grounded charge","Cancel supported charge into dodge"],["Mouse1 / Mouse2 (wand)","Normal / strong weapon shot"],["4 / N","Heal"]]],
 		["COMBOS", [["Mouse1 × 3","Light chain"],["Mouse1 × 2 → Mouse2","Heavy finisher"],["Backstep → Mouse2","Lunge in follow-up window"],["Successful parry → Attack","Counter window"],["Jump → Mouse2","Aerial attack"]]],
-		["EXPLORATION", [["E","Interact / collect"],["2 / Q","Rose-hook pull"],["3 / R","Rose-hook traverse"],["5","Reserved skill slot"],["G / Y","Drop / throw object"]]],
+		["EXPLORATION", [["E","Interact / collect"],["2 / Q","Rose-hook pull"],["3 / R","Rose-hook traverse"],["5","Reserved skill slot"],["G / T","Drop / throw object"]]],
 		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["P / Shift + Mouse2 (inventory)","Collector Lens"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
 		["PRESENTATION", [["Shift + F2","FPS display"],["Shift + F3","Graphics profile"],["Shift + F4","Hair and dress motion"],["Shift + F5 / F6","Atmosphere / gothic filter"],["F8 / F9","Camera shake / impact sound"]]]
 	]

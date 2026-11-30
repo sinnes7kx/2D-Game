@@ -188,13 +188,14 @@ func _gui_input(event: InputEvent) -> void:
 			if cursor_index >= 0:
 				item_place_requested.emit(page, cell.x, cell.y)
 			elif index >= 0:
-				item_pick_requested.emit(index)
+				if event.ctrl_pressed:
+					item_activated.emit(index)
+				else:
+					item_pick_requested.emit(index)
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			if cursor_index >= 0:
 				item_cancel_requested.emit()
-			elif index >= 0:
-				item_activated.emit(index)
 			accept_event()
 
 func _notification(what: int) -> void:

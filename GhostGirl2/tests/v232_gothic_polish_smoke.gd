@@ -148,6 +148,7 @@ func _verify() -> void:
         var strip_width: float=HUD_SKIN.action_strip_width(screen_width)
         var strip: Rect2=Rect2((screen_width-strip_width)*0.5,-113,strip_width,106)
         assert(frame.encloses(face))
+        assert(face.size.x>=112.0 and face.size.y>=124.0)
         assert(frame.end.x<hp_dial.position.x and hp_dial.end.x<sp_dial.position.x)
         assert(sp_dial.end.y<-54.0 and frame.end.y<-54.0)
         assert(not strip.intersects(frame) and not strip.intersects(hp_dial) and not strip.intersects(sp_dial))
