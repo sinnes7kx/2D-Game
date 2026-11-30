@@ -96,6 +96,28 @@ func _verify() -> void:
 	if get_nodes_in_group("town_resident_v317").size() != 4 or not get_nodes_in_group("enemy").is_empty():
 		_fail("Town must remain safe")
 		return
+	var workstations: Node2D = town.get_node("Gameplay/WorkstationsV321")
+	if workstations.get_child_count() != 4:
+		_fail("Missing town work areas")
+		return
+	for child in workstations.get_children():
+		var worker: Node = child.get("resident") as Node
+		if worker == null or not worker.is_in_group("town_resident_v317"):
+			_fail("Work area is not linked to its resident")
+			return
+		worker.set("conversation_left", 0.0)
+		if not bool(worker.call("is_working_at_stop", 0)):
+			_fail("Home activity should be active at rest")
+			return
+		worker.set("visitor_near", true)
+		if bool(worker.call("is_working_at_stop", 0)):
+			_fail("Work should pause for a visitor")
+			return
+		worker.set("visitor_near", false)
+	var fletcher: Node = residents.get_node("Yselle")
+	if not str(fletcher.call("contextual_remark", true)).contains("Three perfect arrows"):
+		_fail("Fletcher does not acknowledge the existing completion flag")
+		return
 	# Actual movement and approach freeze in the headless physics scene.
 	var walker: CharacterBody2D = residents.get_node("Mirelle")
 	walker.set("dwell_left", 0.0)
@@ -126,7 +148,7 @@ func _verify() -> void:
 	if not get_nodes_in_group("town_resident_v317").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.20 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
+	print("v3.21 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
 	quit(0)
 
 func _fail(message: String) -> void:

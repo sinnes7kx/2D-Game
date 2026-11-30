@@ -41,6 +41,12 @@
 [ext_resource type="Texture2D" path="res://assets/world/residents/vesper_side_v318.svg" id="v318_vesper_side"]
 [ext_resource type="Texture2D" path="res://assets/world/residents/vesper_back_v318.svg" id="v318_vesper_back"]
 
+[ext_resource type="Script" path="res://scripts/town_workstation_v321.gd" id="v321_workstation"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/ledger_station_v321.svg" id="v321_ledger"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/forge_station_v321.svg" id="v321_forge"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/fletcher_station_v321.svg" id="v321_fletcher"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/relic_station_v321.svg" id="v321_relic"]
+
 [sub_resource type="CapsuleShape2D" id="V317ResidentFeet"]
 radius = 13.0
 height = 30.0
@@ -750,3 +756,51 @@ offset = Vector2(0, -58)
 [node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Vesper"]
 position = Vector2(0, -8)
 shape = SubResource("V317ResidentFeet")
+
+; v321 — small decorative, non-blocking work areas, active only at resident home stops.
+[node name="WorkstationsV321" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="LedgerDesk" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1260, 1033)
+script = ExtResource("v321_workstation")
+kind = "ledger"
+resident_path = NodePath("../../ResidentsV317/Mirelle")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/LedgerDesk"]
+z_index = -1
+texture = ExtResource("v321_ledger")
+offset = Vector2(0, -39)
+
+[node name="ForgeAnvil" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1040, 1750)
+script = ExtResource("v321_workstation")
+kind = "forge"
+resident_path = NodePath("../../ResidentsV317/Edrin")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/ForgeAnvil"]
+z_index = -1
+texture = ExtResource("v321_forge")
+offset = Vector2(0, -39)
+
+[node name="BowBench" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1310, 1960)
+script = ExtResource("v321_workstation")
+kind = "fletcher"
+resident_path = NodePath("../../ResidentsV317/Yselle")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/BowBench"]
+z_index = -1
+texture = ExtResource("v321_fletcher")
+offset = Vector2(0, -39)
+
+[node name="RelicDisplay" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(2700, 2050)
+script = ExtResource("v321_workstation")
+kind = "relic"
+resident_path = NodePath("../../ResidentsV317/Vesper")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/RelicDisplay"]
+z_index = -1
+texture = ExtResource("v321_relic")
+offset = Vector2(0, -39)

@@ -175,6 +175,18 @@ func _animate(delta: float) -> void:
 	art.scale.y = lerpf(art.scale.y, stretch, minf(delta * 12.0, 1.0))
 	art.rotation = lerpf(art.rotation, sway, minf(delta * 12.0, 1.0))
 
+func is_working_at_stop(index: int) -> bool:
+	if index < 0 or index >= route_offsets.size():
+		return false
+	return last_stop == index and dwell_left > 0.0 and not moving and not visitor_near and conversation_left <= 0.0 and position.distance_to(home + route_offsets[index]) <= 2.0
+
+func contextual_remark(range_completed: bool) -> String:
+	# Read-only acknowledgement of the existing save-backed range completion.
+	if resident_name == "Yselle" and range_completed:
+		conversation_left = 4.0
+		return "Yselle · Three perfect arrows. You have earned that bow."
+	return interact()
+
 func prompt_text() -> String:
 	return "E  TALK TO " + resident_name.to_upper() + "  ·  " + occupation.to_upper()
 
