@@ -35,6 +35,7 @@ func _label(text_value: String,size_value: int,tint: Color) -> Label:
 	return result
 
 func _ready() -> void:
+	hide()
 	theme=SKIN.shared_theme()
 	transient=true
 	exclusive=true
