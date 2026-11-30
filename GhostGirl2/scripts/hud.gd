@@ -3,7 +3,7 @@ const UI_SKIN = preload("res://scripts/ui/painted_hud.gd")
 var painted_hud: Node
 var held_fade: Tween
 var palette_lab_banner: Label
-var debug_admin: PanelContainer
+var debug_admin: Window
 const COLLECTOR_LENS = preload("res://scripts/collector_lens_v179.gd")
 const COMBAT_JUICE = preload("res://scripts/combat_juice_v194.gd")
 const SILK_V226 = preload("res://scripts/silk_motion_v226.gd")
@@ -127,47 +127,60 @@ func _ready() -> void:
 	inventory_panel.connect("vault_requested", Callable(self, "_open_collection_vault"))
 	_build_codex_bar()
 	_build_debug_admin()
-	inventory_panel.call("install_auxiliary_controls",debug_admin.get_node("Controls") if is_instance_valid(debug_admin) else null,collector_lens.get("appearance_host"))
+	inventory_panel.call("install_auxiliary_controls",debug_admin.get_node("Margin/Scroll/Controls") if is_instance_valid(debug_admin) else null,collector_lens.get("appearance_host"))
 
 func _build_debug_admin() -> void:
 	if not OS.is_debug_build():
 		return
-	var bar: HBoxContainer=$Overlay.get_node("CodexUtilityBar")
-	bar.offset_right=344.0
-	var toggle: Button=Button.new()
-	toggle.text="Debug / Admin"
-	toggle.focus_mode=Control.FOCUS_NONE
-	bar.add_child(toggle)
-	debug_admin=PanelContainer.new()
+	# Separate tool window; nothing is added to the gameplay utility bar.
+	debug_admin=Window.new()
 	debug_admin.name="DebugAdminMenu"
-	debug_admin.z_index=95
-	$Overlay.add_child(debug_admin)
-	debug_admin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	debug_admin.offset_left=20.0
-	debug_admin.offset_right=410.0
-	debug_admin.offset_top=-365.0
-	debug_admin.offset_bottom=-62.0
+	debug_admin.title="Admin tools · DEBUG ONLY"
+	debug_admin.theme=preload("res://scripts/gothic_ui_v273.gd").shared_theme().duplicate() as Theme
+	debug_admin.theme.default_font_size=14
+	debug_admin.transient=true
+	debug_admin.visible=false
+	debug_admin.min_size=Vector2i(300,220)
+	add_child(debug_admin)
+	var margin: MarginContainer=MarginContainer.new()
+	margin.name="Margin"
+	debug_admin.add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for edge in ["left","right","top","bottom"]:
+		margin.add_theme_constant_override("margin_"+edge,8)
+	var scroll: ScrollContainer=ScrollContainer.new()
+	scroll.name="Scroll"
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	margin.add_child(scroll)
 	var controls: VBoxContainer=VBoxContainer.new()
 	controls.name="Controls"
-	debug_admin.add_child(controls)
-	var heading: Label=Label.new()
-	heading.text="DEBUG / ADMIN · TEST ONLY"
-	controls.add_child(heading)
+	controls.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	controls.add_theme_constant_override("separation",5)
+	scroll.add_child(controls)
 	var close: Button=Button.new()
-	close.text="Close"
+	close.text="Close · Esc"
 	close.pressed.connect(debug_admin.hide)
 	controls.add_child(close)
-	var level_preview: Button = Button.new()
-	level_preview.text = "Preview level-up effect (test only)"
-	level_preview.focus_mode = Control.FOCUS_NONE
+	var level_preview: Button=Button.new()
+	level_preview.text="Preview level-up effect"
+	level_preview.focus_mode=Control.FOCUS_NONE
 	level_preview.pressed.connect(_preview_level_up_fx)
 	controls.add_child(level_preview)
-	debug_admin.hide()
-	toggle.pressed.connect(func():
-		if not debug_admin.visible:
-			_cancel_cursor_item()
-			_hide_item_hover()
-		debug_admin.visible=not debug_admin.visible)
+	debug_admin.close_requested.connect(debug_admin.hide)
+	debug_admin.window_input.connect(func(event: InputEvent):
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_F10]:
+			debug_admin.hide()
+			debug_admin.set_input_as_handled())
+
+func _toggle_debug_admin() -> void:
+	if not OS.is_debug_build() or not is_instance_valid(debug_admin):
+		return
+	if debug_admin.visible:
+		debug_admin.hide()
+		return
+	_cancel_cursor_item()
+	_hide_item_hover()
+	debug_admin.popup_centered_clamped(Vector2i(340,330),0.90)
 
 func _preview_level_up_fx() -> void:
 	if not OS.is_debug_build():
@@ -494,6 +507,8 @@ func _build_controls_window() -> void:
 		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["P / Shift + Mouse2 (inventory)","Collector Lens"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
 		["PRESENTATION", [["Shift + F2","FPS display"],["Shift + F3","Graphics profile"],["Shift + F4","Hair and dress motion"],["Shift + F5 / F6","Atmosphere / gothic filter"],["F8 / F9","Camera shake / impact sound"]]]
 	]
+	if OS.is_debug_build():
+		sections.append(["DEBUG ONLY",[["F10","Open separate admin tool window"]]])
 	for section in sections:
 		var label: Label=Label.new()
 		label.text=str(section[0])
@@ -517,6 +532,10 @@ func _build_controls_window() -> void:
 	controls_window.hide()
 
 func _input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F10:
+		_toggle_debug_admin()
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(debug_admin) and debug_admin.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		debug_admin.hide()
 		get_viewport().set_input_as_handled()
@@ -788,7 +807,7 @@ func allows_inventory_walk() -> bool:
 		return false
 	if is_instance_valid(debug_admin) and debug_admin.visible:
 		return false
-	if not is_instance_valid(equipment_panel) or not equipment_panel.visible:
+	if not (inventory_panel.visible or equipment_panel.visible):
 		return false
 	if (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible):
 		return false
@@ -802,6 +821,9 @@ func is_gameplay_paused() -> bool:
 	return is_menu_open() and not allows_inventory_walk()
 
 func is_menu_open() -> bool:
+	var lab: Window=inventory_panel.get("spawn_lab") as Window if is_instance_valid(inventory_panel) else null
+	if is_instance_valid(lab) and lab.visible:
+		return true
 	return (is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible) or (is_instance_valid(painted_hud) and bool(painted_hud.call("map_is_open"))) or (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
 
 func set_ranged_recovery(remaining: float,ranged: bool) -> void:

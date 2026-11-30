@@ -7,7 +7,8 @@ signal item_activated(index: int)
 signal item_hovered(index: int)
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
-const CELL: float = 52.0
+const CELL: float = 64.0
+const ITEM_GUTTER: float = 4.0
 const COLS: int = 11
 const ROWS: int = 6
 var inventory = null
@@ -56,8 +57,8 @@ func show_placement(at_page: int, col: int, row: int, footprint: Vector2i) -> vo
 		return
 	if is_instance_valid(move_fade):
 		move_fade.kill()
-	move_feedback.position=Vector2(col,row)*CELL+Vector2(2,2)
-	move_feedback.size=Vector2(footprint)*CELL-Vector2(6,6)
+	move_feedback.position=Vector2(col,row)*CELL+Vector2.ONE*ITEM_GUTTER
+	move_feedback.size=Vector2(footprint)*CELL-Vector2.ONE*ITEM_GUTTER*2.0
 	move_feedback.modulate.a=1.0
 	move_feedback.show()
 	move_fade=create_tween()
@@ -92,7 +93,7 @@ func _update_hover_outline() -> void:
 		var item: GhostItemInstance=inventory.get_item(index) if index>=0 else null
 		if item!=null:
 			var pos: Vector2i=inventory.get_position(index)
-			bounds=Rect2(Vector2(pos.x,pos.y-page*ROWS)*CELL+Vector2(2,2),Vector2(inventory.get_item_size(item))*CELL-Vector2(6,6))
+			bounds=Rect2(Vector2(pos.x,pos.y-page*ROWS)*CELL+Vector2.ONE*ITEM_GUTTER,Vector2(inventory.get_item_size(item))*CELL-Vector2.ONE*ITEM_GUTTER*2.0)
 	bounds=bounds.intersection(Rect2(Vector2.ZERO,Vector2(COLS,ROWS)*CELL))
 	if not bounds.has_area():
 		hover_outline.hide()
@@ -152,7 +153,7 @@ func _refresh_prismatic_slots() -> void:
 				continue
 			var footprint: Vector2i=inventory.get_item_size(item)
 			var origin: Vector2=Vector2(pos.x,pos.y-page*ROWS)*CELL
-			var bounds: Rect2=Rect2(origin+Vector2(2,2),Vector2(footprint)*CELL-Vector2(6,6))
+			var bounds: Rect2=Rect2(origin+Vector2.ONE*ITEM_GUTTER,Vector2(footprint)*CELL-Vector2.ONE*ITEM_GUTTER*2.0)
 			var key: String="PrismaticSlot_"+str(index)
 			if SLOT_FRAME.bind(self,key,bounds,item):
 				active[key]=true
@@ -207,7 +208,7 @@ func _draw() -> void:
 	for r in range(ROWS):
 		for c in range(COLS):
 			var rect: Rect2 = Rect2(Vector2(c, r) * CELL, Vector2(CELL, CELL))
-			MATERIAL.draw_clean_grid_cell(self,rect)
+			MATERIAL.draw_clean_grid_cell(self,rect.grow(-1.5))
 	if inventory == null:
 		return
 	for index in range(inventory.contents.size()):
@@ -217,7 +218,7 @@ func _draw() -> void:
 		var item: Variant = inventory.get_item(index)
 		var footprint: Vector2i = inventory.get_item_size(item)
 		var origin: Vector2 = Vector2(pos.x, pos.y - page * ROWS) * CELL
-		var bounds: Rect2 = Rect2(origin + Vector2(2, 2), Vector2(footprint.x, footprint.y) * CELL - Vector2(6, 6))
+		var bounds: Rect2 = Rect2(origin + Vector2.ONE*ITEM_GUTTER, Vector2(footprint.x, footprint.y) * CELL - Vector2.ONE*ITEM_GUTTER*2.0)
 		var rarity: Color = item.quality_color()
 		var selected: bool = index == selected_index
 		var held: bool = index == cursor_index

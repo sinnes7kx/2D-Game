@@ -42,12 +42,8 @@ func _verify() -> void:
 	if not str(body.animation).ends_with("_left"):
 		_fail("Directional preview did not switch sprite")
 		return
-	var fx: HSlider = panel.get_node("Layout/PreviewControls/FXIntensity")
-	fx.value = 0.5
-	await process_frame
-	if not is_equal_approx(FX.intensity, 0.5) or not is_equal_approx(actor.get_node("Ghost/EquippedPrestigeFX").self_modulate.a, GENTLE.EFFECT_ALPHA * 0.5):
-		_fail("Slider did not change actual held effect opacity")
-		return
+	assert(panel.get_node_or_null("Layout/PreviewControls/FXIntensity")==null)
+	assert(is_equal_approx(FX.DEFAULT_INTENSITY,1.0))
 	var inventory_panel: Control = PANEL.instantiate()
 	root.add_child(inventory_panel)
 	inventory_panel.call("bind_inventory", inv)

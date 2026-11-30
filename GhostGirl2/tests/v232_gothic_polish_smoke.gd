@@ -174,17 +174,23 @@ func _verify() -> void:
     assert(MATERIAL.meter_fill(false)!=MATERIAL.meter_fill(true))
     assert(MATERIAL.meter_fill(false).texture.get_size()==Vector2(176,19))
     assert(MATERIAL.meter_fill(false)==MATERIAL.meter_fill(false))
-    for dims in [Vector2(1280,720),Vector2(1648,928),Vector2(1920,1080)]:
-        var fit: Dictionary=HUD_SKIN.inventory_layout(dims,Vector2(654,376),Vector2(654,360))
+    for dims in [Vector2(800,600),Vector2(1280,720),Vector2(1648,928),Vector2(1920,1080)]:
+        var eq_size: Vector2=Vector2(790,550)
+        var bag_size: Vector2=Vector2(790,530)
+        var fit: Dictionary=HUD_SKIN.inventory_layout(dims,eq_size,bag_size)
         var scale: float=float(fit["scale"])
-        var top: Vector2=fit["left"]
-        var bottom: Vector2=fit["right"]
-        assert(scale>0.85 and scale<=1.0)
-        assert(is_equal_approx(top.x,bottom.x))
-        assert(top.x>=0.0 and top.x+654.0*scale<=dims.x)
-        assert(top.y+376.0*scale<bottom.y)
-        assert(bottom.y+360.0*scale<=dims.y)
-        assert(not bool(fit["compact"]))
+        var left: Rect2=Rect2(fit["left"],eq_size*scale)
+        var right: Rect2=Rect2(fit["right"],bag_size*scale)
+        assert(scale>0.0 and scale<=1.0)
+        assert(Rect2(Vector2.ZERO,dims).encloses(left))
+        assert(Rect2(Vector2.ZERO,dims).encloses(right))
+        assert(bool(fit["compact"])==(dims.x<1500.0))
+        if bool(fit["compact"]):
+            assert(left.position==right.position and left.position.y>=66.0)
+        else:
+            assert(not left.intersects(right) and right.position.x-left.end.x>=18.0-0.01)
+        if dims.x>=1280.0:
+            assert(scale>=0.95)
     assert(UI.shared_theme().default_font_size==18)
     var portrait_atlas: Texture2D=preload("res://assets/ui/expressions_v304_compact.webp")
     assert(portrait_atlas.get_size()==Vector2(300,144))
@@ -221,7 +227,7 @@ func _verify() -> void:
     var stash_script: Script=load("res://scripts/stash_grid_v284.gd")
     var backpack_constants: Dictionary=backpack_script.get_script_constant_map()
     var stash_constants: Dictionary=stash_script.get_script_constant_map()
-    assert(backpack_constants["COLS"]==10 and backpack_constants["ROWS"]==6 and backpack_constants["CELL"]==46.0)
+    assert(backpack_constants["COLS"]==11 and backpack_constants["ROWS"]==6 and backpack_constants["CELL"]==64.0)
     assert(stash_constants["CELL"]==32.0 and stash_constants["BAG_ORIGIN"]==Vector2(410,30))
     second.free()
     control.free()

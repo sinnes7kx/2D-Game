@@ -44,20 +44,24 @@ static func collect_paths(folder: String) -> Array[String]:
 	return found
 
 func _ready() -> void:
-	theme=preload("res://scripts/gothic_ui_v273.gd").shared_theme()
+	theme=preload("res://scripts/gothic_ui_v273.gd").shared_theme().duplicate() as Theme
+	theme.default_font_size=14
+	theme.set_font_size("font_size","PopupMenu",14)
+	theme.set_constant("v_separation","PopupMenu",4)
 	title="Palette laboratory · DEBUG ONLY"
 	ok_button_text="Spawn test item"
 	dialog_hide_on_ok=false
 	var box: VBoxContainer=VBoxContainer.new()
-	box.custom_minimum_size=Vector2(470,0)
+	box.custom_minimum_size=Vector2(344,0)
+	box.add_theme_constant_override("separation",5)
 	var scroll: ScrollContainer=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size=Vector2(490,300)
+	scroll.custom_minimum_size=Vector2(364,240)
 	add_child(scroll)
 	box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	warning=Label.new()
-	warning.text="Testing session: all inventory, ground drops and story changes after spawning are unsaved. Relaunch to restore the last saved collection. Unsaved progress will be lost. Test items are not genuine drops."
+	warning.text="TEST ONLY · Spawning disables saving for this session. Relaunch to restore the last save; unsaved progress is lost."
 	warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	warning.add_theme_color_override("font_color",Color("e5bd91"))
 	box.add_child(warning)
@@ -165,7 +169,7 @@ func open_lab(source: Node) -> void:
 		for path in paths:
 			labels[path]=definition_label(path)
 	_filter(search.text)
-	popup_centered_clamped(Vector2i(560,640),0.90)
+	popup_centered_clamped(Vector2i(420,490),0.90)
 	_queue_preview()
 	search.grab_focus()
 
@@ -227,7 +231,7 @@ func open_editor(source: Node,item: GhostItemInstance) -> void:
 	use_custom.button_pressed=true
 	border_mode.select(clampi(item.debug_border_tier+1,0,3) if item.has_debug_palette_preview() else 3)
 	get_ok_button().disabled=false
-	popup_centered_clamped(Vector2i(560,460),0.90)
+	popup_centered_clamped(Vector2i(420,390),0.90)
 	_queue_preview()
 
 func _on_visibility_changed() -> void:
