@@ -79,7 +79,7 @@ func _ready() -> void:
 	$Layout/DetailsWell/DetailsVBox/SeedRow/RerollSeed.hide()
 	if OS.is_debug_build():
 		palette_test=OptionButton.new()
-		for name_text in ["Palette test","Six blue","Three blue / three violet","Clear preview","Custom six-color palette…"]:
+		for name_text in ["Palette test","Six blue","Three blue / three violet","Clear preview","Custom six-color palette…","Chrome · TEST ONLY"]:
 			palette_test.add_item(name_text)
 		palette_test.item_selected.connect(_test_palette_preset)
 		seed_row.get_parent().add_child(palette_test)
@@ -542,7 +542,14 @@ func _test_palette_preset(index: int) -> void:
 			spawn_lab.call("open_editor",inventory,item)
 		palette_test.select(0)
 		return
-	item.set_debug_palette_preview(["","777777","777888",""][index],2 if index in [1,2] else -1)
+	if index==5:
+		if not item.set_debug_chrome_preview(true):
+			palette_test.select(0)
+			return
+	elif index in [1,2,3]:
+		item.set_debug_palette_preview(["","777777","777888",""][index],2 if index in [1,2] else -1)
+	else:
+		return
 	inventory.contents_changed.emit()
 	inventory.equipment_changed.emit()
 	_show_details(selected_index)
@@ -582,6 +589,7 @@ func _restore_selected_seed(option_index: int) -> void:
 		return
 	var previous: Dictionary=item.cosmetic_snapshot()
 	var preview_code: String=item.debug_palette_code
+	var preview_chrome: bool=item.debug_chrome_preview
 	var preview_tier: int=item.debug_border_tier
 	var preview_mod: int=item.debug_visual_override
 	if item.restore_cosmetic_look(option_index - 1):
@@ -589,6 +597,7 @@ func _restore_selected_seed(option_index: int) -> void:
 		if not saved:
 			item.apply_appearance_snapshot(previous)
 			item.debug_palette_code=preview_code
+			item.debug_chrome_preview=preview_chrome
 			item.debug_border_tier=preview_tier
 			item.debug_visual_override=preview_mod
 		inventory.contents_changed.emit()
