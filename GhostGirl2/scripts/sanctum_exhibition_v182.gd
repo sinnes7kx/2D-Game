@@ -3,6 +3,8 @@ extends Node2D
 ## Editor-positionable, non-pickup display. The actual item remains in the vault.
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
 const FILTERS = preload("res://scripts/v208_vault_filters.gd")
+const DISPLAY_ART = preload("res://assets/world/sanctum_exhibition_gothic.png")
+const DISPLAY_RECT: Rect2 = Rect2(-54.0,-174.0,108.0,187.0)
 @export_range(0, 5) var slot: int = 0
 var inventory: Node
 var model: Node2D
@@ -95,18 +97,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	# Small carved plinth and gilded frame; original room painting untouched.
-	draw_set_transform(Vector2(0, -5), 0.0, Vector2(1.0, 0.34))
-	draw_circle(Vector2.ZERO, 54.0, Color(0.045, 0.025, 0.065, 0.55))
-	draw_set_transform(Vector2.ZERO)
-	draw_colored_polygon(PackedVector2Array([Vector2(-44,-13),Vector2(44,-13),Vector2(35,8),Vector2(-35,8)]), Color("302535"))
-	draw_rect(Rect2(-42,-17,84,6), Color("806773"))
-	draw_line(Vector2(-35,7),Vector2(35,7),Color("ab8992"),1.2,true)
-	draw_rect(Rect2(-43,-165,86,145), Color(0.09,0.055,0.13,0.65))
-	draw_rect(Rect2(-43,-165,86,145), Color("705769"),false,1.2)
-	for side in [-1.0, 1.0]:
-		var p: Vector2 = Vector2(side * 43.0,-165)
-		draw_circle(p,3.2,Color("c0a086"))
+	# Textured black-marble tabernacle, rose relief and blackened bronze.
+	# Fixed frame footprint; the owned-item model and captions stay separate.
+	draw_texture_rect(DISPLAY_ART,DISPLAY_RECT,false)
 	if displayed != null:
 		var ink: Color = displayed.quality_color()
 		draw_circle(Vector2(0,-22),20.0,Color(ink.r,ink.g,ink.b,0.07))

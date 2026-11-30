@@ -55,6 +55,10 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Owner-approved material presets: level-up #FFEECB / #FFFFFF; healing #62B991 / #FFF7DB per screenshot, with exact Balanced/High inspector settings recorded in progression_fx.md. Keep one-shot progress and Low reductions; runtime review pending.
 
+### Later-region textured architecture (source implementation; runtime review pending)
+
+- Three distinct Sepulchre raster backgrounds and the existing Moonwake eastern armory now have original textured stone and individually authored inlays. Retain the crypt main painting and original wing logical size, collision and seam. Sanctum exhibition stands use a pointed-arch black-marble and blackened-bronze raster tabernacle while retaining read-only models, captions and collection state. Existing smoke assertions extended. No new full painterly room art or engine validation claimed. See [regional art direction](GhostGirl2/docs/regional_art_direction.md).
+
 ### Phase 01 foundation validation recovery (2026-11-30)
 
 - Restore the missing cardinal ranged smoke registration (104 scripts now registered exactly once), refresh four stale offline checks against the current shared glow/wand/impact implementations, and remove 79 observed stale external texture UID hints while preserving resource paths and content. No item rolls, save schema or gameplay code changes.
