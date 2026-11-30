@@ -3,6 +3,49 @@ extends RefCounted
 ## be rendered by the inspection screen without a player or combat scene.
 const SURFACE = preload("res://scripts/living_metal_v187.gd")
 const LOOK = preload("res://scripts/collector_appearance_v177.gd")
+const BRUSHED_ART: Texture2D = preload("res://assets/equipment/materials/brushed_steel.png")
+const DAMASCUS_ART: Texture2D = preload("res://assets/equipment/materials/damascus_steel.png")
+const LEATHER_ART: Texture2D = preload("res://assets/equipment/materials/worn_leather.png")
+const WOOD_ART: Texture2D = preload("res://assets/equipment/materials/wood_grain.png")
+
+# Neutral raster relief, not a new roll. The existing surface family selects
+# the underlying steel treatment. All palette and silhouette inputs stay intact.
+static func blade_material(p: Dictionary) -> Texture2D:
+	return DAMASCUS_ART if int(p.get("surface_mode",0))==1 else BRUSHED_ART
+
+# UVs follow the same measured cross sections as the blade outline. They are
+# normalized texture coordinates, independent of world position and direction.
+# Split at the actual outline breakpoints, with a triangle at the tip.
+static func material_patch(left: PackedVector2Array, right: PackedVector2Array, segment: int) -> Dictionary:
+	if left.size()!=4 or right.size()!=4 or segment<0 or segment>2:
+		return {}
+	var cuts: Array[float]=[0.0,0.30,0.76,1.0]
+	var a: float=cuts[segment]
+	var b: float=cuts[segment+1]
+	if segment==2:
+		return {"points":PackedVector2Array([left[2],left[3],right[2]]),"uv":PackedVector2Array([Vector2(a,0),Vector2(b,0.5),Vector2(a,1)])}
+	return {"points":PackedVector2Array([left[segment],left[segment+1],right[segment+1],right[segment]]),"uv":PackedVector2Array([Vector2(a,0),Vector2(b,0),Vector2(b,1),Vector2(a,1)])}
+
+static func draw_material_blade(canvas: Node2D, left: PackedVector2Array, right: PackedVector2Array, p: Dictionary) -> void:
+	var art: Texture2D=blade_material(p)
+	# Keep rare animated pigment and prismatic color visibly dominant.
+	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
+	for segment in range(3):
+		var patch: Dictionary=material_patch(left,right,segment)
+		if not patch.is_empty():
+			canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,strength)]),patch["uv"],art)
+
+static func shaft_material_patch(start: Vector2, end: Vector2, width: float, u0: float=0.0, u1: float=1.0) -> Dictionary:
+	if width<=0.0 or start.distance_squared_to(end)<0.001:
+		return {}
+	var n: Vector2=(end-start).normalized().orthogonal()*width*0.5
+	return {"points":PackedVector2Array([start-n,end-n,end+n,start+n]),"uv":PackedVector2Array([Vector2(u0,0),Vector2(u1,0),Vector2(u1,1),Vector2(u0,1)])}
+
+static func draw_shaft_material(canvas: Node2D, start: Vector2, end: Vector2, width: float, art: Texture2D, u0: float=0.0, u1: float=1.0) -> void:
+	var patch: Dictionary=shaft_material_patch(start,end,width,u0,u1)
+	if not patch.is_empty():
+		canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,0.68)]),patch["uv"],art)
+
 
 static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 	if look.is_empty():
@@ -97,6 +140,7 @@ static func draw_grip(canvas: Node2D, start: Vector2, end: Vector2, width: float
 	var count: int = int(p.get("wrap_count", 5))
 	canvas.draw_line(start, end, Color("211b29"), w + 1.6, true)
 	canvas.draw_line(start, end, tint, w, true)
+	draw_shaft_material(canvas,start,end,w,LEATHER_ART)
 	# Rounded leather/metal cross section, lit consistently along the grip.
 	canvas.draw_line(start - normal * w * 0.26, end - normal * w * 0.26, tint.lightened(0.20), maxf(0.55,w*0.19), true)
 	canvas.draw_line(start + normal * w * 0.28, end + normal * w * 0.28, tint.darkened(0.36), maxf(0.55,w*0.22), true)
@@ -155,6 +199,7 @@ static func draw_blade(canvas: Node2D, root: Vector2, tip: Vector2, width: float
 			elif l0.distance_squared_to(r0)<0.001:
 				face=PackedVector2Array([l0,l1,r1])
 			canvas.draw_colored_polygon(face,Color(ink.r,ink.g,ink.b,0.68))
+	draw_material_blade(canvas,left,right,p)
 	_draw_forged_bevels(canvas, left, right, p)
 	# Broken highlights read as worn, ground steel, not a neon outline.
 	for i in range(3):

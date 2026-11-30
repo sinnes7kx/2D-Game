@@ -9,6 +9,35 @@ const WAND_LIGHT=preload("res://scripts/animation/wand_held_light.gd")
 
 func _initialize() -> void:
 	var profile: Dictionary = {"width_scale":1.0,"shape":0,"shoulder":1.0,"taper":1.0}
+	for texture in [ART.BRUSHED_ART,ART.DAMASCUS_ART,ART.LEATHER_ART,ART.WOOD_ART]:
+		assert(texture.get_size()==Vector2(192,64))
+	assert(ART.blade_material({"surface_mode":0})==ART.BRUSHED_ART)
+	assert(ART.blade_material({"surface_mode":1})==ART.DAMASCUS_ART)
+	assert(ART.blade_material({"surface_mode":6})==ART.BRUSHED_ART)
+	var material_origin: Vector2=Vector2(12,-7)
+	for shape in range(5):
+		for index in range(8):
+			var heading: Vector2=DIR.heading(index)
+			var tip: Vector2=material_origin+heading*60.0
+			var shape_profile: Dictionary={"shape":shape,"width_scale":1.0,"shoulder":1.0,"taper":1.0}
+			var left: PackedVector2Array=ART.edge_points(material_origin,tip,4.0,shape_profile,-1.0)
+			var right: PackedVector2Array=ART.edge_points(material_origin,tip,4.0,shape_profile,1.0)
+			for segment in range(3):
+				var patch: Dictionary=ART.material_patch(left,right,segment)
+				var points: PackedVector2Array=patch["points"]
+				var uv: PackedVector2Array=patch["uv"]
+				assert(points.size()==(3 if segment==2 else 4) and uv.size()==points.size())
+				assert(points[0]==left[segment] and points[1]==left[segment+1])
+				assert(points[-1]==right[segment])
+				for coord in uv:
+					assert(coord.x>=0.0 and coord.x<=1.0 and coord.y>=0.0 and coord.y<=1.0)
+			var shaft: Dictionary=ART.shaft_material_patch(material_origin,tip,4.0)
+			var corners: PackedVector2Array=shaft["points"]
+			assert(corners[0].lerp(corners[3],0.5).is_equal_approx(material_origin))
+			assert(corners[1].lerp(corners[2],0.5).is_equal_approx(tip))
+			assert(is_equal_approx(corners[0].distance_to(corners[3]),4.0))
+	assert(ART.material_patch(PackedVector2Array(),PackedVector2Array(),0).is_empty())
+	assert(ART.shaft_material_patch(Vector2.ZERO,Vector2.ZERO,4.0).is_empty())
 	var expected: Dictionary = {"blade":[10.0,4.2,0.0],"dagger":[16.2,3.2,0.0],"forge_dagger":[8.0,2.8,0.0],"dual_sword":[15.0,6.6,2.0],"dual_dagger":[12.0,3.1,0.0]}
 	for style in expected:
 		var preview: PackedVector2Array=RENDER.preview_span(style)

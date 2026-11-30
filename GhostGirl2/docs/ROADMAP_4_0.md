@@ -74,6 +74,7 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 - [ ] Replace remaining placeholder wildlife/NPC art with coherent original character artwork; avoid merely recoloring or mirroring existing rooms as new areas.
 - [ ] Audit texture scale, alpha edges, filtering, lighting, y-sort, pivots, collision alignment and memory on older hardware.
 - [ ] Preserve the approved Ghost Girl likeness and gothic painterly art direction.
+- First shared equipment material slice: four neutral procedural raster relief textures for brushed steel, Damascus steel, leather and wood; UV-mapped onto existing blade cross sections, grips, polearm hafts and forged bow limbs. Existing rolled palette, shape, grip details, surface mode and item identity retained; old modular weapons receive a subtle surface refinement, not a new roll or a separate weapon base. The same draw functions serve world and inspection. Source and geometry assertions only; real Godot rendering and performance review pending. Baked equipment art, armor and other weapon-specific surfaces remain open.
 - [ ] Preserve modular seeded equipment geometry, layer masks, color channels and cosmetic identity: apply real surface/material textures rather than flatten every seed into a single baked weapon. Shared gameplay and inspection renderers must agree.
 
 ## 03 — Animation expansion and refinement
