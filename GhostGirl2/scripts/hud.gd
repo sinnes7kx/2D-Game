@@ -34,7 +34,7 @@ const EMOTIONS: Dictionary = {
 @onready var help_panel: Label = $Overlay/ControlsGuide
 var controls_window: PanelContainer
 var vesper_dialog_v323: ConfirmationDialog
-var vesper_offer_day_v323: int = -1
+var town_remark: PanelContainer
 var inventory_panel: PanelContainer
 var equipment_panel: PanelContainer
 var item_compare_popup: Control
@@ -360,6 +360,8 @@ func show_pickup(label_text: String, tint: Color = Color("d9cbd0")) -> void:
 	pickup_time = 2.6
 
 func _process(delta: float) -> void:
+	if is_instance_valid(town_remark) and town_remark.visible and is_menu_open():
+		close_town_remark()
 	if is_instance_valid(fps_readout) and fps_readout.visible:
 		fps_peak_ms = maxf(fps_peak_ms, delta * 1000.0)
 		fps_refresh_left -= delta
@@ -531,6 +533,9 @@ func _build_controls_window() -> void:
 	controls_window.hide()
 
 func _input(event: InputEvent) -> void:
+	# The native modal owns Escape/Enter; don't open competing HUD panels.
+	if is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible:
+		return
 	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F10:
 		_toggle_debug_admin()
 		get_viewport().set_input_as_handled()
@@ -917,35 +922,43 @@ func close_town_stash() -> void:
 	if is_instance_valid(collection_vault):
 		collection_vault.hide()
 
-var traveling_offer: bool = false
+func show_town_remark(speaker: String,remark: String) -> void:
+	if not is_instance_valid(town_remark):
+		town_remark=preload("res://scripts/ui/town_remark.gd").new()
+		town_remark.name="TownRemark"
+		$Overlay.add_child(town_remark)
+		town_remark.anchor_left=0.25
+		town_remark.anchor_right=0.75
+		town_remark.offset_top=85
+		town_remark.offset_bottom=85
+	town_remark.call("present",speaker,remark)
 
-func open_vesper_market_v323(day: int, item_name: String, balance: int, sold: bool, traveling: bool = false) -> void:
+func close_town_remark() -> void:
+	if is_instance_valid(town_remark):
+		town_remark.call("clear")
+
+func open_vesper_market_v323(day: int, definition: GhostItemData, balance: int, sold: bool, traveling: bool = false) -> void:
 	if not is_instance_valid(vesper_dialog_v323):
-		vesper_dialog_v323 = ConfirmationDialog.new()
-		vesper_dialog_v323.name = "VesperMarketV323"
-		vesper_dialog_v323.title = "Vesper · Relics"
-		vesper_dialog_v323.theme = preload("res://scripts/gothic_ui_v273.gd").shared_theme()
-		vesper_dialog_v323.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vesper_dialog_v323.ok_button_text = "Buy for 1 Rainbow"
-		vesper_dialog_v323.cancel_button_text = "Leave"
+		vesper_dialog_v323=preload("res://scripts/ui/town_market_dialog.gd").new()
+		vesper_dialog_v323.name="VesperMarketV323"
 		vesper_dialog_v323.confirmed.connect(_confirm_vesper_market_v323)
 		add_child(vesper_dialog_v323)
+	close_town_remark()
 	dismiss_item_hover()
-	vesper_offer_day_v323 = day
-	traveling_offer = traveling
-	vesper_dialog_v323.title = "Sable · Traveling wares" if traveling else "Vesper · Relics"
-	vesper_dialog_v323.dialog_text = "%s\n\nToday's relic: %s\nPrice: 1 Rainbow   ·   Your balance: %d\n\n%s\nExact rolls revealed upon purchase. Stock refreshes daily (UTC)." % ["Traveling wares" if traveling else "The relic counter", item_name, balance, "Sold out." if sold else ("Not enough Rainbows." if balance < 1 else "One purchase per day.")]
-	vesper_dialog_v323.get_ok_button().disabled = sold or balance < 1
-	vesper_dialog_v323.popup_centered(Vector2i(490, 280))
+	vesper_dialog_v323.call("configure",day,definition,balance,sold,traveling)
+	vesper_dialog_v323.popup_centered(Vector2i(530,390))
 	vesper_dialog_v323.get_cancel_button().grab_focus()
 
 func _confirm_vesper_market_v323() -> void:
-	var world: Node = get_parent()
+	var offer: Dictionary=vesper_dialog_v323.call("take_confirmation")
+	if offer.is_empty():
+		return
+	var world: Node=get_parent()
 	if is_instance_valid(world) and world.has_method("buy_vesper_market_v323"):
-		world.call("buy_vesper_market_v323", vesper_offer_day_v323, traveling_offer)
-	vesper_offer_day_v323 = -1
+		world.call("buy_vesper_market_v323",int(offer["day"]),bool(offer["traveling"]))
 
 func close_vesper_market_v323() -> void:
-	vesper_offer_day_v323 = -1
+	close_town_remark()
 	if is_instance_valid(vesper_dialog_v323):
+		vesper_dialog_v323.call("invalidate")
 		vesper_dialog_v323.hide()
