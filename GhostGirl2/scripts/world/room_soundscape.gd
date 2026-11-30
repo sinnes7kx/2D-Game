@@ -49,7 +49,7 @@ static func fallback_score() -> AudioStreamWAV:
 	return owned
 
 static func woodland_bed(key: String) -> AudioStreamWAV:
-	if key not in ["hollow_veil_moor","moonthorn_woods","briar_hollow"]:
+	if key not in ["westwood_road","hollow_veil_moor","moonthorn_woods","briar_hollow"]:
 		return null
 	var stream: AudioStreamWAV=WOODLAND_BED.duplicate() as AudioStreamWAV
 	stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
