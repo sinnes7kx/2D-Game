@@ -1,0 +1,231 @@
+extends CharacterBody2D
+const PAINTED_V319 = preload("res://scripts/town_resident_frames_v319.gd")
+## Small, editor-authored loops. No pathfinder, new save state, or services.
+@export var resident_name: String = ""
+@export var occupation: String = ""
+@export var remarks: PackedStringArray = PackedStringArray()
+@export var idle_seconds: float = 2.0
+@export var side_art: Texture2D
+@export var back_art: Texture2D
+@export var route_offsets: PackedVector2Array = PackedVector2Array()
+@export var walking_speed: float = 24.0
+@export var dwell_seconds: float = 8.0
+@export var initial_dwell: float = 4.0
+@export var stop_directions: PackedStringArray = PackedStringArray()
+@export var stop_seconds: PackedFloat32Array = PackedFloat32Array()
+@export var social_stop: int = -1
+@export var social_partner_path: NodePath
+var next_remark: int = 0
+var home: Vector2
+var route_index: int = 0
+var dwell_left: float = 0.0
+var conversation_left: float = 0.0
+var visitor_near: bool = false
+var visitor: Node2D
+var front_art: Texture2D
+var art_clock: float = 0.0
+var moving: bool = false
+var painted_sprite: AnimatedSprite2D
+var facing_key: String = "front"
+var last_stop: int = 0
+var blocked_attempts: int = 0
+var route_step: int = 1
+var restore_gaze: bool = false
+var social_partner: Node2D
+var ambient_partner: Node2D
+@onready var art: Sprite2D = $Art
+
+func _ready() -> void:
+	add_to_group("interactable")
+	add_to_group("town_resident_v317")
+	home = position
+	front_art = art.texture
+	dwell_left = initial_dwell
+	route_index = 1 if route_offsets.size() > 1 else 0
+	_set_stop_gaze(0)
+	social_partner = get_node_or_null(social_partner_path) as Node2D
+	_install_painted_art()
+
+func _install_painted_art() -> void:
+	var frames: SpriteFrames = PAINTED_V319.load_frames(resident_name)
+	if frames == null:
+		# Optional art pack: keep v318 visible if it has not been installed.
+		return
+	painted_sprite = AnimatedSprite2D.new()
+	painted_sprite.name = "PaintedArtV319"
+	painted_sprite.sprite_frames = frames
+	painted_sprite.offset = Vector2(0, -58)
+	painted_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(painted_sprite)
+	art.hide()
+	_sync_painted_art()
+
+func _sync_painted_art() -> void:
+	if not is_instance_valid(painted_sprite):
+		return
+	var desired: StringName = StringName(("walk_" if moving else "idle_") + facing_key)
+	painted_sprite.flip_h = facing_key == "left"
+	if painted_sprite.animation != desired or not painted_sprite.is_playing():
+		painted_sprite.play(desired)
+	# Gentle resident-specific cadence; frame art is not stretched.
+	painted_sprite.speed_scale = clampf(walking_speed / 24.0, 0.75, 1.25) if moving else clampf(2.0 / maxf(idle_seconds, 0.1), 0.7, 1.3)
+
+func _physics_process(delta: float) -> void:
+	conversation_left = maxf(0.0, conversation_left - delta)
+	if not is_instance_valid(visitor):
+		visitor = get_tree().get_first_node_in_group("town_resident_visitor_v318") as Node2D
+	if is_instance_valid(visitor):
+		var toward: Vector2 = visitor.global_position - global_position
+		visitor_near = toward.length() <= (155.0 if visitor_near else 125.0)
+		if visitor_near:
+			restore_gaze = true
+			_face_visitor(toward)
+	else:
+		visitor_near = false
+	moving = false
+	if not visitor_near and conversation_left <= 0.0 and is_instance_valid(ambient_partner):
+		_face_visitor(ambient_partner.global_position - global_position)
+	elif not visitor_near and conversation_left <= 0.0:
+		if restore_gaze:
+			restore_gaze = false
+			if dwell_left > 0.0:
+				_set_stop_gaze(last_stop)
+		_advance_route(delta)
+		_update_social_gaze()
+	_animate(delta)
+
+func _advance_route(delta: float) -> void:
+	if route_offsets.size() < 2:
+		return
+	if dwell_left > 0.0:
+		dwell_left = maxf(0.0, dwell_left - delta)
+		return
+	var remaining: Vector2 = home + route_offsets[route_index] - position
+	if remaining.length() <= 0.8:
+		last_stop = route_index
+		blocked_attempts = 0
+		route_index = posmod(route_index + route_step, route_offsets.size())
+		dwell_left = _stop_duration(last_stop)
+		_set_stop_gaze(last_stop)
+		return
+	var step: Vector2 = remaining.limit_length(walking_speed * delta)
+	_face(step)
+	var before: Vector2 = position
+	var collision: KinematicCollision2D = move_and_collide(step)
+	moving = position.distance_squared_to(before) > 0.0001
+	# Wait on obstruction; after three failed attempts, return toward the last stop.
+	# Never teleport, and never skip directly through a blocked route segment.
+	if collision != null:
+		blocked_attempts += 1
+		dwell_left = 0.75
+		if blocked_attempts >= 3:
+			blocked_attempts = 0
+			route_step = -route_step
+			route_index = last_stop
+	else:
+		blocked_attempts = 0
+
+func _stop_duration(index: int) -> float:
+	if index >= 0 and index < stop_seconds.size():
+		return maxf(0.0, stop_seconds[index])
+	return dwell_seconds
+
+func _set_stop_gaze(index: int) -> void:
+	if index < 0 or index >= stop_directions.size():
+		return
+	match stop_directions[index]:
+		"front":
+			_face(Vector2.DOWN)
+		"back":
+			_face(Vector2.UP)
+		"left":
+			_face(Vector2.LEFT)
+		"right":
+			_face(Vector2.RIGHT)
+
+func _face_visitor(direction: Vector2) -> void:
+	# Keep the current facing near diagonal boundaries so a stationary visitor
+	# cannot trigger flicker from tiny movement or interpolation.
+	if direction.length_squared() < 0.01:
+		return
+	var horizontal: bool = facing_key == "left" or facing_key == "right"
+	var x: float = absf(direction.x)
+	var y: float = absf(direction.y)
+	if horizontal and y < x * 1.18:
+		_face(Vector2(signf(direction.x), 0.0))
+	elif not horizontal and x < y * 1.18:
+		_face(Vector2(0.0, signf(direction.y)))
+	else:
+		_face(direction)
+
+func _face(direction: Vector2) -> void:
+	if direction.length_squared() < 0.01:
+		return
+	if absf(direction.x) > absf(direction.y):
+		art.texture = side_art if side_art != null else front_art
+		art.flip_h = direction.x < 0.0
+		facing_key = "left" if direction.x < 0.0 else "right"
+	else:
+		art.texture = back_art if direction.y < 0.0 and back_art != null else front_art
+		art.flip_h = false
+		facing_key = "back" if direction.y < 0.0 else "front"
+
+func _animate(delta: float) -> void:
+	if is_instance_valid(painted_sprite):
+		_sync_painted_art()
+		return
+	art_clock += delta
+	var stretch: float = 1.0 + 0.0075 * (1.0 + sin(art_clock * PI / maxf(idle_seconds, 0.1)))
+	var sway: float = 0.0
+	if moving:
+		stretch = 1.0 + 0.019 * absf(sin(art_clock * 8.5))
+		sway = sin(art_clock * 8.5) * 0.018
+	art.scale.y = lerpf(art.scale.y, stretch, minf(delta * 12.0, 1.0))
+	art.rotation = lerpf(art.rotation, sway, minf(delta * 12.0, 1.0))
+
+func can_ambient_encounter() -> bool:
+	return is_inside_tree() and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner)
+
+func begin_ambient_encounter(partner: Node2D) -> void:
+	ambient_partner = partner
+	moving = false
+	_face_visitor(partner.global_position - global_position)
+	_sync_painted_art()
+
+func end_ambient_encounter() -> void:
+	ambient_partner = null
+	restore_gaze = true
+
+func is_social_resting() -> bool:
+	return social_stop >= 0 and is_working_at_stop(social_stop)
+
+func _update_social_gaze() -> void:
+	if not is_social_resting() or not is_instance_valid(social_partner):
+		return
+	if bool(social_partner.call("is_social_resting")) and global_position.distance_to(social_partner.global_position) <= 165.0:
+		_face_visitor(social_partner.global_position - global_position)
+	else:
+		_set_stop_gaze(social_stop)
+
+func is_working_at_stop(index: int) -> bool:
+	if index < 0 or index >= route_offsets.size():
+		return false
+	return last_stop == index and dwell_left > 0.0 and not moving and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner) and position.distance_to(home + route_offsets[index]) <= 2.0
+
+func contextual_remark(range_completed: bool) -> String:
+	# Read-only acknowledgement of the existing save-backed range completion.
+	if resident_name == "Yselle" and range_completed:
+		conversation_left = 4.0
+		return "Yselle · Three perfect arrows. You have earned that bow."
+	return interact()
+
+func prompt_text() -> String:
+	return "E  TALK TO " + resident_name.to_upper() + "  ·  " + occupation.to_upper()
+
+func interact() -> String:
+	conversation_left = 4.0
+	if remarks.is_empty():
+		return ""
+	var line: String = remarks[next_remark]
+	next_remark = (next_remark + 1) % remarks.size()
+	return resident_name + " · " + line

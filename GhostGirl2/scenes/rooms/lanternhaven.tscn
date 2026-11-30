@@ -26,6 +26,39 @@
 [ext_resource type="Script" path="res://scripts/wild_familiar_v261.gd" id="v261_familiar"]
 [ext_resource type="Resource" path="res://items/moonwisp_companion_v239.tres" id="v261_pet"]
 
+[ext_resource type="Script" path="res://scripts/town_resident_v317.gd" id="v317_resident"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/mirelle_v317.svg" id="v317_mirelle"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/edrin_v317.svg" id="v317_edrin"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/yselle_v317.svg" id="v317_yselle"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/vesper_v317.svg" id="v317_vesper"]
+
+[ext_resource type="Texture2D" path="res://assets/world/residents/mirelle_side_v318.svg" id="v318_mirelle_side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/mirelle_back_v318.svg" id="v318_mirelle_back"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/edrin_side_v318.svg" id="v318_edrin_side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/edrin_back_v318.svg" id="v318_edrin_back"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/yselle_side_v318.svg" id="v318_yselle_side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/yselle_back_v318.svg" id="v318_yselle_back"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/vesper_side_v318.svg" id="v318_vesper_side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/vesper_back_v318.svg" id="v318_vesper_back"]
+
+[ext_resource type="Script" path="res://scripts/town_workstation_v321.gd" id="v321_workstation"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/ledger_station_v321.svg" id="v321_ledger"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/forge_station_v321.svg" id="v321_forge"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/fletcher_station_v321.svg" id="v321_fletcher"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/relic_station_v321.svg" id="v321_relic"]
+
+[ext_resource type="Script" path="res://scripts/town_cat_v322.gd" id="v322_cat"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/ash_cat_v322.svg" id="v322_ash"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/amber_cat_v322.svg" id="v322_amber"]
+
+[ext_resource type="Script" path="res://scripts/town_encounter_director_v324.gd" id="v324_encounters"]
+
+[ext_resource type="Script" path="res://scripts/town_fountain_phenomenon_v325.gd" id="v325_fountain"]
+
+[sub_resource type="CapsuleShape2D" id="V317ResidentFeet"]
+radius = 13.0
+height = 30.0
+
 [sub_resource type="CircleShape2D" id="V243TreeRoots"]
 radius = 46.0
 
@@ -619,3 +652,198 @@ position = Vector2(3140, 1140)
 script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 279
+
+; v3.17 — resident feet are the y-sort origin. All placement and art are editor-owned.
+[node name="ResidentsV317" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Mirelle" type="CharacterBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(1260, 970)
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("v317_resident")
+resident_name = "Mirelle"
+occupation = "Stash keeper"
+remarks = PackedStringArray("The stash is just west of here. Keep what matters.", "Even lost things deserve a home.")
+idle_seconds = 2.2
+side_art = ExtResource("v318_mirelle_side")
+back_art = ExtResource("v318_mirelle_back")
+route_offsets = PackedVector2Array(0, 0, 92, 0, 92, 78, 92, 420, 390, 420, 92, 420, 92, 78, 92, 0)
+walking_speed = 23.0
+dwell_seconds = 8.0
+initial_dwell = 4.0
+stop_directions = PackedStringArray("front", "right", "back", "front", "right", "left", "back", "left")
+stop_seconds = PackedFloat32Array(9, 5, 12, 0, 45, 0, 0, 0)
+social_stop = 4
+social_partner_path = NodePath("../Edrin")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Mirelle"]
+texture = ExtResource("v317_mirelle")
+offset = Vector2(0, -58)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Mirelle"]
+position = Vector2(0, -8)
+shape = SubResource("V317ResidentFeet")
+
+[node name="Edrin" type="CharacterBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(1100, 1750)
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("v317_resident")
+resident_name = "Edrin"
+occupation = "Blacksmith"
+remarks = PackedStringArray("A good blade is more than its edge.", "The workshop is quiet tonight.")
+idle_seconds = 1.8
+side_art = ExtResource("v318_edrin_side")
+back_art = ExtResource("v318_edrin_back")
+route_offsets = PackedVector2Array(0, 0, 100, 0, 100, 82, 300, -40, 300, -260, 660, -260, 660, -360, 660, -260, 300, -260, 300, -40, 100, 82, 100, 0)
+walking_speed = 30.0
+dwell_seconds = 10.0
+initial_dwell = 7.0
+stop_directions = PackedStringArray("left", "front", "back", "right", "back", "right", "left", "front", "left", "front", "left", "left")
+stop_seconds = PackedFloat32Array(12, 6, 9, 0, 0, 0, 42, 0, 0, 0, 0, 0)
+social_stop = 6
+social_partner_path = NodePath("../Mirelle")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Edrin"]
+texture = ExtResource("v317_edrin")
+offset = Vector2(0, -58)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Edrin"]
+position = Vector2(0, -8)
+shape = SubResource("V317ResidentFeet")
+
+[node name="Yselle" type="CharacterBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(1250, 1960)
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("v317_resident")
+resident_name = "Yselle"
+occupation = "Fletcher"
+remarks = PackedStringArray("Try the three vanes at the archery range.", "A perfect score earns the fletcher's bow.")
+idle_seconds = 2.4
+side_art = ExtResource("v318_yselle_side")
+back_art = ExtResource("v318_yselle_back")
+route_offsets = PackedVector2Array(0, 0, -80, 0, -80, 65)
+walking_speed = 27.0
+dwell_seconds = 6.0
+initial_dwell = 2.0
+stop_directions = PackedStringArray("right", "back", "front")
+stop_seconds = PackedFloat32Array(5, 8, 6)
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Yselle"]
+texture = ExtResource("v317_yselle")
+offset = Vector2(0, -58)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Yselle"]
+position = Vector2(0, -8)
+shape = SubResource("V317ResidentFeet")
+
+[node name="Vesper" type="CharacterBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(2700, 1985)
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("v317_resident")
+resident_name = "Vesper"
+occupation = "Relic merchant"
+remarks = PackedStringArray("I have a new relic to offer each day.", "Until then, rest by the town ember.")
+idle_seconds = 2.0
+side_art = ExtResource("v318_vesper_side")
+back_art = ExtResource("v318_vesper_back")
+route_offsets = PackedVector2Array(0, 0, 130, 0, 130, 65)
+walking_speed = 21.0
+dwell_seconds = 12.0
+initial_dwell = 9.0
+stop_directions = PackedStringArray("front", "left", "right")
+stop_seconds = PackedFloat32Array(12, 7, 10)
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Vesper"]
+texture = ExtResource("v317_vesper")
+offset = Vector2(0, -58)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Vesper"]
+position = Vector2(0, -8)
+shape = SubResource("V317ResidentFeet")
+
+; v321 — small decorative, non-blocking work areas, active only at resident home stops.
+[node name="WorkstationsV321" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="LedgerDesk" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1260, 1033)
+script = ExtResource("v321_workstation")
+kind = "ledger"
+resident_path = NodePath("../../ResidentsV317/Mirelle")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/LedgerDesk"]
+z_index = -1
+texture = ExtResource("v321_ledger")
+offset = Vector2(0, -39)
+
+[node name="ForgeAnvil" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1040, 1750)
+script = ExtResource("v321_workstation")
+kind = "forge"
+resident_path = NodePath("../../ResidentsV317/Edrin")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/ForgeAnvil"]
+z_index = -1
+texture = ExtResource("v321_forge")
+offset = Vector2(0, -39)
+
+[node name="BowBench" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1310, 1960)
+script = ExtResource("v321_workstation")
+kind = "fletcher"
+resident_path = NodePath("../../ResidentsV317/Yselle")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/BowBench"]
+z_index = -1
+texture = ExtResource("v321_fletcher")
+offset = Vector2(0, -39)
+
+[node name="RelicDisplay" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(2700, 2050)
+script = ExtResource("v321_workstation")
+kind = "relic"
+resident_path = NodePath("../../ResidentsV317/Vesper")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/RelicDisplay"]
+z_index = -1
+texture = ExtResource("v321_relic")
+offset = Vector2(0, -39)
+
+; v322 — ambient cats, no collision, interaction, loot or save ownership.
+[node name="TownCatsV322" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Ash" type="Node2D" parent="Gameplay/TownCatsV322"]
+position = Vector2(1980, 1330)
+script = ExtResource("v322_cat")
+atlas = ExtResource("v322_ash")
+route_offsets = PackedVector2Array(0, 0, 72, 0, 104, 35, 40, 35)
+initial_rest = 5.0
+walk_speed = 30.0
+
+[node name="Amber" type="Node2D" parent="Gameplay/TownCatsV322"]
+position = Vector2(2470, 2000)
+script = ExtResource("v322_cat")
+atlas = ExtResource("v322_amber")
+route_offsets = PackedVector2Array(0, 0, -85, 0, -105, 38, -20, 38)
+initial_rest = 12.0
+walk_speed = 24.0
+
+; v324 — room-local, extensible ambient encounter director.
+[node name="AmbientEncountersV324" type="Node2D" parent="Gameplay"]
+script = ExtResource("v324_encounters")
+residents_path = NodePath("../ResidentsV317")
+
+; v325 — rare fountain lights, purely environmental.
+[node name="FountainPhenomenonV325" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(1800, 1190)
+z_index = 7
+script = ExtResource("v325_fountain")
