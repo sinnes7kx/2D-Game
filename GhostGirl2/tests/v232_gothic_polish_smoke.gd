@@ -105,8 +105,11 @@ func _verify() -> void:
             assert(previous.end.x<cell.position.x)
         previous=cell
     assert(HUD_SKIN.ACTIONS==["skill_special","hook_object","hook_anchor","use_dew","skill_reserved"])
-    assert(HUD_SKIN.action_icon_region(1).size.x>HUD_SKIN.action_icon_region(0).size.x)
-    assert(HUD_SKIN.action_icon_region(2)==HUD_SKIN.action_icon_region(1))
+    for i in range(5):
+        assert(HUD_SKIN.action_icon_region(i)==Rect2(0,0,1,1))
+        assert(HUD_SKIN.action_icon_region(i).encloses(HUD_SKIN.action_hotkey_region()))
+    assert(HUD_SKIN.action_hotkey_region()==Rect2(0,0,1,0.24))
+    assert(HUD_SKIN.ACTION_HOTKEY_LAYER>0 and HUD_SKIN.ACTION_ART_INSET==2.0)
     for i in range(5):
         var events: Array[InputEvent]=InputMap.action_get_events(HUD_SKIN.ACTIONS[i])
         assert(not events.is_empty() and events[0] is InputEventKey)

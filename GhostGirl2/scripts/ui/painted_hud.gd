@@ -88,8 +88,15 @@ static func action_strip_width(screen_width: float) -> float:
 static func action_cell(index: int) -> Rect2:
 	return Rect2(0.013+float(clampi(index,0,4))*0.196,0.07,0.19,0.86)
 
-static func action_icon_region(index: int) -> Rect2:
-	return Rect2(0.01,0.23,0.98,0.76) if index in [1,2] else Rect2(0.05,0.25,0.90,0.70)
+# Artwork uses the entire inner cell; the key overlays it instead of reserving a row.
+static func action_icon_region(_index: int) -> Rect2:
+	return Rect2(0,0,1,1)
+
+static func action_hotkey_region() -> Rect2:
+	return Rect2(0,0,1,0.24)
+
+const ACTION_ART_INSET: float=2.0
+const ACTION_HOTKEY_LAYER: int=1
 
 static func action_key(action: String) -> String:
 	for event in InputMap.action_get_events(action):
@@ -226,7 +233,7 @@ func setup(controller: CanvasLayer) -> void:
 	for i in range(ACTIONS.size()):
 		var cell: PanelContainer=PanelContainer.new()
 		cell.name="SkillSlot"+str(i+1)
-		cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color.WHITE,5.0))
+		cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color.WHITE,ACTION_ART_INSET))
 		cell.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		surface.add_child(cell)
 		_anchor_region(cell,action_cell(i))
@@ -252,8 +259,13 @@ func setup(controller: CanvasLayer) -> void:
 		var key: Label=_label(str(i+1),17,Color("f6dfbd"))
 		key.name="Hotkey"
 		key.add_theme_font_override("font",key_font)
+		# Explicit foreground layer and dark outline keep the numeral legible
+		# over bright item pixels without obscuring the rest of the artwork.
+		key.z_index=ACTION_HOTKEY_LAYER
+		key.add_theme_color_override("font_outline_color",Color("100a12"))
+		key.add_theme_constant_override("outline_size",5)
 		content.add_child(key)
-		_anchor_region(key,Rect2(0,0,1,0.24))
+		_anchor_region(key,action_hotkey_region())
 		action_keys.append(key)
 	_refresh_weapon()
 	tabs=_plate("InventoryPageTabs")
@@ -382,7 +394,7 @@ func _refresh_weapon() -> void:
 		var present: bool=not SKILLS.kind(item).is_empty() and not SKILLS.label(item).is_empty()
 		technique_icon.texture=cropped_icon(item.definition.icon) if present else null
 		technique_icon.modulate=Color.WHITE
-		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("e5c28a") if present else Color.WHITE,5.0))
+		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("e5c28a") if present else Color.WHITE,ACTION_ART_INSET))
 
 # Crop transparent padding from actual existing authored inventory art.
 static func cropped_icon(source: Texture2D) -> Texture2D:
