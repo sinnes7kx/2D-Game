@@ -13,6 +13,8 @@ const PAINTED_V319 = preload("res://scripts/town_resident_frames_v319.gd")
 @export var initial_dwell: float = 4.0
 @export var stop_directions: PackedStringArray = PackedStringArray()
 @export var stop_seconds: PackedFloat32Array = PackedFloat32Array()
+@export var social_stop: int = -1
+@export var social_partner_path: NodePath
 var next_remark: int = 0
 var home: Vector2
 var route_index: int = 0
@@ -29,6 +31,7 @@ var last_stop: int = 0
 var blocked_attempts: int = 0
 var route_step: int = 1
 var restore_gaze: bool = false
+var social_partner: Node2D
 @onready var art: Sprite2D = $Art
 
 func _ready() -> void:
@@ -39,6 +42,7 @@ func _ready() -> void:
 	dwell_left = initial_dwell
 	route_index = 1 if route_offsets.size() > 1 else 0
 	_set_stop_gaze(0)
+	social_partner = get_node_or_null(social_partner_path) as Node2D
 	_install_painted_art()
 
 func _install_painted_art() -> void:
@@ -84,6 +88,7 @@ func _physics_process(delta: float) -> void:
 			if dwell_left > 0.0:
 				_set_stop_gaze(last_stop)
 		_advance_route(delta)
+		_update_social_gaze()
 	_animate(delta)
 
 func _advance_route(delta: float) -> void:
@@ -174,6 +179,17 @@ func _animate(delta: float) -> void:
 		sway = sin(art_clock * 8.5) * 0.018
 	art.scale.y = lerpf(art.scale.y, stretch, minf(delta * 12.0, 1.0))
 	art.rotation = lerpf(art.rotation, sway, minf(delta * 12.0, 1.0))
+
+func is_social_resting() -> bool:
+	return social_stop >= 0 and is_working_at_stop(social_stop)
+
+func _update_social_gaze() -> void:
+	if not is_social_resting() or not is_instance_valid(social_partner):
+		return
+	if bool(social_partner.call("is_social_resting")) and global_position.distance_to(social_partner.global_position) <= 165.0:
+		_face_visitor(social_partner.global_position - global_position)
+	else:
+		_set_stop_gaze(social_stop)
 
 func is_working_at_stop(index: int) -> bool:
 	if index < 0 or index >= route_offsets.size():

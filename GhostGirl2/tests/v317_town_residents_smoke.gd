@@ -44,7 +44,7 @@ func _verify() -> void:
 		if gazes.size() != route.size() or stops.size() != route.size() or float(npc.call("_stop_duration", 0)) != stops[0]:
 			_fail("Resident stop schedule")
 			return
-		if side == null or back == null or side == back or side == art.texture or back == art.texture or side.get_size() != Vector2(128, 144) or back.get_size() != Vector2(128, 144) or route.size() != 3 or route[0] != Vector2.ZERO:
+		if side == null or back == null or side == back or side == art.texture or back == art.texture or side.get_size() != Vector2(128, 144) or back.get_size() != Vector2(128, 144) or route.size() < 3 or route[0] != Vector2.ZERO:
 			_fail("Directional artwork or local route missing")
 			return
 		npc.call("_face", Vector2.UP)
@@ -118,6 +118,27 @@ func _verify() -> void:
 	if not str(fletcher.call("contextual_remark", true)).contains("Three perfect arrows"):
 		_fail("Fletcher does not acknowledge the existing completion flag")
 		return
+	var mirelle: Node = residents.get_node("Mirelle")
+	var edrin: Node = residents.get_node("Edrin")
+	if mirelle.get("social_partner") != edrin or edrin.get("social_partner") != mirelle or int(mirelle.get("social_stop")) != 4 or int(edrin.get("social_stop")) != 6:
+		_fail("Hearth gathering links")
+		return
+	if bool(mirelle.call("is_social_resting")) or bool(edrin.call("is_social_resting")):
+		_fail("Hearth rest activated away from hearth")
+		return
+	var cats: Node2D = town.get_node("Gameplay/TownCatsV322")
+	if cats.get_child_count() != 2 or get_nodes_in_group("town_cat_v322").size() != 2:
+		_fail("Town cats missing")
+		return
+	for animal in cats.get_children():
+		var cat_art: AnimatedSprite2D = animal.get_node_or_null("CatArt") as AnimatedSprite2D
+		if cat_art == null or cat_art.sprite_frames.get_animation_names().size() != 3 or animal.is_in_group("interactable") or animal.is_in_group("enemy"):
+			_fail("Cat art or safe ambient behavior")
+			return
+		for anim in cat_art.sprite_frames.get_animation_names():
+			if cat_art.sprite_frames.get_frame_count(anim) != 4:
+				_fail("Cat frame count")
+				return
 	# Actual movement and approach freeze in the headless physics scene.
 	var walker: CharacterBody2D = residents.get_node("Mirelle")
 	walker.set("dwell_left", 0.0)
@@ -145,10 +166,10 @@ func _verify() -> void:
 		_fail("Painted release requires all four real NPC atlases")
 		return
 	town.free()
-	if not get_nodes_in_group("town_resident_v317").is_empty():
+	if not get_nodes_in_group("town_resident_v317").is_empty() or not get_nodes_in_group("town_cat_v322").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.21 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
+	print("v3.22 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
 	quit(0)
 
 func _fail(message: String) -> void:
