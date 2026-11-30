@@ -51,6 +51,19 @@ func _ready() -> void:
 	move_feedback.add_theme_stylebox_override("panel",_outline_style(Color(0.76,0.57,0.30,0.16),Color("dfbd89")))
 	add_child(move_feedback)
 	move_feedback.hide()
+	visibility_changed.connect(_on_grid_visibility_changed)
+
+func _on_grid_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		_clear_hover()
+
+func _clear_hover() -> void:
+	var had_hover: bool = hover_index >= 0
+	hover_index = -1
+	hover_cell = Vector2i(-1,-1)
+	_update_hover_outline()
+	if had_hover:
+		item_hovered.emit(-1)
 
 func show_placement(at_page: int, col: int, row: int, footprint: Vector2i) -> void:
 	if page != at_page or not is_visible_in_tree():
@@ -108,6 +121,7 @@ func setup(source: Node) -> void:
 		inventory.contents_changed.disconnect(_refresh_prismatic_slots)
 	if is_instance_valid(inventory) and inventory.contents_changed.is_connected(queue_redraw):
 		inventory.contents_changed.disconnect(queue_redraw)
+	_clear_hover()
 	inventory = source
 	if not inventory.contents_changed.is_connected(_refresh_prismatic_slots):
 		inventory.contents_changed.connect(_refresh_prismatic_slots)
@@ -121,8 +135,7 @@ func set_page(_next_page: int) -> void:
 	if page==next:
 		return
 	page=next
-	hover_index=-1
-	hover_cell=Vector2i(-1,-1)
+	_clear_hover()
 	_refresh_prismatic_slots()
 	queue_redraw()
 
@@ -175,7 +188,7 @@ func _gui_input(event: InputEvent) -> void:
 		if hover_cell!=cell:
 			hover_cell=cell
 			_update_hover_outline()
-		var index: int = inventory.get_grid_index(page, cell.x, cell.y)
+		var index: int = inventory.get_grid_index(page, cell.x, cell.y) if cursor_index < 0 and cell.x >= 0 and cell.y >= 0 and cell.x < COLS and cell.y < ROWS else -1
 		if index != hover_index:
 			hover_index = index
 			item_hovered.emit(index)
@@ -199,10 +212,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT:
-		hover_index = -1
-		hover_cell=Vector2i(-1,-1)
-		_update_hover_outline()
-		item_hovered.emit(-1)
+		_clear_hover()
 
 func _draw() -> void:
 	for r in range(ROWS):
