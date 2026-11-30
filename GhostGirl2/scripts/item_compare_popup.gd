@@ -1,11 +1,13 @@
 extends Control
-## Content-aware height with independent scrollbars; never resizes the inventory.
+## Natural-height, non-scrolling item hover. Fit the complete card inside the viewport.
 const ITEM_MARKUP = preload("res://scripts/item_rich_text.gd")
 const ANOMALY_TITLE = preload("res://scripts/anomalous_title_v252.gd")
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const EFFECT_BORDER = preload("res://scripts/special_effect_border_v303.gd")
 const LIVE_GLOW=preload("res://scripts/visual_choices_v216.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
+const PALETTE_STRIP = preload("res://scripts/ui/tooltip_palette_strip.gd")
+const SOCKET_STRIP = preload("res://scripts/ui/tooltip_socket_strip.gd")
 const SINGLE_WIDTH: float = 310.0
 const COLUMN_GAP: float = 8.0
 const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
@@ -17,10 +19,15 @@ var _equipped_item: Variant = null
 var _current_glitter: Control
 var _equipped_glitter: Control
 var _previews: Array[Dictionary] = []
+var _palette_strips: Array[Control] = []
+var _socket_strips: Array[Control] = []
+var _flavour_labels: Array[RichTextLabel] = []
 var _last_mouse: Vector2=Vector2.INF
 var _last_popup_size: Vector2=Vector2.ZERO
 var _last_screen: Vector2=Vector2.ZERO
 var _desired_popup_size: Vector2=Vector2.ZERO
+var _layout_dirty: bool = true
+@onready var columns: HBoxContainer = $Columns
 
 @onready var current_panel: PanelContainer = $Columns/Current
 @onready var equipped_panel: PanelContainer = $Columns/Equipped
@@ -80,6 +87,26 @@ func _ready() -> void:
     equipped_body.meta_hover_ended.connect(_on_equipped_dot_exit)
     _previews.append(_make_preview(current_panel,current_body))
     _previews.append(_make_preview(equipped_panel,equipped_body))
+    for panel in [current_panel,equipped_panel]:
+        var sockets: Control = SOCKET_STRIP.new()
+        sockets.name = "SocketStrip"
+        panel.get_node("Layout").add_child(sockets)
+        _socket_strips.append(sockets)
+        var flavour: RichTextLabel = RichTextLabel.new()
+        flavour.name = "Flavour"
+        flavour.bbcode_enabled = true
+        flavour.fit_content = true
+        flavour.scroll_active = false
+        flavour.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        ITEM_MARKUP.style_body(flavour)
+        flavour.add_theme_constant_override("line_separation",2)
+        panel.get_node("Layout").add_child(flavour)
+        _flavour_labels.append(flavour)
+        var strip: Control = PALETTE_STRIP.new()
+        strip.name = "PaletteStrip"
+        panel.get_node("Layout").add_child(strip)
+        _palette_strips.append(strip)
+    columns.minimum_size_changed.connect(_invalidate_fit)
     visibility_changed.connect(_visibility_changed)
     set_process(visible)
 
@@ -185,31 +212,25 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     impact_label.hide()
     current_title.add_theme_color_override("font_color", item.quality_color())
     # ALT pins the compact tooltip; detailed roll history lives in P/Inspect.
-    current_body.text = ITEM_MARKUP.item_info(item, _advanced, true)
-    current_body.scroll_to_line(0)
-    var lines: int = current_body.text.count("\n") + 3 + (1 if anomaly_label.visible else 0)
+    current_body.text = ITEM_MARKUP.item_info(item, _advanced, true, false, false, false)
+    for i in range(2):
+        var shown_item: Variant = item if i == 0 else (equipped if comparing else null)
+        _socket_strips[i].call("bind",shown_item)
+        _palette_strips[i].call("bind",shown_item)
+        var flavour: RichTextLabel = _flavour_labels[i]
+        flavour.text = ITEM_MARKUP.flavour_markup(shown_item,_advanced,true)
+        flavour.visible = not flavour.text.is_empty()
+    _invalidate_fit()
     if comparing:
         equipped_title.text = "EQUIPPED · " + equipped.display_name()
         equipped_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
         _quality_border(equipped_panel, equipped)
         equipped_title.add_theme_color_override("font_color", equipped.quality_color())
-        equipped_body.text = ITEM_MARKUP.changes(item, equipped) + "\n\n" + ITEM_MARKUP.item_info(equipped, _advanced, true)
-        equipped_body.scroll_to_line(0)
-        lines = maxi(lines, equipped_body.text.count("\n") + 2)
+        equipped_body.text = ITEM_MARKUP.changes(item, equipped, true) + "\n\n" + ITEM_MARKUP.item_info(equipped, _advanced, true, false, false, false)
     _current_glitter.call("bind",item,true)
     _equipped_glitter.call("bind",equipped,comparing)
     var screen: Vector2 = get_viewport_rect().size
-    var allowed_height: float = maxf(220.0, screen.y - 24.0)
-    var content_height: float = clampf(238.0 + lines * 21.0, 305.0, 690.0)
-    var desired_height: float = minf(allowed_height, content_height)
-    var desired_width: float = DOUBLE_WIDTH if comparing else SINGLE_WIDTH
-    desired_width = minf(desired_width, maxf(180.0, screen.x - 20.0))
-    custom_minimum_size = Vector2.ZERO
-    var panel_width: float = (desired_width - COLUMN_GAP) * 0.5 if comparing else desired_width
-    current_panel.custom_minimum_size.x = panel_width
-    equipped_panel.custom_minimum_size.x = panel_width
-    _desired_popup_size=Vector2(DOUBLE_WIDTH if comparing else SINGLE_WIDTH,content_height)
-    size = Vector2(desired_width, desired_height)
+    _desired_popup_size=Vector2(DOUBLE_WIDTH if comparing else SINGLE_WIDTH,0.0)
     _fit_screen(screen)
     var first_show: bool = not visible
     show()
@@ -221,6 +242,10 @@ func set_pinned(active: bool) -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE
     current_body.mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE
     equipped_body.mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE
+    for strip in _palette_strips:
+        strip.call("set_interactive",pinned)
+    for strip in _socket_strips:
+        strip.call("set_interactive",pinned)
     if not pinned:
         current_hint.hide()
         equipped_hint.hide()
@@ -269,39 +294,52 @@ func _process(_delta: float) -> void:
         return
     var mouse: Vector2=get_viewport().get_mouse_position()
     var screen: Vector2=get_viewport_rect().size
-    if screen!=_last_screen and _desired_popup_size.x>0.0:
+    if (_layout_dirty or screen!=_last_screen) and _desired_popup_size.x>0.0:
         _fit_screen(screen)
-    if size!=_last_popup_size or screen!=_last_screen or (not pinned and mouse!=_last_mouse):
+    var visual_size: Vector2 = size * scale
+    if visual_size!=_last_popup_size or screen!=_last_screen or (not pinned and mouse!=_last_mouse):
         if not pinned:
             _place_popup()
         else:
-            position=position.clamp(Vector2(10,10),(screen-size-Vector2(10,10)).max(Vector2(10,10)))
-        _last_popup_size=size
+            position=position.clamp(Vector2(10,10),(screen-visual_size-Vector2(10,10)).max(Vector2(10,10)))
+        _last_popup_size=visual_size
         _last_screen=screen
         _last_mouse=mouse
 
-# A pinned comparison remains within the viewport after resizing. Shrink
-# only the artwork well before the independently scrollable stat body.
+# RichTextLabel measures wrapped BBCode rather than an estimated line count.
+# Container min-size changes (including the ALT skill hint) trigger a new fit.
+# If an unusually long card exceeds the screen, scale the entire card instead
+# of clipping its final swatches or introducing a scrollable region.
+func _invalidate_fit() -> void:
+    _layout_dirty = true
+
 func _fit_screen(screen: Vector2) -> void:
+    _layout_dirty = false
     var comparing: bool=equipped_panel.visible
-    var w: float=minf(_desired_popup_size.x,maxf(180.0,screen.x-20.0))
-    var h: float=minf(_desired_popup_size.y,maxf(180.0,screen.y-24.0))
+    var available: Vector2=(screen-Vector2(20,24)).max(Vector2(1,1))
+    # Keep logical widths large enough to wrap normally, including on narrow
+    # screens; use uniform visual scaling only when necessary.
+    var w: float=minf(_desired_popup_size.x,maxf(240.0 if not comparing else 488.0,available.x))
     var width: float=(w-COLUMN_GAP)*0.5 if comparing else w
     current_panel.custom_minimum_size.x=width
     equipped_panel.custom_minimum_size.x=width
     for view in _previews:
         var art: TextureRect=view["art"]
-        art.custom_minimum_size.y=clampf(h*0.19,40.0,104.0)
-    size=Vector2(w,h)
+        art.custom_minimum_size.y=clampf(available.y*0.16,64.0,104.0)
+    var natural: Vector2=columns.get_combined_minimum_size()
+    size=Vector2(maxf(w,natural.x),maxf(1.0,natural.y))
+    var fit: float=minf(1.0,minf(available.x/size.x,available.y/size.y))
+    scale=Vector2.ONE*fit
 
 func _place_popup() -> void:
     var screen: Vector2 = get_viewport_rect().size
     var mouse: Vector2 = get_viewport().get_mouse_position()
+    var visual_size: Vector2=size*scale
     var x: float = mouse.x + 25.0
-    if x + size.x > screen.x - 10.0:
-        x = mouse.x - size.x - 25.0
+    if x + visual_size.x > screen.x - 10.0:
+        x = mouse.x - visual_size.x - 25.0
     # Anchor the hovered item's tooltip beside the pointer, not far above it.
     var y: float = mouse.y + 20.0
-    if y + size.y > screen.y - 10.0:
-        y = mouse.y - size.y - 20.0
-    position = Vector2(clampf(x, 10.0, maxf(10.0, screen.x - size.x - 10.0)), clampf(y, 10.0, maxf(10.0, screen.y - size.y - 10.0)))
+    if y + visual_size.y > screen.y - 10.0:
+        y = mouse.y - visual_size.y - 20.0
+    position = Vector2(clampf(x, 10.0, maxf(10.0, screen.x - visual_size.x - 10.0)), clampf(y, 10.0, maxf(10.0, screen.y - visual_size.y - 10.0)))

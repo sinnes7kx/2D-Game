@@ -15,6 +15,7 @@ const WEAPON_SURFACE = preload("res://scripts/weapon_surface_v190.gd")
 const SKILLS = preload("res://scripts/unique_specials_v261.gd")
 static var _body_font: SystemFont
 static var _title_font: SystemFont
+static var _flavour_font: SystemFont
 
 static func body_font() -> Font:
 	if _body_font == null:
@@ -28,9 +29,17 @@ static func title_font() -> Font:
 		_title_font.font_names = PackedStringArray(["Georgia", "Noto Serif", "DejaVu Serif"])
 	return _title_font
 
+static func flavour_font() -> Font:
+	if _flavour_font == null:
+		_flavour_font = SystemFont.new()
+		_flavour_font.font_names = PackedStringArray(["Georgia", "Noto Serif", "DejaVu Serif"])
+		_flavour_font.font_italic = true
+	return _flavour_font
+
 static func style_body(label: RichTextLabel) -> void:
 	label.add_theme_font_override("normal_font", body_font())
 	label.add_theme_font_override("bold_font", title_font())
+	label.add_theme_font_override("italics_font", flavour_font())
 	label.add_theme_font_size_override("normal_font_size", 16)
 	label.add_theme_constant_override("line_separation", 3)
 	label.meta_underlined = false
@@ -186,7 +195,7 @@ static func weapon_category(style: String) -> String:
 		"blade":"SWORD","sword":"SWORD"
 	}.get(style,"WEAPON"))
 
-static func item_info(item: Variant, advanced: bool = false, hover_layout: bool = false) -> String:
+static func item_info(item: Variant, advanced: bool = false, hover_layout: bool = false, inline_palette: bool = true, inline_sockets: bool = true, inline_flavour: bool = true) -> String:
 	if item == null or item.definition == null:
 		return ""
 	var out: Array[String] = []
@@ -197,13 +206,19 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		category=weapon_category(item.weapon_style())
 	var unique_socketable: bool = item.definition.unique and item_class in ["gem", "rune"]
 	var title: String = special_title_markup(item)
-	if not title.is_empty():
+	if not title.is_empty() and (not hover_layout or inline_palette):
 		out.append(_hover_center(title,hover_layout))
-	out.append(_hover_center("[font_size=14][color=%s]%s[/color][/font_size]" % [GOLD if unique_socketable else MUTED, "UNIQUE JEWEL" if unique_socketable else (escape(category.to_upper()) + "  ·  LEVEL %d" % item.item_level)],hover_layout))
+	# Hover shows the weapon family beside damage, not duplicated above it.
+	# Item level is retained in Inspect but hidden from the compact card.
+	if not hover_layout or slot != "sword":
+		var category_line: String = "UNIQUE JEWEL" if unique_socketable else escape(category.to_upper())
+		if not hover_layout and not unique_socketable:
+			category_line += "  ·  LEVEL %d" % item.item_level
+		out.append(_hover_center("[font_size=14][color=%s]%s[/color][/font_size]" % [GOLD if unique_socketable else MUTED,category_line],hover_layout))
 	var ability: String = SKILLS.label(item)
 	if slot == "sword":
 		if hover_layout:
-			out.append("[center][color=%s][font_size=26]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]  %d Range[/color][/font_size][/center]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,display_range(item.weapon_reach())])
+			out.append("[center][color=%s][font_size=26]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]  ·  %s[/color][/font_size][/center]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,escape(category.to_upper())])
 		else:
 			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %d Range[/color][/font_size]" % [item.weapon_damage(), MUTED, display_range(item.weapon_reach())])
 	if item.ethereal:
@@ -236,7 +251,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	if not ability.is_empty():
 		var parts: PackedStringArray = ability.split(" · ", true, 1)
 		out.append(_hover_center("[url=skill:granted][font_size=14][color=%s]Grants %s[/color][/font_size][/url]" % [GOLD,escape(parts[0])],true) if hover_layout else "[url=skill:granted][font_size=15][color=#ffffff]Grants %s[/color][/font_size][/url]" % escape(parts[0]))
-	if int(item.sockets) > 0:
+	if int(item.sockets) > 0 and inline_sockets:
 		if hover_layout:
 			var rings: Array[String] = []
 			for i in range(int(item.sockets)):
@@ -244,26 +259,40 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 			out.append("[center][font_size=25]"+ "  ".join(rings)+"[/font_size][/center]")
 		else:
 			out.append("[font_size=13][color=%s]◈  SOCKETS (%d/%d)[/color][/font_size]" % [GOLD, item.socketed.size(), item.sockets])
-		for jewel in item.socketed:
-			var name: String = str(jewel.get("name", "Gem"))
-			var special: bool = str(jewel.get("id", "")) in ["malady_jewel", "delirium_jewel", "exile_jewel"]
-			if special:
-				out.append("[font_size=14][color=%s]◆ %s[/color][/font_size]" % [GOLD, escape(name)])
-			elif advanced:
-				out.append(_label("◇ " + name))
+		# Socket contents are hover-only on compact cards, even when ALT is held.
+		# Retain the detailed Inspect representation.
+		if not hover_layout:
+			for jewel in item.socketed:
+				var name: String = str(jewel.get("name", "Gem"))
+				var special: bool = str(jewel.get("id", "")) in ["malady_jewel", "delirium_jewel", "exile_jewel"]
+				if special:
+					out.append("[font_size=14][color=%s]◆ %s[/color][/font_size]" % [GOLD, escape(name)])
+				elif advanced:
+					out.append(_label("◇ " + name))
 	if item_class in ["gem", "rune"]:
 		out.append(_hover_stat(float(item.definition.socket_bonus_value), GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id)) if hover_layout else "[font_size=14][color=#ffffff]+%.1f%% %s[/color][/font_size]" % [item.definition.socket_bonus_value, escape(GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id))])
 	if slot == "dress" and item.is_ethereal_dress():
 		out.append("[color=#c1d8e4]Ethereal[/color]")
+	if inline_flavour:
+		var flavour: String = flavour_markup(item,advanced,hover_layout)
+		if not flavour.is_empty():
+			out.append(flavour)
+	if inline_palette:
+		var dots: String = _cosmetic_dots(item)
+		if not dots.is_empty():
+			out.append("[center]"+dots+"[/center]")
+	return "\n".join(out)
+
+static func flavour_markup(item: Variant, advanced: bool, hover_layout: bool) -> String:
+	if item == null or item.definition == null:
+		return ""
 	var flavor: String = str(item.definition.description).strip_edges()
 	if item.quality=="unique" and str(item.definition.item_id)=="rosemirror_twinblade_v170":
 		flavor="A rose remembers every wound."
-	if (advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))) and not flavor.is_empty():
-		out.append(_hover_center("[font_size=14][color=#bba38e][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout))
-	var dots: String = _cosmetic_dots(item)
-	if not dots.is_empty():
-		out.append("[center]"+dots+"[/center]")
-	return "\n".join(out)
+	var show_flavour: bool = advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))
+	if show_flavour and not flavor.is_empty():
+		return _hover_center("[font_size=14][color=#c8b29d][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout)
+	return ""
 
 static func impact_text(_item: Variant) -> String:
 	return "" # Compatibility for older callers; never display hit effect labels.
@@ -275,7 +304,7 @@ static func impact_color(item: Variant) -> Color:
 		return Color("d9b795")
 	return Color("df829c").lerp(GhostWeaponFXLibrary.color(int(item.effect_rolls().get("color", 0))), 0.19)
 
-static func changes(candidate: Variant, worn: Variant) -> String:
+static func changes(candidate: Variant, worn: Variant, hover_layout: bool = false) -> String:
 	if candidate == null or worn == null:
 		return ""
 	var a: Dictionary = candidate.all_stats()
@@ -297,7 +326,7 @@ static func changes(candidate: Variant, worn: Variant) -> String:
 			lines.append("[font_size=13][color=%s]%+.2fs Quicker Light Strike[/color][/font_size]" % [GREEN if duration > 0.0 else RED, duration])
 			count += 1
 		var reach: int = display_range(candidate.weapon_reach()) - display_range(worn.weapon_reach())
-		if reach != 0:
+		if reach != 0 and not hover_layout:
 			lines.append("[font_size=13][color=%s]%+d Range[/color][/font_size]" % [GREEN if reach > 0 else RED, reach])
 			count += 1
 	for id in ids:
