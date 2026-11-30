@@ -76,4 +76,6 @@ func _draw() -> void:
 		var center: Vector2 = Vector2(left+(float(i)+0.5)*CELL_WIDTH,size.y*0.5)
 		var art: Texture2D = FILLED_ART if i<filled_count else EMPTY_ART
 		var extent: Vector2 = Vector2.ONE*ICON_SIZE
-		draw_texture_rect(art,Rect2(center-extent*0.5,extent),false)
+		# Blackened bronze: preserve relief and the cool occupied-socket accent.
+		var tint: Color = Color(0.82,0.79,0.77) if i<filled_count else Color(0.68,0.65,0.63)
+		draw_texture_rect(art,Rect2(center-extent*0.5,extent),false,tint)
