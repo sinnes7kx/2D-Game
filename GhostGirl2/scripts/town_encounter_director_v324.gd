@@ -20,6 +20,8 @@ var participants: Array[Node2D] = []
 var current_event: Dictionary = {}
 var line_index: int = 0
 var line_left: float = 0.0
+var prop_age: float = -1.0
+const PROP_SECONDS: float = 0.85
 
 func _ready() -> void:
 	residents = get_node_or_null(residents_path)
@@ -135,6 +137,9 @@ func _start_line() -> void:
 	var lines: Array = current_event["lines"]
 	var beat: Array = lines[line_index]
 	line_left = float(beat[2])
+	if int(current_event.get("prop_line", -1)) == line_index:
+		prop_age = 0.0
+		queue_redraw()
 	caption.text = str(beat[1])
 	caption.add_theme_color_override("font_color", Color("e9b9a2") if str(current_event["kind"]) == "argument" else Color("e6d5bd"))
 	caption.reset_size()
@@ -161,6 +166,11 @@ func _tick_encounter(delta: float) -> void:
 	if _player_close(a, b) or float(a.get("conversation_left")) > 0.0 or float(b.get("conversation_left")) > 0.0 or a.global_position.distance_to(b.global_position) > encounter_radius + 35.0:
 		finish_encounter()
 		return
+	if prop_age >= 0.0:
+		prop_age += delta
+		if prop_age >= PROP_SECONDS:
+			prop_age = -1.0
+		queue_redraw()
 	line_left -= delta
 	if line_left <= 0.0:
 		line_index += 1
@@ -182,8 +192,31 @@ func finish_encounter() -> void:
 	current_event = {}
 	global_cooldown_left = 5.0
 	line_left = 0.0
+	prop_age = -1.0
+	queue_redraw()
 	if is_instance_valid(caption):
 		caption.hide()
+
+func _draw() -> void:
+	if prop_age < 0.0 or participants.size() != 2 or current_event.is_empty() or line_index <= 0:
+		return
+	if not is_instance_valid(participants[0]) or not is_instance_valid(participants[1]):
+		return
+	var lines: Array = current_event["lines"]
+	var from_actor: Node2D = participants[int(lines[line_index - 1][0])]
+	var to_actor: Node2D = participants[int(lines[line_index][0])]
+	var ratio: float = clampf(prop_age / PROP_SECONDS, 0.0, 1.0)
+	var from_point: Vector2 = to_local(from_actor.global_position) + Vector2(0, -57)
+	var to_point: Vector2 = to_local(to_actor.global_position) + Vector2(0, -57)
+	var at: Vector2 = from_point.lerp(to_point, smoothstep(0.0, 1.0, ratio)) + Vector2(0, -sin(ratio * PI) * 11.0)
+	var alpha: float = minf(1.0, minf(ratio * 7.0, (1.0 - ratio) * 7.0))
+	if str(current_event.get("prop", "")) == "tea":
+		draw_rect(Rect2(at - Vector2(5, 5), Vector2(10, 9)), Color(0.75, 0.64, 0.5, alpha))
+		draw_arc(at + Vector2(5, -1), 3.0, -PI * 0.5, PI * 0.5, 8, Color(0.78, 0.68, 0.54, alpha), 1.4, true)
+	else:
+		draw_rect(Rect2(at - Vector2(6, 5), Vector2(12, 10)), Color(0.55, 0.4, 0.34, alpha))
+		draw_line(at - Vector2(0, 5), at + Vector2(0, 5), Color(0.9, 0.73, 0.47, alpha), 1.5, true)
+		draw_line(at - Vector2(6, 0), at + Vector2(6, 0), Color(0.9, 0.73, 0.47, alpha), 1.5, true)
 
 func _exit_tree() -> void:
 	# Siblings can leave in either order; never leave a surviving actor locked.

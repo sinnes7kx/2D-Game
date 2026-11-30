@@ -220,6 +220,43 @@ func _verify() -> void:
 			if int(beat[0]) not in [0, 1] or str(beat[1]).is_empty() or float(beat[2]) <= 0.0:
 				_fail("Invalid ambient event beat")
 				return
+	var gift: Dictionary = ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "tea_for_friend")
+	if gift.is_empty() or str(gift.get("prop", "")) != "tea" or not ENCOUNTERS.select(event_rng, "Yselle", "Vesper", "tea_for_friend").is_empty():
+		_fail("Gift selection or pair filtering")
+		return
+	var fountain: Node2D = town.get_node("Gameplay/Effects/FountainPhenomenonV325")
+	fountain.set_process(false)
+	if not bool(fountain.call("begin_event")) or bool(fountain.call("begin_event")) or fountain.is_in_group("interactable"):
+		_fail("Ambient fountain event must be non-reentrant and non-interactive")
+		return
+	fountain.call("_process", 14.0)
+	if float(fountain.get("active_left")) != 0.0 or float(fountain.get("wait_left")) < 100.0:
+		_fail("Fountain event cleanup")
+		return
+	var ash: Node2D = cats.get_node("Ash")
+	ash.set_physics_process(false)
+	var cat_guest: Node2D = Node2D.new()
+	root.add_child(cat_guest)
+	cat_guest.global_position = ash.global_position + Vector2(0, 65)
+	ash.set("visitor", cat_guest)
+	await physics_frame
+	if not bool(ash.call("begin_attention_v325", cat_guest)):
+		_fail("Cat attention did not start")
+		return
+	var cat_origin: Vector2 = ash.position
+	for i in range(10):
+		ash.call("_physics_process", 0.1)
+	if ash.position.distance_to(cat_origin) < 1.0 or ash.position.distance_to(cat_origin) > 25.1:
+		_fail("Cat attention must be a bounded real detour")
+		return
+	cat_guest.free()
+	for i in range(30):
+		ash.call("_physics_process", 0.1)
+		if float(ash.get("attention_left")) <= 0.0 and not bool(ash.get("attention_returning")):
+			break
+	if ash.position.distance_to(cat_origin) > 0.6 or bool(ash.get("attention_returning")):
+		_fail("Cat did not return to its original path")
+		return
 	if OS.get_environment("GHOSTGIRL_REQUIRE_PAINTED_NPCS") == "1" and painted_count != 4:
 		_fail("Painted release requires all four real NPC atlases")
 		return
@@ -227,7 +264,7 @@ func _verify() -> void:
 	if not get_nodes_in_group("town_resident_v317").is_empty() or not get_nodes_in_group("town_cat_v322").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.24 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
+	print("v3.25 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
 	quit(0)
 
 func _fail(message: String) -> void:

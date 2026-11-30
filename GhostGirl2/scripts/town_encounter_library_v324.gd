@@ -12,7 +12,12 @@ const EVENTS: Array[Dictionary] = [
 	{"id":"forge_dispute", "kind":"argument", "weight":1.0, "pair":["Edrin","Yselle"], "lines":[[0,"You left my file at the bow bench again!",2.8],[1,"It was dull before I borrowed it.",2.7],[0,"That is hardly the point.",2.3],[1,"I will bring it back.",2.1]]},
 	{"id":"relic_price", "kind":"argument", "weight":0.9, "pair":["Mirelle","Vesper"], "lines":[[0,"That relic is not worth what you ask.",2.7],[1,"You cannot put a price on history.",2.7],[0,"Apparently you can.",2.0],[1,"We shall agree to disagree.",2.6]]},
 	{"id":"bow_work", "kind":"smalltalk", "weight":3.0, "pair":["Yselle","Edrin"], "lines":[[0,"The new bowstrings are holding well.",2.8],[1,"Good. I will finish the fittings.",2.6]]},
-	{"id":"market_news", "kind":"smalltalk", "weight":3.0, "pair":["Vesper","Yselle"], "lines":[[0,"A traveler mentioned the old woods.",2.8],[1,"Then I hope they carried a good bow.",2.8]]}
+	{"id":"market_news", "kind":"smalltalk", "weight":3.0, "pair":["Vesper","Yselle"], "lines":[[0,"A traveler mentioned the old woods.",2.8],[1,"Then I hope they carried a good bow.",2.8]]},
+	{"id":"tea_for_friend","kind":"gift","weight":1.6,"pair":["Mirelle","Edrin"],"prop":"tea","prop_line":1,"lines":[[0,"I saved a little tea for you.",2.5],[1,"You always remember.",2.4],[0,"Drink it before it goes cold.",2.7]]},
+	{"id":"spare_bowstring","kind":"help","weight":1.8,"pair":["Yselle","Edrin"],"prop":"parcel","prop_line":1,"lines":[[1,"I found that spare bowstring.",2.5],[0,"Perfect. That saves me a long evening.",2.9],[1,"Keep it.",1.8]]},
+	{"id":"little_keepsake","kind":"gift","weight":1.1,"pair":["Vesper","Mirelle"],"prop":"parcel","prop_line":1,"lines":[[0,"This belonged to an old friend. Keep it safe.",3.1],[1,"I will find a place for it.",2.7]]},
+	{"id":"helping_hands","kind":"help","weight":1.4,"pair":[],"lines":[[0,"Need a hand with anything?",2.4],[1,"Not tonight, but thank you.",2.6],[0,"You know where to find me.",2.3]]},
+	{"id":"quiet_apology","kind":"smalltalk","weight":0.9,"pair":[],"lines":[[0,"I was a little short with you earlier.",2.8],[1,"We all have difficult evenings.",2.8],[0,"Thank you for understanding.",2.5]]}
 ]
 
 static func candidates(a: String, b: String) -> Array[Dictionary]:

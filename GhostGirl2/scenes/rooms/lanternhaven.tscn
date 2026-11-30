@@ -53,6 +53,8 @@
 
 [ext_resource type="Script" path="res://scripts/town_encounter_director_v324.gd" id="v324_encounters"]
 
+[ext_resource type="Script" path="res://scripts/town_fountain_phenomenon_v325.gd" id="v325_fountain"]
+
 [sub_resource type="CapsuleShape2D" id="V317ResidentFeet"]
 radius = 13.0
 height = 30.0
@@ -839,3 +841,9 @@ walk_speed = 24.0
 [node name="AmbientEncountersV324" type="Node2D" parent="Gameplay"]
 script = ExtResource("v324_encounters")
 residents_path = NodePath("../ResidentsV317")
+
+; v325 — rare fountain lights, purely environmental.
+[node name="FountainPhenomenonV325" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(1800, 1190)
+z_index = 7
+script = ExtResource("v325_fountain")
