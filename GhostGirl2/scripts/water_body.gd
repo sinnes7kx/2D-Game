@@ -59,6 +59,25 @@ func freeze_near(world_point: Vector2, world_radius: float, seconds: float) -> b
 	queue_redraw()
 	return true
 
+# Nonmutating first contact used to order a spell against other targets.
+func freeze_contact_fraction(world_start: Vector2, world_end: Vector2) -> float:
+	if water_polygon==null or water_polygon.polygon.size()<3:
+		return -1.0
+	var origin: Vector2=water_polygon.to_local(world_start)
+	var end: Vector2=water_polygon.to_local(world_end)
+	var travel: Vector2=end-origin
+	if travel.length_squared()<0.001:
+		return -1.0
+	var edge: PackedVector2Array=water_polygon.polygon
+	if Geometry2D.is_point_in_polygon(origin,edge):
+		return 0.0
+	var first: float=INF
+	for i in range(edge.size()):
+		var crossing: Variant=Geometry2D.segment_intersects_segment(origin,end,edge[i],edge[(i+1)%edge.size()])
+		if crossing is Vector2:
+			first=minf(first,clampf((crossing-origin).dot(travel)/travel.length_squared(),0.0,1.0))
+	return first if is_finite(first) else -1.0
+
 func freeze_arrow_segment(world_start: Vector2, world_end: Vector2, seconds: float = 10.0) -> bool:
 	# The physical, wall-clipped frost arrow touches an editable water polygon.
 	# Extend its direction to find the opposite bank. The resulting ice strip
@@ -81,7 +100,14 @@ func freeze_arrow_segment(world_start: Vector2, world_end: Vector2, seconds: flo
 	var inside_end: bool = Geometry2D.is_point_in_polygon(end, edge)
 	if edge_points.is_empty() and not inside_start and not inside_end:
 		return false
-	var entry: Vector2 = edge_points[0] if not edge_points.is_empty() else origin
+	var entry: Vector2 = origin
+	if not inside_start and not edge_points.is_empty():
+		var nearest: float=INF
+		for point in edge_points:
+			var distance: float=origin.distance_squared_to(point)
+			if distance<nearest:
+				entry=point
+				nearest=distance
 	var projected_end: Vector2 = entry + dir * 310.0
 	var far_bank: Vector2 = projected_end
 	var closest_distance: float = INF

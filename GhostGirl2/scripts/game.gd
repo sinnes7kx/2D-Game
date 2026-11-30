@@ -1213,6 +1213,7 @@ func cast_spell(direction: Vector2, charged: bool = false) -> void:
 			var extra = MOON_SPELL_SCENE.instantiate()
 			mod.copy_launch(bolt, extra, ["owner_rid", "caster", "damage", "charged", "speed", "element_index", "effect_motif", "full_palette", "effect_color", "accent_color", "gradient_c", "rare_signature", "mythic_layer_variant", "trail_style", "effect_tier", "impact_style", "spell_form", "effect_seed"])
 			extra.direction = original_heading.rotated(mod.angle(index, 3))
+			extra.secondary_projectile=true
 			add_child(extra)
 			extra.global_position = bolt.global_position
 			removed_room_items.append(extra)

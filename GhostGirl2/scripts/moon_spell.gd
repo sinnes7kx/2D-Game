@@ -2,6 +2,9 @@ extends Node2D
 const LIVING_LIGHT=preload("res://scripts/world/living_light_v308.gd")
 const ELEMENTS=preload("res://scripts/combat/unique_elements.gd")
 var element_index: int=-1
+const PUZZLES=preload("res://scripts/combat/elemental_spell_environment.gd")
+var secondary_projectile: bool=false
+var enemy_contact_point: Vector2=Vector2.ZERO
 ## V1.13 spectral wand forms: one hit event regardless of visual projectile count.
 ## The beam performs one swept, wall-clipped collision query and then fades.
 ## Multi-wisp/triple-star styles are synchronized cosmetic formations, not extra shots.
@@ -77,6 +80,11 @@ func _physics_process(delta: float) -> void:
 	var wall: Dictionary = space.intersect_ray(wall_ray)
 	var safe_finish: Vector2 = wall.get("position", finish) if not wall.is_empty() else finish
 	var victim: Node2D = _find_contact(space, start, safe_finish)
+	var puzzle: Dictionary=_puzzle_contact(space,start,safe_finish,wall,victim)
+	if not puzzle.is_empty():
+		_spawn_contact_effect(puzzle["point"])
+		queue_free()
+		return
 	if victim != null:
 		_hit_enemy(victim)
 		if can_return and not returning:
@@ -125,6 +133,12 @@ func _resolve_beam() -> void:
 	var safe_finish: Vector2 = wall.get("position", finish) if not wall.is_empty() else finish
 	var victim: Node2D = _find_contact(space, start, safe_finish)
 	beam_end = safe_finish
+	var puzzle: Dictionary=_puzzle_contact(space,start,safe_finish,wall,victim)
+	if not puzzle.is_empty():
+		beam_end=puzzle["point"]
+		can_return=false
+		_spawn_contact_effect(beam_end)
+		return
 	if victim != null:
 		beam_end = victim.global_position + Vector2(0, -28)
 		_hit_enemy(victim)
@@ -132,9 +146,19 @@ func _resolve_beam() -> void:
 		_hit_cover(wall)
 		can_return = false # Solid geometry stops the volley, including beams.
 
+func _puzzle_contact(space: PhysicsDirectSpaceState2D,start: Vector2,finish: Vector2,wall: Dictionary,victim: Node2D) -> Dictionary:
+	if not PUZZLES.can_activate(element_index,returning,secondary_projectile):
+		return {}
+	# A nearer enemy clips puzzle reach as well as solid walls. A puzzle
+	# contact consumes the shot instead of also damaging that enemy.
+	var limit: Vector2=enemy_contact_point if victim!=null else finish
+	return PUZZLES.activate(self,space,start,limit,{} if victim!=null else wall,element_index,owner_rid)
+
 func _hit_cover(hit: Dictionary) -> void:
 	var cover: Object = hit.get("collider")
-	if cover != null and cover.has_method("receive_damage"):
+	if is_instance_valid(cover) and element_index==1 and PUZZLES.can_activate(element_index,returning,secondary_projectile) and cover.has_method("ignite_from_environment"):
+		cover.call("ignite_from_environment")
+	if is_instance_valid(cover) and not cover.is_queued_for_deletion() and cover.has_method("receive_damage"):
 		cover.call("receive_damage", damage, global_position)
 	_spawn_contact_effect(hit.get("position", global_position))
 
@@ -198,6 +222,7 @@ func _find_contact(space: PhysicsDirectSpaceState2D, start: Vector2, finish: Vec
 			if target is Area2D:
 				target = target.get_parent()
 			if target is Node2D and not target.is_queued_for_deletion() and target.is_in_group("enemies") and target.has_method("hit") and not struck_ids.has(target.get_instance_id()):
+				enemy_contact_point=query.transform.origin
 				return target as Node2D
 	return null
 
