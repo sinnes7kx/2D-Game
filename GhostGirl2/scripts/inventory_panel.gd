@@ -315,10 +315,8 @@ func _on_activate_item(index: int) -> void:
 	_on_slot_pressed(index)
 	var item: Variant = inventory.get_item(index)
 	if item != null and item.get_slot() != "none":
-		if inventory.equipped_index(item.get_slot())==index:
-			inventory.unequip(item.get_slot())
-		else:
-			inventory.equip_at(index)
+		if not inventory.toggle_equipped_at(index):
+			notice.text="Equipment change unavailable; item preserved."
 		refresh()
 
 func _on_move_item(index: int, page: int, col: int, row: int) -> void:

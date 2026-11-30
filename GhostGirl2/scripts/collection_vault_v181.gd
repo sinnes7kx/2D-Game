@@ -232,7 +232,7 @@ func _ready() -> void:
 	store_all_button.tooltip_text="Move unequipped non-quest items to stash; keep worn gear"
 	_button(grid_tools,"×",hide)
 	grid_note=Label.new()
-	grid_note.text="Click to pick/place · Ctrl-click transfer · right-click cancel"
+	grid_note.text="Click to pick/place · Shift-click transfer · Ctrl-click equip (backpack)"
 	layout.add_child(grid_note)
 	physical_grid.set("note",grid_note)
 	visibility_changed.connect(func():

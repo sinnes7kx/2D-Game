@@ -1,5 +1,5 @@
 extends Control
-## D2 backpack: click item to lift; click an empty cell to place; right-click equip.
+## D2 backpack: click to lift/place; Ctrl-click equip/unequip; right-click cancel.
 signal item_pick_requested(index: int)
 signal item_place_requested(page: int, col: int, row: int)
 signal item_cancel_requested

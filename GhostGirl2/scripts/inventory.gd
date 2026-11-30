@@ -296,6 +296,17 @@ func equip_at(index: int) -> bool:
 	contents_changed.emit()
 	return true
 
+# Shared Ctrl-click toggle. Both inventory surfaces use the same save-safe
+# equipment transaction; a rejected write never reports success.
+func toggle_equipped_at(index: int) -> bool:
+	var item: GhostItemInstance=get_item(index)
+	if item==null or not equipment.has(item.get_slot()):
+		return false
+	if equipped_index(item.get_slot())==index:
+		unequip(item.get_slot())
+		return equipped_index(item.get_slot())!=index
+	return equip_at(index)
+
 func unequip(slot: String) -> void:
 	if equipment.has(slot) and equipped_index(slot) >= 0:
 		var previous: int=equipped_index(slot)
