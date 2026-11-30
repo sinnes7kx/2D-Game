@@ -17,7 +17,7 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 | v3.26–3.30 | Traveling merchants/strangers, NPC friendships/rivalries, rare celebrations, unexpected quest-potential encounters; NPC scale |
 | v3.31–3.40 | Replace drawn objects, terrain and material surfaces with real textured art |
 | v3.41–3.45 | Asset integration, reliability, UI cleanup; narrow art-first tooltip, Prismatic/ALT palette hover, empty slots, textured dialogue |
-| v3.46–3.50 | Fresher diagonal attacks, alternative/refined animations, head attachment fixes |
+| v3.46–3.50 | Fresher diagonal attacks,  alternative/refined animations, head attachment fixes, fix the old attack frames still being used and replace them carefully with with the new ones (idle animations, diagonal animations are the new ones). |
 | v3.51–3.60 | Character XP and leveling |
 | v3.61–3.70 | Talent trees, build diversity, starter familiar, active support skills and minimal tips |
 | v3.71–3.80 | Weapon classes and distinct art, innate crit/attack speed, compatible affix pools, status effects |
