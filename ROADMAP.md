@@ -76,6 +76,10 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 - Local Godot 4.7.2 import and four targeted headless suites passed: cardinal ranged frames, current/legacy/missing inventory dropdowns, weapon render contract, and Lanternhaven residents. Import and those runs completed without logged errors or warnings after cleanup. All three Python preflight checks passed; see [validation evidence and remaining blockers](GhostGirl2/docs/foundation_validation_2026_11_30.md).
 - Phase 01/M0 remains open: painted town atlases are still 0/4, the full historical suite and real F5/old-save/visual/performance acceptance gates remain outstanding. This is verified branch work until the PR is merged and checked on main.
 
+### Twinblade combo finisher prototype (source implementation; runtime review pending)
+
+- Owner requested distinctive combo-ending weapon motions without new sprites. Light ×2 → Heavy for modular twinblades now schedules two quick cuts and a horizontal third sweep using the existing heavy body frames, grip and shared glow span. Split the old 1.30 contact power/poise budget into 0.40/0.40/0.50 before existing finisher modifiers; +10% finisher duration only, no added stamina cost, reach, loot or save changes. Keep ordinary two-hit heavy and unique abilities separate. Further compatible family variations remain open. See [4.0 animation roadmap](GhostGirl2/docs/ROADMAP_4_0.md). Headless/F5 alignment, hit timing, interruption and balance pending.
+
 ## Read this first: the game we are building
 
 ### Product promise

@@ -188,11 +188,14 @@ var numbered_skill_request: bool = false
 var numbered_skill_hold: bool = false
 var twinblade_weapon_v272: GhostItemInstance
 var twinblade_second_v272: bool = false
+var twinblade_third_pending: bool = false
 var twinblade_reward_v272: bool = false
 var twinblade_wear_v272: bool = false
 const TWINBLADE_HIT_POWER_V272: float = 0.65
 const TWINBLADE_FIRST_GATE_V272: float = 0.66
 const TWINBLADE_SECOND_GATE_V272: float = 0.30
+const TWINBLADE_COMBO_SECOND_GATE: float = 0.52
+const TWINBLADE_COMBO_THIRD_GATE: float = 0.24
 const RELIC_MECHANICS_V288 = preload("res://scripts/relic_mechanics_v288.gd")
 const RELIC_GROUND_V288 = preload("res://scripts/relic_ground_v288.gd")
 var relic_channel_v288: String = ""
@@ -2247,6 +2250,7 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	get_tree().call_group("v202_archery_range", "on_player_arrow_launched", global_position)
 
 func _reset_combo_v239() -> void:
+	twinblade_third_pending=false
 	finisher_lights = 0
 	finisher_weapon = null
 	active_finisher = false
@@ -2335,12 +2339,15 @@ func _begin_attack(heavy: bool) -> void:
 		relic_commit_v288("penitent_plunge", 3.0)
 	if heavy and active_special_v261.is_empty():
 		attack_duration *= heavy_commitment(active_attack_style)
+		if active_finisher and active_attack_style=="twinblade":
+			attack_duration*=1.10 # Extra recovery space for the crosswise third cut.
 	attack_duration /= maxf(0.5, 1.0 + _stat("attack_speed_pct") / 100.0)
 	attack_time_left = attack_duration
 	if heavy and heavy_commitment(active_attack_style)>1.0 and world.ui.has_method("set_expression"):
 		world.ui.call("set_expression","focused",attack_duration)
 	twinblade_weapon_v272=combo_item if heavy and active_attack_style=="twinblade" and active_special_v261.is_empty() else null
 	twinblade_second_v272=twinblade_weapon_v272!=null
+	twinblade_third_pending=twinblade_second_v272 and active_finisher
 	twinblade_reward_v272=false
 	twinblade_wear_v272=false
 	if twinblade_second_v272:
@@ -2500,17 +2507,27 @@ func _advance_attack(delta: float) -> void:
 			if twinblade_weapon_v272==null:
 				_strike_nearby_enemies(1.25 if active_finisher else 1.0)
 			elif world.inventory.get_equipped("sword")==twinblade_weapon_v272 and not twinblade_weapon_v272.is_broken():
-				_strike_nearby_enemies((1.25 if active_finisher else 1.0)*TWINBLADE_HIT_POWER_V272,true,false)
+				var edge_power: float=MELEE_RULES.twinblade_finisher_weight(0) if active_finisher else TWINBLADE_HIT_POWER_V272
+				_strike_nearby_enemies((1.25 if active_finisher else 1.0)*edge_power,true,false)
 	# Second blade passes the forward arc later in the same committed spin.
 	# Re-check range, obstruction and equipment; no automatic follow-up damage.
-	if twinblade_second_due_v272(twinblade_second_v272,attack_time_left,attack_duration):
+	if twinblade_second_due_v272(twinblade_second_v272,attack_time_left,attack_duration,twinblade_third_pending):
 		twinblade_second_v272=false
-		if world.inventory.get_equipped("sword")==twinblade_weapon_v272 and not twinblade_weapon_v272.is_broken():
+		if twinblade_weapon_v272!=null and world.inventory.get_equipped("sword")==twinblade_weapon_v272 and not twinblade_weapon_v272.is_broken():
 			COMBAT_JUICE.play(get_tree().current_scene,global_position,"swing",-24.0)
-			_strike_nearby_enemies((1.25 if active_finisher else 1.0)*TWINBLADE_HIT_POWER_V272,true,true)
+			var edge_power: float=MELEE_RULES.twinblade_finisher_weight(1) if active_finisher else TWINBLADE_HIT_POWER_V272
+			_strike_nearby_enemies((1.25 if active_finisher else 1.0)*edge_power,true,true)
+	# Combo-only horizontal sweep: one more bounded contact check, not a
+	# second heavy action or a new stamina/reward/durability transaction.
+	if twinblade_third_due(twinblade_third_pending,attack_time_left,attack_duration):
+		twinblade_third_pending=false
+		if active_finisher and twinblade_weapon_v272!=null and world.inventory.get_equipped("sword")==twinblade_weapon_v272 and not twinblade_weapon_v272.is_broken():
+			COMBAT_JUICE.play(get_tree().current_scene,global_position,"heavy_swing",-20.0)
+			_strike_nearby_enemies(1.25*MELEE_RULES.twinblade_finisher_weight(2),true,true)
 	if attack_time_left <= 0.0:
 		twinblade_weapon_v272=null
 		twinblade_second_v272=false
+		twinblade_third_pending=false
 		active_special_v261 = ""
 		special_weapon_v261 = null
 		active_finisher = false
@@ -2584,7 +2601,9 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 		if COMBAT_JUICE.nearer_contact(global_position,contact_point,target_point):
 			contact_point=target_point
 			contact_surface=target_surface
-		candidate.call("hit", power, poise_bonus * (0.65 if twin_edge else 1.0) * (1.0 + _stat("poise_power_pct") / 100.0))
+		# Split the original twinblade poise budget along with its power.
+		var edge_poise: float=power_multiplier/(1.25 if active_finisher else 1.0) if twin_edge else 1.0
+		candidate.call("hit", power, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0))
 		if sword != null and sword.active_weapon_mod(world.room == "lanternhaven") == "frostbite" and is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and candidate.has_method("apply_frost_slow"):
 			candidate.call("apply_frost_slow", 1.5, 0.78)
 			_spawn_spectacle("strike", candidate.global_position + Vector2(0,-27), Color("9ed5f6"), fx_motif, fx_tier, Color("c9e8ff"), fx_trail)
@@ -3080,5 +3099,13 @@ func _eclipse_dance_hit_v262(multiplier: float) -> void:
 				world.ui.show_pickup("ETHEREAL WEAPON BROKEN",Color("d9b6cf"))
 				_clear_eclipse_dance_v262()
 
-static func twinblade_second_due_v272(pending: bool,remaining: float,duration: float) -> bool:
-	return pending and duration>0.0 and remaining<=duration*TWINBLADE_SECOND_GATE_V272
+static func twinblade_second_due_v272(pending: bool,remaining: float,duration: float,combo: bool=false) -> bool:
+	return pending and duration>0.0 and remaining<=duration*(TWINBLADE_COMBO_SECOND_GATE if combo else TWINBLADE_SECOND_GATE_V272)
+
+static func twinblade_third_due(pending: bool,remaining: float,duration: float) -> bool:
+	return pending and duration>0.0 and remaining<=duration*TWINBLADE_COMBO_THIRD_GATE
+
+# Presentation gate: only the current ordinary committed finisher, never
+# the Eclipse unique technique, relic channels, jumps, or a replaced weapon.
+func twinblade_combo_active() -> bool:
+	return active_finisher and heavy_attack and not jump_attack_active and active_special_v261.is_empty() and relic_channel_v288.is_empty() and attack_time_left>0.0 and twinblade_weapon_v272!=null and not twinblade_weapon_v272.is_broken() and world!=null and world.inventory!=null and world.inventory.get_equipped("sword")==twinblade_weapon_v272
