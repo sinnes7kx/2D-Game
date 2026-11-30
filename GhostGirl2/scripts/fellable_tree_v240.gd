@@ -125,7 +125,8 @@ func _draw() -> void:
 		# The texture's bottom center stays at the trunk while its tip follows
 		# the same projected fall vector as the original drawn tree.
 		var size: Vector2 = painted_tree.get_size() * (tip.length() / painted_tree.get_height())
-		draw_set_transform(Vector2.ZERO, tip.angle() + PI * 0.5)
+		var mirror: float = -1.0 if shape_seed % 2 != 0 else 1.0
+		draw_set_transform(Vector2.ZERO, tip.angle() + PI * 0.5, Vector2(mirror, 1.0))
 		draw_texture_rect(painted_tree, Rect2(Vector2(-size.x * 0.5, -size.y), size), false)
 		draw_set_transform(Vector2.ZERO)
 	if broken:
