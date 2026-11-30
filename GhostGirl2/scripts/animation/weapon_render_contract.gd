@@ -124,6 +124,24 @@ static func draw_owned_paths(canvas: Node2D,body: AnimatedSprite2D,paths: Array[
 	var look: Dictionary = canvas.get_meta("shared_edge_look",{})
 	draw_light(canvas,paths,colors,look,phase,effect_scale(item))
 
+# Reuse the authored body and wrist. Only the twinblade rotates around
+# that exact grip: two quick passes, a third screen-horizontal sweep,
+# then a smooth blend back to the original recovery span.
+static func twinblade_combo_span(span: PackedVector2Array,screen_right: Vector2,progress: float) -> PackedVector2Array:
+	if span.size()!=2 or screen_right.is_zero_approx() or span[0].distance_squared_to(span[1])<36.0:
+		return span
+	var p: float=clampf(progress,0.0,1.0)
+	var blend: float=smoothstep(0.0,0.12,p)*(1.0-smoothstep(0.86,1.0,p))
+	if blend<=0.0:
+		return span
+	var turn: float=lerpf(-PI*0.75,PI*1.25,clampf((p-0.12)/0.40,0.0,1.0))
+	if p>0.52:
+		turn=lerpf(PI*1.25,TAU,clampf((p-0.52)/0.24,0.0,1.0))
+	var original: Vector2=span[1]-span[0]
+	var target: float=screen_right.angle()+turn
+	var angle: float=lerp_angle(original.angle(),target,blend)
+	return PackedVector2Array([span[0],span[0]+Vector2.from_angle(angle)*original.length()])
+
 # Geometry-only: fit the shaft through both visible measured wrists if
 # the pose permits a real two-handed grip. Never invent or mirror a hand.
 static func fit_two_wrist_shaft(span: PackedVector2Array,first: Vector2,second: Vector2) -> PackedVector2Array:

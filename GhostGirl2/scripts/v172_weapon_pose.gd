@@ -289,6 +289,10 @@ func get_weapon_span(animation_name: String, frame_index: int) -> PackedVector2A
 	if player==null or player.get("seraph_item_v292")==null:
 		span=RENDER.heavy_two_hand_span(body,animation_name,frame_index,span)
 	span=RENDER.guard_span(body,span)
+	if span.size()==2 and player!=null and animation_name.begins_with("attack_") and animation_name.contains("twinblade") and animation_name.contains("_heavy_") and player.has_method("twinblade_combo_active") and bool(player.call("twinblade_combo_active")):
+		var progress: float=1.0-float(player.get("attack_time_left"))/maxf(0.01,float(player.get("attack_duration")))
+		var screen_right: Vector2=body.to_local(body.global_position+Vector2.RIGHT)-body.to_local(body.global_position)
+		span=RENDER.twinblade_combo_span(span,screen_right,progress)
 	if span.size()==2 and animation_name.begins_with("seraph_scythe_") and animation_name.ends_with("_right") and not animation_name.contains("back_right") and not animation_name.contains("front_right"):
 		span[1]=span[0]+Vector2.RIGHT*68.0
 	return span

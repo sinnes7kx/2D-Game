@@ -75,6 +75,15 @@ static func base_profile(style: String, heavy: bool, armed: bool, combo: int) ->
 	result.poise = poise_bonus
 	return result
 
+# Two normal heavy edges contribute 0.65 each. The combo redistributes
+# the same 1.30 budget across three real contact checks, before the
+# existing finisher multiplier and equipment modifiers.
+static func twinblade_finisher_weight(index: int) -> float:
+	match index:
+		0,1: return 0.40
+		2: return 0.50
+		_: return 0.0
+
 # Shared normalized frontal contact geometry for timed guards and weapon
 # techniques. Individual callers keep their own range and minimum distance.
 static func frontal_contact(offset: Vector2, axis: Vector2, min_distance_squared: float, max_distance: float, min_dot: float) -> bool:
