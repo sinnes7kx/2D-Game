@@ -37,6 +37,19 @@ func _verify() -> void:
             _fail("Bow missing from the expanded drop lane: "+id)
             return
     assert(seen.size()==expected.size())
+    var old_halo: GhostItemData=game.call("_roll_sword_drop",original,113) as GhostItemData
+    var new_halo: GhostItemData=game.call("_roll_sword_drop",original,226) as GhostItemData
+    assert(old_halo.item_id=="v202_crescent_halo" and old_halo.equip_slot=="wings")
+    assert(new_halo.item_id=="quiet_orbit_halo" and new_halo.equip_slot=="trinket")
+    var halo: GhostItemInstance=GhostItemGenerator.create(new_halo,234226,"unique")
+    assert(HEAD.is_halo_item(halo) and halo.display_name()=="The Quiet Orbit")
+    var trinket: GhostItemInstance=GhostItemGenerator.create(preload("res://items/mourning_locket.tres"),234227,"rare")
+    assert(not HEAD.is_halo_item(trinket))
+    var inv: Node=preload("res://scripts/inventory.gd").new()
+    var saved: Dictionary=inv._serialize_item(halo,Vector2i.ZERO)
+    var recovered: GhostItemInstance=inv._deserialize_item(saved)
+    assert(recovered!=null and recovered.get_slot()=="trinket" and recovered.cosmetic_uid==halo.cosmetic_uid)
+    inv.free()
     game.free()
     for face in ["front", "back", "left", "right"]:
         if HEAD.body_halo_center(null, face, false) != HEAD.halo_center(face, "idle_" + face, 0, false):

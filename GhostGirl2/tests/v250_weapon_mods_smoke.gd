@@ -158,7 +158,7 @@ func _initialize() -> void:
 	burn.apply(16.0)
 	assert(burn.advance(3.0)==16.0) # catch-up remains bounded to two ticks
 	assert(burn.advance(1.0)==0.0)
-	assert(innate.POWERS.size()==59)
+	assert(innate.POWERS.size()==60)
 	var resources: Array[String] = []
 	_collect_equipment_paths_v274("res://items",resources)
 	var covered: int = 0
@@ -177,7 +177,7 @@ func _initialize() -> void:
 		assert(not unique_names.has(label),"Duplicate unique power: "+label)
 		unique_names[label]=true
 		covered+=1
-	assert(covered==98)
+	assert(covered==99)
 	var passive_item: GhostItemInstance = GhostItemGenerator.create(preload("res://items/bloodrose_falchion.tres"),123456,"unique")
 	var fixed_bonus: Dictionary = innate.bonuses(passive_item)
 	assert(fixed_bonus.size()==2)

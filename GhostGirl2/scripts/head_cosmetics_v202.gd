@@ -68,6 +68,9 @@ func _face() -> String:
     var actor: Node = get_parent().get_parent() if get_parent() != null else null
     return str(actor.get("facing_name")) if actor != null else "front"
 
+static func is_halo_item(item: GhostItemInstance) -> bool:
+    return item!=null and item.definition!=null and str(item.definition.item_id) in ["v202_crescent_halo","quiet_orbit_halo"]
+
 func _draw() -> void:
     var accessory: GhostItemInstance = _item("wings")
     var crown: GhostItemInstance = _item("helm")
@@ -76,9 +79,12 @@ func _draw() -> void:
     # The legacy trinket key is the headgear well. A charm/ring must
     # never fall back to a halo, even when headgear is empty.
     var headgear: GhostItemInstance = _item("trinket")
-    if headgear != null and (accessory == null or accessory.definition == null or str(accessory.definition.item_id) != "v202_crescent_halo"):
+    var headgear_halo: bool=is_halo_item(headgear)
+    if headgear_halo:
         _draw_seeded_halo(headgear, face, crown != null, horns)
     var ring: GhostItemInstance = _item("charm")
+    if ring==null and headgear!=null and not headgear_halo:
+        ring=headgear # legacy trinket, never misrepresent it as headgear art
     if ring!=null:
         _draw_hand_ring(ring,face)
     if crown != null and crown.definition != null:
@@ -92,7 +98,8 @@ func _draw() -> void:
             "v202_bandit_mask":
                 _draw_mask(accent, face)
             "v202_crescent_halo":
-                _draw_halo(accent, face, accessory, crown != null)
+                if not headgear_halo:
+                    _draw_halo(accent, face, accessory, crown != null)
             "v202_rose_horns":
                 _draw_horns(accent, face)
 

@@ -13,6 +13,7 @@ const LABELS: Dictionary = {
 	"cleaving": "25% Wider Melee Attack Arc"
 }
 const NAMES: Dictionary = {
+	"quiet_orbit_halo":"The Quiet Orbit",
 	"winterthorn_bow": "Winter's Bite",
 	"cinder_yew_bow": "The Widow's Pyre",
 	"dawnlace_bow": "Saint's Last Light",

@@ -214,8 +214,10 @@ func refresh() -> void:
 	if accessories_glow:
 		accessory_color = feather.glow_gradient_colors()[1]
 	var amulet: GhostItemInstance = inventory.get_equipped("trinket")
-	# The ring is drawn on the actual hand by HeadCosmeticsV202.
-	# Legacy trinkets retain the headgear effect without changing saved slots.
+	if not HEAD_COSMETICS_V202.is_halo_item(amulet):
+		amulet=null
+	# Only genuine halo headgear supplies halo particles; old trinkets
+	# and ring/charm equipment retain stats without creating false halos.
 	pendant.hide()
 	var weapon: GhostItemInstance = inventory.get_equipped("sword")
 	if weapon == null:
@@ -326,7 +328,7 @@ func _draw() -> void:
 			var face: String = str(get_parent().get("facing_name"))
 			var crown: bool = inventory.get_equipped("helm") != null
 			var accessory: GhostItemInstance = inventory.get_equipped("wings")
-			if accessory != null and accessory.definition != null and str(accessory.definition.item_id) == "v202_crescent_halo":
+			if HEAD_COSMETICS_V202.is_halo_item(accessory) and not HEAD_COSMETICS_V202.is_halo_item(inventory.get_equipped("trinket")):
 				continue # The dedicated crescent already has its own light.
 			anchor = HEAD_COSMETICS_V202.body_halo_center(player_art, face, crown)
 		_draw_firefly_cluster(anchor, src.get("radius", Vector2(10, 10)), src.get("color", Color(0.85, 0.8, 0.95, 1.0)), int(src.get("count", 2)), int(src.get("category",0)), src.get("palette",[]))
