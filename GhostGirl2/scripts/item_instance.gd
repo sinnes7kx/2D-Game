@@ -110,10 +110,18 @@ const QUALITY_COLORS = {
 func drop_effect_identity() -> String:
 	return "%s:%d" % [str(definition.item_id) if definition!=null else "",item_seed]
 
-# Initial eligibility is deliberately restricted to verified shared blade
-# renderers, not baked weapons, dresses, or other unsupported surfaces.
+# Restrict Chrome to metal surfaces rendered by the shared modular path.
+# Baked Seraph art and other unsupported equipment cannot roll this finish.
 func chrome_eligible() -> bool:
-	return get_slot()=="sword" and (uses_modular_single_sword() or uses_forge_dagger() or weapon_style() in ["dual_sword","dual_dagger","twinblade"])
+	if get_slot()!="sword" or definition==null:
+		return false
+	var id: String=str(definition.item_id)
+	var style: String=weapon_style()
+	if uses_modular_single_sword() or uses_forge_dagger() or style in ["dual_sword","dual_dagger","twinblade","halberd","maul"]:
+		return true
+	if style=="scythe":
+		return id!="seraph_reaper_v292"
+	return style=="axe" and id in ["briar_hatchet_v283","gravecleaver_axe_v283","gallows_greataxe_v283","rosehook_bearded_axe_v286","ossuary_poleaxe_v286"]
 
 static func chrome_ticket(identity: String) -> int:
 	var bytes: PackedByteArray=("ghost-girl-chrome-v1:"+identity).sha256_buffer()

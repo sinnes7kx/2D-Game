@@ -82,12 +82,18 @@ static func head_material_uv(outline: PackedVector2Array, axis: Vector2) -> Pack
 		uv[i]=((uv[i]-low)/extent).clamp(Vector2.ZERO,Vector2.ONE)
 	return uv
 
-static func draw_head_material(canvas: Node2D, outline: PackedVector2Array, axis: Vector2, p: Dictionary) -> void:
+static func draw_head_material(canvas: Node2D, outline: PackedVector2Array, axis: Vector2, p: Dictionary, phase: float=0.0) -> void:
 	var uv: PackedVector2Array=head_material_uv(outline,axis)
 	if uv.size()!=outline.size() or uv.is_empty():
 		return
+	draw_metal_material(canvas,outline,uv,p,phase)
+
+# Every metal outline uses the same finish selection and bounded motion.
+# Grip and wood renderers intentionally do not call this helper.
+static func draw_metal_material(canvas: Node2D, points: PackedVector2Array, uv: PackedVector2Array, p: Dictionary, phase: float) -> void:
+	var chrome: bool=bool(p.get("chrome",false))
 	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
-	canvas.draw_polygon(outline,PackedColorArray([Color(1,1,1,strength)]),uv,blade_material(p))
+	canvas.draw_polygon(points,PackedColorArray([Color(1,1,1,0.90 if chrome else strength)]),chrome_uv(uv,phase) if chrome else uv,CHROME_ART if chrome else blade_material(p))
 
 # The crescent uses its exact paired contours. A single terminal vertex
 # avoids duplicate-tip triangulation and keeps longitudinal grain curved.
@@ -104,12 +110,11 @@ static func crescent_material_patch(outer: PackedVector2Array, inner: PackedVect
 		uv.append(Vector2(float(i)/float(last),1.0))
 	return {"points":points,"uv":uv}
 
-static func draw_crescent_material(canvas: Node2D, outer: PackedVector2Array, inner: PackedVector2Array, p: Dictionary) -> void:
+static func draw_crescent_material(canvas: Node2D, outer: PackedVector2Array, inner: PackedVector2Array, p: Dictionary, phase: float=0.0) -> void:
 	var patch: Dictionary=crescent_material_patch(outer,inner)
 	if patch.is_empty():
 		return
-	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
-	canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,strength)]),patch["uv"],blade_material(p))
+	draw_metal_material(canvas,patch["points"],patch["uv"],p,phase)
 
 static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 	if look.is_empty():
