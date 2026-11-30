@@ -1,9 +1,23 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://vsr38votg6kk"]
 
-[ext_resource type="Shader" path="res://assets/equipment/dress_palette.gdshader" id="1_shader"]
+[ext_resource type="Shader" uid="uid://dk63e4qvqiuu7" path="res://assets/equipment/dress_palette.gdshader" id="1_shader"]
 
 [resource]
 resource_local_to_scene = true
 shader = ExtResource("1_shader")
 shader_parameter/dress_tint = Color(1, 1, 1, 1)
 shader_parameter/tint_strength = 0.0
+shader_parameter/weapon_accent = Color(0.87, 0.65, 0.95, 1)
+shader_parameter/weapon_strength = 0.0
+shader_parameter/cloth_filagree_strength = 0.0
+shader_parameter/cloth_filagree_phase = 0.0
+shader_parameter/ethereal_opacity = 1.0
+shader_parameter/ethereal_shine = 0.0
+shader_parameter/ethereal_ink = Color(0.78, 0.85, 1, 1)
+shader_parameter/ethereal_phase = 0.0
+shader_parameter/ethereal_weapon_span = Vector4(0, 0, 0, 0)
+shader_parameter/ethereal_weapon_width = 0.0
+shader_parameter/cardinal_finish = 0.0
+shader_parameter/silk_enabled = 0.0
+shader_parameter/silk_flow = Vector4(0, 0, 0, 0)
+shader_parameter/silk_state = Vector3(0, 0, 0)

@@ -1,6 +1,7 @@
 extends CanvasLayer
 const UI_SKIN = preload("res://scripts/ui/painted_hud.gd")
 var painted_hud: Node
+var held_fade: Tween
 var palette_lab_banner: Label
 var debug_admin: PanelContainer
 const COLLECTOR_LENS = preload("res://scripts/collector_lens_v179.gd")
@@ -249,7 +250,7 @@ func _on_presentation_setting(action: String) -> void:
 static func _next_level(value: float) -> float:
 	return 0.5 if value>0.75 else (0.0 if value>0.25 else 1.0)
 
-func bind_inventory(value: Node) -> void:
+func bind_inventory(value: Node, preview_frames: SpriteFrames = null) -> void:
 	if is_instance_valid(inventory_data) and inventory_data.contents_changed.is_connected(_refresh_palette_lab_banner):
 		inventory_data.contents_changed.disconnect(_refresh_palette_lab_banner)
 	inventory_data = value
@@ -276,7 +277,7 @@ func bind_inventory(value: Node) -> void:
 	if inventory_panel.has_method("bind_inventory"):
 		inventory_panel.call("bind_inventory", value)
 	if equipment_panel.has_method("bind_inventory"):
-		equipment_panel.call("bind_inventory", value)
+		equipment_panel.call("bind_inventory", value, preview_frames)
 	if collector_lens != null and collector_lens.has_method("bind_inventory"):
 		collector_lens.call("bind_inventory", value)
 
@@ -368,7 +369,8 @@ func _process(delta: float) -> void:
 		else:
 			var mouse: Vector2 = get_viewport().get_mouse_position()
 			var viewport_size: Vector2 = get_viewport().get_visible_rect().size
-			held_treasure.position = Vector2(clampf(mouse.x + 19.0, 0.0, viewport_size.x - 78.0), clampf(mouse.y + 20.0, 0.0, viewport_size.y - 84.0))
+			var bounds: Vector2 = (viewport_size - held_treasure.size).max(Vector2.ZERO)
+			held_treasure.position = (mouse + Vector2(19,20)).clamp(Vector2.ZERO,bounds)
 	if pickup_time > 0.0:
 		pickup_time -= delta
 		pickup_toast.modulate.a = clampf(pickup_time / 0.7, 0.0, 0.90)
@@ -395,8 +397,15 @@ func _take_cursor_item(index: int) -> void:
 	cursor_item_index = index
 	cursor_identity_v284=item
 	inventory_panel.call("set_cursor_item", index)
-	held_icon.texture = item.definition.icon if item.definition != null else null
+	held_icon.texture = UI_SKIN.cropped_icon(item.definition.icon) if item.definition != null else null
+	if is_instance_valid(held_fade):
+		held_fade.kill()
+	var bounds: Vector2 = (get_viewport().get_visible_rect().size - held_treasure.size).max(Vector2.ZERO)
+	held_treasure.position = (get_viewport().get_mouse_position() + Vector2(19,20)).clamp(Vector2.ZERO,bounds)
+	held_treasure.modulate.a = 0.55
 	held_treasure.show()
+	held_fade = create_tween()
+	held_fade.tween_property(held_treasure,"modulate:a",1.0,0.10).set_ease(Tween.EASE_OUT)
 	_hide_item_hover()
 
 func _cancel_cursor_item() -> void:
@@ -416,6 +425,7 @@ func _place_cursor_item(page: int, col: int, row: int) -> void:
 		return
 	if inventory_data.place_or_swap_v284(cursor_item_index,page,col,row):
 		_cancel_cursor_item()
+		inventory_panel.call("show_placement", page, col, row, inventory_data.get_item_size(item))
 	else:
 		show_pickup("ITEM WILL NOT FIT THERE")
 
@@ -854,7 +864,9 @@ func close_town_stash() -> void:
 	if is_instance_valid(collection_vault):
 		collection_vault.hide()
 
-func open_vesper_market_v323(day: int, item_name: String, balance: int, sold: bool) -> void:
+var traveling_offer: bool = false
+
+func open_vesper_market_v323(day: int, item_name: String, balance: int, sold: bool, traveling: bool = false) -> void:
 	if not is_instance_valid(vesper_dialog_v323):
 		vesper_dialog_v323 = ConfirmationDialog.new()
 		vesper_dialog_v323.name = "VesperMarketV323"
@@ -864,6 +876,8 @@ func open_vesper_market_v323(day: int, item_name: String, balance: int, sold: bo
 		vesper_dialog_v323.confirmed.connect(_confirm_vesper_market_v323)
 		add_child(vesper_dialog_v323)
 	vesper_offer_day_v323 = day
+	traveling_offer = traveling
+	vesper_dialog_v323.title = "Sable · Traveling wares" if traveling else "Vesper · Relics"
 	vesper_dialog_v323.dialog_text = "Today's rare relic: %s\n\nPrice: 1 Rainbow (your balance: %d)\nExact rolls revealed upon purchase. Stock refreshes daily (UTC).\n%s" % [item_name, balance, "Sold out." if sold else ("Not enough Rainbows." if balance < 1 else "One purchase per day.")]
 	vesper_dialog_v323.get_ok_button().disabled = sold or balance < 1
 	vesper_dialog_v323.popup_centered(Vector2i(430, 225))
@@ -872,7 +886,7 @@ func open_vesper_market_v323(day: int, item_name: String, balance: int, sold: bo
 func _confirm_vesper_market_v323() -> void:
 	var world: Node = get_parent()
 	if is_instance_valid(world) and world.has_method("buy_vesper_market_v323"):
-		world.call("buy_vesper_market_v323", vesper_offer_day_v323)
+		world.call("buy_vesper_market_v323", vesper_offer_day_v323, traveling_offer)
 	vesper_offer_day_v323 = -1
 
 func close_vesper_market_v323() -> void:

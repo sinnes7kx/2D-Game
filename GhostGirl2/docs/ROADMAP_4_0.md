@@ -24,10 +24,10 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 | Gifts and acts of kindness | Source merged; existing handoff is cosmetic, not finished work animation |
 | Curious animal behavior | Source merged; verify bounded detours, return and collision |
 | Random supernatural phenomena | Source merged; verify fountain event and cleanup |
-| Traveling merchants and strangers | Open: arrive, visit, depart, offer genuinely usable rotating stock without blocking progression |
-| NPC friendships and rivalries | Open: lightweight relationship state, context-appropriate interactions, progression and safe persistence where needed |
-| Rare town celebrations | Open: occasional group gathering with distinct atmosphere and bounded, non-blocking routines |
-| Unexpected encounters with quest potential | Open: optional discovery/event hooks, save-safe one-time consequences and no compulsory dialogue |
+| Traveling merchants and strangers | Source and headless checks: Sable and Rook arrive, visit and depart. Sable has independent daily stock. F5 pending |
+| NPC friendships and rivalries | Source and headless checks: completed ambient outcomes evolve visit-local bonds and unlock pair dialogue. F5 pending |
+| Rare town celebrations | Source and headless checks: occasional First Lantern gathering with temporary hearth lighting. F5 pacing and art review pending |
+| Unexpected encounters with quest potential | Source and headless checks: Rook offers an optional clue to an existing puzzle, recorded atomically. F5 pending |
 
 - [ ] Finish the four open event categories in small, testable increments; exercise arrival/departure, repeat prevention, player interruption, room changes, and NPC path clearance.
 - [ ] Preserve earlier four event categories and the existing merchant/collection safeguards; do not mark a feature finished from a source commit alone.
@@ -47,6 +47,11 @@ The numbered domain sections below retain their established identifiers for cros
 - [ ] Keep integration branches based on current main; verify PR base, head, asset availability and merge status.
 
 ## 02 — Visual overhaul and real textures
+
+Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and stone fire bowl. Existing collision, prop placement and animated flame are retained. [Asset and verification notes](lanternhaven_visits_and_textures.md)
+
+- Local follow-up implements dark gothic workstation and building materials, a brighter working stash door, intermittent smithing audio, three additional melody notes, reduced preview build time, larger backpack art and click feedback, and subtle footprints on authored soft paths. [Verification and remaining review](town_and_inventory_followup.md)
+- Westwood Road's six existing breakables use painted oak crate and iron-banded barrel sprites. Headless tests covered the existing collider and break behavior, and the rendered scene was inspected. [Asset and verification notes](town_and_inventory_followup.md)
 
 - [ ] Replace simple drawn/geometry-only environmental textures and objects with actual detailed original or appropriately licensed textured raster artwork and sprites. Begin with Lanternhaven objects, terrain and props after finishing the town milestone; then extend to equipment materials and the rest of the world. Do not label procedural shading alone as a completed texture replacement.
 - [ ] Prioritize stone/cobblestone/floors, weathered timber, carved furniture, forged metal, architecture, doors, containers, workstations, foliage, wildlife, fire, water and weather.

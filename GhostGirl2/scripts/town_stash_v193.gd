@@ -2,12 +2,15 @@
 extends Node2D
 ## A physical access point to the existing inventory vault. No items stored here.
 @export var interaction_name: String = "Open town stash"
+@export var show_chest: bool = true
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group("interactable")
 		add_to_group("town_stash")
 
 func _draw() -> void:
+	if not show_chest:
+		return
 	draw_ellipse_shadow()
 	draw_rect(Rect2(-42,-39,84,52),Color("48363b"))
 	draw_colored_polygon(PackedVector2Array([Vector2(-42,-39),Vector2(-35,-61),Vector2(35,-61),Vector2(42,-39)]),Color("826352"))

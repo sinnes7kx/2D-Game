@@ -88,6 +88,9 @@ func _ready() -> void:
 		if archetype=="graveguard":
 			set_meta("arrow_impact_material","metal")
 
+func can_leave_footprints() -> bool:
+	return state in [REST, PURSUE] and hook_yank_left <= 0.0 and velocity.length_squared() > 400.0
+
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return

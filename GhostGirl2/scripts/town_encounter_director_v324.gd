@@ -16,6 +16,9 @@ var scan_left: float = 0.0
 var global_cooldown_left: float = 0.0
 var cooldowns: Dictionary = {}
 var near_pairs: Dictionary = {}
+var bonds: Dictionary = {}
+var celebration_seen: bool = false
+var hearth_meeting_rolled: bool = false
 var participants: Array[Node2D] = []
 var current_event: Dictionary = {}
 var line_index: int = 0
@@ -75,9 +78,21 @@ func _scan() -> void:
 			if distance > encounter_radius + 35.0:
 				near_pairs.erase(key)
 				continue
-			if distance > encounter_radius or near_pairs.has(key) or not current_event.is_empty() or global_cooldown_left > 0.0:
+			var hearth_pair := key == "Edrin:Mirelle"
+			var seated := hearth_pair and bool(a.call("is_social_resting")) and bool(b.call("is_social_resting"))
+			if hearth_pair and (not bool(a.call("is_at_social_stop")) or not bool(b.call("is_at_social_stop"))):
+				hearth_meeting_rolled = false
+			if distance > encounter_radius or not current_event.is_empty() or global_cooldown_left > 0.0:
 				continue
 			if not _eligible(a, b):
+				continue
+			# Roll when both reach their seats, even if they already passed
+			# close enough to roll an ordinary encounter on the way there.
+			if seated and not celebration_seen and not hearth_meeting_rolled:
+				hearth_meeting_rolled = true
+				if rng.randf() < 0.12 and try_begin(a, b, "first_lantern"):
+					continue
+			if near_pairs.has(key):
 				continue
 			# One chance per proximity encounter, not a random roll every frame.
 			near_pairs[key] = true
@@ -117,7 +132,11 @@ func try_begin(a: Node2D, b: Node2D, requested: String = "") -> bool:
 		return false
 	var name_a: String = str(a.get("resident_name"))
 	var name_b: String = str(b.get("resident_name"))
-	var event: Dictionary = LIB.select(rng, name_a, name_b, requested)
+	var key := _pair_key(a, b)
+	var bond := int(bonds.get(key, 1 if key == "Edrin:Mirelle" else (-1 if key == "Edrin:Yselle" else 0)))
+	if requested == "first_lantern" and (celebration_seen or not bool(a.call("is_social_resting")) or not bool(b.call("is_social_resting"))):
+		return false
+	var event: Dictionary = LIB.select(rng, name_a, name_b, requested, bond)
 	if event.is_empty():
 		return false
 	var pair: Array = event["pair"]
@@ -126,6 +145,15 @@ func try_begin(a: Node2D, b: Node2D, requested: String = "") -> bool:
 	else:
 		participants = [a, b]
 	current_event = event.duplicate(true)
+	if event["kind"] == "celebration":
+		celebration_seen = true
+		var lights := PointLight2D.new()
+		lights.name = "FirstLanternLight"
+		lights.texture = _celebration_light()
+		lights.color = Color("ffc471")
+		lights.energy = 0.65
+		add_child(lights)
+		lights.global_position = (a.global_position + b.global_position) * 0.5
 	a.call("begin_ambient_encounter", b)
 	b.call("begin_ambient_encounter", a)
 	line_index = 0
@@ -176,15 +204,21 @@ func _tick_encounter(delta: float) -> void:
 		line_index += 1
 		var lines: Array = current_event["lines"]
 		if line_index >= lines.size():
-			finish_encounter()
+			finish_encounter(true)
 			return
 		_start_line()
 	else:
 		_update_caption()
 
-func finish_encounter() -> void:
+func finish_encounter(completed: bool = false) -> void:
 	if participants.size() == 2 and is_instance_valid(participants[0]) and is_instance_valid(participants[1]):
-		cooldowns[_pair_key(participants[0], participants[1])] = elapsed + pair_cooldown
+		var key := _pair_key(participants[0], participants[1])
+		cooldowns[key] = elapsed + pair_cooldown
+		if completed:
+			var kind := str(current_event.get("kind", ""))
+			var change := -1 if kind == "argument" else (1 if kind in ["gift", "help", "celebration"] else 0)
+			var prior := int(bonds.get(key, 1 if key == "Edrin:Mirelle" else (-1 if key == "Edrin:Yselle" else 0)))
+			bonds[key] = clampi(prior + change, -3, 3)
 	for resident in participants:
 		if is_instance_valid(resident):
 			resident.call("end_ambient_encounter")
@@ -196,6 +230,21 @@ func finish_encounter() -> void:
 	queue_redraw()
 	if is_instance_valid(caption):
 		caption.hide()
+	var lights := get_node_or_null("FirstLanternLight") as PointLight2D
+	if lights != null:
+		lights.enabled = false
+		lights.queue_free()
+
+func _celebration_light() -> GradientTexture2D:
+	var texture := GradientTexture2D.new()
+	texture.gradient = Gradient.new()
+	texture.gradient.colors = PackedColorArray([Color.WHITE, Color.TRANSPARENT])
+	texture.width = 256
+	texture.height = 256
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	return texture
 
 func _draw() -> void:
 	if prop_age < 0.0 or participants.size() != 2 or current_event.is_empty() or line_index <= 0:

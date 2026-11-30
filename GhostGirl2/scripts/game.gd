@@ -285,7 +285,7 @@ func _ready() -> void:
 	player.add_to_group("town_resident_visitor_v318")
 	preload("res://scripts/direction_controller_v245.gd").install_controller()
 	reticle.player = player
-	ui.bind_inventory(inventory)
+	ui.bind_inventory(inventory, player.body_art.sprite_frames)
 	_grant_v14_first_sword()
 	player.get_node("EquipmentVisuals").bind_inventory(inventory)
 	player.get_node("Ghost/WeaponLayers").bind_inventory(inventory)
@@ -562,13 +562,17 @@ func _bind_room() -> void:
 		for cave in cave_puzzles.get_children():
 			if cave.has_method("restore_from_inventory"):
 				cave.call("restore_from_inventory", inventory)
-	for node in room_view.get_node("Gameplay/Portals").get_children():
-		portals[node.name] = node
-		var destination: String=str(node.get("destination"))
-		node.set("opened", _portal_unlocked(destination))
-		if destination=="drowned_rose_reliquary" and not RELIQUARY_ART.available():
-			node.hide()
-			node.remove_from_group("interactable")
+	var room_portals := room_view.get_node_or_null("Gameplay/Portals")
+	if room_portals == null:
+		room_portals = room_view.get_node_or_null("Portals")
+	if room_portals != null:
+		for node in room_portals.get_children():
+			portals[node.name] = node
+			var destination: String=str(node.get("destination"))
+			node.set("opened", _portal_unlocked(destination))
+			if destination=="drowned_rose_reliquary" and not RELIQUARY_ART.available():
+				node.hide()
+				node.remove_from_group("interactable")
 	for node in room_view.get_node("Gameplay/PuzzlePieces").get_children():
 		puzzle_tokens[node.name] = node
 	for node in room_view.get_node("Gameplay/Plates").get_children():
@@ -808,6 +812,16 @@ func interact() -> void:
 		if str(target.get("resident_name")) == "Vesper":
 			_open_vesper_market_v323()
 			return
+		if bool(target.get("one_visit")) and not bool(target.call("is_visiting")):
+			return
+		if bool(target.get("offers_stock")):
+			_open_vesper_market_v323(true)
+			return
+		var discovery: String = str(target.get("discovery_key"))
+		if not discovery.is_empty() and not inventory.has_collected(discovery):
+			if not inventory.commit_discovery(discovery):
+				ui.show_pickup("COULD NOT RECORD THE CLUE · TRY AGAIN")
+				return
 		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect")))
 		if not remark.is_empty():
 			ui.show_pickup(remark, Color("e6ccac"))
@@ -1552,8 +1566,14 @@ func _announce_discovery(item: GhostItemInstance, ordinary: String, natural: boo
 func can_access_town_stash() -> bool:
 	if room != "lanternhaven" or not is_instance_valid(room_view) or not is_instance_valid(player):
 		return false
-	var chest: Node2D = room_view.get_node_or_null("Gameplay/Stashes/TownStash") as Node2D
-	return chest != null and chest.global_position.distance_to(player.global_position) <= 115.0
+	var entries: Node = room_view.get_node_or_null("Gameplay/Stashes")
+	if entries == null:
+		return false
+	for entry in entries.get_children():
+		var access := entry as Node2D
+		if access != null and access.is_in_group("town_stash") and access.global_position.distance_to(player.global_position) <= 115.0:
+			return true
+	return false
 
 # Explicit, one-time debug grant; normal drop probabilities stay unchanged.
 func _give_eclipse_dance_trial_v262() -> void:
@@ -1577,24 +1597,27 @@ func _give_stiletto_trial_v265() -> void:
 	ui.show_pickup("THE QUIET DEATH · EQUIP · SHIFT + MOUSE2",Color("d8b7c8"))
 
 # Recheck physical access and the exact offer at confirmation, not only open.
-func can_access_vesper_market_v323() -> bool:
+func can_access_vesper_market_v323(traveling: bool = false) -> bool:
 	if room != "lanternhaven" or not is_instance_valid(room_view) or not is_instance_valid(player):
 		return false
-	var merchant: Node2D = room_view.get_node_or_null("Gameplay/ResidentsV317/Vesper") as Node2D
-	return merchant != null and merchant.global_position.distance_to(player.global_position) <= 115.0
+	var path := "Gameplay/TravelingVisitors/Sable" if traveling else "Gameplay/ResidentsV317/Vesper"
+	var merchant: Node2D = room_view.get_node_or_null(path) as Node2D
+	return merchant != null and (not traveling or bool(merchant.call("is_visiting"))) and merchant.global_position.distance_to(player.global_position) <= 115.0
 
-func _open_vesper_market_v323() -> void:
-	if not can_access_vesper_market_v323():
+func _open_vesper_market_v323(traveling: bool = false) -> void:
+	if not can_access_vesper_market_v323(traveling):
 		return
 	var day: int = TOWN_MARKET_V323.day_now()
-	var item: GhostItemData = TOWN_MARKET_V323.offer(day)
-	var sold: bool = inventory.has_collected(TOWN_MARKET_V323.claim_key(day))
-	ui.call("open_vesper_market_v323", day, item.display_name, int(inventory.rainbow_balance), sold)
+	var item: GhostItemData = TOWN_MARKET_V323.offer(day, traveling)
+	var sold: bool = inventory.has_collected(TOWN_MARKET_V323.claim_key(day, traveling))
+	ui.call("open_vesper_market_v323", day, item.display_name, int(inventory.rainbow_balance), sold, traveling)
 
-func buy_vesper_market_v323(day: int) -> void:
-	if not can_access_vesper_market_v323():
+func buy_vesper_market_v323(day: int, traveling: bool = false) -> void:
+	if not can_access_vesper_market_v323(traveling):
+		if traveling:
+			ui.show_pickup("SABLE'S OFFER IS NO LONGER AVAILABLE")
 		return
-	var item: GhostItemInstance = inventory.buy_vesper_offer_v323(day)
+	var item: GhostItemInstance = inventory.buy_vesper_offer_v323(day, traveling)
 	if item == null:
 		ui.show_pickup(inventory.last_add_failure)
 		return

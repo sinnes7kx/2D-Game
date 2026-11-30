@@ -198,7 +198,7 @@ theme_override_styles/panel = SubResource("RPGBarBack")
 
 [node name="HeldIcon" type="TextureRect" parent="Overlay/HeldTreasure"]
 layout_mode = 2
-custom_minimum_size = Vector2(78, 84)
+custom_minimum_size = Vector2(92, 96)
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2

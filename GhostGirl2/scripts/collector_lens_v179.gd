@@ -234,7 +234,7 @@ func open_item(value: GhostItemInstance) -> void:
 	_reset_view()
 	show()
 	_position_model()
-	status.text = "Drag to rotate · Wheel to zoom · Alt + hover skill for details"
+	status.text = "Drag to rotate · Wheel to zoom"
 	_refresh_rainbow_option()
 	if value.weapon_style() == "scythe":
 		status.text = "Curved blade highlights · full-scythe glow %d%% · Natural keeps the original seed" % (SCYTHE_GLOW.rolled_level(value) * 10)

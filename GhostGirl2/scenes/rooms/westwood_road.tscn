@@ -9,6 +9,7 @@
 
 [ext_resource type="Script" path="res://scripts/wilderness_ambience.gd" id="v242_motes"]
 [ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="v242_light"]
+[ext_resource type="Script" path="res://scripts/world/ground_footprints.gd" id="footprints"]
 
 [sub_resource type="CircleShape2D" id="v241_prop_shape"]
 radius = 24.0
@@ -26,6 +27,11 @@ y_sort_enabled = true
 texture = ExtResource("bg")
 centered = false
 z_index = -50
+[node name="GroundFootprints" type="Node2D" parent="."]
+z_index = -40
+script = ExtResource("footprints")
+trail = PackedVector2Array(130, 789, 500, 748, 800, 778, 1050, 850, 1350, 914, 1610, 920, 1860, 870, 2100, 800, 2400, 746, 2670, 756, 2870, 779)
+half_width = 132.0
 [node name="SpawnPoints" type="Node2D" parent="."]
 [node name="Default" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(2700, 800)

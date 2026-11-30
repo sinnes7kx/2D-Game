@@ -15,6 +15,11 @@ const PAINTED_V319 = preload("res://scripts/town_resident_frames_v319.gd")
 @export var stop_seconds: PackedFloat32Array = PackedFloat32Array()
 @export var social_stop: int = -1
 @export var social_partner_path: NodePath
+@export var one_visit: bool = false
+@export var offers_stock: bool = false
+@export var discovery_key: String = ""
+@export_range(0.75, 1.0) var visual_scale: float = 0.94
+var visit_finished: bool = false
 var next_remark: int = 0
 var home: Vector2
 var route_index: int = 0
@@ -40,11 +45,15 @@ func _ready() -> void:
 	add_to_group("town_resident_v317")
 	home = position
 	front_art = art.texture
+	_scale_art(art)
 	dwell_left = initial_dwell
 	route_index = 1 if route_offsets.size() > 1 else 0
 	_set_stop_gaze(0)
 	social_partner = get_node_or_null(social_partner_path) as Node2D
 	_install_painted_art()
+	if one_visit:
+		remove_from_group("interactable")
+		hide()
 
 func _install_painted_art() -> void:
 	var frames: SpriteFrames = PAINTED_V319.load_frames(resident_name)
@@ -57,8 +66,14 @@ func _install_painted_art() -> void:
 	painted_sprite.offset = Vector2(0, -58)
 	painted_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(painted_sprite)
+	_scale_art(painted_sprite)
 	art.hide()
 	_sync_painted_art()
+
+func _scale_art(sprite: Node2D) -> void:
+	sprite.scale = Vector2.ONE * visual_scale
+	# The bottom of the 144-pixel frame is 14 px below the origin.
+	sprite.position.y = 14.0 * (1.0 - visual_scale)
 
 func _sync_painted_art() -> void:
 	if not is_instance_valid(painted_sprite):
@@ -83,9 +98,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		visitor_near = false
 	moving = false
+	if one_visit and is_in_group("interactable") and (visitor_near or conversation_left > 0.0):
+		dwell_left = maxf(0.0, dwell_left - delta)
+		if dwell_left <= 0.0:
+			remove_from_group("interactable")
 	if not visitor_near and conversation_left <= 0.0 and is_instance_valid(ambient_partner):
 		_face_visitor(ambient_partner.global_position - global_position)
-	elif not visitor_near and conversation_left <= 0.0:
+	elif (not visitor_near and conversation_left <= 0.0) or (one_visit and not is_in_group("interactable")):
 		if restore_gaze:
 			restore_gaze = false
 			if dwell_left > 0.0:
@@ -99,11 +118,22 @@ func _advance_route(delta: float) -> void:
 		return
 	if dwell_left > 0.0:
 		dwell_left = maxf(0.0, dwell_left - delta)
+		if one_visit and dwell_left <= 0.0 and is_in_group("interactable"):
+			remove_from_group("interactable")
 		return
+	if one_visit and not visible:
+		show()
 	var remaining: Vector2 = home + route_offsets[route_index] - position
 	if remaining.length() <= 0.8:
+		moving = false
 		last_stop = route_index
 		blocked_attempts = 0
+		if one_visit:
+			if last_stop == route_offsets.size() - 1:
+				_depart()
+				return
+			if last_stop == 1:
+				add_to_group("interactable")
 		route_index = posmod(route_index + route_step, route_offsets.size())
 		dwell_left = _stop_duration(last_stop)
 		_set_stop_gaze(last_stop)
@@ -119,11 +149,28 @@ func _advance_route(delta: float) -> void:
 		blocked_attempts += 1
 		dwell_left = 0.75
 		if blocked_attempts >= 3:
+			if one_visit:
+				# Retry the same segment after the visitor or obstacle moves.
+				blocked_attempts = 0
+				return
 			blocked_attempts = 0
 			route_step = -route_step
 			route_index = last_stop
 	else:
 		blocked_attempts = 0
+
+func _depart() -> void:
+	visit_finished = true
+	remove_from_group("interactable")
+	remove_from_group("town_resident_v317")
+	hide()
+	set_physics_process(false)
+
+func is_visiting() -> bool:
+	return one_visit and not visit_finished and is_in_group("interactable") and at_visit_stop()
+
+func at_visit_stop() -> bool:
+	return last_stop == 1 and dwell_left > 0.0 and not moving
 
 func _stop_duration(index: int) -> float:
 	if index >= 0 and index < stop_seconds.size():
@@ -180,7 +227,7 @@ func _animate(delta: float) -> void:
 	if moving:
 		stretch = 1.0 + 0.019 * absf(sin(art_clock * 8.5))
 		sway = sin(art_clock * 8.5) * 0.018
-	art.scale.y = lerpf(art.scale.y, stretch, minf(delta * 12.0, 1.0))
+	art.scale.y = lerpf(art.scale.y, visual_scale * stretch, minf(delta * 12.0, 1.0))
 	art.rotation = lerpf(art.rotation, sway, minf(delta * 12.0, 1.0))
 
 func can_ambient_encounter() -> bool:
@@ -198,6 +245,9 @@ func end_ambient_encounter() -> void:
 
 func is_social_resting() -> bool:
 	return social_stop >= 0 and is_working_at_stop(social_stop)
+
+func is_at_social_stop() -> bool:
+	return social_stop >= 0 and social_stop < route_offsets.size() and last_stop == social_stop and position.distance_to(home + route_offsets[social_stop]) <= 2.0
 
 func _update_social_gaze() -> void:
 	if not is_social_resting() or not is_instance_valid(social_partner):
@@ -220,6 +270,8 @@ func contextual_remark(range_completed: bool) -> String:
 	return interact()
 
 func prompt_text() -> String:
+	if offers_stock:
+		return "E  BROWSE " + resident_name.to_upper() + "'S WARES"
 	return "E  TALK TO " + resident_name.to_upper() + "  ·  " + occupation.to_upper()
 
 func interact() -> String:

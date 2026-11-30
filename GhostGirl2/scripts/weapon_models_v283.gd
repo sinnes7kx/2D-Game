@@ -6,6 +6,7 @@ const HAND = preload("res://scripts/dagger_thrust_v186.gd")
 const PAINTED_V287 = preload("res://scripts/painted_relic_art_v287.gd")
 const SERAPH = preload("res://assets/ui/weapons_v292/seraph_reaper_held.svg")
 const SERAPH_BLADE = preload("res://assets/ui/weapons_v292/seraph_reaper_blade_mask.svg")
+const SERAPH_HELD_RECT := Rect2(-60, -52, 162, 76)
 const MODELS: Dictionary = {
 	"ivory_duelist_rapier_v286":preload("res://assets/ui/weapons_v286/ivory_duelist_rapier_v286.svg"),
 	"nightglass_rapier_v286":preload("res://assets/ui/weapons_v286/nightglass_rapier_v286.svg"),
@@ -202,7 +203,7 @@ static func draw_melee(canvas: Node2D, id: String, grip: Vector2, tip: Vector2, 
 	var seraph: bool = id=="seraph_reaper_v292"
 	var rapier: bool = id.contains("rapier")
 	var painted: Texture2D = PAINTED_V287.texture(id,"held")
-	var rect: Rect2 = Rect2(-60,-52,162,76) if seraph else (Rect2(-14,-18,102,36) if rapier else Rect2(-25,-32,117,64))
+	var rect: Rect2 = SERAPH_HELD_RECT if seraph else (Rect2(-14,-18,102,36) if rapier else Rect2(-25,-32,117,64))
 	var tex: Texture2D = SERAPH if seraph else (painted if painted!=null else MODELS[id])
 	if painted!=null:
 		rect=PAINTED_V287.held_rect(id)

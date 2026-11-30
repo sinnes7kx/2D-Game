@@ -21,6 +21,8 @@ const CROSSBOW_V236 = preload("res://scripts/crossbow_v236.gd")
 const FORGE_V238 = preload("res://scripts/bow_dagger_forge_v238.gd")
 const ART = preload("res://scripts/modular_weapon_art_v178.gd")
 const MODELS_V283 = preload("res://scripts/weapon_models_v283.gd")
+const SERAPH_GRIP := Vector2(-12, 20)
+const SERAPH_TIP := Vector2(-12, -48)
 var item: GhostItemInstance
 var presentation_key: String = ""
 var look: Dictionary = {}
@@ -103,6 +105,12 @@ func is_modular() -> bool:
 		return false
 	return item.uses_forge_bow() or item.uses_modular_single_sword() or item.weapon_style() in ["crossbow", "twinblade", "dual_sword", "dual_dagger", "dagger", "scythe", "halberd", "maul", "axe", "rapier", "spear"] or str(item.definition.item_id) in ["nocturne_stiletto_v171", "moonwarden_spear_v169", "briarwake_trident_v171"]
 
+func compact_art_bounds() -> Rect2:
+	if item != null and str(item.definition.item_id) == "seraph_reaper_v292":
+		var pose := Transform2D((SERAPH_TIP - SERAPH_GRIP).angle(), SERAPH_GRIP)
+		return (pose * MODELS_V283.SERAPH_HELD_RECT).grow(5.0)
+	return Rect2()
+
 func _draw() -> void:
 	segments.clear()
 	if item == null or item.definition == null:
@@ -144,7 +152,7 @@ func _draw() -> void:
 			if str(item.definition.item_id)=="seraph_reaper_v292":
 				if is_instance_valid(scythe_glow):
 					scythe_glow.call("clear_pose")
-				MODELS_V283.draw_melee(self,"seraph_reaper_v292",Vector2(-12,20),Vector2(-12,-48),item.weapon_base_color(),RENDER.melee_model_glow(item,glow_enabled),gradients,look,elapsed,false,item.weapon_gradient_color())
+				MODELS_V283.draw_melee(self,"seraph_reaper_v292",SERAPH_GRIP,SERAPH_TIP,item.weapon_base_color(),RENDER.melee_model_glow(item,glow_enabled),gradients,look,elapsed,false,item.weapon_gradient_color())
 				return
 			var p: Dictionary = RENDER.heavy_profile(profiles[0],look)
 			SCYTHE.draw_scythe(self, Vector2(-12, 20), Vector2(-12, -56), p, look, gradients, elapsed, 1.0, glow_enabled and CHOICES_V216.effect_scale(item) > 0.0,RENDER.effect_scale(item,glow_enabled))

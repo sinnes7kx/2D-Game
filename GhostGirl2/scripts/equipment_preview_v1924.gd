@@ -11,6 +11,7 @@ var preview_world: PreviewWorld
 var actor: CharacterBody2D
 var body: AnimatedSprite2D
 var inventory: Node
+var prepared_frames: SpriteFrames
 var facing_index: int = 0
 var preview_zoom: float = 1.0
 var preview_pan: Vector2 = Vector2.ZERO
@@ -21,8 +22,9 @@ const ZOOM_PIVOT: Vector2 = Vector2(117, 118)
 const FACES: Array[String] = ["front", "right", "back", "left", "front_right", "back_right", "back_left", "front_left"]
 const DIRECTIONS: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT, Vector2(1,1), Vector2(1,-1), Vector2(-1,-1), Vector2(-1,1)]
 
-func bind_inventory(value: Node) -> void:
+func bind_inventory(value: Node, frames: SpriteFrames = null) -> void:
 	inventory = value
+	prepared_frames = frames
 	if is_instance_valid(preview_world):
 		preview_world.inventory = value
 	if is_visible_in_tree():
@@ -73,7 +75,10 @@ func _build() -> void:
 	var camera: Camera2D = actor.get_node("Camera2D")
 	camera.enabled = false
 	body = actor.get_node("Ghost") as AnimatedSprite2D
-	body.sprite_frames = body.sprite_frames.duplicate() as SpriteFrames
+	if prepared_frames != null:
+		actor.set("equipment_preview_frames", prepared_frames)
+	else:
+		body.sprite_frames = body.sprite_frames.duplicate() as SpriteFrames
 	_apply_preview_zoom()
 	preview_world.add_child(actor)
 	actor.get_node("RoseHook").process_mode = Node.PROCESS_MODE_DISABLED

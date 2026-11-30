@@ -13,7 +13,10 @@ func _verify() -> void:
         push_error("Hearth or preserved plaza collision missing")
         quit(1)
         return
-    if town.get_node("Gameplay/Portals/westwood_road").get("destination") != "westwood_road" or road.get_node("Gameplay/Portals/lanternhaven").get("destination") != "lanternhaven":
+    var west_gate: Node = town.get_node_or_null("Gameplay/Portals/westwood_road")
+    if west_gate == null:
+        west_gate = town.get_node_or_null("Portals/westwood_road")
+    if west_gate == null or west_gate.get("destination") != "westwood_road" or road.get_node("Gameplay/Portals/lanternhaven").get("destination") != "lanternhaven":
         push_error("Westwood return route missing")
         quit(1)
         return

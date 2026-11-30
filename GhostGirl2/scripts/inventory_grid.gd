@@ -20,6 +20,8 @@ var hover_outline: Panel
 var hover_style: StyleBoxFlat
 var valid_style: StyleBoxFlat
 var blocked_style: StyleBoxFlat
+var move_feedback: Panel
+var move_fade: Tween
 
 func _display_icon(item: Variant) -> Texture2D:
 	if item == null or item.definition == null or item.definition.icon == null:
@@ -42,6 +44,25 @@ func _ready() -> void:
 	blocked_style=_outline_style(Color(0.82,0.27,0.29,0.33),Color("e9a1a1"))
 	add_child(hover_outline)
 	hover_outline.hide()
+	move_feedback=Panel.new()
+	move_feedback.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	move_feedback.z_index=3
+	move_feedback.add_theme_stylebox_override("panel",_outline_style(Color(0.76,0.57,0.30,0.16),Color("dfbd89")))
+	add_child(move_feedback)
+	move_feedback.hide()
+
+func show_placement(at_page: int, col: int, row: int, footprint: Vector2i) -> void:
+	if page != at_page or not is_visible_in_tree():
+		return
+	if is_instance_valid(move_fade):
+		move_fade.kill()
+	move_feedback.position=Vector2(col,row)*CELL+Vector2(2,2)
+	move_feedback.size=Vector2(footprint)*CELL-Vector2(6,6)
+	move_feedback.modulate.a=1.0
+	move_feedback.show()
+	move_fade=create_tween()
+	move_fade.tween_property(move_feedback,"modulate:a",0.0,0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	move_fade.tween_callback(move_feedback.hide)
 
 static func _outline_style(fill: Color,border: Color) -> StyleBoxFlat:
 	var style: StyleBoxFlat=StyleBoxFlat.new()
@@ -190,11 +211,11 @@ func _draw() -> void:
 	if inventory == null:
 		return
 	for index in range(inventory.contents.size()):
-		var item: Variant = inventory.get_item(index)
 		var pos: Vector2i = inventory.get_position(index)
-		var footprint: Vector2i = inventory.get_item_size(item)
 		if int(floor(float(pos.y) / float(ROWS))) != page:
 			continue
+		var item: Variant = inventory.get_item(index)
+		var footprint: Vector2i = inventory.get_item_size(item)
 		var origin: Vector2 = Vector2(pos.x, pos.y - page * ROWS) * CELL
 		var bounds: Rect2 = Rect2(origin + Vector2(2, 2), Vector2(footprint.x, footprint.y) * CELL - Vector2(6, 6))
 		var rarity: Color = item.quality_color()
@@ -210,4 +231,3 @@ func _draw() -> void:
 		if not held and item.visual_border_tier()!=2:
 			MATERIAL.draw_palette_trim(self,bounds,item)
 		MATERIAL.draw_sockets(self,bounds,item,0.67 if held else 1.0)
-

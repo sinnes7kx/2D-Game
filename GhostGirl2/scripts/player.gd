@@ -55,7 +55,7 @@ const SPRINT_SPEED: float = GROUNDED.SPRINT_SPEED
 const MOVE_ACCELERATION: float = GROUNDED.MOVE_ACCELERATION
 const MOVE_BRAKE: float = GROUNDED.MOVE_BRAKE
 const TURN_ACCELERATION: float = GROUNDED.TURN_ACCELERATION
-const SPRINT_STAMINA_PER_SECOND: float = 9.0
+const SPRINT_STAMINA_PER_SECOND: float = 5.0
 const BASE_ART_POS: Vector2 = Vector2(0.0, -57.0)
 const BASE_ART_SCALE: float = 0.52
 const THROW_DURATION: float = 0.38
@@ -66,7 +66,7 @@ const SPELL_SHOT_TIME: float = 0.22
 const MAX_STAMINA: float = 100.0
 const LIGHT_ATTACK_COST: float = 14.0
 const HEAVY_ATTACK_COST: float = 30.0
-const DODGE_COST: float = 24.0
+const DODGE_COST: float = 14.0
 const DODGE_DURATION: float = 0.33
 const DODGE_SPEED: float = 362.0
 const JUMP_COST: float = 16.0
@@ -95,6 +95,7 @@ const STAMINA_RECOVERY_WAIT: float = 0.50
 var world
 # Isolated character-screen actor, never registered as a gameplay player.
 var equipment_preview_only: bool = false
+var equipment_preview_frames: SpriteFrames
 var facing: Vector2 = Vector2.DOWN
 const DIRECTIONS_V245 = preload("res://scripts/direction_controller_v245.gd")
 const SKIN_V246 = preload("res://scripts/rose_nocturne_skin_v246.gd")
@@ -288,6 +289,47 @@ func _ready() -> void:
 	# camera and hand keep their independent render-time local transforms.
 	for child in get_children():
 		child.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var uses_prepared_preview: bool = equipment_preview_only and equipment_preview_frames != null
+	if uses_prepared_preview:
+		body_art.sprite_frames = equipment_preview_frames
+	else:
+		_install_body_frames()
+	var scythe_rig: Node2D = SCYTHE_RIG_V190.new()
+	scythe_rig.name = "ScytheRigV190"
+	body_art.add_child(scythe_rig)
+	var blade_tips: Node2D = TIP_EXTENSION_V198.new() as Node2D
+	blade_tips.name = "WeaponTipExtensionV198"
+	body_art.add_child(blade_tips)
+	if equipment_preview_only:
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		collision_layer = 0
+		collision_mask = 0
+		set_physics_process(false)
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		set_process_unhandled_key_input(false)
+		if not uses_prepared_preview:
+			_install_directional_frames()
+			GENTLE.prepare_timing(body_art.sprite_frames)
+		CARDINAL_REFRESH.attach(body_art)
+		body_art.play("idle_front")
+		_update_hand()
+		return
+	WALK_V223.install(body_art)
+	# Ground sword samples are installed after the airborne clips.
+	SWORD_V224.install(body_art)
+	_install_directional_frames()
+	CARDINAL_REFRESH.attach(body_art)
+	GENTLE.prepare_timing(body_art.sprite_frames)
+	collision_mask |= JUMPABLE_BARRIER_MASK
+	add_to_group("ghost_girl_player")
+	blink_rng.randomize()
+	blink_cooldown = blink_rng.randf_range(4.5, 9.0)
+	body_art.play("idle_front")
+	_update_hand()
+
+func _install_body_frames() -> void:
 	EXTRA_ANIMATIONS.install(body_art)
 	_install_empty_throw_carry_v276()
 	# Replace only two malformed baked-weapon ATTACKS with the untouched, approved
@@ -309,43 +351,10 @@ func _ready() -> void:
 	AIR_V203.install(body_art)
 	if not equipment_preview_only:
 		MOTION_V225.install(body_art)
-	var scythe_rig: Node2D = SCYTHE_RIG_V190.new()
-	scythe_rig.name = "ScytheRigV190"
-	body_art.add_child(scythe_rig)
-	var blade_tips: Node2D = TIP_EXTENSION_V198.new() as Node2D
-	blade_tips.name = "WeaponTipExtensionV198"
-	body_art.add_child(blade_tips)
-	if equipment_preview_only:
-		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		collision_layer = 0
-		collision_mask = 0
-		set_physics_process(false)
-		set_process(false)
-		set_process_input(false)
-		set_process_unhandled_input(false)
-		set_process_unhandled_key_input(false)
-		SKIN_V246.install(body_art.sprite_frames)
-		DIAGONAL_ART_V247.install(body_art.sprite_frames)
-		DIAGONAL_ART_V247.install_guards(body_art.sprite_frames)
-		DIAGONAL_ART_V247.install_authored_combat(body_art.sprite_frames)
-		PAIRED_CARRY_V296.install(body_art.sprite_frames,body_art.has_node("BowCarryV166") and body_art.has_node("BowPaletteV139"))
-		PAIRED_CARRY_V296.install_jumps(body_art.sprite_frames)
-		PAIRED_CARRY_V296.install_dodges(body_art.sprite_frames)
-		MELEE_FRAMES_V298.install(body_art.sprite_frames)
-		MELEE_FRAMES_V298.install_recovered_heavy(body_art.sprite_frames)
-		preload("res://scripts/cardinal_ranged_frames_v302.gd").install(body_art.sprite_frames)
-		CARDINAL_REFRESH.attach(body_art)
-		GENTLE.prepare_timing(body_art.sprite_frames)
-		body_art.play("idle_front")
-		_update_hand()
-		return
-	# Preview never walks; avoid allocating its extra locomotion textures.
-	WALK_V223.install(body_art)
-	# After AIR installation: airborne art and frame-indexed charge gates
-	# remain unchanged. Only ordinary ground sword clips gain samples.
-	SWORD_V224.install(body_art)
+
+func _install_directional_frames() -> void:
 	SKIN_V246.install(body_art.sprite_frames)
-	if not DIAGONAL_ART_V247.install(body_art.sprite_frames):
+	if not DIAGONAL_ART_V247.install(body_art.sprite_frames) and not equipment_preview_only:
 		push_warning(DIAGONAL_ART_V247.diagnostic()+" Cardinal fallback remains active.")
 	DIAGONAL_ART_V247.install_guards(body_art.sprite_frames)
 	DIAGONAL_ART_V247.install_authored_combat(body_art.sprite_frames)
@@ -355,14 +364,6 @@ func _ready() -> void:
 	MELEE_FRAMES_V298.install(body_art.sprite_frames)
 	MELEE_FRAMES_V298.install_recovered_heavy(body_art.sprite_frames)
 	preload("res://scripts/cardinal_ranged_frames_v302.gd").install(body_art.sprite_frames)
-	CARDINAL_REFRESH.attach(body_art)
-	GENTLE.prepare_timing(body_art.sprite_frames)
-	collision_mask |= JUMPABLE_BARRIER_MASK
-	add_to_group("ghost_girl_player")
-	blink_rng.randomize()
-	blink_cooldown = blink_rng.randf_range(4.5, 9.0)
-	body_art.play("idle_front")
-	_update_hand()
 
 # Reset interpolation AFTER a teleport so rooms and shrines never streak.
 func snap_render_after_teleport() -> void:
@@ -720,6 +721,10 @@ func _physics_process(delta: float) -> void:
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
 	move_and_slide()
+
+func can_leave_footprints() -> bool:
+	var clip := str(body_art.animation)
+	return not equipment_preview_only and jump_time_left <= 0.0 and dodge_time_left <= 0.0 and not rose_hook.is_pulling_player() and (clip.begins_with("walk_") or clip.contains("_walk_")) and velocity.length_squared() > 400.0
 
 func _process(delta: float) -> void:
 	visual_time += delta

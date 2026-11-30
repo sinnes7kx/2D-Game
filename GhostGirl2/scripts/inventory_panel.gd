@@ -209,6 +209,9 @@ func toggle() -> void:
 func set_cursor_item(index: int) -> void:
 	slots.call("set_cursor_item", index)
 
+func show_placement(page: int, col: int, row: int, footprint: Vector2i) -> void:
+	slots.call("show_placement", page, col, row, footprint)
+
 func _on_pick_request(index: int) -> void:
 	if inventory == null:
 		return

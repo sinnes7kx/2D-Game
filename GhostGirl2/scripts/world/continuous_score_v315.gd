@@ -2,7 +2,7 @@ extends AudioStreamPlayer
 ## Persistent score with a gentle town/exploration transition.
 const AUDIO=preload("res://scripts/world/room_soundscape.gd")
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
-const TOWN=preload("res://assets/audio/lanternhaven_home_v316.wav")
+const TOWN=preload("res://assets/audio/lanternhaven_home_three_notes.wav")
 const BASE_DB: float=-12.0
 var gain: float=0.0
 var current_town: bool=false

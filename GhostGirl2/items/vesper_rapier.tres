@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="GhostItemData" format=3 uid="uid://dlw6s3xrvb8bk"]
 
 [ext_resource type="Script" uid="uid://bmachnmkn7oe2" path="res://scripts/item_data.gd" id="1_data"]
-[ext_resource type="Texture2D" path="res://assets/ui/reliquary/moonveil.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://c2hynedh5lg1o" path="res://assets/ui/reliquary/moonveil.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_data")
@@ -10,12 +10,12 @@ display_name = "Vesper Rapier"
 description = "A narrow blade carrying the hush of cathedral bells."
 icon = ExtResource("2_icon")
 equip_slot = "sword"
-weapon_style = "rapier"
 stat_id = "melee_power_pct"
 min_stat = 3.0
 max_stat = 7.0
 max_sockets = 2
 item_level = 7
+weapon_style = "rapier"
 min_weapon_damage = 8.0
 max_weapon_damage = 11.0
 inventory_width = 2

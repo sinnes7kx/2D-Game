@@ -111,8 +111,6 @@ func _ensure_model(view: Dictionary) -> void:
     art.add_child(viewport)
     var model: Node2D=MODEL.new()
     viewport.add_child(model)
-    model.position=Vector2(126,84)
-    model.scale=Vector2.ONE*1.52
     model.set_process(false)
     view["viewport"]=viewport
     view["model"]=model
@@ -136,6 +134,14 @@ func _set_preview(index: int, value: Variant) -> void:
         var key: String=value.presentation_key()
         if view["key"]!=key or art.texture==null:
             model.call("set_item",value)
+            var bounds: Rect2 = model.call("compact_art_bounds")
+            var canvas_size := Vector2(viewport.size)
+            var zoom := 1.52
+            if bounds.has_area():
+                var available := canvas_size - Vector2(12, 12)
+                zoom = minf(available.x / bounds.size.x, available.y / bounds.size.y)
+            model.scale = Vector2.ONE * zoom
+            model.position = canvas_size * 0.5 - bounds.get_center() * zoom
             art.texture=viewport.get_texture()
             viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
             view["key"]=key
@@ -194,14 +200,15 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     _equipped_glitter.call("bind",equipped,comparing)
     var screen: Vector2 = get_viewport_rect().size
     var allowed_height: float = maxf(220.0, screen.y - 24.0)
-    var desired_height: float = minf(allowed_height, clampf(220.0 + lines * 21.0, 305.0, 690.0))
+    var content_height: float = clampf(238.0 + lines * 21.0, 305.0, 690.0)
+    var desired_height: float = minf(allowed_height, content_height)
     var desired_width: float = DOUBLE_WIDTH if comparing else SINGLE_WIDTH
     desired_width = minf(desired_width, maxf(180.0, screen.x - 20.0))
     custom_minimum_size = Vector2.ZERO
     var panel_width: float = (desired_width - COLUMN_GAP) * 0.5 if comparing else desired_width
     current_panel.custom_minimum_size.x = panel_width
     equipped_panel.custom_minimum_size.x = panel_width
-    _desired_popup_size=Vector2(DOUBLE_WIDTH if comparing else SINGLE_WIDTH,clampf(220.0 + lines * 21.0,305.0,690.0))
+    _desired_popup_size=Vector2(DOUBLE_WIDTH if comparing else SINGLE_WIDTH,content_height)
     size = Vector2(desired_width, desired_height)
     _fit_screen(screen)
     var first_show: bool = not visible

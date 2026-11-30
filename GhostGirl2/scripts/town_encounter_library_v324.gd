@@ -3,6 +3,9 @@ extends RefCounted
 ## Each line is [speaker (0 or 1), text, duration]. Empty pair = any residents.
 ## Add entries here to expand the pool without changing the director.
 const EVENTS: Array[Dictionary] = [
+	{"id":"old_friends", "kind":"friendship", "weight":3.0, "minimum_bond":2, "pair":[], "lines":[[0,"I set a place for you by the fire.",2.6],[1,"Good. I have a story worth staying for.",2.8]]},
+	{"id":"same_old_quarrel", "kind":"rivalry", "weight":2.0, "maximum_bond":-2, "pair":[], "lines":[[0,"Are we still keeping score?",2.2],[1,"Only because I am ahead.",2.6]]},
+	{"id":"first_lantern", "kind":"celebration", "weight":0.0, "pair":["Mirelle","Edrin"], "lines":[[0,"Tonight marks the lighting of our first lantern.",3.7],[1,"To everyone who found their way home.",3.6],[0,"And to those still on the road.",3.0]]},
 	{"id":"passing_hello", "kind":"greeting", "weight":5.0, "pair":[], "lines":[[0,"Evening, friend.",1.8],[1,"May the lanterns keep you.",2.2]]},
 	{"id":"quiet_nod", "kind":"greeting", "weight":3.0, "pair":[], "lines":[[0,"Good to see you.",1.8],[1,"And you.",1.5]]},
 	{"id":"weather", "kind":"smalltalk", "weight":3.0, "pair":[], "lines":[[0,"The air feels colder tonight.",2.6],[1,"At least the ember is still warm.",2.8],[0,"A small mercy.",1.7]]},
@@ -28,10 +31,12 @@ static func candidates(a: String, b: String) -> Array[Dictionary]:
 			result.append(event)
 	return result
 
-static func select(rng: RandomNumberGenerator, a: String, b: String, requested: String = "") -> Dictionary:
+static func select(rng: RandomNumberGenerator, a: String, b: String, requested: String = "", bond: int = 0) -> Dictionary:
 	var pool: Array[Dictionary] = candidates(a, b)
 	var total: float = 0.0
 	for event in pool:
+		if bond < int(event.get("minimum_bond", -3)) or bond > int(event.get("maximum_bond", 3)):
+			continue
 		if not requested.is_empty() and str(event["id"]) == requested:
 			return event
 		total += float(event["weight"])
@@ -39,6 +44,8 @@ static func select(rng: RandomNumberGenerator, a: String, b: String, requested: 
 		return {}
 	var roll: float = rng.randf() * total
 	for event in pool:
+		if bond < int(event.get("minimum_bond", -3)) or bond > int(event.get("maximum_bond", 3)) or float(event["weight"]) <= 0.0:
+			continue
 		roll -= float(event["weight"])
 		if roll <= 0.0:
 			return event

@@ -16,9 +16,41 @@ func _verify() -> void:
 	if bg.texture.get_size() != Vector2(3600,2400) or town.get_node("Collision").get_child_count() < 10:
 		_fail("Town dimensions or collision missing")
 		return
-	for path in ["SpawnPoints/Default","SpawnPoints/From_moonwake_crypt","SpawnPoints/From_sanctum","Gameplay/RestShrines/TownEmber","Gameplay/Stashes/TownStash","Gameplay/Portals/moonwake_crypt","Gameplay/Portals/sanctum"]:
+	var surface: ShaderMaterial = bg.material as ShaderMaterial
+	var door: Node2D = town.get_node_or_null("Gameplay/Stashes/StashDoor") as Node2D
+	if surface == null or not surface.get_shader_parameter("materials") is Texture2D or not surface.get_shader_parameter("surface_mask") is Texture2D:
+		_fail("Town surface material is missing its atlas or mask")
+		return
+	if door == null or not door.is_in_group("town_stash") or not door.is_in_group("interactable") or bool(door.get("show_chest")) or door.get_node("Art").texture.get_size() != Vector2(192, 284):
+		_fail("Textured stash door is missing its shared interaction")
+		return
+	var portals_path := "Gameplay/Portals" if town.has_node("Gameplay/Portals") else "Portals"
+	var plaza: Sprite2D = town.get_node_or_null("PlazaStonework") as Sprite2D
+	var hearth: Node2D = town.get_node("Gameplay/Effects/GatheringHearth") as Node2D
+	var footprint: StaticBody2D = town.get_node("Collision/Fountain") as StaticBody2D
+	var shape: RectangleShape2D = footprint.get_node("Shape").shape as RectangleShape2D
+	if plaza == null or plaza.texture == null or not plaza.texture.resource_path.ends_with(".png") or plaza.texture.get_size() != Vector2(856, 646) or plaza.position != footprint.position or plaza.z_index <= bg.z_index or plaza.z_index >= 0:
+		_fail("Textured plaza is missing, out of place or above gameplay")
+		return
+	if shape.size != Vector2(215, 138) or footprint.position != Vector2(1800, 1190) or hearth.position != Vector2(1800, 1185):
+		_fail("Art replacement moved the hearth effect or collision")
+		return
+	for lamp_name in ["PlazaLanternWest", "PlazaLanternEast"]:
+		var lamp: Sprite2D = town.get_node_or_null(lamp_name) as Sprite2D
+		if lamp == null or lamp.texture == null or lamp.z_index <= plaza.z_index or lamp.z_index >= 0:
+			_fail("Plaza lantern must render above the stonework and below gameplay")
+			return
+	for path in ["SpawnPoints/Default","SpawnPoints/From_moonwake_crypt","SpawnPoints/From_sanctum","Gameplay/RestShrines/TownEmber","Gameplay/Stashes/TownStash",portals_path + "/moonwake_crypt",portals_path + "/sanctum"]:
 		if not town.has_node(path):
 			_fail("Missing town landmark: "+path)
+			return
+	for prop in ["HearthBenchWest", "HearthBenchEast", "OathTree"]:
+		var body := town.get_node("Gameplay/" + prop) as StaticBody2D
+		var art := body.get_node("Art") as Sprite2D
+		var dimensions := Vector2(420, 420) if prop == "OathTree" else Vector2(156, 72)
+		var anchor := Vector2(-210, -365) if prop == "OathTree" else Vector2(-78, -46)
+		if not art.texture.resource_path.ends_with(".png") or art.texture.get_size() * art.scale != dimensions or art.offset * art.scale != anchor or body.collision_layer != 2:
+			_fail("Textured prop changed its canvas, anchor or collision layer: " + prop)
 			return
 	if not town.get_node("Gameplay/Stashes/TownStash").is_in_group("town_stash") or not get_nodes_in_group("enemy").is_empty():
 		_fail("Chest missing interaction or town contains enemy")
@@ -78,6 +110,8 @@ func _verify() -> void:
 	if not inv.vault_withdraw(0,false) or inv.contents[0]!=item or item.cosmetic_snapshot()!=identity or item.all_stats()!=stats or not item.collector_locked or item.exhibition_slot!=-1:
 		_fail("Transfer changed identity, protection or display")
 		return
+	# Let the vault's deferred frame alignment run before freeing its nodes.
+	await process_frame
 	modal.free()
 	inv.free()
 	town.free()

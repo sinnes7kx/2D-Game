@@ -96,6 +96,8 @@ func _rebuild_geometry() -> void:
 				else:
 					_append_bounds(poly.polygon,poly.global_transform)
 	var portals: Node=view.get_node_or_null("Gameplay/Portals")
+	if portals==null:
+		portals=view.get_node_or_null("Portals")
 	if portals!=null:
 		for node in portals.get_children():
 			if node is Node2D and node.is_visible_in_tree():

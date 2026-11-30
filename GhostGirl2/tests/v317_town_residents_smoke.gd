@@ -13,6 +13,35 @@ func _verify() -> void:
 		return
 	var town: Node2D = TOWN.instantiate()
 	root.add_child(town)
+	if MARKET.offer(100, true) == MARKET.offer(100) or MARKET.claim_key(100, true) == MARKET.claim_key(100) or MARKET.seed_for_day(100, true) == MARKET.seed_for_day(100):
+		_fail("Traveling stock must have independent claims and seeds")
+		return
+	var travelers: Node = town.get_node("Gameplay/TravelingVisitors")
+	for npc in travelers.get_children():
+		npc.set_physics_process(false)
+		if npc.is_in_group("interactable") or npc.collision_layer != 0:
+			_fail("Arriving traveler could be interacted with or block the road")
+			return
+		# Walk the actual scene route, exercising every collision sweep.
+		for i in range(260):
+			npc.call("_advance_route", 0.25)
+			if bool(npc.call("is_visiting")):
+				break
+		if not bool(npc.call("is_visiting")):
+			_fail("Traveler could not reach authored visit stop: " + str(npc.name))
+			return
+		npc.set("dwell_left", 0.01)
+		npc.call("_advance_route", 0.25)
+		if bool(npc.call("is_visiting")):
+			_fail("Expired visit still accepts interaction")
+			return
+		for i in range(70):
+			npc.call("_advance_route", 0.25)
+			if bool(npc.get("visit_finished")):
+				break
+		if not bool(npc.get("visit_finished")) or npc.visible or npc.is_in_group("interactable"):
+			_fail("Traveler could not leave or remained interactable")
+			return
 	var residents: Node2D = town.get_node("Gameplay/ResidentsV317")
 	var director: Node2D = town.get_node("Gameplay/AmbientEncountersV324")
 	# Disable chance-driven starts during deterministic regression checks.
@@ -207,6 +236,28 @@ func _verify() -> void:
 		_fail("Pair cooldown failed")
 		return
 	var event_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	if not ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "old_friends", 1).is_empty() or ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "old_friends", 2).is_empty() or ENCOUNTERS.select(event_rng, "Edrin", "Yselle", "same_old_quarrel", -2).is_empty():
+		_fail("Relationship scene thresholds")
+		return
+	director.get("cooldowns").clear()
+	if not bool(director.call("try_begin", left, right, "tea_for_friend")):
+		_fail("Relationship fixture could not start gift")
+		return
+	director.call("finish_encounter", true)
+	if director.get("bonds").get("Edrin:Mirelle") != 2:
+		_fail("Completed kindness did not progress relationship")
+		return
+	director.get("cooldowns").clear()
+	director.set("global_cooldown_left", 0.0)
+	if not bool(director.call("try_begin", left, right, "first_lantern")) or director.get_node_or_null("FirstLanternLight") == null:
+		_fail("Hearth celebration did not start with its light")
+		return
+	director.call("finish_encounter")
+	director.get("cooldowns").clear()
+	director.set("global_cooldown_left", 0.0)
+	if bool(director.call("try_begin", left, right, "first_lantern")) or director.get_node("FirstLanternLight").enabled:
+		_fail("Celebration repeated or left lighting active")
+		return
 	var argument: Dictionary = ENCOUNTERS.select(event_rng, "Edrin", "Yselle", "forge_dispute")
 	if argument.is_empty() or str(argument["kind"]) != "argument" or not ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "forge_dispute").is_empty():
 		_fail("Character-specific event selection")

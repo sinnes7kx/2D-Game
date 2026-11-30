@@ -260,11 +260,6 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		flavor="A rose remembers every wound."
 	if (advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))) and not flavor.is_empty():
 		out.append(_hover_center("[font_size=14][color=#bba38e][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout))
-	if not advanced:
-		if slot in ["sword", "wand"]:
-			out.append("[font_size=14][color=%s]P · Inspect[/color][/font_size]" % MUTED)
-		if not ability.is_empty():
-			out.append("[font_size=14][color=%s]Alt + hover skill for details[/color][/font_size]" % MUTED)
 	var dots: String = _cosmetic_dots(item)
 	if not dots.is_empty():
 		out.append("[center]"+dots+"[/center]")

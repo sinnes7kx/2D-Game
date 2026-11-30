@@ -2,6 +2,7 @@ extends SceneTree
 ## M0 next roadmap slice: exact owned item survives rejected disk writes and
 ## vault/display moves. Synthetic in-memory inventory; no private saves.
 const INVENTORY = preload("res://scripts/inventory.gd")
+const TOWN_MARKET = preload("res://scripts/town_market_v323.gd")
 
 # In-memory save sink: capture precisely what would be written, without
 # opening or altering the real player's save.
@@ -18,7 +19,30 @@ class ClaimInventory:
 func _initialize() -> void:
     call_deferred("_verify")
 
+func _verify_town_claims() -> bool:
+    var inventory := ClaimInventory.new()
+    inventory.rainbow_balance = 2
+    var day := TOWN_MARKET.day_now()
+    var traveler_claim := TOWN_MARKET.claim_key(day, true)
+    var clue := "lanternhaven_rook_bellstone_clue"
+    var rejected := inventory.buy_vesper_offer_v323(day, true) == null
+    var restored := inventory.rainbow_balance == 2 and inventory.contents.is_empty() and not inventory.has_collected(traveler_claim)
+    var clue_rolled_back := not inventory.commit_discovery(clue) and not inventory.has_collected(clue)
+    inventory.accept_write = true
+    var item := inventory.buy_vesper_offer_v323(day, true)
+    var purchased := item != null and item.definition == TOWN_MARKET.offer(day, true) and inventory.rainbow_balance == 1
+    var claims_separate := inventory.has_collected(traveler_claim) and not inventory.has_collected(TOWN_MARKET.claim_key(day))
+    var repeat_rejected := inventory.buy_vesper_offer_v323(day, true) == null and inventory.contents.size() == 1 and inventory.rainbow_balance == 1
+    var clue_recorded := inventory.commit_discovery(clue) and inventory.has_collected(clue)
+    var writes := inventory.writes
+    var clue_idempotent := inventory.commit_discovery(clue) and inventory.writes == writes
+    inventory.free()
+    return rejected and restored and clue_rolled_back and purchased and claims_separate and repeat_rejected and clue_recorded and clue_idempotent
+
 func _verify() -> void:
+    if not _verify_town_claims():
+        _fail("Town purchase or clue could not commit and roll back safely")
+        return
     var inv: Node = INVENTORY.new()
     var template: GhostItemData = load("res://items/gloamrose_dual_swords_v174.tres") as GhostItemData
     var item: GhostItemInstance = GhostItemGenerator.create(template, 200911, "rare")

@@ -79,9 +79,9 @@ func _resize_prismatic_slot(button: Button) -> void:
 	if mat!=null:
 		mat.set_shader_parameter("slot_size",frame.size)
 
-func bind_inventory(value: Node) -> void:
+func bind_inventory(value: Node, preview_frames: SpriteFrames = null) -> void:
 	inventory = value
-	live_preview.call("bind_inventory", value)
+	live_preview.call("bind_inventory", value, preview_frames)
 	if not inventory.equipment_changed.is_connected(refresh):
 		inventory.equipment_changed.connect(refresh)
 	refresh()

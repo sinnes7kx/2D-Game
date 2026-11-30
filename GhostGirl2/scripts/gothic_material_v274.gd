@@ -239,7 +239,7 @@ static func icon_region(tex: Texture2D) -> Rect2:
 static func icon_fit(bounds: Rect2,source: Rect2) -> Rect2:
 	if not source.has_area():
 		return Rect2()
-	var available: Vector2=(bounds.size-Vector2(5,8)).max(Vector2.ONE)
+	var available: Vector2=(bounds.size-Vector2(3,4)).max(Vector2.ONE)
 	var factor: float=minf(available.x/source.size.x,available.y/source.size.y)
 	var dimensions: Vector2=source.size*factor
 	return Rect2(bounds.get_center()-dimensions*0.5,dimensions)
@@ -248,12 +248,16 @@ static func icon_fit(bounds: Rect2,source: Rect2) -> Rect2:
 # Rotate only the inventory representation when doing so gives a materially
 # larger silhouette. Never mutate the source icon or the item footprint.
 static func icon_rotation(bounds: Rect2,source: Rect2) -> float:
-	if not source.has_area() or bounds.size.y<bounds.size.x*1.35 or source.size.x<source.size.y*1.20:
+	if not source.has_area():
 		return 0.0
-	var available: Vector2=(bounds.size-Vector2(5,8)).max(Vector2.ONE)
+	var tall_slot := bounds.size.y >= bounds.size.x * 1.35 and source.size.x >= source.size.y * 1.20
+	var wide_slot := bounds.size.x >= bounds.size.y * 1.35 and source.size.y >= source.size.x * 1.20
+	if not (tall_slot or wide_slot):
+		return 0.0
+	var available: Vector2=(bounds.size-Vector2(3,4)).max(Vector2.ONE)
 	var normal: float=minf(available.x/source.size.x,available.y/source.size.y)
 	var turned: float=minf(available.x/source.size.y,available.y/source.size.x)
-	return -PI*0.5 if turned>normal*1.20 else 0.0
+	return (-PI if tall_slot else PI) * 0.5 if turned > normal * 1.20 else 0.0
 
 static func draw_item_icon(canvas: CanvasItem,tex: Texture2D,bounds: Rect2,opacity: float=1.0) -> void:
 	if tex==null:
@@ -266,7 +270,7 @@ static func draw_item_icon(canvas: CanvasItem,tex: Texture2D,bounds: Rect2,opaci
 	if is_zero_approx(angle):
 		canvas.draw_texture_rect_region(tex,icon_fit(bounds,source),source,ink,false,true)
 	else:
-		var available: Vector2=(bounds.size-Vector2(5,8)).max(Vector2.ONE)
+		var available: Vector2=(bounds.size-Vector2(3,4)).max(Vector2.ONE)
 		var factor: float=minf(available.x/source.size.y,available.y/source.size.x)
 		var dimensions: Vector2=source.size*factor
 		canvas.draw_set_transform(bounds.get_center(),angle)

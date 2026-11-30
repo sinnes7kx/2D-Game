@@ -84,6 +84,7 @@ full_tests=(
   v1924_live_preview_smoke.gd
   v193_town_smoke.gd
   v317_town_residents_smoke.gd
+  town_and_inventory_presentation_smoke.gd
   v193_quality_tooltip_smoke.gd
   v1931_roll_code_smoke.gd
   v194_impact_audio_smoke.gd
