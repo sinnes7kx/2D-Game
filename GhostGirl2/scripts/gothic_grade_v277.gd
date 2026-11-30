@@ -18,6 +18,7 @@ var target_tint: Vector3=Vector3.ONE
 var ripple_world: Vector2=Vector2.ZERO
 var ripple_age: float=1.0
 var room_initialized: bool=false
+var room_key: String=""
 const RIPPLE_LIFE: float=0.46
 
 func _ready() -> void:
@@ -49,7 +50,11 @@ static func tint_for_room(key: String) -> Vector3:
 		"garden","garden_bridge","glasshouse": return Vector3(0.99,1.025,1.01)
 		_: return Vector3.ONE
 
+static func grade_allowed(key: String,quality: int,grade_preset: int) -> bool:
+	return grade_preset>0 and not (key=="hollow_veil_moor" and quality==PERF.Profile.LOW)
+
 func set_room(key: String) -> void:
+	room_key=key
 	target_tint=tint_for_room(key)
 	if not room_initialized:
 		room_tint=target_tint
@@ -57,6 +62,7 @@ func set_room(key: String) -> void:
 	ripple_age=RIPPLE_LIFE
 	if grade_material!=null:
 		grade_material.set_shader_parameter("ripple_strength",0.0)
+		_apply()
 
 static func ripple_allowed(grade_preset: int,quality: int,atmosphere: float) -> bool:
 	return grade_preset>0 and quality==PERF.Profile.HIGH and atmosphere>0.0
@@ -73,6 +79,8 @@ func _process(delta: float) -> void:
 	if perf_revision!=PERF.revision:
 		_apply()
 	room_tint=room_tint.lerp(target_tint,1.0-exp(-delta*2.7))
+	if not screen_rect.visible:
+		return
 	if preset>0:
 		grade_material.set_shader_parameter("room_tint",Vector3.ONE.lerp(room_tint,ATMOSPHERE.strength()))
 	ripple_age=minf(RIPPLE_LIFE,ripple_age+delta)
@@ -92,8 +100,8 @@ func _process(delta: float) -> void:
 
 func _apply() -> void:
 	perf_revision=PERF.revision
-	screen_rect.visible=preset>0
-	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT if preset>0 else BackBufferCopy.COPY_MODE_DISABLED
+	screen_rect.visible=grade_allowed(room_key,PERF.profile,preset)
+	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT if screen_rect.visible else BackBufferCopy.COPY_MODE_DISABLED
 	grade_material.set_shader_parameter("strength",STRENGTH[preset])
 	grade_material.set_shader_parameter("vignette",VIGNETTE[preset])
 	grade_material.set_shader_parameter("atmosphere",0.012+float(preset)*0.009)

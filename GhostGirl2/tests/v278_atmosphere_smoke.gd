@@ -26,6 +26,10 @@ func _verify() -> void:
 	assert(AUDIO.bed_kind("drowned_rose_reliquary")=="flooded")
 	assert(AUDIO.bed_kind("moonthorn_woods")=="woods" and AUDIO.bed_kind("lanternhaven")=="haven")
 	assert(AUDIO.bed_kind("colosseum")=="ritual" and AUDIO.bed_kind("moonwake_crypt")=="crypt")
+	var woods_bed: AudioStreamWAV=AUDIO.woodland_bed("hollow_veil_moor")
+	assert(woods_bed!=null and is_equal_approx(woods_bed.get_length(),28.0))
+	assert(woods_bed.loop_mode==AudioStreamWAV.LOOP_FORWARD and woods_bed.loop_end==roundi(woods_bed.get_length()*woods_bed.mix_rate))
+	assert(AUDIO.woodland_bed("moonthorn_woods")!=null and AUDIO.woodland_bed("lanternhaven")==null)
 	assert(is_equal_approx(AUDIO.approach_gain(0.0,1.0,0.4),0.5))
 	assert(AUDIO.approach_gain(0.5,0.0,1.0)==0.0)
 	var score: AudioStreamWAV=AUDIO.fallback_score()
@@ -57,6 +61,18 @@ func _verify() -> void:
 	continuous.call("set_room","westwood_road")
 	continuous.call("_process",1.0)
 	assert(not continuous.get("current_town") and continuous.stream.get_length()>32.0 and continuous.stream.get_length()<33.0)
+	continuous.call("set_room","hollow_veil_moor")
+	continuous.call("_process",1.0)
+	assert(continuous.get("current_track")=="woods" and not continuous.get("current_town"))
+	var woods_stream: AudioStreamWAV=continuous.stream as AudioStreamWAV
+	assert(woods_stream!=null and is_equal_approx(woods_stream.get_length(),32.0))
+	assert(woods_stream.loop_mode==AudioStreamWAV.LOOP_FORWARD)
+	continuous.call("set_room","moonthorn_woods")
+	continuous.call("_process",0.5)
+	assert(continuous.stream==woods_stream and continuous.get("current_track")=="woods")
+	continuous.call("set_room","lanternhaven")
+	continuous.call("_process",1.0)
+	assert(continuous.get("current_track")=="town")
 	continuous.free()
 	SETTINGS.audio_preset=2
 	assert(SETTINGS.audio_strength()==1.0)
@@ -105,6 +121,9 @@ func _verify() -> void:
 	assert(atmosphere.get("far_mist").visible)
 	assert(atmosphere.get("near_mist").visible)
 	assert(_enabled_count(atmosphere)==8)
+	assert(painted.material is ShaderMaterial)
+	var detail: ShaderMaterial=painted.material as ShaderMaterial
+	assert(float(detail.get_shader_parameter("detail_strength"))>0.0)
 	var living: Node2D=atmosphere.get_node("LivingLightV308") as Node2D
 	assert(living!=null and LIVING.event_budget()==3)
 	var local_air: Node2D=atmosphere.get_node("LanternAirV309") as Node2D
@@ -209,8 +228,12 @@ func _verify() -> void:
 	PERF.revision+=1
 	atmosphere.call("_refresh")
 	assert(SETTINGS.light_budget()==3)
-	assert(_enabled_count(atmosphere)==3)
+	assert(_enabled_count(atmosphere)==1)
 	assert(not atmosphere.get("near_mist").visible)
+	assert(bool(far.get_shader_parameter("economical")))
+	assert(painted.material is ShaderMaterial)
+	var material: ShaderMaterial=painted.material as ShaderMaterial
+	assert(is_zero_approx(float(material.get_shader_parameter("detail_strength"))))
 	living.call("_process",0.01)
 	assert(not fill.enabled and LIVING.event_budget()==0 and AIR.patch_budget()==0)
 	for patch in patches:
@@ -223,6 +246,7 @@ func _verify() -> void:
 	assert(_enabled_count(atmosphere)==0)
 	assert(not atmosphere.get("far_mist").visible)
 	assert(not atmosphere.get("near_mist").visible)
+	assert(is_zero_approx(float(material.get_shader_parameter("woodland_grade"))))
 	var shadow: Node2D = SHADOW.new()
 	player.add_child(shadow)
 	assert(shadow.get("width")==23.0)

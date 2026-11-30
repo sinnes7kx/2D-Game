@@ -1182,6 +1182,10 @@ func _advance_spell(delta: float) -> void:
 		_update_hand()
 
 func reset_action_state() -> void:
+	if is_instance_valid(world):
+		var feedback: Node=world.get_node_or_null("LightVignette")
+		if is_instance_valid(feedback):
+			feedback.call("clear")
 	preload("res://scripts/ui/level_up_effect.gd").clear_on(self)
 	parry_left = 0.0
 	_clear_seraph_v292()
@@ -1242,7 +1246,7 @@ func reset_action_state() -> void:
 	hand.position = _hand_position_for_facing()
 	_play_if_changed(_weapon_motion_prefix(false) + facing_name)
 
-func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO) -> void:
+func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO, element: int = -1) -> void:
 	# I-frame contacts must not cancel a bow charge or punish valid dodges.
 	if invulnerable_time > 0.0:
 		return
@@ -1307,6 +1311,15 @@ func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO) ->
 		world.ui.call("set_expression","crying" if health<=maximum_health()*0.20 else "worried",1.3 if health<=maximum_health()*0.20 else 0.75)
 	if health <= 0.0:
 		world.return_after_defeat()
+	elif amount>0.0 and element==3:
+		apply_light_blindness()
+
+func apply_light_blindness() -> void:
+	if not is_instance_valid(world):
+		return
+	var feedback: Node=world.get_node_or_null("LightVignette")
+	if is_instance_valid(feedback):
+		feedback.call("trigger")
 
 func _stat(id: String) -> float:
 	if world == null or world.inventory == null:
@@ -2186,6 +2199,10 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	# fletching and trail. None of these changes outgoing damage.
 	var bow_look: Dictionary = equipped.bow_rolls()
 	arrow.set("element_index", int(bow_look["element"]))
+	var fixed_element: int=equipped.fixed_bow_element()
+	arrow.set("fixed_element",fixed_element)
+	# Scale the single existing damage budget before volley splitting.
+	arrow.set("damage",preload("res://scripts/combat/unique_elements.gd").impact_power(float(arrow.get("damage")),fixed_element))
 	arrow.set("formation_index", int(bow_look["formation"]))
 	arrow.set("bow_glow_index", int(bow_look["glow"]))
 	arrow.set("bow_trail_index", int(bow_look["trail"]))
@@ -2218,7 +2235,7 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	var shots: Array[Node2D] = [arrow]
 	for i in range(1, count):
 		var extra: Node2D = BOW_ARROW_SCENE.instantiate() as Node2D
-		WEAPON_MODS_V250.copy_launch(arrow, extra, ["charged", "launched_in_air", "speed", "caster", "caster_rid", "bow_style", "ink", "accent", "fx_tier", "motif", "trail_style", "visual_variant", "element_index", "formation_index", "bow_glow_index", "bow_trail_index", "bow_detail_index", "projectile_style", "visual_glow_scale", "procedural_look", "full_palette", "glow_a", "glow_b", "glow_c"])
+		WEAPON_MODS_V250.copy_launch(arrow, extra, ["charged", "launched_in_air", "speed", "caster", "caster_rid", "bow_style", "ink", "accent", "fx_tier", "motif", "trail_style", "visual_variant", "element_index", "fixed_element", "formation_index", "bow_glow_index", "bow_trail_index", "bow_detail_index", "projectile_style", "visual_glow_scale", "procedural_look", "full_palette", "glow_a", "glow_b", "glow_c"])
 		shots.append(extra)
 	for i in range(shots.size()):
 		var shot: Node2D = shots[i]

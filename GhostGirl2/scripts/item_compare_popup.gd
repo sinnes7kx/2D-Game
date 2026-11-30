@@ -108,6 +108,8 @@ func _ready() -> void:
         strip.name = "PaletteStrip"
         panel.get_node("Layout").add_child(strip)
         _palette_strips.append(strip)
+    # Decorative descendants must never intercept backpack input.
+    set_pinned(false)
     columns.minimum_size_changed.connect(_invalidate_fit)
     visibility_changed.connect(_visibility_changed)
     set_process(visible)
@@ -257,8 +259,15 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     if first_show or not pinned:
         _place_popup()
 
+func _ignore_card_mouse(node: Node) -> void:
+    if node is Control:
+        node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    for child in node.get_children():
+        _ignore_card_mouse(child)
+
 func set_pinned(active: bool) -> void:
     pinned = active
+    _ignore_card_mouse(self)
     mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE
     current_body.mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE
     equipped_body.mouse_filter = Control.MOUSE_FILTER_STOP if pinned else Control.MOUSE_FILTER_IGNORE

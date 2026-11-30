@@ -166,6 +166,14 @@ static func _draw_ironwood(canvas: Node2D,id: String,pigment: Color,surface: Col
 	canvas.draw_line(Vector2(haft_end-7,-3),Vector2(haft_end+2,-3),steel.lightened(0.25),1.2,true)
 	canvas.draw_circle(Vector2(haft_end-4,0),2.0,Color("b49a7e"))
 
+# Conservative interior of the five source SVG blade triangles (tip at
+# x=84, half-width 2.4 or 2.5 at x=9). Start beyond the original guard
+# and notch. Never approximate optional painted replacements.
+static func rapier_chrome_outline(id: String) -> PackedVector2Array:
+	if id not in ["nightglass_rapier_v286","ivory_duelist_rapier_v286","vesper_rapier","cathedral_rapier_v283","moonneedle_rapier_v283"]:
+		return PackedVector2Array()
+	return PackedVector2Array([Vector2(16,-2.05),Vector2(83,0),Vector2(16,2.05)])
+
 static func cutting_edge(id: String, painted: bool = false) -> PackedVector2Array:
 	var ironwood: PackedVector2Array = axe_edge(id)
 	if not ironwood.is_empty():
@@ -216,6 +224,9 @@ static func draw_melee(canvas: Node2D, id: String, grip: Vector2, tip: Vector2, 
 	canvas.draw_set_transform(grip,axis.angle(),Vector2(1.0,-1.0 if mirror_blade else 1.0))
 	var tint: Color = Color.WHITE.lerp(pigment.lerp(surface,0.30),0.50)
 	canvas.draw_texture_rect(tex,rect,false,tint)
+	if rapier and painted==null and bool(look.get("chrome",false)):
+		var blade: PackedVector2Array=rapier_chrome_outline(id)
+		ART.draw_head_material(canvas,blade,Vector2.RIGHT,look,phase)
 	if seraph and colors.size()>=2:
 		# Blade-only texture regions retain etched metal, never recolor the haft.
 		var mask_size: Vector2=SERAPH_BLADE.get_size()

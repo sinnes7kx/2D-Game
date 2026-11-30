@@ -1,26 +1,42 @@
 extends AudioStreamPlayer
-## Persistent score with a gentle town/exploration transition.
+## Persistent score with gentle town, exploration and dangerous woodland transitions.
 const AUDIO=preload("res://scripts/world/room_soundscape.gd")
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const TOWN=preload("res://assets/audio/lanternhaven_home_three_notes.wav")
+const WOODS=preload("res://assets/audio/where_the_trees_listen.wav")
 const BASE_DB: float=-12.0
 var gain: float=0.0
 var current_town: bool=false
 var requested_town: bool=false
-var positions: Dictionary={false:0.0,true:0.0}
+var current_track: String="exploration"
+var requested_track: String="exploration"
+var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0}
 var exploration: AudioStreamWAV
 var town: AudioStreamWAV
+var woods: AudioStreamWAV
 
 static func is_town(key: String) -> bool:
 	return key=="lanternhaven"
 
+static func track_for(key: String) -> String:
+	if is_town(key):
+		return "town"
+	if key in ["hollow_veil_moor","moonthorn_woods","briar_hollow"]:
+		return "woods"
+	return "exploration"
+
+static func looped(source: AudioStreamWAV) -> AudioStreamWAV:
+	var owned: AudioStreamWAV=source.duplicate() as AudioStreamWAV
+	owned.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	owned.loop_begin=0
+	owned.loop_end=roundi(owned.get_length()*owned.mix_rate)
+	return owned
+
 func _ready() -> void:
 	add_to_group("continuous_score_v315")
 	exploration=AUDIO.fallback_score()
-	town=TOWN.duplicate() as AudioStreamWAV
-	town.loop_mode=AudioStreamWAV.LOOP_FORWARD
-	town.loop_begin=0
-	town.loop_end=roundi(town.get_length()*town.mix_rate)
+	town=looped(TOWN)
+	woods=looped(WOODS)
 	stream=exploration
 	volume_db=-60.0
 	set_process(stream!=null)
@@ -29,21 +45,23 @@ func _ready() -> void:
 		stream_paused=SETTINGS.music_strength()<=0.0
 
 func set_room(key: String) -> void:
-	requested_town=is_town(key)
+	requested_track=track_for(key)
+	requested_town=requested_track=="town"
 
 func _switch_track() -> void:
 	if playing:
-		positions[current_town]=get_playback_position()
+		positions[current_track]=get_playback_position()
 	stop()
-	current_town=requested_town
-	stream=town if current_town else exploration
+	current_track=requested_track
+	current_town=current_track=="town"
+	stream=town if current_town else (woods if current_track=="woods" else exploration)
 	if stream!=null:
-		play(float(positions[current_town]))
+		play(float(positions[current_track]))
 		stream_paused=SETTINGS.music_strength()<=0.0
 
 func _process(delta: float) -> void:
 	var target: float=SETTINGS.music_strength()
-	if requested_town!=current_town:
+	if requested_track!=current_track:
 		gain=move_toward(gain,0.0,maxf(0.0,delta)*1.6)
 		volume_db=BASE_DB+linear_to_db(maxf(0.001,gain))
 		if gain<=0.005:

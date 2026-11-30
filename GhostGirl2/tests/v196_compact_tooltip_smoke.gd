@@ -60,7 +60,13 @@ func _verify() -> void:
     assert(item.all_stats() == stats)
 
     item.sockets = 2
-    item.socketed = [{"name":"Thorn Rune","id":"thorn_rune"},{"name":"Thorn Rune","id":"thorn_rune"}]
+    item.socketed = [{"name":"Thorn Rune","id":"thorn_rune"}]
+    var lens_markup: String = MARKUP.item_info(item,false)
+    assert(lens_markup.contains("socket_filled.png") and lens_markup.contains("socket_empty.png"))
+    assert(not lens_markup.contains("SOCKETS ("))
+    assert(lens_markup.contains(MARKUP.escape(item.definition.description.strip_edges())))
+    assert(MARKUP.flavour_markup(item,false,false)==MARKUP.flavour_markup(item,true,false))
+    item.socketed.append({"name":"Thorn Rune","id":"thorn_rune"})
     assert(not MARKUP.item_info(item,true,true).contains("Thorn Rune"))
     assert(MARKUP.item_info(item,true,false).count("Thorn Rune") == 2)
     var popup: Control = POPUP.instantiate()
@@ -103,7 +109,11 @@ func _verify() -> void:
     assert(hover_body.size.y + 1.0 >= hover_body.get_content_height())
     assert(not popup.get_node("Columns/Current/Layout/TitleRow").visible)
     var equipped: GhostItemInstance = GhostItemGenerator.create(template,196002,"rare")
+    assert(not MARKUP.flavour_markup(equipped,false,true).is_empty())
     popup.call("display_item", item, equipped, false)
+    assert(popup.get_node("Columns/Equipped/Layout/Flavour").visible)
+    assert(popup.current_title.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+    assert(popup.anomaly_label.mouse_filter==Control.MOUSE_FILTER_IGNORE)
     assert(is_equal_approx(popup.size.x,CARD.DOUBLE_WIDTH))
     assert(not MARKUP.changes(item,equipped,false).contains(" Range"))
     var comparison_body: RichTextLabel = popup.get_node("Columns/Equipped/Layout/Body")
@@ -152,6 +162,21 @@ func _verify() -> void:
     popup.call("set_pinned",false)
     assert(strip.mouse_filter == Control.MOUSE_FILTER_IGNORE and strip.call("hover_caption") == "")
     assert(socket_strip.mouse_filter == Control.MOUSE_FILTER_IGNORE and socket_strip.tooltip_text.is_empty())
+    # Isolate the HUD hover controller from world/save initialization.
+    var hud = preload("res://scripts/hud.gd").new()
+    hud.item_compare_popup=popup
+    hud.hovered_item=item
+    hud._sync_hover_modifiers(true,false)
+    assert(hud.tooltip_pinned)
+    hud.hovered_item=equipped
+    hud.hovered_equipped=null
+    hud._sync_hover_modifiers(false,false)
+    assert(popup.get("_current_item")==equipped)
+    hud._sync_hover_modifiers(true,false)
+    hud.hovered_item=null
+    hud._sync_hover_modifiers(false,false)
+    assert(not popup.visible)
+    hud.free()
     popup.free()
-    print("PASS: compact tooltip, padded six-dot palette, genuine Prismatic hover and Alt-pinned skill hover")
+    print("PASS: compact tooltip, visible flavour, painted sockets and Alt release hover lifecycle")
     quit(0)

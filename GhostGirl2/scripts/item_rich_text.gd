@@ -210,6 +210,8 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		out.append(_hover_center(title,hover_layout))
 	if item.has_chrome():
 		out.append(_hover_center("[font_size=16][color=#e6f0ff][b]Chrome[/b][/color][/font_size]",hover_layout))
+	elif item.has_debug_chrome_preview():
+		out.append(_hover_center("[font_size=14][color=#b6c8df]Chrome · TEST ONLY[/color][/font_size]",hover_layout))
 	# Weapon family sits beside damage in every item view. Level and
 	# reach remain real item data, but neither is a visible label for now.
 	if slot != "sword":
@@ -221,6 +223,10 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 			out.append("[center][color=%s][font_size=26]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]  ·  %s[/color][/font_size][/center]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,escape(category.to_upper())])
 		else:
 			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %s[/color][/font_size]" % [item.weapon_damage(), MUTED, escape(category.to_upper())])
+	var elemental: Dictionary=preload("res://scripts/combat/unique_elements.gd").tooltip_profile(item)
+	if not elemental.is_empty():
+		out.append(_hover_center("[font_size=15][color=#%s]+%d%% %s damage[/color][/font_size]" % [elemental["ink"],roundi(float(elemental["bonus"])*100.0),escape(str(elemental["name"]))],hover_layout))
+		out.append(_hover_center("[font_size=13][color=#%s]%s[/color][/font_size]" % [elemental["ink"],escape(str(elemental["effect"]))],hover_layout))
 	if item.ethereal:
 		out.append("[font_size=13][color=#c1d8e4]ETHEREAL · %s[/color][/font_size]" % ("BROKEN" if item.is_broken() else "%d/%d durability" % [item.durability, item.max_durability]))
 		out.append(_label("Cannot be repaired · " + ("Display only" if item.is_broken() else "Enhanced power")))
@@ -252,13 +258,11 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		var parts: PackedStringArray = ability.split(" · ", true, 1)
 		out.append(_hover_center("[url=skill:granted][font_size=14][color=%s]Grants %s[/color][/font_size][/url]" % [GOLD,escape(parts[0])],true) if hover_layout else "[url=skill:granted][font_size=15][color=#ffffff]Grants %s[/color][/font_size][/url]" % escape(parts[0]))
 	if int(item.sockets) > 0 and inline_sockets:
-		if hover_layout:
-			var rings: Array[String] = []
-			for i in range(int(item.sockets)):
-				rings.append("[color=%s]%s[/color]" % [GOLD if i>=item.socketed.size() else HOVER_STAT,"◎" if i>=item.socketed.size() else "◉"])
-			out.append("[center][font_size=25]"+ "  ".join(rings)+"[/font_size][/center]")
-		else:
-			out.append("[font_size=13][color=%s]◈  SOCKETS (%d/%d)[/color][/font_size]" % [GOLD, item.socketed.size(), item.sockets])
+		var rings: Array[String] = []
+		for i in range(int(item.sockets)):
+			var art: String = "res://assets/ui/gothic/socket_filled.png" if i < item.socketed.size() else "res://assets/ui/gothic/socket_empty.png"
+			rings.append("[img=23x23]%s[/img]" % art)
+		out.append(_hover_center("  ".join(rings),hover_layout))
 		# Socket contents are hover-only on compact cards, even when ALT is held.
 		# Retain the detailed Inspect representation.
 		if not hover_layout:
@@ -274,7 +278,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	if slot == "dress" and item.is_ethereal_dress():
 		out.append("[color=#c1d8e4]Ethereal[/color]")
 	if inline_flavour:
-		var flavour: String = flavour_markup(item,advanced,hover_layout)
+		var flavour: String = flavour_markup(item,advanced or not elemental.is_empty(),hover_layout)
 		if not flavour.is_empty():
 			out.append(flavour)
 	if inline_palette:

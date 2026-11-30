@@ -1,5 +1,7 @@
 extends Node2D
 const LIVING_LIGHT=preload("res://scripts/world/living_light_v308.gd")
+const ELEMENTS=preload("res://scripts/combat/unique_elements.gd")
+var element_index: int=-1
 ## V1.13 spectral wand forms: one hit event regardless of visual projectile count.
 ## The beam performs one swept, wall-clipped collision query and then fades.
 ## Multi-wisp/triple-star styles are synchronized cosmetic formations, not extra shots.
@@ -140,6 +142,7 @@ func _hit_enemy(victim: Node2D) -> void:
 	# The visible extra wisps never multiply the hitbox or this damage event.
 	struck_ids[victim.get_instance_id()] = true
 	victim.call("hit", damage, 1.0 if not charged else 1.25)
+	ELEMENTS.apply_status(victim,element_index,damage)
 	_spawn_contact_effect(victim.global_position + Vector2(0.0, -25.0))
 	if is_instance_valid(caster) and caster.has_method("on_wand_projectile_hit"):
 		caster.call("on_wand_projectile_hit", charged)
@@ -206,10 +209,16 @@ func _draw() -> void:
 	var pulse: float = 1.0 + sin(age * 21.0 + float(effect_seed % 13)) * 0.10
 	var scale_factor: float = 1.75 if charged else 1.0
 	var light: Color = effect_color.lerp(Color.WHITE, 0.62)
+	if element_index>=0:
+		light=GhostBowImprintsV138.color_for_element(element_index).lerp(Color.WHITE,0.22)
 	var accent_light: Color = accent_color.lerp(Color.WHITE, 0.45)
 	var glow: Color = Color(effect_color.r, effect_color.g, effect_color.b, 0.16)
 	if spell_form == 7:
 		_draw_luminous_lance()
+		if element_index>=0 and beam_resolved:
+			var elemental_ink: Color=GhostBowImprintsV138.color_for_element(element_index)
+			elemental_ink.a=0.82*clampf(1.0-age/LANCE_FADE,0.0,1.0)
+			draw_line(Vector2.ZERO,to_local(beam_end),elemental_ink,1.4,true)
 		_draw_lance_cosmetics()
 		if rare_signature == 4:
 			_draw_mythic_spell_beam(to_local(beam_end), clampf(1.0 - age / LANCE_FADE, 0.0, 1.0))

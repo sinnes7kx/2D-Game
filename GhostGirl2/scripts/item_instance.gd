@@ -29,6 +29,7 @@ var _preview_palette_cache: Array[Color] = []
 # cosmetic snapshots and normal RNG; never changes genuine rare rolls.
 var debug_visual_override: int = -1
 var debug_palette_code: String = "" # Preview only; never saved or used for genuine rarity.
+var debug_chrome_preview: bool = false # Test finish only, never persisted.
 var debug_border_tier: int=-1 # -1 natural, 0 subtle, 1 effect, 2 prismatic preview
 var debug_mythic_variant: int = -1
 # User-chosen eye styling is cosmetic personalization, never a rarity roll.
@@ -132,6 +133,29 @@ func initialize_chrome() -> void:
 
 func has_chrome() -> bool:
 	return chrome_v1 and chrome_eligible()
+
+# The installed SVG rapiers have explicit blade outlines, but the optional
+# painted replacements do not have a verified metal mask. Preview the former
+# only; do not expand genuine Chrome drop eligibility in a debug patch.
+func supports_chrome_preview() -> bool:
+	if chrome_eligible():
+		return true
+	if definition==null or weapon_style()!="rapier":
+		return false
+	var id: String=str(definition.item_id)
+	return id in ["nightglass_rapier_v286","ivory_duelist_rapier_v286","vesper_rapier","cathedral_rapier_v283","moonneedle_rapier_v283"] and not ResourceLoader.exists("res://assets/ui/weapons_v287/"+id+"_held.png","Texture2D")
+
+func has_debug_chrome_preview() -> bool:
+	return OS.is_debug_build() and debug_chrome_preview and supports_chrome_preview()
+
+func set_debug_chrome_preview(enabled: bool) -> bool:
+	if not OS.is_debug_build() or (enabled and not supports_chrome_preview()):
+		return false
+	debug_chrome_preview=enabled
+	return true
+
+func visual_chrome() -> bool:
+	return has_chrome() or has_debug_chrome_preview()
 
 func restore_chrome(saved: Dictionary) -> void:
 	# Loading a legacy item through the generator must never grant a new roll.
@@ -337,6 +361,7 @@ func restore_cosmetic_look(index: int) -> bool:
 		return false
 	debug_visual_override = -1
 	debug_palette_code = ""
+	debug_chrome_preview=false
 	debug_border_tier=-1
 	apply_appearance_snapshot(snapshot)
 	return true
@@ -389,6 +414,7 @@ func reroll_cosmetic_seed() -> int:
 func apply_cosmetic_uid(uid: String) -> void:
 	debug_visual_override = -1
 	debug_palette_code = ""
+	debug_chrome_preview=false
 	debug_border_tier=-1
 	if get_slot() == "none" or not COSMETIC_RNG.is_valid_uid(uid):
 		return
@@ -443,6 +469,8 @@ func set_debug_palette_preview(code: String,tier: int=-1) -> bool:
 	if not OS.is_debug_build() or tier not in [-1,0,1,2] or (not code.is_empty() and not SPECIAL_ROLL.valid_code(code)):
 		return false
 	debug_palette_code=code
+	if code.is_empty():
+		debug_chrome_preview=false
 	debug_border_tier=tier if not code.is_empty() else -1
 	return true
 
@@ -570,6 +598,9 @@ func apply_cosmetic_seed(number: int) -> void:
 		bow_trail_index = int(bow_look["trail"])
 		bow_detail_index = int(bow_look["detail"])
 
+func fixed_bow_element() -> int:
+	return preload("res://scripts/combat/unique_elements.gd").fixed_element(self)
+
 func bow_rolls() -> Dictionary:
 	var defaults: Dictionary = GhostBowImprintsV138.roll(visual_seed(), quality)
 	var imprint: Dictionary = {
@@ -579,6 +610,9 @@ func bow_rolls() -> Dictionary:
 		"trail": bow_trail_index if bow_trail_index >= 0 else int(defaults["trail"]),
 		"detail": bow_detail_index if bow_detail_index >= 0 else int(defaults["detail"])
 	}
+	var fixed: int = fixed_bow_element()
+	if fixed>=0:
+		imprint["element"]=fixed
 	imprint["procedural"] = RelicPaletteV139.build(visual_seed(), quality, int(imprint["element"]))
 	return imprint
 
@@ -630,7 +664,7 @@ func presentation_key() -> String:
 	return str([get_instance_id(), str(definition.item_id) if definition!=null else "", get_slot(), quality,
 		item_seed, cosmetic_seed, cosmetic_uid, gradient_version, origin_room, regional_rank,
 		special_effect_v303, effect_palette_code_v303, rare_visual_mod, rainbow_skin, chrome_v1,
-		debug_palette_code, debug_border_tier, debug_visual_override, debug_mythic_variant, debug_collector_tier, debug_color_mode,
+		debug_palette_code, debug_chrome_preview, debug_border_tier, debug_visual_override, debug_mythic_variant, debug_collector_tier, debug_color_mode,
 		debug_glow_motif, debug_surface_mode, debug_forge_guard, debug_forge_grip,
 		palette_index, decoration_index, weapon_base_index, weapon_gradient_index,
 		weapon_detail_a_index, weapon_detail_b_index, weapon_fx_style_index, weapon_fx_color_index,
@@ -697,7 +731,7 @@ func collector_appearance() -> Dictionary:
 	look["particle_tier"]=prestige_appearance_tier(int(look.get("particle_tier",0)))
 	look["glow_strength"]=1.0 # The shared effect scale owns the 70% rule.
 	look["blade_palette"]=glow_gradient_colors()
-	look["chrome"]=has_chrome()
+	look["chrome"]=visual_chrome()
 	return look
 
 # Only independently rolled collector-level cosmetics earn the tooltip star.

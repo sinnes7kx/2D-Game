@@ -36,6 +36,11 @@ func _ready() -> void:
     if not Engine.is_editor_hint():
         add_to_group("enemies")
 
+const ELEMENTAL_BURN=preload("res://scripts/combat/elemental_burn.gd")
+var elemental_burn: RefCounted
+const LIGHT_BLIND=preload("res://scripts/combat/light_blindness.gd")
+var light_blind_clock: float=0.0
+
 func _physics_process(delta: float) -> void:
     if Engine.is_editor_hint():
         return
@@ -43,6 +48,9 @@ func _physics_process(delta: float) -> void:
     if root != null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
         velocity = Vector2.ZERO
         return
+    if elemental_burn!=null and _advance_elemental_burn(delta):
+        return
+    light_blind_clock=LIGHT_BLIND.advance(light_blind_clock,delta)
     frost_slow_left = maxf(0.0, frost_slow_left - delta)
     if frost_slow_left <= 0.0:
         frost_speed_factor = 1.0
@@ -61,6 +69,10 @@ func _physics_process(delta: float) -> void:
     if stagger_left > 0.0:
         stagger_left = maxf(0.0, stagger_left - delta)
         velocity = Vector2.ZERO
+        move_and_slide()
+        return
+    if LIGHT_BLIND.active(light_blind_clock):
+        velocity=LIGHT_BLIND.wander(attack_heading,light_blind_clock)*(move_speed * frost_speed_factor)*0.22
         move_and_slide()
         return
     var towards: Vector2 = girl.global_position - global_position
@@ -145,6 +157,41 @@ func apply_frost_slow(seconds: float, speed_factor: float) -> void:
     frost_slow_left = maxf(frost_slow_left, seconds)
     frost_speed_factor = minf(frost_speed_factor, clampf(speed_factor, 0.35, 1.0))
 
+func apply_light_blindness() -> bool:
+    if health<=0.0 or is_queued_for_deletion() or light_blind_clock>0.0:
+        return false
+    light_blind_clock=LIGHT_BLIND.TOTAL
+    windup_left = 0.0
+    recovery_left = 0.0
+    disturbance_left = 0.0
+    return true
+
+func apply_elemental_burn(total_damage: float) -> void:
+    if health<=0.0 or is_queued_for_deletion():
+        return
+    if elemental_burn==null:
+        elemental_burn=ELEMENTAL_BURN.new()
+    elemental_burn.call("apply",total_damage)
+
+func _advance_elemental_burn(delta: float) -> bool:
+    if health<=0.0 or is_queued_for_deletion():
+        elemental_burn=null
+        return true
+    var damage: float=elemental_burn.call("advance",delta)
+    if int(elemental_burn.get("ticks_left"))<=0:
+        elemental_burn=null
+    if damage<=0.0:
+        return false
+    health=maxf(0.0,health-damage)
+    if health<=0.0:
+        var game: Node=get_tree().current_scene
+        if game!=null and game.has_method("grant_enemy_loot"):
+            game.grant_enemy_loot(drop_data,randi(),drop_quality)
+        _spawn_death_burst()
+        queue_free()
+        return true
+    return false
+
 func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
     if Engine.is_editor_hint() or health <= 0.0:
         return
@@ -166,6 +213,7 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
         queue_free()
 
 func _draw() -> void:
+    LIGHT_BLIND.draw_marker(self,Vector2(0,-57),light_blind_clock)
     var beat: float = sin(time_counter * 2.7)
     if frost_slow_left > 0.0:
         draw_arc(Vector2(0, 10), 30.0, 0.0, TAU, 24, Color(0.68, 0.86, 1.0, 0.45), 1.8, true)
