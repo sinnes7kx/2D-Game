@@ -32,6 +32,8 @@ const EMOTIONS: Dictionary = {
 @onready var portrait: TextureRect = $Overlay/ExpressionPortrait
 @onready var help_panel: Label = $Overlay/ControlsGuide
 var controls_window: PanelContainer
+var vesper_dialog_v323: ConfirmationDialog
+var vesper_offer_day_v323: int = -1
 var inventory_panel: PanelContainer
 var equipment_panel: PanelContainer
 var item_compare_popup: Control
@@ -758,6 +760,8 @@ func set_health(current: float, maximum: float) -> void:
 # Equipment and backpack are nonmodal for walking only. Modal inspectors,
 # settings, vault, text fields and the debug laboratory retain their locks.
 func allows_inventory_walk() -> bool:
+	if is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible:
+		return false
 	if is_instance_valid(debug_admin) and debug_admin.visible:
 		return false
 	if not is_instance_valid(equipment_panel) or not equipment_panel.visible:
@@ -774,7 +778,7 @@ func is_gameplay_paused() -> bool:
 	return is_menu_open() and not allows_inventory_walk()
 
 func is_menu_open() -> bool:
-	return (is_instance_valid(painted_hud) and bool(painted_hud.call("map_is_open"))) or (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
+	return (is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible) or (is_instance_valid(painted_hud) and bool(painted_hud.call("map_is_open"))) or (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
 
 func set_ranged_recovery(remaining: float,ranged: bool) -> void:
 	if is_instance_valid(painted_hud):
@@ -849,3 +853,29 @@ func open_town_stash() -> void:
 func close_town_stash() -> void:
 	if is_instance_valid(collection_vault):
 		collection_vault.hide()
+
+func open_vesper_market_v323(day: int, item_name: String, balance: int, sold: bool) -> void:
+	if not is_instance_valid(vesper_dialog_v323):
+		vesper_dialog_v323 = ConfirmationDialog.new()
+		vesper_dialog_v323.name = "VesperMarketV323"
+		vesper_dialog_v323.title = "Vesper · Relics"
+		vesper_dialog_v323.ok_button_text = "Buy for 1 Rainbow"
+		vesper_dialog_v323.cancel_button_text = "Leave"
+		vesper_dialog_v323.confirmed.connect(_confirm_vesper_market_v323)
+		add_child(vesper_dialog_v323)
+	vesper_offer_day_v323 = day
+	vesper_dialog_v323.dialog_text = "Today's rare relic: %s\n\nPrice: 1 Rainbow (your balance: %d)\nExact rolls revealed upon purchase. Stock refreshes daily (UTC).\n%s" % [item_name, balance, "Sold out." if sold else ("Not enough Rainbows." if balance < 1 else "One purchase per day.")]
+	vesper_dialog_v323.get_ok_button().disabled = sold or balance < 1
+	vesper_dialog_v323.popup_centered(Vector2i(430, 225))
+	vesper_dialog_v323.get_cancel_button().grab_focus()
+
+func _confirm_vesper_market_v323() -> void:
+	var world: Node = get_parent()
+	if is_instance_valid(world) and world.has_method("buy_vesper_market_v323"):
+		world.call("buy_vesper_market_v323", vesper_offer_day_v323)
+	vesper_offer_day_v323 = -1
+
+func close_vesper_market_v323() -> void:
+	vesper_offer_day_v323 = -1
+	if is_instance_valid(vesper_dialog_v323):
+		vesper_dialog_v323.hide()

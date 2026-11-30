@@ -1,4 +1,5 @@
 extends Node2D
+const TOWN_MARKET_V323 = preload("res://scripts/town_market_v323.gd")
 const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 ## Act 1 scene orchestrator. All doors, carryables, plates, puzzle pieces,
 ## visual clues, collision bodies and effects are EDITABLE ROOM NODES.
@@ -804,6 +805,9 @@ func interact() -> void:
 		ui.show_pickup(str(target.call("inspect_text")), Color("d6c6d8"))
 		return
 	if target.is_in_group("town_resident_v317"):
+		if str(target.get("resident_name")) == "Vesper":
+			_open_vesper_market_v323()
+			return
 		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect")))
 		if not remark.is_empty():
 			ui.show_pickup(remark, Color("e6ccac"))
@@ -1039,6 +1043,7 @@ func _enter_room(next_room: String) -> bool:
 		return false
 	var instantiated: int=Time.get_ticks_usec()
 	ui.call("close_town_stash")
+	ui.call("close_vesper_market_v323")
 	var previous_room: String = room
 	if player.carrying != null:
 		var held_item = player.carrying
@@ -1570,3 +1575,27 @@ func _give_stiletto_trial_v265() -> void:
 		ui.show_pickup(inventory.last_add_failure)
 		return
 	ui.show_pickup("THE QUIET DEATH · EQUIP · SHIFT + MOUSE2",Color("d8b7c8"))
+
+# Recheck physical access and the exact offer at confirmation, not only open.
+func can_access_vesper_market_v323() -> bool:
+	if room != "lanternhaven" or not is_instance_valid(room_view) or not is_instance_valid(player):
+		return false
+	var merchant: Node2D = room_view.get_node_or_null("Gameplay/ResidentsV317/Vesper") as Node2D
+	return merchant != null and merchant.global_position.distance_to(player.global_position) <= 115.0
+
+func _open_vesper_market_v323() -> void:
+	if not can_access_vesper_market_v323():
+		return
+	var day: int = TOWN_MARKET_V323.day_now()
+	var item: GhostItemData = TOWN_MARKET_V323.offer(day)
+	var sold: bool = inventory.has_collected(TOWN_MARKET_V323.claim_key(day))
+	ui.call("open_vesper_market_v323", day, item.display_name, int(inventory.rainbow_balance), sold)
+
+func buy_vesper_market_v323(day: int) -> void:
+	if not can_access_vesper_market_v323():
+		return
+	var item: GhostItemInstance = inventory.buy_vesper_offer_v323(day)
+	if item == null:
+		ui.show_pickup(inventory.last_add_failure)
+		return
+	ui.show_pickup("PURCHASED · " + item.display_name(), Color("e6ccac"))

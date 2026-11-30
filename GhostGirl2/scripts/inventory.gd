@@ -32,6 +32,28 @@ func grant_rainbow(amount: int = 1) -> bool:
 		return false
 	contents_changed.emit()
 	return true
+# A purchase debits the existing Rainbow balance and claims the exact
+# item in the same inventory transaction. Failed space/save checks refund it.
+func buy_vesper_offer_v323(day: int) -> GhostItemInstance:
+	const MARKET = preload("res://scripts/town_market_v323.gd")
+	last_add_failure = ""
+	if day != MARKET.day_now():
+		last_add_failure = "THE OFFER HAS ROTATED · REOPEN THE MARKET"
+		return null
+	var key: String = MARKET.claim_key(day)
+	if has_collected(key):
+		last_add_failure = "TODAY'S OFFER IS SOLD OUT"
+		return null
+	if rainbow_balance < MARKET.COST:
+		last_add_failure = "NOT ENOUGH RAINBOWS"
+		return null
+	rainbow_balance -= MARKET.COST
+	var item: GhostItemInstance = claim_loot(MARKET.offer(day), key, MARKET.seed_for_day(day), "rare", "")
+	if item == null:
+		rainbow_balance += MARKET.COST
+		return null
+	return item
+
 const ROLL_CODE_V1931 = preload("res://scripts/collector_roll_code_v1931.gd")
 const SAVE_FILE: String = "user://ghost_girl_treasures_v2.json"
 const LEGACY_SAVE_FILE: String = "user://ghost_girl_treasures_v1.json"

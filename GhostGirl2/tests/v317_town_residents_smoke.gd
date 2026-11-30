@@ -1,11 +1,15 @@
 extends SceneTree
 const TOWN = preload("res://scenes/rooms/lanternhaven.tscn")
 const FRAMES = preload("res://scripts/town_resident_frames_v319.gd")
+const MARKET = preload("res://scripts/town_market_v323.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
 
 func _verify() -> void:
+	if MARKET.offer(100) == MARKET.offer(101) or MARKET.offer(100) != MARKET.offer(104) or MARKET.claim_key(100) == MARKET.claim_key(101) or MARKET.seed_for_day(100) == MARKET.seed_for_day(101):
+		_fail("Daily market stock contract")
+		return
 	var town: Node2D = TOWN.instantiate()
 	root.add_child(town)
 	var residents: Node2D = town.get_node("Gameplay/ResidentsV317")
@@ -169,7 +173,7 @@ func _verify() -> void:
 	if not get_nodes_in_group("town_resident_v317").is_empty() or not get_nodes_in_group("town_cat_v322").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.22 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
+	print("v3.23 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
 	quit(0)
 
 func _fail(message: String) -> void:
