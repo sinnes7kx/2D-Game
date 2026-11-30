@@ -2,6 +2,8 @@ shader_type canvas_item;
 
 uniform sampler2D surface_mask : filter_linear, repeat_disable;
 uniform sampler2D materials : source_color, filter_linear, repeat_disable;
+uniform vec2 world_extent = vec2(3600.0, 2400.0);
+uniform float surface_strength : hint_range(0.0, 1.0) = 0.72;
 varying vec4 tint;
 
 void vertex() {
@@ -21,7 +23,7 @@ void fragment() {
 	float earth = mask.r - road;
 	float wall = mask.g - road;
 	float roof = mask.b;
-	vec2 point = UV * vec2(3600.0, 2400.0);
+	vec2 point = UV * world_extent;
 	vec3 rgb = base.rgb;
 	vec3 material_rgb = vec3(0.0);
 	float coverage = 0.0;
@@ -43,7 +45,7 @@ void fragment() {
 	}
 	if (coverage > 0.002) {
 		float light = dot(base.rgb, vec3(0.299, 0.587, 0.114));
-		rgb = mix(rgb, material_rgb / coverage * (0.66 + 1.20 * light), min(1.0, coverage) * 0.72);
+		rgb = mix(rgb, material_rgb / coverage * (0.66 + 1.20 * light), min(1.0, coverage) * surface_strength);
 	}
 	COLOR = vec4(rgb, base.a) * tint;
 }

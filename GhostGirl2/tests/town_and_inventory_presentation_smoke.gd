@@ -44,8 +44,20 @@ func _verify() -> void:
 
 func _road_props() -> bool:
 	var road := ROAD.instantiate()
+	var backdrop: Sprite2D = road.get_node("PaintedRoom")
+	var surface: ShaderMaterial = backdrop.material as ShaderMaterial
+	var valid: bool = surface != null
+	if surface != null:
+		var mask: Texture2D = surface.get_shader_parameter("surface_mask")
+		var atlas: Texture2D = surface.get_shader_parameter("materials")
+		valid = valid and mask.get_size() == Vector2(750,400) and atlas.resource_path.ends_with("lanternhaven_material_atlas.png")
+		valid = valid and surface.get_shader_parameter("world_extent") == Vector2(3000,1600)
+		var mask_image: Image = mask.get_image()
+		var road_pixel: Color = mask_image.get_pixel(375,225)
+		var outside_pixel: Color = mask_image.get_pixel(375,25)
+		valid = valid and road_pixel.r > 0.5 and road_pixel.g > 0.5 and outside_pixel.r < 0.01
 	var props: Node2D = road.get_node("Gameplay/BreakableContainers")
-	var valid := props.get_child_count() == 6 and props.y_sort_enabled
+	valid = valid and props.get_child_count() == 6 and props.y_sort_enabled
 	for prop in props.get_children():
 		var shape: CollisionShape2D = prop.get_node("Shape")
 		valid = valid and prop.collision_layer == 2 and is_equal_approx(shape.shape.radius, 24.0)
