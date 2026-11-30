@@ -57,6 +57,18 @@ func _verify() -> void:
 	continuous.call("set_room","westwood_road")
 	continuous.call("_process",1.0)
 	assert(not continuous.get("current_town") and continuous.stream.get_length()>32.0 and continuous.stream.get_length()<33.0)
+	continuous.call("set_room","hollow_veil_moor")
+	continuous.call("_process",1.0)
+	assert(continuous.get("current_track")=="woods" and not continuous.get("current_town"))
+	assert(is_equal_approx(continuous.stream.get_length(),32.0))
+	assert(continuous.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD)
+	var woods_stream: AudioStream=continuous.stream
+	continuous.call("set_room","moonthorn_woods")
+	continuous.call("_process",0.5)
+	assert(continuous.stream==woods_stream and continuous.get("current_track")=="woods")
+	continuous.call("set_room","lanternhaven")
+	continuous.call("_process",1.0)
+	assert(continuous.get("current_track")=="town")
 	continuous.free()
 	SETTINGS.audio_preset=2
 	assert(SETTINGS.audio_strength()==1.0)
