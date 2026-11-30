@@ -14,9 +14,9 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 
 ## Immediate delivery order — owner revision
 
-**Finish the remaining Lanternhaven event milestone first; then replace drawn objects and textures with actual textured artwork; then carry out the dedicated asset-integration, reliability and UI-cleanup phase.** This supersedes the earlier feature ordering, not the mandatory collection-safety and runtime release gates. Keep targeted import, parser, save and regression checks running during each phase; fix blocking failures immediately. Broader reliability cleanup is scheduled after the texture pass.
+**Finish the existing UI first; then replace remaining flat environmental, HUD and item artwork with genuinely detailed textured raster assets; then expand walkable town-house interiors.** This is the latest owner-directed sequence, superseding the earlier texture-first ordering. Keep asset integration, save safety, import/runtime reliability and performance continuous; fix blocking failures immediately. Retain the merged town and twinblade work, but defer new combo prototypes, character sprites, XP and talent expansion until these visual/UI priorities are satisfied.
 
-### Current town milestone — finish before the texture overhaul
+### Existing town milestone — retain and verify during foundation work
 
 | Event | Status and remaining acceptance |
 | --- | --- |
@@ -32,11 +32,11 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 - [ ] Finish the four open event categories in small, testable increments; exercise arrival/departure, repeat prevention, player interruption, room changes, and NPC path clearance.
 - [ ] Preserve earlier four event categories and the existing merchant/collection safeguards; do not mark a feature finished from a source commit alone.
 - [ ] Scale NPC art slightly smaller relative to Ghost Girl so the residents feel naturally proportioned to her. Verify feet anchors, y-sort, interactions and collision independently of visual scale; no arbitrary changes to player size.
-- [ ] Begin the real-texture replacement milestone immediately after the town event milestone. Prioritize visible Lanternhaven props, furnishings and existing placeholder artwork, with real textured art delivered in the repository.
+- [ ] After UI completion, continue the real-texture replacement milestone. Prioritize visible Lanternhaven props, furnishings and placeholder artwork, followed by HUD/item textures and the town interior kit; deliver actual artwork in the repository.
 
 The numbered domain sections below retain their established identifiers for cross-reference; the updated release table at the end controls implementation order.
 
-## 01 — Foundation and technical cleanup (P0 safeguards; dedicated cleanup after textures)
+## 01 — Foundation and technical cleanup (continuous P0 safeguards)
 
 - [ ] Commit pending painted NPC sprites and other required external raster/audio assets at correct paths; verify hashes, imports and availability.
 - [ ] Resolve outstanding Godot parser, import, scene, shader and runtime issues; test the actual project instead of relying on source inspection.
@@ -46,7 +46,11 @@ The numbered domain sections below retain their established identifiers for cros
 - [ ] Expand automated regression coverage, isolated fixtures, local headless smoke/preflight and F5 acceptance tests; follow existing manual CI budget policy.
 - [ ] Keep integration branches based on current main; verify PR base, head, asset availability and merge status.
 
-## 02 — Visual overhaul and real textures
+## 02 — Visual overhaul and real textures (after UI completion)
+
+- Owner art reference: use the detailed Lanternhaven amber streetlamp and dark gothic architecture/prop atlas as the visual quality and palette targets. Earlier bright pastel pink furniture/garden sheets are silhouette and prop-list references only, not the active palette. Prefer weathered dark wood, grey/violet stone, blackened iron, muted roses and selective warm candlelight. Do not equate programmatic shapes exported to PNG with finished painterly assets. Preserve existing approved art; replace remaining placeholders using genuinely detailed, original raster artwork with clean alpha, separated lighting where suitable, and measured anchors.
+- [ ] Audit HUD frames, skill icons, resource jewels, slot art, item and ground-loot icons against the same material direction. Keep dynamic meters, text, seeded weapon geometry, palette masks, glows and interaction state live rather than baking those into static art.
+- [ ] After UI and existing-world/HUD/item art, build a reusable indoor kit (stone and timber floors/walls, gothic doors/windows, hearths, shelves, beds, desks, chairs, tables, storage, rugs and lighting) and distinct genuinely walkable Lanternhaven houses: residential bedroom/parlor, study/shop and cellar as initial candidates. Each room has an original composition, reciprocal door transition, measured collision, y-sorted furniture/occlusion and safe exit. Reusable props are allowed; mirrored/recolored rooms masquerading as new art are not. No interior implementation or asset import claimed yet.
 
 ### Owner-directed single-page backpack
 - Replace the paginated backpack with an 11×6 grid using quiet blackened bevel raster cells and an inset frame, larger 52px logical cells and compact weapon footprints. Remove the Inventory title and backpack page controls; preserve Vault, Sort, existing X close, item hover and actual spatial placement. Only the stash has pages.
@@ -153,7 +157,7 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 - [ ] Adopt the approved narrow item tooltip concept: taller art area, centered fully fitted item art with safe margins, text pushed down slightly, less unused horizontal space and no stretched/fat card. Place actual weapon type next to damage where Range appeared; remove Range text without removing its gameplay meaning.
 - Source implementation: compact hover uses an independent full-width 36 logical-pixel palette strip with 24-pixel-wide swatch targets and an inline serif hover caption. Genuine Prismatic items reveal Prismatic, other items show Palette, and a swatch cell reveals its exact RGB hex. No scrolling or hover-driven layout shift. Unique descriptions remain visible without ALT, using a serif italic face. Runtime review pending; separate expanded palette panel remains open.
 - [ ] Retain the six bottom dots as the summary of the item's genuine six rolled palette colors. With ALT held, hovering the entire generously padded dot-row hitbox reveals the exact six colors in a compact read-only palette panel. Hover an individual swatch (large padded targets, no precision clicking) for accurate color-specific information. Use glorious Prismatic typography only for genuinely Prismatic items; ordinary palette panels and their borders stay understated. Make genuine Prismatic item frames shinier using the existing seeded palette: six white rolls must yield a predominantly brilliant white frame, not unrelated rainbow hues. Preserve all actual rarity, seed and item data; debug preview remains clearly distinguished. Panel closes/updates correctly when ALT is released, mouse leaves the relevant region, or item changes; moving from dots into popup must not flicker or dismiss it. Keep art readable and avoid screen-edge clipping.
-- [ ] Remove labels such as HELM from empty equipment slots, leaving the actual textured empty slot and optional contextual hover/accessibility information. Identify and remove unintended empty black squares beside equipped items rather than hiding legitimate item icons or slot state.
+- Equipment slot cleanup (source implemented): remove all persistent empty-slot labels in both scene defaults and runtime refresh; existing raster slot frames, disabled empty-slot state and contextual native hints retained. Occupied icons and custom item hover remain. Remove the redundant corner palette chip (a possible contributor to unwanted black squares); genuine Prismatic border and the six-color item tooltip remain unchanged. Actual black-square root cause and Godot visual review pending. Existing live-preview smoke assertions extended.
 - [ ] Repair head accessory attachment on the approved body art: masks and other misaligned attachments must fit the actual face/head, following translation, scale, tilt and all directional frames. Keep the working halo intact; adjust horn alignment specifically for diagonals. Audit idle, movement, attack, jump, dodge and preview views, as well as saved equipment compatibility.
 - [ ] Move repetitive key instructions to the controls menu. Show prompts only near valid targets or when contextually needed.
 - Compact socket art: original two offline-rendered 64×64 RGBA bronze rosette textures, empty recessed seat and filled blue faceted stone, drawn at 23 logical pixels with linear filtering. Keep 27px pitch, 30px hover row, native hover names, and no new per-frame generation. Runtime visual review pending.
@@ -205,8 +209,8 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 | Target | Primary focus |
 | --- | --- |
 | v3.26–3.30 | **Finish Lanternhaven events:** travelers/merchants, friendships/rivalries, rare celebrations, unexpected quest-potential encounters; refine NPC scale |
-| v3.31–3.40 | **Real textures first:** replace drawn props, terrain, material/weapon surfaces and placeholder art; begin visual refinement |
-| v3.41–3.45 | **Asset integration, reliability and UI cleanup:** pending assets, import/save verification, narrower tooltip, Prismatic and ALT palette hover, empty-slot cleanup, hide level/Range text and remove clutter, textured NPC dialogue |
+| v3.31–3.40 | Existing environmental/material texture work: source advanced; resume remaining artwork after UI completion |
+| v3.41–3.45 | **Immediate: finish UI** — tooltip, empty slots, palette hover, stash/merchant/dialogue, responsive layout and HUD consistency. Continuous asset/import/save verification. Then detailed environmental/HUD/item textures and walkable town interiors before new progression work |
 | v3.46–3.50 | Animation refinement: replace legacy attacks, fix diagonal actions and head attachments, add alternative poses |
 | v3.51–3.60 | Character XP/leveling foundation, save-safe progression and subtle presentation |
 | v3.61–3.70 | Talent trees, diverse builds, starter familiar, unique familiar support skills and occasional minimal tips |
@@ -217,6 +221,6 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 | v3.96–3.99 | More original sound variety, performance profiling, refinement and full release acceptance |
 | **v4.0** | **Cohesive RPG release, subject to all release gates** |
 
-The version ranges are flexible planning windows, not a feature count, fixed deadline or promise. Prioritize a small collection-safe playable vertical slice. Immediate order: complete the four open Lanternhaven event categories, then begin actual texture replacement, then the dedicated integration/reliability/UI phase. Animation work may overlap texture refinement where needed, but no cosmetic expansion bypasses P0 save/import/runtime blockers. Performance and refinement run throughout. The latest owner instruction hides iLvl for now, preserving its future ALT-only design. Maintain existing master-roadmap safeguards; never treat unchecked items as shipped.
+The version ranges are flexible planning windows, not a feature count, fixed deadline or promise. Prioritize a small collection-safe playable vertical slice. Immediate order: finish UI, then continue genuinely detailed environmental/HUD/item artwork, then add walkable town interiors. Defer further combo and new character-sprite work, XP and talent systems until these priorities are met. No visual expansion bypasses P0 save/import/runtime blockers. Performance and refinement run throughout. The latest owner instruction hides iLvl for now, preserving its future ALT-only design. Maintain existing master-roadmap safeguards; never treat unchecked items as shipped.
 
 Single-page follow-up: town stash has a direct page picker, Ctrl-click fallback to another fitting page, and Store all for unequipped non-quest items (one atomic save, rollback on failure, no destruction). Backpack sort also rolls back on failed writes. Added synthetic regression assertions; engine execution remains pending.

@@ -10,13 +10,13 @@ _Last updated: 2026-11-30 · Godot 4 · living design and delivery plan, not a c
 
 The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains the detailed approved development plan. It supplements this canonical master roadmap and retains the collection-first north star, save integrity, seeded rarity, approachable PvE, showcasing, secure future trading and optional competitive track. It does not erase historical plans or declare pending source/asset work complete.
 
-**Owner-directed sequence: finish the remaining Lanternhaven events → real texture replacement → asset integration, reliability and UI cleanup → subsequent RPG milestones.** P0 save, import and runtime safeguards remain continuous release gates, not deferred bugs. The detailed roadmap distinguishes source-present and verified work.
+**Latest owner-directed sequence: finish existing UI → genuine textured environmental/HUD/item artwork → walkable town-house interiors → subsequent RPG milestones.** P0 save, import and runtime safeguards remain continuous release gates, not deferred bugs. The detailed roadmap distinguishes source-present and verified work.
 
 | Target | Primary focus |
 | --- | --- |
 | v3.26–3.30 | Traveling merchants/strangers, NPC friendships/rivalries, rare celebrations, unexpected quest-potential encounters; NPC scale |
-| v3.31–3.40 | Replace drawn objects, terrain and material surfaces with real textured art |
-| v3.41–3.45 | Asset integration, reliability, UI cleanup; narrow art-first tooltip, Prismatic/ALT palette hover, empty slots, textured dialogue |
+| v3.31–3.40 | Existing texture work advanced; resume remaining detailed environmental/HUD/item art after UI completion |
+| v3.41–3.45 | Immediate UI completion; continuous asset integration/reliability; then remaining texture art and distinct walkable town interiors |
 | v3.46–3.50 | Fresher diagonal attacks,  alternative/refined animations, head attachment fixes, fix the old attack frames still being used and replace them carefully with with the new ones (idle animations, diagonal animations are the new ones). |
 | v3.51–3.60 | Character XP and leveling |
 | v3.61–3.70 | Talent trees, build diversity, starter familiar, active support skills and minimal tips |
@@ -79,6 +79,11 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 ### Twinblade combo finisher prototype (source implementation; runtime review pending)
 
 - Owner requested distinctive combo-ending weapon motions without new sprites. Light ×2 → Heavy for modular twinblades now schedules two quick cuts and a horizontal third sweep using the existing heavy body frames, grip and shared glow span. Split the old 1.30 contact power/poise budget into 0.40/0.40/0.50 before existing finisher modifiers; +10% finisher duration only, no added stamina cost, reach, loot or save changes. Keep ordinary two-hit heavy and unique abilities separate. Further compatible family variations remain open. See [4.0 animation roadmap](GhostGirl2/docs/ROADMAP_4_0.md). Headless/F5 alignment, hit timing, interruption and balance pending.
+
+### UI-first and dark gothic interior direction (owner revision)
+
+- Finish UI before further art/content expansion. Prioritize readable inventory/equipment, tooltip, stash, merchant, dialogue and HUD consistency. Then replace remaining flat environmental/HUD/item art with genuinely detailed raster assets matching the approved dark gothic reference and Lanternhaven lamp. Earlier pastel sheets are silhouette inspiration, not active palette. Create a reusable indoor furniture/architecture kit and distinct walkable houses with safe reciprocal transitions and collision. Defer new combo and character-sprite expansion, XP and talent work; preserve merged features. All save, identity and runtime gates remain continuous.
+- First UI slice: empty equipment buttons have no visible labels, retain native contextual hints and textured frames. Remove redundant corner palette chips without affecting equipped icons, authentic Prismatic borders or tooltip swatches. Source checks and existing live-preview smoke assertions only; actual Godot review and black-square diagnosis remain pending.
 
 ## Read this first: the game we are building
 
