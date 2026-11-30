@@ -16,7 +16,7 @@ var town: AudioStreamWAV
 var woods: AudioStreamWAV
 
 static func is_town(key: String) -> bool:
-	return key=="lanternhaven"
+	return key in ["lanternhaven","lanternhaven_east_house","lanternhaven_east_loft","lanternhaven_east_cellar"]
 
 static func track_for(key: String) -> String:
 	if is_town(key):

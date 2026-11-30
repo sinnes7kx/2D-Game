@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/interiors/lanternhaven_east_house.webp" id="painting"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="fire"]
+
+[node name="EastHouse" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+z_index = -50
+texture = ExtResource("painting")
+centered = false
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 650)
+
+[node name="From_lanternhaven" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 650)
+
+[node name="From_lanternhaven_east_loft" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(860, 405)
+
+[node name="From_lanternhaven_east_cellar" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(290, 622)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Boundary" type="CollisionPolygon2D" parent="Collisions/Walls"]
+build_mode = 1
+polygon = PackedVector2Array(35, 288, 1154, 288, 1170, 733, 27, 733)
+
+[node name="HearthAndChimney" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(150, 286, 449, 286, 449, 315, 153, 315)
+
+[node name="ReadingChair" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(83, 307, 229, 305, 270, 397, 242, 461, 156, 494, 87, 472)
+
+[node name="Sideboard" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(748, 287, 876, 287, 876, 298, 748, 298)
+
+[node name="Staircase" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(881, 286, 1105, 286, 1097, 353, 930, 356, 900, 321)
+
+[node name="DiningTable" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1024, 349, 1158, 330, 1164, 614, 1062, 630, 1000, 467)
+
+[node name="LeftCabinet" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(34, 371, 97, 404, 105, 509, 74, 681, 28, 694)
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="lanternhaven" type="Node2D" parent="Portals"]
+position = Vector2(600, 722)
+script = ExtResource("portal")
+interaction_name = "Leave the East House"
+destination = "lanternhaven"
+opened = true
+draw_portal_effect = false
+
+[node name="lanternhaven_east_loft" type="Node2D" parent="Portals"]
+position = Vector2(921, 370)
+script = ExtResource("portal")
+interaction_name = "Go upstairs"
+destination = "lanternhaven_east_loft"
+opened = true
+draw_portal_effect = false
+
+[node name="lanternhaven_east_cellar" type="Node2D" parent="Portals"]
+position = Vector2(223, 614)
+script = ExtResource("portal")
+interaction_name = "Open the cellar hatch"
+destination = "lanternhaven_east_cellar"
+opened = true
+draw_portal_effect = false
+
+[node name="Fireplace" type="Node2D" parent="."]
+position = Vector2(312, 286)
+scale = Vector2(0.65, 0.65)
+script = ExtResource("fire")
+light_seed = 419
+
+[node name="Gameplay" type="Node2D" parent="."]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]

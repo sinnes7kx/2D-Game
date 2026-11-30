@@ -4,6 +4,12 @@ const ROAD = preload("res://scenes/rooms/westwood_road.tscn")
 const HEARTH = preload("res://scripts/hearth_light_v242.gd")
 const PROP = preload("res://scripts/breakable_container_v241.gd")
 const SOUNDSCAPE = preload("res://scripts/world/room_soundscape.gd")
+const SCORE = preload("res://scripts/world/continuous_score_v315.gd")
+const HOUSE_ROOMS = {
+    "lanternhaven_east_house": preload("res://scenes/rooms/lanternhaven_east_house.tscn"),
+    "lanternhaven_east_loft": preload("res://scenes/rooms/lanternhaven_east_loft.tscn"),
+    "lanternhaven_east_cellar": preload("res://scenes/rooms/lanternhaven_east_cellar.tscn"),
+}
 const ROOM_MAP = preload("res://scripts/ui/room_minimap.gd")
 func _initialize() -> void:
     call_deferred("_verify")
@@ -23,6 +29,7 @@ func _verify() -> void:
         push_error("Westwood return route missing")
         quit(1)
         return
+    _verify_east_house(town)
     for path in ["Gameplay/OathTree/Roots", "Gameplay/HearthBenchWest/SeatCollision", "Gameplay/HearthBenchEast/SeatCollision"]:
         if not town.get_node_or_null(path) is CollisionShape2D:
             push_error("Plaza landmark collision missing: " + path)
@@ -111,3 +118,35 @@ func _verify() -> void:
     fire.free()
     print("v2.42 PASS: hearth, plaza collision, ambience, routes and scenery retained")
     quit(0)
+
+func _verify_east_house(town: Node2D) -> void:
+    var house_door: Node2D = town.get_node("Portals/lanternhaven_east_house")
+    var wall: StaticBody2D = town.get_node("Collision/EastHouse")
+    var footprint: CollisionShape2D = wall.get_node("Shape")
+    var wall_bottom: float = wall.position.y + footprint.shape.get_rect().end.y
+    assert(house_door.position.x == wall.position.x and house_door.position.y > wall_bottom)
+    assert(town.get_node("SpawnPoints/From_lanternhaven_east_house").position.y > house_door.position.y)
+    assert(house_door.get("opened") and not house_door.get("draw_portal_effect"))
+    for key in HOUSE_ROOMS:
+        var interior: Node2D = HOUSE_ROOMS[key].instantiate()
+        var backdrop: Sprite2D = interior.get_node("PaintedRoom")
+        var floor_boundary: CollisionPolygon2D = interior.get_node("Collisions/Walls/Boundary")
+        assert(backdrop.texture.get_size() == Vector2(1200, 800))
+        assert(floor_boundary.build_mode == CollisionPolygon2D.BUILD_SEGMENTS)
+        assert(SCORE.track_for(key) == "town")
+        for spawn in interior.get_node("SpawnPoints").get_children():
+            assert(Geometry2D.is_point_in_polygon(spawn.position, floor_boundary.polygon))
+            for decor in floor_boundary.get_parent().get_children():
+                if decor != floor_boundary:
+                    assert(not Geometry2D.is_point_in_polygon(spawn.position, decor.polygon))
+        for exit_door in interior.get_node("Portals").get_children():
+            var destination: String = exit_door.get("destination")
+            assert(exit_door.get("opened") and not exit_door.get("draw_portal_effect"))
+            if destination == "lanternhaven":
+                assert(exit_door.get_parent().get_parent().name == "EastHouse")
+                continue
+            var neighbor: Node2D = HOUSE_ROOMS[destination].instantiate()
+            assert(neighbor.has_node("Portals/" + key))
+            assert(neighbor.has_node("SpawnPoints/From_" + key))
+            neighbor.free()
+        interior.free()

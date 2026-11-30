@@ -100,6 +100,12 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Collection vault UI follow-up: 64px list icons and 40px physical grid pitch, shared cropped icon cache and a selected-treasure gallery using existing raster frames and genuine rolled palette. Chrome search and dedicated filter, visible filtered collection counts, no new roll or item migration. Original transfer/rollback and collection actions preserved. Existing filter/layout smoke expanded; Godot F5/headless pending. Continue merchant and dialogue UI before new art/content.
 
+### Lanternhaven East House (2026-11-30)
+
+- The northeastern house now opens into a walkable hearth room. The timber stairs lead to a moonlit reading loft and a floor hatch leads to the slate pantry cellar. Each floor uses its own painted cutaway, with solid walls and furniture footprints, ordinary interaction prompts, and landings that return to the matching doorway.
+- The Lanternhaven score continues across all three floors. The ground floor reuses the live fireplace, with the house lighting and furnishings painted into three 1200×800 backdrops. No save migration, ownership, or storage mechanics.
+- Godot 4.7.2 imported and rendered all three interiors. The headless and rendered route checks passed for the front door, loft and cellar round trips, unblocked landings, retained town score selection, and stable inventory. The extended Westwood and town scenery smoke passed. Existing repository-wide preflight failures remain.
+
 ## Read this first: the game we are building
 
 ### Product promise

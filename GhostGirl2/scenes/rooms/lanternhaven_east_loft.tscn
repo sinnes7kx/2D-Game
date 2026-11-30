@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/interiors/lanternhaven_east_loft.webp" id="painting"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+
+[node name="EastLoft" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+z_index = -50
+texture = ExtResource("painting")
+centered = false
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 573)
+
+[node name="From_lanternhaven_east_house" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 573)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Boundary" type="CollisionPolygon2D" parent="Collisions/Walls"]
+build_mode = 1
+polygon = PackedVector2Array(123, 301, 1030, 301, 1158, 736, 754, 736, 738, 766, 466, 766, 448, 736, 39, 736)
+
+[node name="Bed" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(123, 305, 453, 302, 452, 383, 120, 383)
+
+[node name="WritingDesk" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(775, 302, 1035, 303, 1066, 382, 915, 382, 897, 340, 777, 340)
+
+[node name="WestStairRail" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(465, 594, 503, 588, 503, 693, 455, 761, 388, 746)
+
+[node name="EastStairRail" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(699, 588, 736, 594, 813, 746, 743, 761, 697, 693)
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="lanternhaven_east_house" type="Node2D" parent="Portals"]
+position = Vector2(600, 722)
+script = ExtResource("portal")
+interaction_name = "Go downstairs"
+destination = "lanternhaven_east_house"
+opened = true
+draw_portal_effect = false
+
+[node name="Gameplay" type="Node2D" parent="."]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]

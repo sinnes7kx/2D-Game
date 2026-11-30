@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/interiors/lanternhaven_east_cellar.webp" id="painting"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+
+[node name="EastCellar" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+z_index = -50
+texture = ExtResource("painting")
+centered = false
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 582)
+
+[node name="From_lanternhaven_east_house" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 582)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Boundary" type="CollisionPolygon2D" parent="Collisions/Walls"]
+build_mode = 1
+polygon = PackedVector2Array(119, 320, 1080, 320, 1122, 665, 744, 665, 744, 737, 460, 737, 460, 665, 78, 665)
+
+[node name="LeftBarrels" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(111, 320, 278, 320, 276, 365, 191, 399, 110, 399)
+
+[node name="RightBarrels" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(919, 320, 1080, 320, 1090, 384, 958, 384)
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="lanternhaven_east_house" type="Node2D" parent="Portals"]
+position = Vector2(602, 708)
+script = ExtResource("portal")
+interaction_name = "Go back upstairs"
+destination = "lanternhaven_east_house"
+opened = true
+draw_portal_effect = false
+
+[node name="Gameplay" type="Node2D" parent="."]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]

@@ -66,6 +66,8 @@ static func detail_strength(key: String,quality: int,amount: float) -> float:
 	return (0.62 if quality==PERF.Profile.HIGH else 0.46)*clampf(amount,0.0,1.0)
 
 static func profile(key: String) -> Dictionary:
+	if key in ["lanternhaven_east_house","lanternhaven_east_loft","lanternhaven_east_cellar"]:
+		return {"ink":Color("a58e93"),"far":0.0,"near":0.0,"drift":0.0}
 	if key=="drowned_rose_reliquary":
 		return {"ink":Color("858ba7"),"far":0.095,"near":0.035,"drift":3.2}
 	if key=="hollow_veil_moor":
@@ -268,8 +270,8 @@ func _refresh() -> void:
 			woodland_material.set_shader_parameter("detail_strength",detail_strength(room_key,PERF.profile,strength))
 			woodland_material.set_shader_parameter("woodland_grade",strength)
 			woodland_material.set_shader_parameter("canopy_strength",canopy_strength(room_key,PERF.profile,strength))
-		far_mist.visible=strength>0.0
-		near_mist.visible=SETTINGS.foreground_fog() and foreground_allowed(room_key,PERF.profile)
+		far_mist.visible=strength>0.0 and float(p["far"])>0.0
+		near_mist.visible=SETTINGS.foreground_fog() and foreground_allowed(room_key,PERF.profile) and float(p["near"])>0.0
 		_update_readability()
 		for rect in [far_mist,near_mist]:
 			var mat: ShaderMaterial = rect.material as ShaderMaterial
