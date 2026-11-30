@@ -8,7 +8,9 @@ const LIVE_GLOW=preload("res://scripts/visual_choices_v216.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
 const PALETTE_STRIP = preload("res://scripts/ui/tooltip_palette_strip.gd")
 const SOCKET_STRIP = preload("res://scripts/ui/tooltip_socket_strip.gd")
-const SINGLE_WIDTH: float = 310.0
+const SINGLE_WIDTH: float = 284.0
+const ART_HEIGHT: float = 144.0
+const ART_MARGIN: float = 10.0
 const COLUMN_GAP: float = 8.0
 const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
 var pinned: bool = false
@@ -115,7 +117,7 @@ func _ready() -> void:
 func _make_preview(panel: PanelContainer, body: RichTextLabel) -> Dictionary:
     var art: TextureRect=TextureRect.new()
     art.name="ItemArtwork"
-    art.custom_minimum_size=Vector2(0,104)
+    art.custom_minimum_size=Vector2(0,ART_HEIGHT)
     art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     art.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -165,7 +167,7 @@ func _set_preview(index: int, value: Variant) -> void:
             var canvas_size := Vector2(viewport.size)
             var zoom := 1.52
             if bounds.has_area():
-                var available := canvas_size - Vector2(12, 12)
+                var available := canvas_size - Vector2.ONE * ART_MARGIN * 2.0
                 zoom = minf(available.x / bounds.size.x, available.y / bounds.size.y)
             model.scale = Vector2.ONE * zoom
             model.position = canvas_size * 0.5 - bounds.get_center() * zoom
@@ -180,7 +182,25 @@ func _set_preview(index: int, value: Variant) -> void:
             view["model"].set_process(false)
             view["model"].call("set_item",null)
         view["key"]=""
-        art.texture=value.definition.icon
+        art.texture=fitted_icon(value.definition.icon)
+
+# Use the actual authored icon, removing only excess transparent padding.
+# Atlas margin gives the visible silhouette a little breathing room.
+static func fitted_icon(source: Texture2D) -> Texture2D:
+    if source==null:
+        return null
+    var region: Rect2=MATERIAL.icon_region(source)
+    if not region.has_area():
+        return source
+    var atlas: AtlasTexture=AtlasTexture.new()
+    atlas.atlas=source
+    atlas.region=region
+    atlas.margin=Rect2(Vector2.ONE*ART_MARGIN,Vector2.ONE*ART_MARGIN*2.0)
+    atlas.filter_clip=true
+    return atlas
+
+static func artwork_height(available_height: float) -> float:
+    return clampf(available_height*0.20,64.0,ART_HEIGHT)
 
 func _visibility_changed() -> void:
     set_process(is_visible_in_tree())
@@ -325,7 +345,7 @@ func _fit_screen(screen: Vector2) -> void:
     equipped_panel.custom_minimum_size.x=width
     for view in _previews:
         var art: TextureRect=view["art"]
-        art.custom_minimum_size.y=clampf(available.y*0.16,64.0,104.0)
+        art.custom_minimum_size.y=artwork_height(available.y)
     var natural: Vector2=columns.get_combined_minimum_size()
     size=Vector2(maxf(w,natural.x),maxf(1.0,natural.y))
     var fit: float=minf(1.0,minf(available.x/size.x,available.y/size.y))

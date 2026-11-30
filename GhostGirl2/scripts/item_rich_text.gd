@@ -210,19 +210,17 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		out.append(_hover_center(title,hover_layout))
 	if item.has_chrome():
 		out.append(_hover_center("[font_size=16][color=#e6f0ff][b]Chrome[/b][/color][/font_size]",hover_layout))
-	# Hover shows the weapon family beside damage, not duplicated above it.
-	# Item level is retained in Inspect but hidden from the compact card.
-	if not hover_layout or slot != "sword":
+	# Weapon family sits beside damage in every item view. Level and
+	# reach remain real item data, but neither is a visible label for now.
+	if slot != "sword":
 		var category_line: String = "UNIQUE JEWEL" if unique_socketable else escape(category.to_upper())
-		if not hover_layout and not unique_socketable:
-			category_line += "  ·  LEVEL %d" % item.item_level
 		out.append(_hover_center("[font_size=14][color=%s]%s[/color][/font_size]" % [GOLD if unique_socketable else MUTED,category_line],hover_layout))
 	var ability: String = SKILLS.label(item)
 	if slot == "sword":
 		if hover_layout:
 			out.append("[center][color=%s][font_size=26]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]  ·  %s[/color][/font_size][/center]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,escape(category.to_upper())])
 		else:
-			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %d Range[/color][/font_size]" % [item.weapon_damage(), MUTED, display_range(item.weapon_reach())])
+			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %s[/color][/font_size]" % [item.weapon_damage(), MUTED, escape(category.to_upper())])
 	if item.ethereal:
 		out.append("[font_size=13][color=#c1d8e4]ETHEREAL · %s[/color][/font_size]" % ("BROKEN" if item.is_broken() else "%d/%d durability" % [item.durability, item.max_durability]))
 		out.append(_label("Cannot be repaired · " + ("Display only" if item.is_broken() else "Enhanced power")))
@@ -326,10 +324,6 @@ static func changes(candidate: Variant, worn: Variant, hover_layout: bool = fals
 		var duration: float = worn.light_swing_duration() - candidate.light_swing_duration()
 		if absf(duration) >= 0.005:
 			lines.append("[font_size=13][color=%s]%+.2fs Quicker Light Strike[/color][/font_size]" % [GREEN if duration > 0.0 else RED, duration])
-			count += 1
-		var reach: int = display_range(candidate.weapon_reach()) - display_range(worn.weapon_reach())
-		if reach != 0 and not hover_layout:
-			lines.append("[font_size=13][color=%s]%+d Range[/color][/font_size]" % [GREEN if reach > 0 else RED, reach])
 			count += 1
 	for id in ids:
 		var delta: float = float(a.get(id, 0.0)) - float(b.get(id, 0.0))
