@@ -379,15 +379,7 @@ func _process(delta: float) -> void:
 	if item_compare_popup != null and item_compare_popup.visible:
 		var alt_now: bool = Input.is_key_pressed(KEY_ALT)
 		var ctrl_now: bool = Input.is_key_pressed(KEY_CTRL)
-		if alt_now != tooltip_pinned:
-			tooltip_pinned = alt_now
-			item_compare_popup.call("set_pinned", tooltip_pinned)
-			if not tooltip_pinned and hovered_item == null:
-				item_compare_popup.hide()
-		if hovered_item != null and (ctrl_now != hover_ctrl_down or alt_now != hover_alt_down):
-			hover_ctrl_down = ctrl_now
-			hover_alt_down = alt_now
-			item_compare_popup.call("display_item", hovered_item, hovered_equipped if ctrl_now else null, alt_now)
+		_sync_hover_modifiers(alt_now,ctrl_now)
 	if drop_click_guard > 0:
 		drop_click_guard -= 1
 	if cursor_item_index >= 0 and inventory_data != null:
@@ -687,13 +679,37 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				controls_window.show()
 			get_viewport().set_input_as_handled()
 
-func _show_item_hover(item: Variant, equipped: Variant) -> void:
-	# Do not swap items while inspecting a pinned tooltip with the mouse.
-	if tooltip_pinned and item_compare_popup != null and item_compare_popup.visible:
+func _sync_hover_modifiers(alt_now: bool, ctrl_now: bool) -> void:
+	if not is_instance_valid(item_compare_popup) or not item_compare_popup.visible:
 		return
+	var was_pinned: bool = tooltip_pinned
+	if alt_now != was_pinned:
+		tooltip_pinned = alt_now
+		item_compare_popup.call("set_pinned",tooltip_pinned)
+		if not tooltip_pinned:
+			if hovered_item == null:
+				item_compare_popup.hide()
+				return
+			hover_ctrl_down = ctrl_now
+			hover_alt_down = alt_now
+			item_compare_popup.call("display_item",hovered_item,hovered_equipped if ctrl_now else null,false)
+			return
+	if hovered_item != null and not was_pinned and (ctrl_now != hover_ctrl_down or alt_now != hover_alt_down):
+		hover_ctrl_down = ctrl_now
+		hover_alt_down = alt_now
+		item_compare_popup.call("display_item",hovered_item,hovered_equipped if ctrl_now else null,alt_now)
+
+func _show_item_hover(item: Variant, equipped: Variant) -> void:
+	# Track the live pointer target even while the old card is pinned.
 	hovered_item = item
 	hovered_equipped = equipped if item != null and equipped != null and equipped != item and item.get_slot() == equipped.get_slot() else null
 	hover_pending=-1.0
+	if not is_instance_valid(item_compare_popup):
+		return
+	if tooltip_pinned and item_compare_popup.visible and Input.is_key_pressed(KEY_ALT):
+		return
+	tooltip_pinned = false
+	item_compare_popup.call("set_pinned",false)
 	item_compare_popup.hide()
 	if item!=null:
 		if Input.is_key_pressed(KEY_ALT) or Input.is_key_pressed(KEY_CTRL):
@@ -717,7 +733,7 @@ func _hide_item_hover() -> void:
 	hovered_item = null
 	hovered_equipped = null
 	if is_instance_valid(item_compare_popup):
-		if tooltip_pinned and Input.is_key_pressed(KEY_ALT):
+		if tooltip_pinned and item_compare_popup.visible and Input.is_key_pressed(KEY_ALT):
 			return
 		tooltip_pinned = false
 		item_compare_popup.call("set_pinned", false)
@@ -904,16 +920,19 @@ func open_vesper_market_v323(day: int, item_name: String, balance: int, sold: bo
 		vesper_dialog_v323 = ConfirmationDialog.new()
 		vesper_dialog_v323.name = "VesperMarketV323"
 		vesper_dialog_v323.title = "Vesper · Relics"
+		vesper_dialog_v323.theme = preload("res://scripts/gothic_ui_v273.gd").shared_theme()
+		vesper_dialog_v323.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vesper_dialog_v323.ok_button_text = "Buy for 1 Rainbow"
 		vesper_dialog_v323.cancel_button_text = "Leave"
 		vesper_dialog_v323.confirmed.connect(_confirm_vesper_market_v323)
 		add_child(vesper_dialog_v323)
+	dismiss_item_hover()
 	vesper_offer_day_v323 = day
 	traveling_offer = traveling
 	vesper_dialog_v323.title = "Sable · Traveling wares" if traveling else "Vesper · Relics"
-	vesper_dialog_v323.dialog_text = "Today's rare relic: %s\n\nPrice: 1 Rainbow (your balance: %d)\nExact rolls revealed upon purchase. Stock refreshes daily (UTC).\n%s" % [item_name, balance, "Sold out." if sold else ("Not enough Rainbows." if balance < 1 else "One purchase per day.")]
+	vesper_dialog_v323.dialog_text = "%s\n\nToday's relic: %s\nPrice: 1 Rainbow   ·   Your balance: %d\n\n%s\nExact rolls revealed upon purchase. Stock refreshes daily (UTC)." % ["Traveling wares" if traveling else "The relic counter", item_name, balance, "Sold out." if sold else ("Not enough Rainbows." if balance < 1 else "One purchase per day.")]
 	vesper_dialog_v323.get_ok_button().disabled = sold or balance < 1
-	vesper_dialog_v323.popup_centered(Vector2i(430, 225))
+	vesper_dialog_v323.popup_centered(Vector2i(490, 280))
 	vesper_dialog_v323.get_cancel_button().grab_focus()
 
 func _confirm_vesper_market_v323() -> void:
