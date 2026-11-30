@@ -4,7 +4,28 @@
 >
 > **This is the canonical product-priority document for the repository.** See [AGENTS.md](AGENTS.md) for instructions to coding agents.
 
-_Last updated: 2026-11-26 · Godot 4 · living design and delivery plan, not a claim of completion or a release-date promise._
+_Last updated: 2026-11-30 · Godot 4 · living design and delivery plan, not a claim of completion or a release-date promise._
+
+## Owner-approved 4.0 development direction (2026-11-30)
+
+The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) is the detailed forward-looking RPG development plan approved by the owner. It supplements this canonical master roadmap and retains the collection-first north star, save integrity, seeded rarity, approachable PvE, showcasing, secure future trading and optional competitive track. It does not erase historical plans or declare pending source/asset work complete.
+
+| Phase | Approved scope |
+| --- | --- |
+| 01 | Foundation, pending asset integration and engine reliability |
+| 02 | Real painted raster textures and material/environment overhaul |
+| 03 | More alternative animations and refined directional/action animation |
+| 04 | Character XP and leveling, distinct from equipment iLvl |
+| 05 | Talent trees for melee, magic, ranged, control, summoning and survival builds |
+| 06 | More distinct weapon classes and refined combat |
+| 07 | Loot/equipment/crafting; hide weapon levels and consolidate into ALT-only item level |
+| 08 | Quiet inventory/HUD; remove permanent “P - Inspect” and other clutter, preserve actions |
+| 09 | Living town, NPC relationships, random events, wildlife and services |
+| 10 | Exploration, rose-hook puzzles, secrets and dungeons |
+| 11 | Endgame, replayability, collecting, showcasing and future trading |
+| 12 | Audio, optimization, actual Godot verification and release polish |
+
+**Next sprint:** close current asset/runtime blockers, then implement the low-risk UI cleanup and ALT-only item-level presentation before the character XP foundation. The detailed plan contains acceptance-oriented checklists and flexible v3.26–v4.0 windows. Level cap 50, talent names, exact values and version ranges are provisional design proposals; maintain existing item rolls and collection access. No mandatory grind or competitive gate for ordinary collecting.
 
 ## Read this first: the game we are building
 
