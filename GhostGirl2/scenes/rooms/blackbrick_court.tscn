@@ -30,6 +30,11 @@
 [ext_resource type="Script" path="res://scripts/moor_world_response_v145.gd" id="v145_world_response"]
 [ext_resource type="Script" path="res://scripts/moor_story_slab_v134.gd" id="v134_story"]
 
+[ext_resource type="Script" path="res://scripts/breakable_container_v241.gd" id="exploration_prop"]
+
+[sub_resource type="CircleShape2D" id="exploration_prop_shape"]
+radius = 24.0
+
 [sub_resource type="RectangleShape2D" id="shape_0"]
 size = Vector2(3344, 86)
 
@@ -489,3 +494,78 @@ position = Vector2(930, 790)
 script = ExtResource("v134_story")
 slab_title = "THE PALE BELL"
 inscription = "Cold light made the second shutter brittle. The frost could open it; the hook could finish what the winter began."
+
+[node name="BreakableContainers" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Prop0" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1150, 1590)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "crate"
+durability = 8.0
+prop_seed = 3419
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop0"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop1" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1220, 1590)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "barrel"
+durability = 8.0
+prop_seed = 3420
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop1"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop2" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(410, 400)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "rubble"
+durability = 14.0
+prop_seed = 3421
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop2"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop3" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(480, 400)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "crate"
+durability = 8.0
+prop_seed = 3422
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop3"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop4" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(2780, 590)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "rubble"
+durability = 14.0
+prop_seed = 3423
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop4"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop5" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(2850, 590)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "barrel"
+durability = 8.0
+prop_seed = 3424
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop5"]
+shape = SubResource("exploration_prop_shape")

@@ -16,6 +16,11 @@
 [ext_resource type="Script" uid="uid://di0swja2bifru" path="res://scripts/water_body.gd" id="water"]
 [ext_resource type="Script" uid="uid://0kncwcemobi7" path="res://scripts/wilderness_ambience.gd" id="wind"]
 
+[ext_resource type="Script" path="res://scripts/breakable_container_v241.gd" id="exploration_prop"]
+
+[sub_resource type="CircleShape2D" id="exploration_prop_shape"]
+radius = 24.0
+
 [sub_resource type="RectangleShape2D" id="col0"]
 size = Vector2(3072, 140)
 
@@ -254,3 +259,78 @@ scale = Vector2(1.5, 1.5)
 [node name="petal3" parent="Gameplay/Effects" unique_id=464240027 instance=ExtResource("petal")]
 position = Vector2(2400, 650)
 scale = Vector2(1.5, 1.5)
+
+[node name="BreakableContainers" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Prop0" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(920, 1600)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "crate"
+durability = 8.0
+prop_seed = 3413
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop0"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop1" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(990, 1600)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "barrel"
+durability = 8.0
+prop_seed = 3414
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop1"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop2" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(470, 640)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "rubble"
+durability = 14.0
+prop_seed = 3415
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop2"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop3" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(540, 640)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "crate"
+durability = 8.0
+prop_seed = 3416
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop3"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop4" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(2210, 650)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "rubble"
+durability = 14.0
+prop_seed = 3417
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop4"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop5" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(2280, 650)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "barrel"
+durability = 8.0
+prop_seed = 3418
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop5"]
+shape = SubResource("exploration_prop_shape")
