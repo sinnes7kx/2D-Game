@@ -31,10 +31,10 @@ static func barrier_target(wall: Dictionary,element: int) -> Node2D:
 		return null
 	return target
 
-static func _visible(space: PhysicsDirectSpaceState2D,from: Vector2,target: Node2D,owner_rid: RID) -> bool:
-	if from.distance_squared_to(target.global_position)<0.000001:
+static func _visible(space: PhysicsDirectSpaceState2D,origin: Vector2,target: Node2D,owner_rid: RID) -> bool:
+	if origin.distance_squared_to(target.global_position)<0.000001:
 		return true
-	var query: PhysicsRayQueryParameters2D=PhysicsRayQueryParameters2D.create(from,target.global_position,6)
+	var query: PhysicsRayQueryParameters2D=PhysicsRayQueryParameters2D.create(origin,target.global_position,6)
 	query.hit_from_inside=true
 	if owner_rid.is_valid():
 		query.exclude=[owner_rid]
@@ -86,7 +86,7 @@ static func activate(projectile: Node2D,space: PhysicsDirectSpaceState2D,start: 
 		if bridge!=null:
 			candidates.append({"t":1.0,"target":bridge,"point":finish,"kind":"prop"})
 	candidates.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
-		if is_equal_approx(float(a["t"]),float(b["t"])):
+		if float(a["t"])==float(b["t"]):
 			return int(a["target"].get_instance_id())<int(b["target"].get_instance_id())
 		return float(a["t"])<float(b["t"]))
 	for entry in candidates:
