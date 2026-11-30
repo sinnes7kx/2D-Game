@@ -44,6 +44,14 @@ func _verify() -> void:
     var westwood_bed: AudioStreamWAV = SOUNDSCAPE.woodland_bed("westwood_road")
     assert(westwood_bed != null and westwood_bed.loop_mode == AudioStreamWAV.LOOP_FORWARD)
     assert(SOUNDSCAPE.woodland_bed("lanternhaven") == null)
+    var trees: Node2D = road.get_node("Gameplay/FellableTrees")
+    var painted_pine: StaticBody2D = trees.get_node("Tree0")
+    assert(painted_pine.get("painted_tree") is Texture2D)
+    assert(painted_pine.get("fall_length") == 175.0 and painted_pine.get("durability") == 32.0)
+    assert(painted_pine.get_node("Trunk").shape.radius == 21.0)
+    for tree in trees.get_children():
+        if tree != painted_pine:
+            assert(tree.get("painted_tree") == null)
     var town_positions: Array[Vector2] = [Vector2(460,1070),Vector2(530,1070),Vector2(1050,1560),Vector2(1120,1560),Vector2(2520,1460),Vector2(2585,1460)]
     for room in [town,road]:
         var containers: Node2D = room.get_node("Gameplay/BreakableContainers")

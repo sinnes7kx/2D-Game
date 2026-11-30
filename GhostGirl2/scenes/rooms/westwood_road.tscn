@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_material_atlas.png" id="road_material_atlas"]
 [ext_resource type="Texture2D" path="res://assets/world/westwood_surface_mask.svg" id="road_surface_mask"]
 [ext_resource type="Texture2D" path="res://assets/world/westwood_roadside_shrine.webp" id="roadside_shrine"]
+[ext_resource type="Texture2D" path="res://assets/world/westwood_weathered_pine.webp" id="weathered_pine"]
 
 [sub_resource type="CircleShape2D" id="v241_prop_shape"]
 radius = 24.0
@@ -122,6 +123,7 @@ position = Vector2(2350, 650)
 script = ExtResource("tree")
 shape_seed = 0
 fall_length = 175.0
+painted_tree = ExtResource("weathered_pine")
 collision_layer = 2
 collision_mask = 0
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/FellableTrees/Tree0"]
