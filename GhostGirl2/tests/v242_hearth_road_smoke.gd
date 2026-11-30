@@ -10,6 +10,7 @@ const HOUSE_ROOMS = {
     "lanternhaven_east_loft": preload("res://scenes/rooms/lanternhaven_east_loft.tscn"),
     "lanternhaven_east_cellar": preload("res://scenes/rooms/lanternhaven_east_cellar.tscn"),
 }
+const ROOM_MAP = preload("res://scripts/ui/room_minimap.gd")
 func _initialize() -> void:
     call_deferred("_verify")
 
@@ -51,6 +52,27 @@ func _verify() -> void:
     var westwood_bed: AudioStreamWAV = SOUNDSCAPE.woodland_bed("westwood_road")
     assert(westwood_bed != null and westwood_bed.loop_mode == AudioStreamWAV.LOOP_FORWARD)
     assert(SOUNDSCAPE.woodland_bed("lanternhaven") == null)
+    var trees: Node2D = road.get_node("Gameplay/FellableTrees")
+    var tree_textures: Dictionary = {}
+    for i in range(6):
+        var tree: StaticBody2D = trees.get_node("Tree%d" % i)
+        var texture: Texture2D = tree.get("painted_tree")
+        assert(texture != null and tree.collision_layer == 2)
+        assert(tree.get("fall_length") == 175.0 + 16.0 * (i % 3) and tree.get("durability") == 32.0)
+        assert(tree.get_node("Trunk").shape.radius == 21.0)
+        tree_textures[texture] = true
+    assert(tree_textures.size() == 2)
+    var lamp_positions: Array[Vector2] = [Vector2(2680,570),Vector2(1900,595),Vector2(1280,875),Vector2(410,615)]
+    for i in range(lamp_positions.size()):
+        var lantern: Node2D = road.get_node("Gameplay/Effects/RoadLantern%d" % i)
+        var ironwork: Sprite2D = lantern.get_node("Ironwork")
+        assert(lantern.position == lamp_positions[i] and lantern.get_script() == HEARTH)
+        assert(ironwork.texture != null and ironwork.get_rect().has_point(-ironwork.position / ironwork.scale))
+    var map: Control = ROOM_MAP.new()
+    map.set("room_view", road)
+    map.call("_rebuild_geometry")
+    assert(map.get("world_bounds") == Rect2(0, 0, 3000, 1600))
+    map.free()
     var town_positions: Array[Vector2] = [Vector2(460,1070),Vector2(530,1070),Vector2(1050,1560),Vector2(1120,1560),Vector2(2520,1460),Vector2(2585,1460)]
     for room in [town,road]:
         var containers: Node2D = room.get_node("Gameplay/BreakableContainers")

@@ -70,6 +70,10 @@ func _rebuild_geometry() -> void:
 		return
 	var painted: Sprite2D=view.get_node_or_null("PaintedRoom") as Sprite2D
 	var dimensions: Vector2=Vector2(painted.texture.get_size()) if painted!=null and painted.texture!=null else Vector2(2389,1792)
+	if painted!=null:
+		var logical_size: Variant=painted.get_meta("logical_room_size",dimensions)
+		if logical_size is Vector2 and logical_size.x>0.0 and logical_size.y>0.0:
+			dimensions=logical_size
 	var wing: Node=view.get_node_or_null("ArmoryWingV172")
 	if wing!=null:
 		dimensions.x=maxf(dimensions.x,float(wing.get("room_right_edge")))
