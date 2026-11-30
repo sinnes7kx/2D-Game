@@ -210,6 +210,8 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		out.append(_hover_center(title,hover_layout))
 	if item.has_chrome():
 		out.append(_hover_center("[font_size=16][color=#e6f0ff][b]Chrome[/b][/color][/font_size]",hover_layout))
+	elif item.has_debug_chrome_preview():
+		out.append(_hover_center("[font_size=14][color=#b6c8df]Chrome · TEST ONLY[/color][/font_size]",hover_layout))
 	# Weapon family sits beside damage in every item view. Level and
 	# reach remain real item data, but neither is a visible label for now.
 	if slot != "sword":
@@ -256,13 +258,11 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		var parts: PackedStringArray = ability.split(" · ", true, 1)
 		out.append(_hover_center("[url=skill:granted][font_size=14][color=%s]Grants %s[/color][/font_size][/url]" % [GOLD,escape(parts[0])],true) if hover_layout else "[url=skill:granted][font_size=15][color=#ffffff]Grants %s[/color][/font_size][/url]" % escape(parts[0]))
 	if int(item.sockets) > 0 and inline_sockets:
-		if hover_layout:
-			var rings: Array[String] = []
-			for i in range(int(item.sockets)):
-				rings.append("[color=%s]%s[/color]" % [GOLD if i>=item.socketed.size() else HOVER_STAT,"◎" if i>=item.socketed.size() else "◉"])
-			out.append("[center][font_size=25]"+ "  ".join(rings)+"[/font_size][/center]")
-		else:
-			out.append("[font_size=13][color=%s]◈  SOCKETS (%d/%d)[/color][/font_size]" % [GOLD, item.socketed.size(), item.sockets])
+		var rings: Array[String] = []
+		for i in range(int(item.sockets)):
+			var art: String = "res://assets/ui/gothic/socket_filled.png" if i < item.socketed.size() else "res://assets/ui/gothic/socket_empty.png"
+			rings.append("[img=23x23]%s[/img]" % art)
+		out.append(_hover_center("  ".join(rings),hover_layout))
 		# Socket contents are hover-only on compact cards, even when ALT is held.
 		# Retain the detailed Inspect representation.
 		if not hover_layout:
@@ -287,14 +287,13 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 			out.append("[center]"+dots+"[/center]")
 	return "\n".join(out)
 
-static func flavour_markup(item: Variant, advanced: bool, hover_layout: bool) -> String:
+static func flavour_markup(item: Variant, _advanced: bool, hover_layout: bool) -> String:
 	if item == null or item.definition == null:
 		return ""
 	var flavor: String = str(item.definition.description).strip_edges()
 	if item.quality=="unique" and str(item.definition.item_id)=="rosemirror_twinblade_v170":
 		flavor="A rose remembers every wound."
-	var show_flavour: bool = advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))
-	if show_flavour and not flavor.is_empty():
+	if not flavor.is_empty():
 		return _hover_center("[font_size=14][color=#c8b29d][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout)
 	return ""
 

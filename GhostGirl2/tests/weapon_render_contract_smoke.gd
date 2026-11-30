@@ -41,6 +41,32 @@ func _initialize() -> void:
 	chrome_record.erase("chrome_v1")
 	var chrome_legacy: GhostItemInstance=chrome_inv.call("_deserialize_item",chrome_record)
 	assert(not chrome_legacy.has_chrome() and chrome_legacy.all_stats()==chrome_stats)
+	var before_preview: Dictionary=chrome_inv.call("_serialize_item",chrome_legacy,Vector2i.ZERO)
+	var snapshot_before: Dictionary=chrome_legacy.cosmetic_snapshot()
+	var key_before: String=chrome_legacy.presentation_key()
+	if OS.is_debug_build():
+		assert(chrome_legacy.set_debug_chrome_preview(true))
+		assert(chrome_legacy.visual_chrome() and not chrome_legacy.has_chrome())
+		assert(chrome_legacy.presentation_key()!=key_before)
+		assert(bool(chrome_legacy.collector_appearance().get("chrome",false)))
+		assert(chrome_inv.call("_serialize_item",chrome_legacy,Vector2i.ZERO)==before_preview)
+		assert(chrome_legacy.cosmetic_snapshot()==snapshot_before and chrome_legacy.all_stats()==chrome_stats)
+		assert(not chrome_inv.call("_deserialize_item",before_preview).visual_chrome())
+		chrome_legacy.set_debug_palette_preview("")
+		assert(not chrome_legacy.visual_chrome())
+		var rapier_base: GhostItemData=load("res://items/nightglass_rapier_v286.tres") as GhostItemData
+		var rapier: GhostItemInstance=GhostItemGenerator.create(rapier_base,19222,"unique")
+		assert(not rapier.has_chrome())
+		if rapier.supports_chrome_preview():
+			assert(rapier.set_debug_chrome_preview(true) and rapier.visual_chrome())
+			assert(not rapier.has_chrome() and bool(rapier.collector_appearance().get("chrome",false)))
+			var models=preload("res://scripts/weapon_models_v283.gd")
+			assert(models.rapier_chrome_outline("nightglass_rapier_v286").size()==3)
+			assert(not Geometry2D.triangulate_polygon(models.rapier_chrome_outline("nightglass_rapier_v286")).is_empty())
+			rapier.set_debug_palette_preview("")
+			assert(not rapier.visual_chrome())
+	else:
+		assert(not chrome_legacy.set_debug_chrome_preview(true))
 	chrome_item.chrome_v1=false
 	assert(chrome_item.presentation_key()!=chrome_key and chrome_item.all_stats()==chrome_stats)
 	chrome_item.chrome_v1=true

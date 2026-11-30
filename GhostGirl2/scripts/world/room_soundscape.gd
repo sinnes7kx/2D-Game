@@ -4,6 +4,7 @@ extends Node
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const ROOT: String="res://assets/audio/ambience/"
 const FALLBACK_SCORE: String="res://assets/audio/lanterns_after_rain_v314.wav"
+const WOODLAND_BED=preload("res://assets/audio/wind_in_the_blackwood.wav")
 var room_key: String=""
 var landmarks: Node2D
 var bed: AudioStreamPlayer
@@ -47,6 +48,15 @@ static func fallback_score() -> AudioStreamWAV:
 	owned.loop_end=roundi(owned.get_length()*owned.mix_rate)
 	return owned
 
+static func woodland_bed(key: String) -> AudioStreamWAV:
+	if key not in ["hollow_veil_moor","moonthorn_woods","briar_hollow"]:
+		return null
+	var stream: AudioStreamWAV=WOODLAND_BED.duplicate() as AudioStreamWAV
+	stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin=0
+	stream.loop_end=roundi(stream.get_length()*stream.mix_rate)
+	return stream
+
 func _has_scene_score() -> bool:
 	for score in get_tree().get_nodes_in_group("continuous_score_v315"):
 		if is_instance_valid(score) and not score.is_queued_for_deletion() and score.get_viewport()==get_viewport():
@@ -60,6 +70,10 @@ func setup(key: String,root: Node2D) -> void:
 func _ready() -> void:
 	SETTINGS.ensure_loaded()
 	var stream: AudioStream=loop_for(bed_kind(room_key))
+	# Keep installed authored ambience. The compact original forest bed
+	# fills the gap on a clean checkout where optional Ogg beds are absent.
+	if stream==null:
+		stream=woodland_bed(room_key)
 	if stream==null and not _has_scene_score():
 		stream=fallback_score()
 		using_fallback_score=stream!=null

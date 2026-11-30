@@ -28,8 +28,13 @@ func _ready() -> void:
 		add_child(patch)
 		patches.append(patch)
 
+static func room_budget(key: String,quality: int,requested: int) -> int:
+	if key=="hollow_veil_moor" and quality!=PERF.Profile.HIGH:
+		return 0
+	return requested
+
 func sync_sources(candidates: Array[Dictionary],room_key: String) -> void:
-	var budget: int=patch_budget()
+	var budget: int=room_budget(room_key,PERF.profile,patch_budget())
 	for i in range(patches.size()):
 		var patch: ColorRect=patches[i]
 		var active: bool=i<budget and i<candidates.size()

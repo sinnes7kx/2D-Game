@@ -54,6 +54,10 @@ var room_cache: Dictionary = {}
 var room_cache_order: Array[String] = []
 
 func _cache_room(id: String,packed: PackedScene) -> void:
+	# The Moor backdrop alone is hundreds of MiB when decoded. Do not retain
+	# its PackedScene or neighboring rooms in the speculative cache.
+	if not WARM_POLICY.cache_allowed(id):
+		return
 	WARM_POLICY.touch_cache(room_cache,room_cache_order,id,packed,ROOM_CACHE_LIMIT)
 	for key in prefetched_rooms.keys():
 		if not room_cache.has(key):
@@ -73,7 +77,7 @@ func _finish_room_warm(wait_for_destination: bool=false) -> PackedScene:
 	if status in [ResourceLoader.THREAD_LOAD_LOADED,ResourceLoader.THREAD_LOAD_IN_PROGRESS,ResourceLoader.THREAD_LOAD_FAILED]:
 		packed=ResourceLoader.load_threaded_get(path) as PackedScene
 	if packed!=null:
-		if wait_for_destination or (room==warm_origin and room_visit==warm_visit and PERF_PROFILE.profile!=PERF_PROFILE.Profile.LOW):
+		if wait_for_destination or (room==warm_origin and room_visit==warm_visit and WARM_POLICY.cache_allowed(room) and PERF_PROFILE.profile!=PERF_PROFILE.Profile.LOW):
 			_cache_room(id,packed)
 			if not wait_for_destination:
 				prefetched_rooms[id]=true
@@ -91,7 +95,7 @@ func _tick_room_warm(delta: float) -> void:
 		_finish_room_warm()
 		return
 	# Low mode favors memory and avoids speculative disk work.
-	if PERF_PROFILE.profile==PERF_PROFILE.Profile.LOW or not is_instance_valid(player):
+	if PERF_PROFILE.profile==PERF_PROFILE.Profile.LOW or not WARM_POLICY.cache_allowed(room) or not is_instance_valid(player):
 		return
 	var candidates: Array=[]
 	for portal in portals.values():
@@ -740,7 +744,7 @@ func _process(_delta: float) -> void:
 		else:
 			ui.set_prompt("E  " + str(current_target.get("interaction_name")).to_upper() if bool(current_target.get("opened")) else "")
 	elif current_target.is_in_group("v182_exhibition"):
-		ui.set_prompt("E  INSPECT DISPLAY")
+		ui.set_prompt("E  INSPECT DISPLAY" if current_target.call("get_displayed_item")!=null else "")
 	elif current_target.is_in_group("interactable"):
 		ui.set_prompt("E  INTERACT")
 	else:
@@ -1092,6 +1096,10 @@ func _enter_room(next_room: String) -> bool:
 	add_child(room_view)
 	move_child(room_view, 0)
 	room = next_room
+	if not WARM_POLICY.cache_allowed(room):
+		room_cache.clear()
+		room_cache_order.clear()
+		prefetched_rooms.clear()
 	room_visit+=1
 	warm_attempted.clear()
 	warm_scan_left=0.5

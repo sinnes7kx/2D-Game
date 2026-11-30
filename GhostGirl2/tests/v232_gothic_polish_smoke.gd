@@ -228,7 +228,7 @@ func _verify() -> void:
     var backpack_constants: Dictionary=backpack_script.get_script_constant_map()
     var stash_constants: Dictionary=stash_script.get_script_constant_map()
     assert(backpack_constants["COLS"]==11 and backpack_constants["ROWS"]==6 and backpack_constants["CELL"]==64.0)
-    assert(stash_constants["CELL"]==32.0 and stash_constants["BAG_ORIGIN"]==Vector2(410,30))
+    assert(stash_constants["CELL"]==40.0 and stash_constants["BAG_ORIGIN"]==Vector2(510,30))
     second.free()
     control.free()
     var game_source: String=FileAccess.get_file_as_string("res://scripts/game.gd")
