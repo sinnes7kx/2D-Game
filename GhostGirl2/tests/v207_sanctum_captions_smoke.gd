@@ -3,11 +3,25 @@ extends SceneTree
 ## Does not access user:// files or alter actual item instances.
 const INV = preload("res://scripts/inventory.gd")
 const EXHIBITION = preload("res://scripts/sanctum_exhibition_v182.gd")
+const ARMORY = preload("res://scripts/v172_armory_wing.gd")
 
 func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
+    assert(ARMORY.ART.get_size() == Vector2(676,795))
+    assert(ARMORY.ART_RECT == Rect2(-42,0,1352,1590))
+    assert(ARMORY.ART.get_size()*2.0 == ARMORY.ART_RECT.size)
+    assert(EXHIBITION.DISPLAY_ART.get_size() == Vector2(216,374))
+    assert(EXHIBITION.DISPLAY_ART.get_size()*0.5 == EXHIBITION.DISPLAY_RECT.size)
+    var display_pixels: Image = EXHIBITION.DISPLAY_ART.get_image()
+    assert(display_pixels.get_pixel(0,0).a == 0.0)
+    assert(display_pixels.get_pixel(108,150).a > 0.99)
+    var crypt: Node2D = (load("res://scenes/rooms/moonwake_crypt.tscn") as PackedScene).instantiate()
+    var wing: Node2D = crypt.get_node("ArmoryWingV172")
+    assert(wing.position == Vector2(2290,0) and wing.z_index == -49)
+    assert(crypt.get_node("PaintedRoom").texture.resource_path.ends_with("moonwake_crypt.png"))
+    crypt.free()
     var inv: Node = INV.new()
     var definition: GhostItemData = load("res://items/rosemirror_twinblade_v170.tres") as GhostItemData
     if definition == null:
