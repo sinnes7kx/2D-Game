@@ -12,7 +12,31 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 
 **Integration checkpoint:** v317–325 town source from [PR #205](https://github.com/sinnes7kx/2D-Game/pull/205) is now merged into main (verified 2026-11-30). It includes resident routines, ambient work, cats, hearth visits, a first daily merchant, chance conversations, gifts and fountain phenomena. Four painted v319 NPC PNGs need committing; actual Godot testing, transaction behavior and visual review remain unverified. Do not equate source presence with a playable release.
 
-## 01 — Foundation and technical cleanup (P0)
+## Immediate delivery order — owner revision
+
+**Finish the remaining Lanternhaven event milestone first; then replace drawn objects and textures with actual textured artwork; then carry out the dedicated asset-integration, reliability and UI-cleanup phase.** This supersedes the earlier feature ordering, not the mandatory collection-safety and runtime release gates. Keep targeted import, parser, save and regression checks running during each phase; fix blocking failures immediately. Broader reliability cleanup is scheduled after the texture pass.
+
+### Current town milestone — finish before the texture overhaul
+
+| Event | Status and remaining acceptance |
+| --- | --- |
+| NPC conversations and arguments | Source merged in #205; verify encounters and clean interruption |
+| Gifts and acts of kindness | Source merged; existing handoff is cosmetic, not finished work animation |
+| Curious animal behavior | Source merged; verify bounded detours, return and collision |
+| Random supernatural phenomena | Source merged; verify fountain event and cleanup |
+| Traveling merchants and strangers | Open: arrive, visit, depart, offer genuinely usable rotating stock without blocking progression |
+| NPC friendships and rivalries | Open: lightweight relationship state, context-appropriate interactions, progression and safe persistence where needed |
+| Rare town celebrations | Open: occasional group gathering with distinct atmosphere and bounded, non-blocking routines |
+| Unexpected encounters with quest potential | Open: optional discovery/event hooks, save-safe one-time consequences and no compulsory dialogue |
+
+- [ ] Finish the four open event categories in small, testable increments; exercise arrival/departure, repeat prevention, player interruption, room changes, and NPC path clearance.
+- [ ] Preserve earlier four event categories and the existing merchant/collection safeguards; do not mark a feature finished from a source commit alone.
+- [ ] Scale NPC art slightly smaller relative to Ghost Girl so the residents feel naturally proportioned to her. Verify feet anchors, y-sort, interactions and collision independently of visual scale; no arbitrary changes to player size.
+- [ ] Begin the real-texture replacement milestone immediately after the town event milestone. Prioritize visible Lanternhaven props, furnishings and existing placeholder artwork, with real textured art delivered in the repository.
+
+The numbered domain sections below retain their established identifiers for cross-reference; the updated release table at the end controls implementation order.
+
+## 01 — Foundation and technical cleanup (P0 safeguards; dedicated cleanup after textures)
 
 - [ ] Commit pending painted NPC sprites and other required external raster/audio assets at correct paths; verify hashes, imports and availability.
 - [ ] Resolve outstanding Godot parser, import, scene, shader and runtime issues; test the actual project instead of relying on source inspection.
@@ -24,7 +48,7 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 
 ## 02 — Visual overhaul and real textures
 
-- [ ] Replace simple drawn/geometry-only environmental textures with detailed original or appropriately licensed painted raster textures and sprites.
+- [ ] Replace simple drawn/geometry-only environmental textures and objects with actual detailed original or appropriately licensed textured raster artwork and sprites. Begin with Lanternhaven objects, terrain and props after finishing the town milestone; then extend to equipment materials and the rest of the world. Do not label procedural shading alone as a completed texture replacement.
 - [ ] Prioritize stone/cobblestone/floors, weathered timber, carved furniture, forged metal, architecture, doors, containers, workstations, foliage, wildlife, fire, water and weather.
 - [ ] Add moss, cracks, surface wear, decals, believable depth, restrained shadows and lighting, separated animated water/foliage/cloud layers where appropriate.
 - [ ] Replace remaining placeholder wildlife/NPC art with coherent original character artwork; avoid merely recoloring or mirroring existing rooms as new areas.
@@ -35,7 +59,7 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 ## 03 — Animation expansion and refinement
 
 - [ ] Alternate idles, smooth directional walk cycles, dedicated running, start/stop and turn transitions.
-- [ ] Refine authored cardinal and diagonal poses with real directional body art; no fake rotated art represented as original.
+- [ ] Refine authored cardinal and diagonal poses with real directional body art; no fake rotated art represented as original. Fix diagonal attack poses specifically, and replace the old, inferior attack animations still selected in live gameplay with the approved fresher animation family (owner screenshots: image 1 preferred, image 2 legacy). Audit every weapon/action/direction selection and remove obsolete fallbacks only when their replacements are validated; preserve the approved likeness, attack timing, hit windows, wrist anchors and recovery.
 - [ ] Multiple compatible attack animation alternatives per weapon family, with matching hand/wrist anchors, weapon visibility, FX and grounded movement.
 - [ ] Refine light/heavy attacks, combos, dodge/backstep, parry, confirmed riposte, jump takeoff/air/landing and spell-specific casts.
 - [ ] Environmental interactions, sitting/resting, inspection, rose-hook traversal and work animations.
@@ -73,25 +97,35 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 - [ ] Audit existing families and animation coverage first; deepen existing classes rather than duplicate names/mechanics.
 - [ ] Candidate expansions: greatswords, flails, warhammers, dual daggers, whips, chakrams, staves, spirit lanterns, grimoires and claws. Some families already exist in some form and need refinement, not reimplementation.
 - [ ] Distinct combat identity: cleaves, guard breaking, stagger, fast precision, range/control, returning blades, channeling, summons or persistent curses as appropriate.
+- [ ] Give every weapon base an innate critical-hit chance and attack speed, in the spirit of Path of Exile. Daggers start at **10% innate critical chance** as the owner-specified reference; other base rates, speed units and critical damage are to be balanced. Make rolled critical-chance modifiers scarce and conservative; avoid excessive stacking. Bind stats to the real attack cadence and confirmed hit resolution, with explicit per-action/projectile rules and reproducible tests. Do not silently reroll existing items or change them through cosmetic effects.
+- [ ] Give different bases within the same weapon class genuinely distinct in-world silhouettes, materials and art (especially swords and daggers whose different inventory icons currently resolve to identical geometry). Ensure the equipment renderer, inspect preview, inventory and ground model represent the same base while retaining independent seeded customization.
+- [ ] Add a shared status-effect system for both player and enemies: burning, chilled, frozen, electrocuted, poisoned and bleeding. Define application, duration, stacking/refresh, resistance/immunity, caps, damage attribution, readable effects, recovery and boss control limits. Some unique weapons can intentionally inflict bleeding or other thematic ailments. Use explicit on-hit events, not cosmetic particles; ensure periodic damage and repeat hits cannot duplicate kill XP/loot.
+- [ ] Implement familiar-specific active/support skills through a shared bounded cooldown and targeting system: short buffs, limited healing and occasional area attacks are examples. Distinguish each familiar, prevent permanent uptime and duplicate grants, and avoid power creep or mandatory familiar selection.
 - [ ] Complete light/heavy attacks, alternate poses, dodge counters, range/recovery, telegraphs, sound and talent interactions; ensure true gameplay distinctions are intentional and balanced.
 - [ ] Keep rare stat and cosmetic rolls independent. Cosmetic multi-projectile effects cannot create unintended extra damage; deliberate gameplay modifiers need explicit damage budgets and regression tests.
 - [ ] Maintain approachable everyday PvE, with optional difficult encounters and fair competitive modes.
 
 ## 07 — Equipment, item levels, loot and crafting
 
-- [ ] Remove visible **weapon level** from normal tooltips and equipment presentation. Use **item level (iLvl)** as the single advanced metadata concept, visible **only while holding ALT**.
+- [ ] Remove visible **weapon level** and **item level** from all current tooltips for now, per the latest owner instruction. Keep underlying metadata intact; the longer-term design is one **item level (iLvl)** field visible only while holding ALT, when its display is deliberately reintroduced. Never surface a second weapon-level label.
 - [ ] Audit current weapon-level and item-level fields and their consumers before changing any formulas or equip restrictions. Preserve existing stored fields as compatibility inputs where needed; migrate/derive without altering legacy item rolls, ownership, stats, requirements or identity unintentionally.
 - [ ] Keep character level separate from item level. Review whether level restrictions serve the collector loop; any gameplay restriction changes require deliberate balance and migration tests.
-- [ ] Normal tooltip: name, rarity, actual weapon class, damage/core stats, relevant affixes, sockets, visual swatches and necessary special effects. ALT: iLvl, detailed rolls, provenance and other existing advanced metadata. CTRL comparison remains on demand.
+- [ ] Normal tooltip: name, rarity, damage/core stats, actual weapon class alongside damage (in place of Range), relevant affixes, sockets, visual swatches and necessary special effects. No Range or level text in the ordinary card. ALT: detailed rolls, provenance and palette hover information; iLvl remains hidden for now, then ALT-only if reintroduced. CTRL comparison remains on demand.
+- [ ] Restrict new affix generation to compatible equipment families and mechanics: **wand spell power may roll only on wands**, never on swords, bows or other weapons. Audit every base stat and affix pool, retain truly universal modifiers where justified, prevent cross-mechanic clutter and keep critical rolls rare. Preserve all existing saved affixes; do not silently rewrite legacy items. Test new rolls across every family with fixed seeds, excluding debug-forced overrides from genuine loot.
 - [ ] Expand meaningful affix tiers and build-defining unique items, equipment sets/set bonuses, jewels, socketing, runewords and controlled crafting/reforging.
 - [ ] Preserve independent cosmetic UID and roll identity, meaningful rare visual effects, reproducible looks and large appearance diversity; keep seed IDs and unnecessary palette/motif labels out of the default tooltip.
 - [ ] Audit drop rates and scarcity, protected item operations and save integrity; never invent verified uniqueness. Preserve showcase, collection and future authoritative trade identity.
+- [ ] Replace colored ground-loot dots with recognizable, appropriately oriented item/weapon art lying on the ground (sword, dagger, bow, etc.). Hover reveals a concise Diablo II/PoE-style name and rarity label; full rolled mods become visible after pickup, not on the ground. Keep the actual generated instance authoritative and preserve seeded appearance, rarity, exact rolls, pickup/collision rules, capacity checks and ground ownership across failed saves. Reuse shared art/cached rendering and cap visible labels to avoid clutter and frame drops.
 - [ ] Crafting and commerce must use atomic inventory transactions, transparent costs, confirmation for destructive operations and safe rollback. No forced reroll of a cherished item.
 
 ## 08 — Inventory and minimal UI
 
-- [ ] Remove persistent clutter text such as **P - Inspect** (including equivalent typographic variants), without removing the inspect action, binding, accessibility or discovery via controls/help menu.
-- [ ] Hide normal weapon-level labels and show item level only on ALT, including comparison and related equipment views; use consistent terminology.
+- [ ] Remove persistent clutter text such as **P - Inspect** and redundant **Alt + hover skill for details** (including equivalent typographic variants), without removing the inspect action, existing TAB/ALT behaviors, binding, accessibility or discovery via controls/help menu.
+- [ ] Hide weapon-level and item-level labels for now, including comparison and related equipment views; retain underlying iLvl and the longer-term ALT-only plan in section 07.
+- [ ] Adopt the approved narrow item tooltip concept: taller art area, centered fully fitted item art with safe margins, text pushed down slightly, less unused horizontal space and no stretched/fat card. Place actual weapon type next to damage where Range appeared; remove Range text without removing its gameplay meaning.
+- [ ] Retain the six bottom dots as the summary of the item's genuine six rolled palette colors. With ALT held, hovering the entire generously padded dot-row hitbox reveals the exact six colors in a compact read-only palette panel. Hover an individual swatch (large padded targets, no precision clicking) for accurate color-specific information. Use glorious Prismatic typography only for genuinely Prismatic items; ordinary palette panels and their borders stay understated. Make genuine Prismatic item frames shinier using the existing seeded palette: six white rolls must yield a predominantly brilliant white frame, not unrelated rainbow hues. Preserve all actual rarity, seed and item data; debug preview remains clearly distinguished. Panel closes/updates correctly when ALT is released, mouse leaves the relevant region, or item changes; moving from dots into popup must not flicker or dismiss it. Keep art readable and avoid screen-edge clipping.
+- [ ] Remove labels such as HELM from empty equipment slots, leaving the actual textured empty slot and optional contextual hover/accessibility information. Identify and remove unintended empty black squares beside equipped items rather than hiding legitimate item icons or slot state.
+- [ ] Repair head accessory attachment on the approved body art: masks and other misaligned attachments must fit the actual face/head, following translation, scale, tilt and all directional frames. Keep the working halo intact; adjust horn alignment specifically for diagonals. Audit idle, movement, attack, jump, dodge and preview views, as well as saved equipment compatibility.
 - [ ] Move repetitive key instructions to the controls menu. Show prompts only near valid targets or when contextually needed.
 - [ ] Keep ordinary tooltips compact, ALT advanced information and CTRL comparison; preserve collector-relevant rarity, swatches and inspect functionality.
 - [ ] Subtle optional XP bar, contextual quest indicators, optional damage numbers, configurable HUD visibility, dedicated talent UI.
@@ -103,17 +137,20 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 
 - [ ] Integrate and verify the existing town source and actual painted sprites, routines, chance encounters, hearth, cats, merchant and fountain effects.
 - [ ] Dedicated work, social and gift animations; more random greetings, small talk, disputes, kindness, apologies and interactions with the environment.
-- [ ] Friendships/rivalries, evolving relationships, resident reactions to adventures and player discoveries, dynamic schedules, visits and gathering events.
+- [ ] Friendships/rivalries, evolving relationships, resident reactions to adventures and player discoveries, dynamic schedules, visits and gathering events. Complete the four remaining screenshot milestone categories in the immediate delivery order above before the texture phase.
 - [ ] Traveling merchants, visitors and adventurers, rare inventory, celebrations, supernatural phenomena and unexpected encounters that may unlock optional quests.
 - [ ] More wildlife with believable movement and original art.
 - [ ] Expand functional merchant stock, preview/sell, blacksmith crafting and other services. Keep prices and currency balance provisional until tested.
+- [ ] Give town NPCs new textured, gothic dialogue windows for deliberate player interaction, distinct from unobtrusive overhead ambient chatter. Keep dialogue compact, contextual, optional and safe with input/modal handling.
+- [ ] Start the player with one familiar (safe one-time starter grant for new and existing characters that need it; no duplicate or replacement of owned companions). Provide occasional relevant, clean minimal tips in that familiar's own readable color. Use context/cooldowns and dismiss/suppress repeated advice; no permanent clutter or modal interruption. Support gameplay skills through section 06.
 - [ ] Ambient events should happen without requiring player interaction; prevent repetitive spam, conflicts, blocking or mandatory dialogue. No simulated loot minting. Persist only state that needs to survive a return visit.
 
 ## 10 — Exploration, secrets and dungeons
 
-- [ ] Larger interconnected and genuinely walkable areas with distinct original paintings, meaningful navigation and reciprocal room transitions.
+- [ ] Expand the world map with larger interconnected, genuinely walkable areas, distinct original paintings, meaningful navigation and reciprocal room transitions. Keep the gothic foundation, with a restrained surreal/psychedelic dark-fairytale atmosphere inspired by Alice: Madness Returns (original art and world design, not copied assets). Maintain coherent geography, discoverable routes and clear collision.
 - [ ] Hidden paths, destructible obstacles, rose-hook traversal and object pulling, environmental switches and persistent puzzles.
 - [ ] Optional bosses, secret rooms, environmental storytelling, new enemy families, rare elites and reasons to revisit previous areas.
+- [ ] Make enemies smarter: readable positioning, attack selection, pursuit/disengagement, spacing, obstacle awareness and fair telegraphs. Build genuinely tactical boss fights with distinct patterns, counterplay, phase transitions, encounter-specific decisions and optional high-skill mechanics beyond attacking until health reaches zero. Preserve approachable routine farming and avoid unfair unavoidable attacks. Test phase thresholds, cleanup, status interactions and death/loot/XP exactly once.
 - [ ] Tie discoveries and treasures to exploration rather than mandatory high-skill checks; keep save-safe one-time reward claims and collision verification.
 
 ## 11 — Endgame, replayability and collection
@@ -125,8 +162,10 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 
 ## 12 — Final polish and optimization
 
-- [ ] Original area-specific music and ambient audio; distinct weapon sound, combat particles, physical impact, hitstop on confirmed hits and accessible effects settings.
-- [ ] Texture streaming/cache/import optimization, bounded ambient work, reduced memory, lower-spec graphics profiles and performance budgets.
+- [ ] Original area-specific music and ambient audio; more unique sound cues for weapons, enemies, actions, UI and world events. Add restrained per-enemy/cue pitch variation using a separate presentation RNG and bounded pitch range; preserve readable telegraphs, volume balance, independent settings and gameplay/loot RNG. Avoid stacking excessive simultaneous sounds; pool/reuse audio where appropriate.
+- [ ] Refine combat particles, physical impact, hitstop on confirmed hits and accessible effects settings.
+- [ ] Keep optimization continuous across all milestones, not just at release. Avoid unnecessarily long startup/room loading and frame drops. Profile loading, memory, frame-time spikes and FPS on representative low-spec hardware; use lazy loading/prewarming, shared textures and caches, bounded ambient work, pooled effects and suitable quality profiles. Set measurable budgets from real baselines, test regressions, and avoid claiming zero frame drops without evidence.
+- [ ] Refine existing work continually: inspect actual gameplay and art, fix regressions, improve animation/UI/audio consistency and polish unfinished systems before declaring them complete.
 - [ ] Regression coverage, actual Godot headless and F5 tests, save/backup migration and failure-injection tests; verify supported low-spec hardware.
 - [ ] Release only with required assets included and a cohesive, playable collector-focused RPG slice.
 
@@ -134,13 +173,17 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 
 | Target | Primary focus |
 | --- | --- |
-| v3.26–3.30 | Asset integration, reliability, UI clutter and ALT-only item-level cleanup |
-| v3.31–3.40 | Real textures and animation refinement |
-| v3.41–3.50 | XP and character leveling foundation |
-| v3.51–3.65 | Talent trees and build diversity |
-| v3.66–3.80 | Weapon families and combat |
-| v3.81–3.90 | Equipment, loot and crafting |
-| v3.91–3.99 | World events, exploration and endgame |
+| v3.26–3.30 | **Finish Lanternhaven events:** travelers/merchants, friendships/rivalries, rare celebrations, unexpected quest-potential encounters; refine NPC scale |
+| v3.31–3.40 | **Real textures first:** replace drawn props, terrain, material/weapon surfaces and placeholder art; begin visual refinement |
+| v3.41–3.45 | **Asset integration, reliability and UI cleanup:** pending assets, import/save verification, narrower tooltip, Prismatic and ALT palette hover, empty-slot cleanup, hide level/Range text and remove clutter, textured NPC dialogue |
+| v3.46–3.50 | Animation refinement: replace legacy attacks, fix diagonal actions and head attachments, add alternative poses |
+| v3.51–3.60 | Character XP/leveling foundation, save-safe progression and subtle presentation |
+| v3.61–3.70 | Talent trees, diverse builds, starter familiar, unique familiar support skills and occasional minimal tips |
+| v3.71–3.80 | Weapon classes and distinct base artwork; innate critical chance/attack speed, restricted affix pools and shared status effects |
+| v3.81–3.85 | Equipment, recognizable ground-loot art and rarity hover, loot, crafting and collection refinement |
+| v3.86–3.90 | Smarter enemy AI, tactical bosses, phase transitions and optional challenge encounters |
+| v3.91–3.95 | Expanded gothic/surreal world map, exploration, events, secrets and endgame |
+| v3.96–3.99 | More original sound variety, performance profiling, refinement and full release acceptance |
 | **v4.0** | **Cohesive RPG release, subject to all release gates** |
 
-Prioritize a small collection-safe playable vertical slice over expanding every subsystem at once. Immediate sprint: recover/integrate required assets and verify the existing branch, then remove UI clutter and consolidate item-level presentation; establish the XP data and save foundation once those blockers are resolved. Existing master-roadmap P0 gates take precedence over feature expansion. Scope, version windows and balance may be revised with owner approval; never treat unchecked items as shipped.
+The version ranges are flexible planning windows, not a feature count, fixed deadline or promise. Prioritize a small collection-safe playable vertical slice. Immediate order: complete the four open Lanternhaven event categories, then begin actual texture replacement, then the dedicated integration/reliability/UI phase. Animation work may overlap texture refinement where needed, but no cosmetic expansion bypasses P0 save/import/runtime blockers. Performance and refinement run throughout. The latest owner instruction hides iLvl for now, preserving its future ALT-only design. Maintain existing master-roadmap safeguards; never treat unchecked items as shipped.
