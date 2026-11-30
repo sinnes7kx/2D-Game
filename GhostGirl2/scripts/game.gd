@@ -691,7 +691,7 @@ func _process(_delta: float) -> void:
 		var switch_hint: String = _rose_switch_hint()
 		if switch_hint.is_empty() and player.carrying == null:
 			switch_hint = _rose_weight_hint()
-		ui.set_prompt("G  DROP    Y  THROW" if player.carrying != null else switch_hint)
+		ui.set_prompt("G  DROP    T  THROW" if player.carrying != null else switch_hint)
 	elif current_target.is_in_group("arena_challenge_v279"):
 		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("sepulchre_v266"):
@@ -845,7 +845,7 @@ func interact() -> void:
 				return
 		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect")))
 		if not remark.is_empty():
-			ui.show_pickup(remark, Color("e6ccac"))
+			ui.call("show_town_remark",str(target.get("resident_name")),remark)
 		return
 	if target.is_in_group("town_stash") and can_access_town_stash():
 		ui.call("open_town_stash")
@@ -1650,7 +1650,7 @@ func _open_vesper_market_v323(traveling: bool = false) -> void:
 	var day: int = TOWN_MARKET_V323.day_now()
 	var item: GhostItemData = TOWN_MARKET_V323.offer(day, traveling)
 	var sold: bool = inventory.has_collected(TOWN_MARKET_V323.claim_key(day, traveling))
-	ui.call("open_vesper_market_v323", day, item.display_name, int(inventory.rainbow_balance), sold, traveling)
+	ui.call("open_vesper_market_v323", day, item, int(inventory.rainbow_balance), sold, traveling)
 
 func buy_vesper_market_v323(day: int, traveling: bool = false) -> void:
 	if not can_access_vesper_market_v323(traveling):

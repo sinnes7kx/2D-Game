@@ -3,6 +3,7 @@ const TOWN = preload("res://scenes/rooms/lanternhaven.tscn")
 const ROAD = preload("res://scenes/rooms/westwood_road.tscn")
 const HEARTH = preload("res://scripts/hearth_light_v242.gd")
 const PROP = preload("res://scripts/breakable_container_v241.gd")
+const SOUNDSCAPE = preload("res://scripts/world/room_soundscape.gd")
 func _initialize() -> void:
     call_deferred("_verify")
 
@@ -30,6 +31,19 @@ func _verify() -> void:
         push_error("Forest ambience missing")
         quit(1)
         return
+    var shrine: StaticBody2D = road.get_node("Gameplay/RoadsideShrine")
+    var stonework: Sprite2D = shrine.get_node("Stonework")
+    var footprint: CollisionPolygon2D = shrine.get_node("Footprint")
+    assert(shrine.collision_layer == 2 and shrine.collision_mask == 0)
+    assert(stonework.texture.get_size() == Vector2(768, 512))
+    assert((stonework.get_rect().end * stonework.scale).is_equal_approx(Vector2(132, 0)))
+    var travel_line_y: float = road.get_node("SpawnPoints/From_lanternhaven").position.y
+    for point in footprint.polygon:
+        assert(stonework.get_rect().has_point(point / stonework.scale))
+        assert(shrine.position.y + point.y < travel_line_y - 100.0)
+    var westwood_bed: AudioStreamWAV = SOUNDSCAPE.woodland_bed("westwood_road")
+    assert(westwood_bed != null and westwood_bed.loop_mode == AudioStreamWAV.LOOP_FORWARD)
+    assert(SOUNDSCAPE.woodland_bed("lanternhaven") == null)
     var town_positions: Array[Vector2] = [Vector2(460,1070),Vector2(530,1070),Vector2(1050,1560),Vector2(1120,1560),Vector2(2520,1460),Vector2(2585,1460)]
     for room in [town,road]:
         var containers: Node2D = room.get_node("Gameplay/BreakableContainers")
