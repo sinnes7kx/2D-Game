@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/portal.gd" id="act_portal"]
 [ext_resource type="Script" path="res://scripts/pressure_plate.gd" id="act_plate"]
@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://assets/props/stone_pile.png" id="act_stone"]
 [ext_resource type="Texture2D" path="res://assets/world/cloister.png" id="1_background"]
 [ext_resource type="Texture2D" path="res://assets/world/layers/cloister_foreground.png" id="1_foreground"]
+[ext_resource type="Texture2D" path="res://assets/world/props/cloister_moon_seal.png" id="moon_seal_art"]
 
 [sub_resource type="RectangleShape2D" id="shape_0"]
 size = Vector2(2389, 248)
@@ -141,6 +142,7 @@ interaction_name = "Moonstone crate"
 [node name="Seal" type="Node2D" parent="Gameplay/Plates"]
 position = Vector2(1840, 1285)
 script = ExtResource("act_plate")
+seal_art = ExtResource("moon_seal_art")
 
 [node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
 

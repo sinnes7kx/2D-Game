@@ -15,6 +15,31 @@ func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
+    # Keep authored world art, anchor positions/radii and reward identity.
+    var hollow: Node2D = HOLLOW.instantiate() as Node2D
+    var brook: Node2D = BROOK.instantiate() as Node2D
+    assert(hollow.get_node("PaintedRoom").texture.resource_path == "res://assets/world/briar_hollow.png")
+    assert(brook.get_node("PaintedRoom").texture.resource_path == "res://assets/world/weeping_brook.png")
+    assert(brook.get_node("ForegroundFoliage").texture.resource_path == "res://assets/world/layers/weeping_brook_foreground.png")
+    for room in [hollow, brook]:
+        var anchors: Node = room.get_node("Gameplay/HookAnchors")
+        assert(anchors.get_child_count() == (3 if room == hollow else 5))
+        for anchor in anchors.get_children():
+            var art: Texture2D = anchor.get("anchor_art")
+            assert(art != null and art.get_size() == Vector2(144, 144))
+            assert(art.resource_path.ends_with("briar_root_anchor.png" if room == hollow else "brook_moss_anchor.png"))
+            assert(float(anchor.get("hover_radius")) == 29.0)
+    var bell: Node2D = hollow.get_node("Gameplay/V202WorldPuzzles/ResonantBellstone")
+    var bell_art: Texture2D = bell.get("puzzle_art")
+    assert(bell_art.get_size() == Vector2(144, 176))
+    assert(bell.position == Vector2(1780, 890) and bell.get("discovery_id") == "v202_briar_bellstone")
+    for coffer in hollow.get_node("Gameplay/TreasureChests").get_children():
+        var closed: Texture2D = coffer.get("closed_art")
+        var opened: Texture2D = coffer.get("opened_art")
+        assert(closed != null and opened != null and closed != opened)
+        assert(closed.get_size() == Vector2(144, 144) and opened.get_size() == Vector2(144, 144))
+    hollow.free()
+    brook.free()
     for scene in [WOODS, HOLLOW, BROOK]:
         var room: Node2D = scene.instantiate() as Node2D
         root.add_child(room)

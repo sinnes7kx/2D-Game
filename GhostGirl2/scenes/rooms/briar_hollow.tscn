@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/world/briar_hollow.png" id="background"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
@@ -24,6 +24,10 @@
 [ext_resource type="Texture2D" path="res://assets/ui/headpieces/v202_starfall_diadem.svg" id="v202_starfall_diadem_icon"]
 
 [ext_resource type="Script" path="res://scripts/world_puzzle_v202.gd" id="v202_puzzle"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_root_anchor.png" id="briar_anchor_art"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_resonant_bellstone.png" id="bellstone_art"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer.png" id="coffer_art"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="coffer_open_art"]
 
 [sub_resource type="RectangleShape2D" id="col0"]
 size = Vector2(3072, 140)
@@ -184,6 +188,8 @@ opened = true
 
 [node name="FirstWandCoffer" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
 position = Vector2(1000, 1110)
+closed_art = ExtResource("coffer_art")
+opened_art = ExtResource("coffer_open_art")
 chest_id = "briar_hollow_firstwandcoffer"
 loot_data = ExtResource("item_briar_wand")
 loot_seed = 81264
@@ -191,6 +197,8 @@ guaranteed_quality = "magic"
 
 [node name="RosewoodChest" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
 position = Vector2(2500, 1060)
+closed_art = ExtResource("coffer_art")
+opened_art = ExtResource("coffer_open_art")
 chest_id = "briar_hollow_rosewoodchest"
 loot_data = ExtResource("item_thornlace_dress")
 loot_seed = 92048
@@ -198,6 +206,8 @@ guaranteed_quality = "rare"
 
 [node name="MoonGemCache" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
 position = Vector2(650, 850)
+closed_art = ExtResource("coffer_art")
+opened_art = ExtResource("coffer_open_art")
 chest_id = "briar_hollow_moongemcache"
 loot_data = ExtResource("item_moon_gem")
 loot_seed = 33444
@@ -212,14 +222,17 @@ drop_quality = "magic"
 [node name="RoseAnchor0" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(730, 690)
 script = ExtResource("anchor")
+anchor_art = ExtResource("briar_anchor_art")
 
 [node name="RoseAnchor1" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(2110, 655)
 script = ExtResource("anchor")
+anchor_art = ExtResource("briar_anchor_art")
 
 [node name="RoseAnchor2" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(2400, 1240)
 script = ExtResource("anchor")
+anchor_art = ExtResource("briar_anchor_art")
 
 [node name="BehindWeepingWillow" type="Marker2D" parent="Gameplay/FutureSecrets"]
 position = Vector2(2900, 900)
@@ -325,12 +338,15 @@ scale = Vector2(0.53, 0.53)
 position = Vector2(1780, 890)
 script = ExtResource("v202_puzzle")
 puzzle_kind = "bell_stone"
+puzzle_art = ExtResource("bellstone_art")
 discovery_id = "v202_briar_bellstone"
 reward_chest_path = NodePath("../../TreasureChests/ResonantBellstoneReward")
 
 [node name="ResonantBellstoneReward" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
 position = Vector2(1890, 1010)
 visible = false
+closed_art = ExtResource("coffer_art")
+opened_art = ExtResource("coffer_open_art")
 chest_id = "v202_briar_bellstone_reward_claimed"
 loot_data = ExtResource("item_briar_wand")
 loot_seed = 202180

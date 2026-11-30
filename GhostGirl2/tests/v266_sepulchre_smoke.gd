@@ -12,6 +12,32 @@ class StubGame:
 	var ui: Node
 
 func _initialize() -> void:
+	# Presentation-only regressions: keep the original paintings, coordinates,
+	# relay sequence, collision radii, and the opt-in seal texture.
+	var gallery: Node2D = preload("res://scenes/rooms/crypt_gallery.tscn").instantiate()
+	assert(gallery.get_node("PaintedRoom").texture.resource_path == "res://assets/world/crypt_gallery.png")
+	assert(gallery.get_node("ForegroundCanopy").texture.resource_path == "res://assets/world/layers/crypt_gallery_foreground.png")
+	var bell_art: Texture2D = preload("res://assets/world/props/gallery_rose_chime.png")
+	assert(bell_art.get_size() == Vector2(128, 160))
+	var bell_positions: Array[Vector2] = [Vector2(1050, 1160), Vector2(1190, 1040), Vector2(1330, 1160)]
+	for i in range(3):
+		var bell: Node2D = gallery.get_node("Gameplay/V147RoseRelay/Bells/Chime" + str(i + 1))
+		assert(bell.position == bell_positions[i] and int(bell.get("sequence_number")) == i + 1)
+		var shape: CircleShape2D = bell.get_node("HookBody/CollisionShape2D").shape
+		assert(shape.radius == 24.0)
+	gallery.free()
+	var cloister: Node2D = preload("res://scenes/rooms/cloister.tscn").instantiate()
+	assert(cloister.get_node("PaintedRoom").texture.resource_path == "res://assets/world/cloister.png")
+	assert(cloister.get_node("ForegroundCanopy").texture.resource_path == "res://assets/world/layers/cloister_foreground.png")
+	var seal: Node2D = cloister.get_node("Gameplay/Plates/Seal")
+	var seal_art: Texture2D = seal.get("seal_art")
+	assert(seal_art.resource_path == "res://assets/world/props/cloister_moon_seal.png")
+	assert(seal_art.get_size() == Vector2(192, 192))
+	assert(seal.position == Vector2(1840, 1285) and not bool(seal.get("activated")))
+	var ordinary_plate: Node2D = preload("res://scripts/pressure_plate.gd").new()
+	assert(ordinary_plate.get("seal_art") == null)
+	ordinary_plate.free()
+	cloister.free()
 	assert(TRIAL.recipe(3,2).has("graveguard"))
 	assert(TRIAL.recipe(3,3)[0]=="elite_graveguard")
 	assert(HUNTER.graveguard_contact(Vector2(140,0),Vector2.RIGHT,122.0))
