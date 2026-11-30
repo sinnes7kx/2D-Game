@@ -109,7 +109,7 @@ theme_override_styles/normal = SubResource("SlotIron")
 theme_override_styles/pressed = SubResource("SlotHover")
 theme_override_styles/hover = SubResource("SlotHover")
 theme_override_styles/disabled = SubResource("SlotEmpty")
-text = "HEAD ACCESSORY"
+text = ""
 expand_icon = true
 
 [node name="Companion" type="Button" parent="Layout/EquipmentSlots"]
@@ -124,7 +124,7 @@ theme_override_styles/normal = SubResource("SlotIron")
 theme_override_styles/pressed = SubResource("SlotHover")
 theme_override_styles/hover = SubResource("SlotHover")
 theme_override_styles/disabled = SubResource("SlotEmpty")
-text = "COMPANION"
+text = ""
 expand_icon = true
 
 [node name="Helm" type="Button" parent="Layout/EquipmentSlots"]
@@ -140,7 +140,7 @@ theme_override_styles/normal = SubResource("SlotIron")
 theme_override_styles/pressed = SubResource("SlotHover")
 theme_override_styles/hover = SubResource("SlotHover")
 theme_override_styles/disabled = SubResource("SlotEmpty")
-text = "HELM"
+text = ""
 expand_icon = true
 
 [node name="Dress" type="Button" parent="Layout/EquipmentSlots" unique_id=1340228098]
@@ -156,7 +156,7 @@ theme_override_styles/normal = SubResource("SlotIron")
 theme_override_styles/pressed = SubResource("SlotHover")
 theme_override_styles/hover = SubResource("SlotHover")
 theme_override_styles/disabled = SubResource("SlotEmpty")
-text = "DRESS"
+text = ""
 expand_icon = true
 
 [node name="Trinket" type="Button" parent="Layout/EquipmentSlots" unique_id=720210023]
@@ -172,7 +172,7 @@ theme_override_styles/normal = SubResource("SlotIron")
 theme_override_styles/pressed = SubResource("SlotHover")
 theme_override_styles/hover = SubResource("SlotHover")
 theme_override_styles/disabled = SubResource("SlotEmpty")
-text = "TRINKET"
+text = ""
 expand_icon = true
 
 [node name="Charm" type="Button" parent="Layout/EquipmentSlots" unique_id=1100446088]
@@ -188,7 +188,7 @@ theme_override_styles/normal = SubResource("SlotIron")
 theme_override_styles/pressed = SubResource("SlotHover")
 theme_override_styles/hover = SubResource("SlotHover")
 theme_override_styles/disabled = SubResource("SlotEmpty")
-text = "CHARM"
+text = ""
 expand_icon = true
 
 [node name="Wand" type="Button" parent="Layout/EquipmentSlots" unique_id=1143376054]
@@ -204,7 +204,7 @@ theme_override_styles/normal = SubResource("SlotIron")
 theme_override_styles/pressed = SubResource("SlotHover")
 theme_override_styles/hover = SubResource("SlotHover")
 theme_override_styles/disabled = SubResource("SlotEmpty")
-text = "WAND"
+text = ""
 expand_icon = true
 
 [node name="Sword" type="Button" parent="Layout/EquipmentSlots" unique_id=1376239204]
@@ -219,7 +219,7 @@ theme_override_styles/normal = SubResource("SlotIron")
 theme_override_styles/pressed = SubResource("SlotHover")
 theme_override_styles/hover = SubResource("SlotHover")
 theme_override_styles/disabled = SubResource("SlotEmpty")
-text = "SWORD"
+text = ""
 expand_icon = true
 
 [node name="FooterTitle" type="Label" parent="Layout" unique_id=136002118]

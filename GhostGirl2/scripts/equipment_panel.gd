@@ -51,25 +51,22 @@ func _ready() -> void:
 		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("d5b79b")))
 		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("a59a98")))
 		button.focus_mode=Control.FOCUS_NONE
-		button.add_theme_font_size_override("font_size",15 if SLOT_NAMES[i]=="wings" else 17)
+		button.text=""
+		button.tooltip_text=empty_slot_hint(SLOT_NAMES[i])
+		button.disabled=true
 		button.pressed.connect(_on_slot_pressed.bind(SLOT_NAMES[i]))
 		button.mouse_entered.connect(_on_slot_hovered.bind(SLOT_NAMES[i]))
 		button.mouse_exited.connect(_on_slot_hover_cleared)
-		# A real enamel palette chip for equipped equipment, independent from rarity.
-		var swatch: ColorRect = ColorRect.new()
-		swatch.name = "PaletteSwatch"
-		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		swatch.anchor_left = 1.0
-		swatch.anchor_right = 1.0
-		swatch.anchor_top = 1.0
-		swatch.anchor_bottom = 1.0
-		swatch.offset_left = -17.0
-		swatch.offset_right = -7.0
-		swatch.offset_top = -17.0
-		swatch.offset_bottom = -7.0
-		swatch.visible = false
-		button.add_child(swatch)
 		button.resized.connect(_resize_prismatic_slot.bind(button))
+
+# Empty slots stay visually silent, but retain contextual identification.
+static func empty_slot_hint(key: String) -> String:
+	match key:
+		"wings": return "Head accessory"
+		"helm": return "Tiara / Diadem"
+		"companion": return "Familiar"
+		"sword": return "Weapon"
+		_: return key.capitalize()
 
 func _resize_prismatic_slot(button: Button) -> void:
 	var frame: ColorRect=button.get_node_or_null("PrismaticSlot") as ColorRect
@@ -105,19 +102,14 @@ func refresh() -> void:
 		var button: Button = slots.get_node(SLOT_NAMES[i].capitalize()) as Button
 		var item: Variant = inventory.get_equipped(key)
 		button.icon = _display_icon(item) if item != null and item.definition != null else null
-		button.text = ("HEAD ACCESSORY" if key == "wings" else ("FAMILIAR" if key=="companion" else key.to_upper())) if item == null else ""
-		button.tooltip_text = ""
+		button.text = ""
+		button.tooltip_text = empty_slot_hint(key) if item==null else ""
 		button.disabled = item == null
 		button.modulate = Color.WHITE
 		SLOT_FRAME.bind(button,"PrismaticSlot",Rect2(Vector2(2,2),button.size-Vector2(4,4)),item)
 		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE if item==null else Color.WHITE.lerp(item.quality_color(),0.20)))
 		# Full item details use the HUD's cursor-following tooltip. Prevent a
 		# second Godot-native button tooltip from overlapping it.
-		var swatch: ColorRect = button.get_node_or_null("PaletteSwatch") as ColorRect
-		if swatch != null:
-			swatch.visible = item != null
-			if item != null:
-				swatch.color = item.palette_color()
 		if item != null:
 			var label: String = "Head Accessory" if key == "wings" else ("Tiara / Diadem" if key == "helm" else key.capitalize())
 			active.append("%s: %s  ·  %s" % [label, item.display_name(), item.quality.capitalize()])

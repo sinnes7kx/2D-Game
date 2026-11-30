@@ -27,6 +27,19 @@ func _verify() -> void:
 	panel.call("bind_inventory", inv)
 	panel.show()
 	await process_frame
+	# Real equipped and empty buttons, not a second mock UI. The visible
+	# item art remains, the redundant palette chip is removed, and only
+	# empty slots expose a native hint. Existing inventory signals stay.
+	var slot_root: Control=panel.get_node("Layout/EquipmentSlots")
+	for key in ["Wings","Companion","Helm","Dress","Trinket","Charm","Wand","Sword"]:
+		var button: Button=slot_root.get_node(key)
+		assert(button.text.is_empty())
+		assert(button.get_node_or_null("PaletteSwatch")==null)
+		assert(button.get_theme_stylebox("disabled") is StyleBoxTexture)
+		if key=="Sword":
+			assert(button.icon!=null and not button.disabled and button.tooltip_text.is_empty())
+		else:
+			assert(button.icon==null and button.disabled and not button.tooltip_text.is_empty())
 	var preview: SubViewportContainer = panel.get_node("Layout/EquipmentSlots/LiveEquipmentPreview")
 	var actor: CharacterBody2D = preview.get("actor")
 	if actor == null or not actor.is_inside_tree() or actor.is_in_group("ghost_girl_player") or actor.collision_layer != 0 or actor.collision_mask != 0 or actor.is_physics_processing() or actor.is_processing_unhandled_input():
