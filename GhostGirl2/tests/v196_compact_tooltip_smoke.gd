@@ -56,6 +56,10 @@ func _verify() -> void:
     assert(item.collector_appearance()["six_white"])
     assert(item.all_stats() == stats)
 
+    item.sockets = 2
+    item.socketed = [{"name":"Thorn Rune","id":"thorn_rune"},{"name":"Thorn Rune","id":"thorn_rune"}]
+    assert(not MARKUP.item_info(item,true,true).contains("Thorn Rune"))
+    assert(MARKUP.item_info(item,true,false).count("Thorn Rune") == 2)
     var popup: Control = POPUP.instantiate()
     root.add_child(popup)
     popup.call("display_item", item, null, false)
@@ -68,7 +72,12 @@ func _verify() -> void:
     assert(strip.get("colors") == MARKUP.cosmetic_indicator(item))
     assert(strip.custom_minimum_size.y == 36.0)
     assert(strip.mouse_filter == Control.MOUSE_FILTER_IGNORE)
-    assert(hover_body.text.contains("[i]") and hover_body.get_theme_font("italics_font") == MARKUP.flavour_font())
+    var flavour: RichTextLabel = popup.get_node("Columns/Current/Layout/Flavour")
+    assert(flavour.text.contains("[i]") and flavour.get_theme_font("italics_font") == MARKUP.flavour_font())
+    var socket_strip: Control = popup.get_node("Columns/Current/Layout/SocketStrip")
+    assert(socket_strip.visible and socket_strip.custom_minimum_size.y == 30.0)
+    assert(socket_strip.get("filled_count") == 2 and socket_strip.tooltip_text.is_empty())
+    assert(not hover_body.text.contains("Thorn Rune") and not flavour.text.contains("Thorn Rune"))
     assert(MARKUP.item_info(item,false,true,false).contains(MARKUP.escape(item.definition.description.strip_edges())))
     await process_frame
     await process_frame
@@ -96,6 +105,10 @@ func _verify() -> void:
     popup.call("set_pinned", true)
     await process_frame
     assert(strip.mouse_filter == Control.MOUSE_FILTER_STOP)
+    assert(socket_strip.mouse_filter == Control.MOUSE_FILTER_STOP)
+    assert(socket_strip.tooltip_text.count("Thorn Rune") == 2)
+    popup.call("display_item",item,null,true)
+    assert(not hover_body.text.contains("Thorn Rune") and socket_strip.tooltip_text.count("Thorn Rune") == 2)
     var swatch: Rect2=strip.call("swatch_rect",0)
     assert(swatch.size.x == 24.0 and swatch.size.y >= 36.0)
     var prior_size: Vector2=strip.size
@@ -118,6 +131,7 @@ func _verify() -> void:
     assert(not help.visible)
     popup.call("set_pinned",false)
     assert(strip.mouse_filter == Control.MOUSE_FILTER_IGNORE and strip.call("hover_caption") == "")
+    assert(socket_strip.mouse_filter == Control.MOUSE_FILTER_IGNORE and socket_strip.tooltip_text.is_empty())
     popup.free()
     print("PASS: compact tooltip, padded six-dot palette, genuine Prismatic hover and Alt-pinned skill hover")
     quit(0)

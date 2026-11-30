@@ -61,6 +61,8 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Extend the compact tooltip with a stable full-width 36px palette strip: each of the six unchanged dots has a 24px-wide hit cell and the entire row responds while ALT pins the card. Show minimal serif Prismatic only for genuine rarity, otherwise Palette, and exact hex on a swatch cell. No new permanent title or scroll region. Unique descriptions always visible on hover with a warmer serif italic font. Existing Inspect markup preserved. Authored source checks; F5 pending.
 
+- Socket contents now appear only on hover over a dedicated 30px-high padded socket row in the ALT-pinned compact card. Names never enter the compact body; repeated runes stay distinct, empty sockets are identified, and Inspect remains unchanged. Preserve socket/flavour/palette ordering and non-scrolling sizing. Source regression assertions added; runtime pending.
+
 ### Phase 01 foundation validation recovery (2026-11-30)
 
 - Restore the missing cardinal ranged smoke registration (104 scripts now registered exactly once), refresh four stale offline checks against the current shared glow/wand/impact implementations, and remove 79 observed stale external texture UID hints while preserving resource paths and content. No item rolls, save schema or gameplay code changes.

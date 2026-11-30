@@ -195,7 +195,7 @@ static func weapon_category(style: String) -> String:
 		"blade":"SWORD","sword":"SWORD"
 	}.get(style,"WEAPON"))
 
-static func item_info(item: Variant, advanced: bool = false, hover_layout: bool = false, inline_palette: bool = true) -> String:
+static func item_info(item: Variant, advanced: bool = false, hover_layout: bool = false, inline_palette: bool = true, inline_sockets: bool = true, inline_flavour: bool = true) -> String:
 	if item == null or item.definition == null:
 		return ""
 	var out: Array[String] = []
@@ -251,7 +251,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	if not ability.is_empty():
 		var parts: PackedStringArray = ability.split(" · ", true, 1)
 		out.append(_hover_center("[url=skill:granted][font_size=14][color=%s]Grants %s[/color][/font_size][/url]" % [GOLD,escape(parts[0])],true) if hover_layout else "[url=skill:granted][font_size=15][color=#ffffff]Grants %s[/color][/font_size][/url]" % escape(parts[0]))
-	if int(item.sockets) > 0:
+	if int(item.sockets) > 0 and inline_sockets:
 		if hover_layout:
 			var rings: Array[String] = []
 			for i in range(int(item.sockets)):
@@ -259,28 +259,40 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 			out.append("[center][font_size=25]"+ "  ".join(rings)+"[/font_size][/center]")
 		else:
 			out.append("[font_size=13][color=%s]◈  SOCKETS (%d/%d)[/color][/font_size]" % [GOLD, item.socketed.size(), item.sockets])
-		for jewel in item.socketed:
-			var name: String = str(jewel.get("name", "Gem"))
-			var special: bool = str(jewel.get("id", "")) in ["malady_jewel", "delirium_jewel", "exile_jewel"]
-			if special:
-				out.append("[font_size=14][color=%s]◆ %s[/color][/font_size]" % [GOLD, escape(name)])
-			elif advanced:
-				out.append(_label("◇ " + name))
+		# Socket contents are hover-only on compact cards, even when ALT is held.
+		# Retain the detailed Inspect representation.
+		if not hover_layout:
+			for jewel in item.socketed:
+				var name: String = str(jewel.get("name", "Gem"))
+				var special: bool = str(jewel.get("id", "")) in ["malady_jewel", "delirium_jewel", "exile_jewel"]
+				if special:
+					out.append("[font_size=14][color=%s]◆ %s[/color][/font_size]" % [GOLD, escape(name)])
+				elif advanced:
+					out.append(_label("◇ " + name))
 	if item_class in ["gem", "rune"]:
 		out.append(_hover_stat(float(item.definition.socket_bonus_value), GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id)) if hover_layout else "[font_size=14][color=#ffffff]+%.1f%% %s[/color][/font_size]" % [item.definition.socket_bonus_value, escape(GhostPaletteLibrary.stat_label(item.definition.socket_bonus_id))])
 	if slot == "dress" and item.is_ethereal_dress():
 		out.append("[color=#c1d8e4]Ethereal[/color]")
-	var flavor: String = str(item.definition.description).strip_edges()
-	if item.quality=="unique" and str(item.definition.item_id)=="rosemirror_twinblade_v170":
-		flavor="A rose remembers every wound."
-	var show_flavour: bool = advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))
-	if show_flavour and not flavor.is_empty():
-		out.append(_hover_center("[font_size=14][color=#c8b29d][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout))
+	if inline_flavour:
+		var flavour: String = flavour_markup(item,advanced,hover_layout)
+		if not flavour.is_empty():
+			out.append(flavour)
 	if inline_palette:
 		var dots: String = _cosmetic_dots(item)
 		if not dots.is_empty():
 			out.append("[center]"+dots+"[/center]")
 	return "\n".join(out)
+
+static func flavour_markup(item: Variant, advanced: bool, hover_layout: bool) -> String:
+	if item == null or item.definition == null:
+		return ""
+	var flavor: String = str(item.definition.description).strip_edges()
+	if item.quality=="unique" and str(item.definition.item_id)=="rosemirror_twinblade_v170":
+		flavor="A rose remembers every wound."
+	var show_flavour: bool = advanced or (hover_layout and (item.quality=="unique" or item.definition.unique))
+	if show_flavour and not flavor.is_empty():
+		return _hover_center("[font_size=14][color=#c8b29d][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout)
+	return ""
 
 static func impact_text(_item: Variant) -> String:
 	return "" # Compatibility for older callers; never display hit effect labels.
