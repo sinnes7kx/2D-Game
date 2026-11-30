@@ -1,11 +1,11 @@
 extends CanvasLayer
-## One reusable overlay between the world grade and HUD. Visual feedback only.
+## Player-only blindness penalty between world grade and HUD.
 const SHADER=preload("res://assets/effects/light_vignette.gdshader")
 const FX=preload("res://scripts/fx_intensity_v1924.gd")
-const DURATION: float=0.90
-const ATTACK: float=0.15
-const COOLDOWN: float=1.15
-const MAX_ALPHA: float=0.18
+const DURATION: float=2.0
+const ATTACK: float=0.20
+const COOLDOWN: float=3.0
+const MAX_ALPHA: float=0.62
 var age: float=DURATION
 var cooldown_left: float=0.0
 var overlay: ColorRect
@@ -26,7 +26,7 @@ func _ready() -> void:
 static func envelope(seconds: float) -> float:
 	if seconds<0.0 or seconds>=DURATION:
 		return 0.0
-	return smoothstep(0.0,ATTACK,seconds)*(1.0-smoothstep(ATTACK,DURATION,seconds))
+	return smoothstep(0.0,ATTACK,seconds)*(1.0-smoothstep(1.45,DURATION,seconds))
 
 static func opacity(seconds: float, intensity: float) -> float:
 	return MAX_ALPHA*envelope(seconds)*clampf(intensity,0.0,1.0)

@@ -90,6 +90,8 @@ func _set_storm_rain(intensity: float) -> void:
 
 const ELEMENTAL_BURN=preload("res://scripts/combat/elemental_burn.gd")
 var elemental_burn: RefCounted
+const LIGHT_BLIND=preload("res://scripts/combat/light_blindness.gd")
+var light_blind_clock: float=0.0
 
 func _physics_process(delta: float) -> void:
     if Engine.is_editor_hint() or not awakened or defeated:
@@ -107,6 +109,11 @@ func _physics_process(delta: float) -> void:
     poise = maxf(0.0, poise - delta * 12.0)
     var girl: CharacterBody2D = get_tree().get_first_node_in_group("ghost_girl_player") as CharacterBody2D
     if girl == null:
+        return
+    light_blind_clock=LIGHT_BLIND.advance(light_blind_clock,delta)
+    if LIGHT_BLIND.active(light_blind_clock):
+        velocity=LIGHT_BLIND.wander(chosen_direction,light_blind_clock)*(move_speed * slow_factor)*0.22
+        move_and_slide()
         return
     aggro_player = girl
     var towards: Vector2 = girl.global_position - global_position
@@ -170,7 +177,7 @@ func _resolve_attack(girl: CharacterBody2D) -> void:
         hits = false
     if hits and _can_see(girl):
         var amount: float = swipe_damage if attack_kind == 0 else (shockwave_damage if attack_kind == 1 else beam_damage)
-        girl.call("receive_damage", amount, global_position)
+        girl.call("receive_damage", amount, global_position, 3 if attack_kind==2 else -1)
     flash_left = 0.17
     _release_attack_echo()
 
@@ -211,6 +218,15 @@ func offers_backstep_counter(player_position: Vector2) -> bool:
 
 func spell_aim_point() -> Vector2:
     return global_position + Vector2(0, -50)
+
+func apply_light_blindness() -> bool:
+    if not awakened or defeated or health<=0.0 or is_queued_for_deletion() or light_blind_clock>0.0:
+        return false
+    light_blind_clock=LIGHT_BLIND.TOTAL
+    mode = 0
+    windup_left = 0.0
+    aggro_player = null
+    return true
 
 func apply_elemental_burn(total_damage: float) -> void:
     if not awakened or defeated or health<=0.0 or is_queued_for_deletion():
@@ -312,6 +328,7 @@ func _process(delta: float) -> void:
         queue_redraw()
 
 func _draw() -> void:
+    LIGHT_BLIND.draw_marker(self,Vector2(0,-100),light_blind_clock)
     if defeated or (not awakened and not Engine.is_editor_hint()):
         return
     var hurt: Color = Color("f3b4c4") if flash_left > 0.0 else Color("b2a0bd")

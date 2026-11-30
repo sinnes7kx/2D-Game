@@ -1180,6 +1180,10 @@ func _advance_spell(delta: float) -> void:
 		_update_hand()
 
 func reset_action_state() -> void:
+	if is_instance_valid(world):
+		var feedback: Node=world.get_node_or_null("LightVignette")
+		if is_instance_valid(feedback):
+			feedback.call("clear")
 	preload("res://scripts/ui/level_up_effect.gd").clear_on(self)
 	parry_left = 0.0
 	_clear_seraph_v292()
@@ -1240,7 +1244,7 @@ func reset_action_state() -> void:
 	hand.position = _hand_position_for_facing()
 	_play_if_changed(_weapon_motion_prefix(false) + facing_name)
 
-func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO) -> void:
+func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO, element: int = -1) -> void:
 	# I-frame contacts must not cancel a bow charge or punish valid dodges.
 	if invulnerable_time > 0.0:
 		return
@@ -1305,6 +1309,15 @@ func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO) ->
 		world.ui.call("set_expression","crying" if health<=maximum_health()*0.20 else "worried",1.3 if health<=maximum_health()*0.20 else 0.75)
 	if health <= 0.0:
 		world.return_after_defeat()
+	elif amount>0.0 and element==3:
+		apply_light_blindness()
+
+func apply_light_blindness() -> void:
+	if not is_instance_valid(world):
+		return
+	var feedback: Node=world.get_node_or_null("LightVignette")
+	if is_instance_valid(feedback):
+		feedback.call("trigger")
 
 func _stat(id: String) -> float:
 	if world == null or world.inventory == null:

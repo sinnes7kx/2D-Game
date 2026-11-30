@@ -146,7 +146,8 @@ func _physics_process(delta: float) -> void:
 			var material: String = ARROW_AUDIO.material_for(target, "flesh")
 			target.call("hit", ARCHERY_ENV.impact_power(damage,ignited_v272), UNIQUE_ELEMENTS.stagger_power(contact_stagger_v276(),fixed_element))
 			confirmed_contact_v276(target,point)
-			_light_feedback()
+			if fixed_element==3 and is_instance_valid(target) and not target.is_queued_for_deletion() and target.has_method("apply_light_blindness"):
+				target.call("apply_light_blindness")
 			if fixed_element==1 and is_instance_valid(target) and not target.is_queued_for_deletion() and target.has_method("apply_elemental_burn"):
 				target.call("apply_elemental_burn", damage*0.10)
 			if ARCHERY_ENV.effective_element(element_index,ignited_v272) == 2 and target.has_method("apply_frost_slow") and is_instance_valid(target) and not target.is_queued_for_deletion():
@@ -188,17 +189,6 @@ func _physics_process(delta: float) -> void:
 		else:
 			queue_free()
 
-# Only actual fixed-Light hits and accepted puzzle contacts call this.
-func _light_feedback() -> void:
-	if fixed_element!=3 or not is_inside_tree():
-		return
-	var root: Node=get_tree().current_scene
-	if not is_instance_valid(root):
-		return
-	var feedback: Node=root.get_node_or_null("LightVignette")
-	if is_instance_valid(feedback):
-		feedback.call("trigger")
-
 func _begin_return() -> void:
 	returning = true
 	range_left = 950.0
@@ -215,8 +205,7 @@ func _reveal_hidden_near_sweep(start: Vector2, end: Vector2) -> void:
 			continue
 		var t: float = clampf((node.global_position - start).dot(line) / line.length_squared(), 0.0, 1.0)
 		var closest: Vector2 = start + line * t
-		if bool(node.call("reveal_from_light", closest)):
-			_light_feedback()
+		node.call("reveal_from_light", closest)
 
 func _freeze_water_on_sweep(start: Vector2, end: Vector2) -> bool:
 	for water in get_tree().get_nodes_in_group("water_body"):
@@ -257,7 +246,6 @@ func _check_world_elements(start: Vector2, end: Vector2) -> bool:
 			var contact_ignited: bool = _fire_at_v272(start,contact)
 			if bool(candidate.call("on_elemental_arrow_hit", ARCHERY_ENV.effective_element(element_index,contact_ignited), formation_index, charged, launched_in_air)):
 				ignited_v272=contact_ignited
-				_light_feedback()
 				_impact(contact, material)
 				queue_free()
 				return true
@@ -283,7 +271,6 @@ func _check_elemental_targets(start: Vector2, end: Vector2) -> bool:
 			var contact_ignited: bool = _fire_at_v272(start,hit_point)
 			if bool(target.call("on_elemental_arrow_hit", ARCHERY_ENV.effective_element(element_index,contact_ignited), formation_index, charged, launched_in_air)):
 				ignited_v272=contact_ignited
-				_light_feedback()
 				_impact(hit_point, "magic")
 				queue_free()
 				return true

@@ -42,6 +42,8 @@ func _ready() -> void:
 
 const ELEMENTAL_BURN=preload("res://scripts/combat/elemental_burn.gd")
 var elemental_burn: RefCounted
+const LIGHT_BLIND=preload("res://scripts/combat/light_blindness.gd")
+var light_blind_clock: float=0.0
 
 func _physics_process(delta: float) -> void:
     if Engine.is_editor_hint():
@@ -62,6 +64,11 @@ func _physics_process(delta: float) -> void:
     disturbance_left = maxf(0.0, disturbance_left - delta)
     fire_alert_left = maxf(0.0, fire_alert_left - delta)
     hit_flash = maxf(0.0, hit_flash - delta)
+    light_blind_clock=LIGHT_BLIND.advance(light_blind_clock,delta)
+    if LIGHT_BLIND.active(light_blind_clock):
+        velocity=LIGHT_BLIND.wander(heading,light_blind_clock)*(chase_speed * slow_factor)*0.22
+        move_and_slide()
+        return
     var to_girl: Vector2 = girl.global_position - global_position
     var distance: float = to_girl.length()
     if stagger > 0.0:
@@ -147,6 +154,16 @@ func apply_frost_slow(seconds: float, speed_factor: float) -> void:
     slow_left = maxf(slow_left, seconds)
     slow_factor = minf(slow_factor, clampf(speed_factor, 0.38, 1.0))
 
+func apply_light_blindness() -> bool:
+    if health<=0.0 or is_queued_for_deletion() or light_blind_clock>0.0:
+        return false
+    light_blind_clock=LIGHT_BLIND.TOTAL
+    windup = 0.0
+    recovery = 0.0
+    hurt_once = true
+    disturbance_left = 0.0
+    return true
+
 func apply_elemental_burn(total_damage: float) -> void:
     if health<=0.0 or is_queued_for_deletion():
         return
@@ -196,6 +213,7 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
         burst.global_position = global_position + Vector2(0, -25)
 
 func _draw() -> void:
+    LIGHT_BLIND.draw_marker(self,Vector2(0,-66),light_blind_clock)
     # v1.30: each enemy now has four separately illustrated frames.
     # Movement, damage and telegraphs remain in this script; the texture is
     # only presentation and cannot change hit counts or collision geometry.
