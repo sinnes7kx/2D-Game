@@ -91,7 +91,7 @@ static func draw_blunt(canvas: Node2D, grip: Vector2, head: Vector2, profile: Di
 		var b: Vector2 = outline[(i + 1) % outline.size()]
 		var lit: float = clampf(0.5 + (a-center).normalized().dot(-n) * 0.36, 0.0, 1.0)
 		canvas.draw_colored_polygon(PackedVector2Array([center, a, b]), shade.lerp(steel, lit))
-	ART.draw_head_material(canvas,outline,axis,profile)
+	ART.draw_head_material(canvas,outline,axis,profile,time)
 	var closed: PackedVector2Array = outline.duplicate()
 	closed.append(closed[0])
 	canvas.draw_polyline(closed, shade.darkened(0.2), 1.1, true)

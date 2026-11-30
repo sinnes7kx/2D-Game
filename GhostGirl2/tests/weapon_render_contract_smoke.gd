@@ -46,6 +46,38 @@ func _initialize() -> void:
 	chrome_item.chrome_v1=true
 	chrome_item.apply_appearance_snapshot(chrome_look)
 	assert(chrome_item.has_chrome() and chrome_item.all_stats()==chrome_stats)
+	# New families must retain a real birth finish, never acquire it on load.
+	var heavy_chrome_paths: Array[String]=[
+		"res://items/lunar_vigil_halberd.tres",
+		"res://items/gravebell_maul_v170.tres",
+		"res://items/v203_nightchain_flail.tres",
+		"res://items/rose_reaper_scythe.tres",
+		"res://items/briar_hatchet_v283.tres"]
+	for path in heavy_chrome_paths:
+		var base: GhostItemData=load(path) as GhostItemData
+		assert(base!=null)
+		var winning_seed: int=-1
+		for seed in range(200000):
+			if GhostItemInstance.chrome_ticket("%s:%d"%[base.item_id,seed])==0:
+				winning_seed=seed
+				break
+		assert(winning_seed>=0)
+		var found: GhostItemInstance=GhostItemGenerator.create(base,winning_seed,"rare")
+		assert(found.has_chrome())
+		var found_stats: Dictionary=found.all_stats()
+		var look: Dictionary=found.collector_appearance()
+		var p: Dictionary=RENDER.heavy_profile(ART.weapon_profile(look,str(base.item_id)),look)
+		assert(bool(p.get("chrome",false)))
+		var saved: Dictionary=chrome_inv.call("_serialize_item",found,Vector2i.ZERO)
+		var reloaded: GhostItemInstance=chrome_inv.call("_deserialize_item",saved)
+		assert(reloaded.has_chrome() and reloaded.all_stats()==found_stats)
+		saved.erase("chrome_v1")
+		var legacy: GhostItemInstance=chrome_inv.call("_deserialize_item",saved)
+		assert(not legacy.has_chrome() and legacy.all_stats()==found_stats)
+	var seraph: GhostItemData=load("res://items/seraph_reaper_v292.tres") as GhostItemData
+	assert(seraph!=null)
+	var baked: GhostItemInstance=GhostItemGenerator.create(seraph,1234,"unique")
+	assert(not baked.chrome_eligible() and not baked.has_chrome())
 	chrome_inv.free()
 	var coords: PackedVector2Array=PackedVector2Array([Vector2.ZERO,Vector2.ONE])
 	assert(ART.chrome_uv(coords,0.0)!=ART.chrome_uv(coords,1.0))
@@ -86,6 +118,8 @@ func _initialize() -> void:
 			for outline in outlines:
 				var uv: PackedVector2Array=ART.head_material_uv(outline,heading)
 				assert(uv.size()==outline.size())
+				for reflected in ART.chrome_uv(uv,2.0):
+					assert(Rect2(0,0,1.001,1.001).has_point(reflected))
 				for coord in uv:
 					assert(Rect2(0,0,1.001,1.001).has_point(coord))
 				var shifted: PackedVector2Array=outline.duplicate()
@@ -100,6 +134,10 @@ func _initialize() -> void:
 				var points: PackedVector2Array=patch["points"]
 				var uv: PackedVector2Array=patch["uv"]
 				assert(points.size()==25 and uv.size()==25)
+				var reflected: PackedVector2Array=ART.chrome_uv(uv,2.0)
+				assert(reflected.size()==points.size() and reflected[12].y==0.5)
+				for coord in reflected:
+					assert(Rect2(0,0,1.001,1.001).has_point(coord))
 				assert(points[12]==edges[0][-1] and uv[12]==Vector2(1.0,0.5))
 				assert(points[0]==edges[0][0] and points[-1]==edges[1][0])
 				assert(not Geometry2D.triangulate_polygon(points).is_empty())
