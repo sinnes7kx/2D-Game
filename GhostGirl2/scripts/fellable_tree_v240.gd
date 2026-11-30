@@ -3,9 +3,11 @@ extends StaticBody2D
 ## A reusable tree trap. F latches; Q deliberately fells it toward the puller.
 const FEEL = preload("res://scripts/impact_spawner_v149.gd")
 const AUDIO = preload("res://scripts/combat_juice_v194.gd")
+const ATMOSPHERE_TEXTURES = preload("res://scripts/atmosphere_textures_v278.gd")
 @export var durability: float = 32.0
 @export var fall_length: float = 175.0
 @export var shape_seed: int = 0
+@export var painted_tree: Texture2D
 var health: float = 32.0
 var broken: bool = false
 var activated: bool = false
@@ -107,13 +109,33 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var progress: float = clampf(elapsed / IMPACT_TIME, 0.0, 1.0) if broken else 0.0
 	var tip: Vector2 = Vector2(0, -fall_length).lerp(fall_direction * landing_length, progress * progress)
-	draw_ellipse_shadow()
+	if painted_tree != null:
+		draw_texture_rect(ATMOSPHERE_TEXTURES.shadow(), Rect2(-29, -10, 58, 25), false, Color(0.02, 0.02, 0.04, 0.46))
+	else:
+		draw_ellipse_shadow()
 	if falling or tether_preview:
 		var end: Vector2 = fall_direction * landing_length if falling else preview_direction * preview_length
 		var ink: Color = Color("d6a168") if falling else Color("b99bd0")
 		draw_line(Vector2.ZERO, end, Color(ink.r, ink.g, ink.b, 0.16), IMPACT_RADIUS * 2.0, true)
 		draw_line(Vector2.ZERO, end, Color(ink.r, ink.g, ink.b, 0.72), 1.4, true)
 		draw_arc(end, IMPACT_RADIUS, 0, TAU, 40, Color(ink.r, ink.g, ink.b, 0.45), 1.2, true)
+	if painted_tree == null:
+		_draw_tree_shape(tip)
+	elif tip.length_squared() > 0.01:
+		# The texture's bottom center stays at the trunk while its tip follows
+		# the same projected fall vector as the original drawn tree.
+		var size: Vector2 = painted_tree.get_size() * (tip.length() / painted_tree.get_height())
+		var mirror: float = -1.0 if shape_seed % 2 != 0 else 1.0
+		draw_set_transform(Vector2.ZERO, tip.angle() + PI * 0.5, Vector2(mirror, 1.0))
+		draw_texture_rect(painted_tree, Rect2(Vector2(-size.x * 0.5, -size.y), size), false)
+		draw_set_transform(Vector2.ZERO)
+	if broken:
+		draw_circle(Vector2.ZERO, 12.0, Color("72565a"))
+		draw_arc(Vector2.ZERO, 7.0, 0, TAU, 18, Color("ac8b76"), 1.0, true)
+	elif health < durability:
+		draw_line(Vector2(-12, -12), Vector2(9, -18), Color("c29a77"), 3.0, true)
+
+func _draw_tree_shape(tip: Vector2) -> void:
 	var axis: Vector2 = tip.normalized()
 	var n: Vector2 = axis.orthogonal()
 	draw_colored_polygon(PackedVector2Array([-n*14, n*14, tip+n*4, tip-n*4]), Color("302a36"))
@@ -127,11 +149,6 @@ func _draw() -> void:
 		draw_line(root, branch, Color("85716e"), 1.5, true)
 		draw_line(branch, branch + n * sign_value * 13.0 + axis * 17.0, Color("54434d"), 3.0, true)
 		draw_circle(branch, 17.0 - i, Color(0.17, 0.23, 0.23, 0.6))
-	if broken:
-		draw_circle(Vector2.ZERO, 12.0, Color("72565a"))
-		draw_arc(Vector2.ZERO, 7.0, 0, TAU, 18, Color("ac8b76"), 1.0, true)
-	elif health < durability:
-		draw_line(Vector2(-12, -12), Vector2(9, -18), Color("c29a77"), 3.0, true)
 
 func draw_ellipse_shadow() -> void:
 	draw_set_transform(Vector2(0, 9), 0.0, Vector2(1.0, 0.48))
