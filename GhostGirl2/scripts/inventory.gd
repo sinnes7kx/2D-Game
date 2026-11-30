@@ -965,11 +965,12 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 			equipped_indices[idx]=true
 	var order: Array[int] = []
 	# Reserve space for worn equipment first; leave quest objects in bag.
+	if migrate_legacy:
+		for i in range(saved_items.size()):
+			if equipped_indices.has(i):
+				order.append(i)
 	for i in range(saved_items.size()):
-		if equipped_indices.has(i):
-			order.append(i)
-	for i in range(saved_items.size()):
-		if not equipped_indices.has(i):
+		if not migrate_legacy or not equipped_indices.has(i):
 			order.append(i)
 	var deferred_stash: Array[Dictionary] = []
 	for saved_index in order:
@@ -1267,12 +1268,18 @@ func vault_store(index: int, persist: bool = true) -> bool:
 	for slot in equipment.keys():
 		if equipped_index(str(slot)) == index:
 			return false
+	sync_stash_v284()
+	var stash_pos: Vector2i = stash_open_v284(item)
+	if stash_pos.x < 0:
+		return false
 	var position_before: Vector2i = grid_positions[index]
 	var equipment_before: Dictionary = equipment.duplicate(true)
 	vault.append(item)
+	stash_positions_v284[item]=stash_pos
 	_remove_item_at(index)
 	if persist and not _commit_inventory_edit():
 		vault.pop_back()
+		stash_positions_v284.erase(item)
 		contents.insert(index, item)
 		grid_positions.insert(index, position_before)
 		equipment = equipment_before
@@ -1289,14 +1296,18 @@ func vault_withdraw(index: int, persist: bool = true) -> bool:
 	if pos.x < 0:
 		return false
 	var previous_slot: int = item.exhibition_slot
+	var previous_pos: Vector2i = stash_position_v284(item)
 	item.exhibition_slot = -1
 	vault.remove_at(index)
+	stash_positions_v284.erase(item)
 	contents.append(item)
 	grid_positions.append(pos)
 	if persist and not _commit_inventory_edit():
 		contents.pop_back()
 		grid_positions.pop_back()
 		vault.insert(index, item)
+		if previous_pos.x>=0:
+			stash_positions_v284[item]=previous_pos
 		item.exhibition_slot = previous_slot
 		return false
 	contents_changed.emit()

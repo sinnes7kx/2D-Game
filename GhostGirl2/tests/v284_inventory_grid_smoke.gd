@@ -76,6 +76,17 @@ func _verify() -> void:
 	assert(migrated.vault[0].cosmetic_uid==a.cosmetic_uid)
 	assert(migrated.vault[1].cosmetic_uid==loose.cosmetic_uid)
 	assert(migrated.vault[1].all_stats()==loose.all_stats())
+	# Fill the destination record cap with missing resource records; migration
+	# must preserve the blocked item byte-for-field in recovery, never erase it.
+	var blocked: Dictionary=old.duplicate(true)
+	blocked["vault"]=[]
+	for i in range(INVENTORY.VAULT_CAPACITY):
+		blocked["vault"].append({"resource":"res://items/absent_recovery_fixture.tres","seed":i})
+	var full: Node=INVENTORY.new()
+	assert(full._restore_save_data(blocked,true))
+	assert(full.contents.size()==1 and full.unresolved_vault.size()==INVENTORY.VAULT_CAPACITY)
+	assert(full.unresolved_backpack.size()==1 and full.unresolved_backpack[0]==old["items"][0])
+	full.free()
 	var new_save: Dictionary=migrated._build_save_data()
 	assert(new_save["grid_pages"]==1 and new_save["backpack_layout_v1"]==1)
 	var roundtrip: Node=INVENTORY.new()
