@@ -27,6 +27,12 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) is the det
 
 **Next sprint:** close current asset/runtime blockers, then implement the low-risk UI cleanup and ALT-only item-level presentation before the character XP foundation. The detailed plan contains acceptance-oriented checklists and flexible v3.26–v4.0 windows. Level cap 50, talent names, exact values and version ranges are provisional design proposals; maintain existing item rolls and collection access. No mandatory grind or competitive gate for ordinary collecting.
 
+### Phase 01 foundation validation recovery (2026-11-30)
+
+- Restore the missing cardinal ranged smoke registration (104 scripts now registered exactly once), refresh four stale offline checks against the current shared glow/wand/impact implementations, and remove 79 observed stale external texture UID hints while preserving resource paths and content. No item rolls, save schema or gameplay code changes.
+- Local Godot 4.7.2 import and four targeted headless suites passed: cardinal ranged frames, current/legacy/missing inventory dropdowns, weapon render contract, and Lanternhaven residents. Import and those runs completed without logged errors or warnings after cleanup. All three Python preflight checks passed; see [validation evidence and remaining blockers](GhostGirl2/docs/foundation_validation_2026_11_30.md).
+- Phase 01/M0 remains open: painted town atlases are still 0/4, the full historical suite and real F5/old-save/visual/performance acceptance gates remain outstanding. This is verified branch work until the PR is merged and checked on main.
+
 ## Read this first: the game we are building
 
 ### Product promise
