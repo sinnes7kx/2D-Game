@@ -6,7 +6,9 @@ const AUDIO = preload("res://scripts/combat_juice_v194.gd")
 const CRATE_ART = preload("res://assets/props/westwood_crate.png")
 const BARREL_ART = preload("res://assets/props/westwood_barrel.png")
 const RUBBLE_ART = preload("res://assets/props/stone_pile.png")
-@export_enum("crate", "barrel", "rubble") var kind: String = "crate"
+const URN_ART = preload("res://assets/props/ceramic_urn.svg")
+const BOTTLE_ART = preload("res://assets/props/antique_bottle.svg")
+@export_enum("crate", "barrel", "rubble", "urn", "bottle") var kind: String = "crate"
 @export var durability: float = 8.0
 @export var prop_seed: int = 0
 var health: float = 8.0
@@ -32,11 +34,26 @@ func on_hook_latched() -> void:
     receive_damage(durability)
 
 func impact_material() -> String:
-    return "stone" if kind == "rubble" else "wood"
+    # Projectile material contract accepts wood/stone; shatter presentation is separate.
+    return "wood" if kind in ["crate", "barrel"] else "stone"
+
+func debris_kind() -> String:
+    if kind == "urn":
+        return "ceramic"
+    if kind == "bottle":
+        return "glass"
+    return impact_material()
+
+func break_cue() -> String:
+    match kind:
+        "urn": return "ceramic_shatter"
+        "bottle": return "glass_shatter"
+        "rubble": return "masonry_heavy_hit"
+        _: return "wood_container_break"
 
 func ignite_from_environment() -> void:
     # Flame alone cannot destroy masonry; physical contact still can.
-    if kind != "rubble":
+    if kind in ["crate", "barrel"]:
         receive_damage(durability)
 
 func receive_damage(amount: float, source: Vector2 = Vector2.ZERO) -> void:
@@ -51,8 +68,8 @@ func receive_damage(amount: float, source: Vector2 = Vector2.ZERO) -> void:
         remove_from_group("breakable_cover")
         remove_from_group("breakable_container")
         set_deferred("collision_layer", 0)
-        FEEL.burst(get_parent(), global_position, impact_material(), 1.1, burst_direction, prop_seed)
-        AUDIO.play(get_tree().current_scene, global_position, "masonry_heavy_hit" if kind == "rubble" else "wood_container_break", -13.0)
+        FEEL.burst(get_parent(), global_position, debris_kind(), 0.85 if kind == "bottle" else 1.1, burst_direction, prop_seed)
+        AUDIO.play(get_parent(), global_position, break_cue(), -16.0 if kind == "bottle" else -13.0)
         set_physics_process(true)
     queue_redraw()
 
@@ -71,6 +88,9 @@ static func art_rect(texture: Texture2D) -> Rect2:
 
 func _draw() -> void:
     if broken:
+        # Shared impact emitter draws all fragile fragments; avoid doubling the FX.
+        if kind in ["urn", "bottle"]:
+            return
         for i in range(9):
             var a: float = float(i) * 2.4 + prop_seed * 0.13
             var p: Vector2 = (Vector2.from_angle(a) * (18.0 + i * 2.0) + burst_direction * 24.0) * age * 2.0
@@ -82,6 +102,12 @@ func _draw() -> void:
     draw_set_transform(Vector2(0, 7), 0.0, Vector2(1.0, 0.45))
     draw_circle(Vector2.ZERO, 32.0, Color(0.02, 0.02, 0.03, 0.33))
     draw_set_transform(Vector2.ZERO)
+    if kind in ["urn", "bottle"]:
+        var vessel: Texture2D = URN_ART if kind == "urn" else BOTTLE_ART
+        var vessel_extent: Vector2 = vessel.get_size()
+        vessel_extent *= (52.0 if kind == "urn" else 38.0) / vessel_extent.y
+        draw_texture_rect(vessel, Rect2(Vector2(-vessel_extent.x * 0.5, 5.0 - vessel_extent.y), vessel_extent), false)
+        return
     if kind == "rubble":
         var extent: Vector2 = RUBBLE_ART.get_size()
         extent *= minf(76.0 / extent.x, 44.0 / extent.y)

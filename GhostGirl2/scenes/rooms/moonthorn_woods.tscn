@@ -36,6 +36,9 @@
 [sub_resource type="CircleShape2D" id="exploration_prop_shape"]
 radius = 24.0
 
+[sub_resource type="CircleShape2D" id="fragile_prop_shape"]
+radius = 15.0
+
 [sub_resource type="RectangleShape2D" id="col0"]
 size = Vector2(3072, 155)
 
@@ -548,3 +551,51 @@ prop_seed = 3406
 
 [node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop5"]
 shape = SubResource("exploration_prop_shape")
+
+[node name="Prop6" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1200, 1520)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "urn"
+durability = 5.0
+prop_seed = 3425
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop6"]
+shape = SubResource("fragile_prop_shape")
+
+[node name="Prop7" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1270, 1520)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "bottle"
+durability = 2.0
+prop_seed = 3426
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop7"]
+shape = SubResource("fragile_prop_shape")
+
+[node name="Prop8" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(550, 610)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "urn"
+durability = 5.0
+prop_seed = 3427
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop8"]
+shape = SubResource("fragile_prop_shape")
+
+[node name="Prop9" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(680, 530)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "bottle"
+durability = 2.0
+prop_seed = 3428
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop9"]
+shape = SubResource("fragile_prop_shape")
