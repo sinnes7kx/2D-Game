@@ -152,7 +152,7 @@ static func _draw_ironwood(canvas: Node2D,id: String,pigment: Color,surface: Col
 		outline.append_array(outer)
 		outline.append(Vector2(end,0.0))
 		canvas.draw_colored_polygon(outline,steel.darkened(0.23))
-		ART.draw_head_material(canvas,outline,Vector2.RIGHT,look)
+		ART.draw_head_material(canvas,outline,Vector2.RIGHT,look,phase)
 		for j in range(outer.size()-1):
 			var a: Vector2 = outer[j]
 			var b: Vector2 = outer[j+1]

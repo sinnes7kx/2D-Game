@@ -107,7 +107,7 @@ static func draw_scythe(canvas: Node2D, grip: Vector2, head: Vector2, p: Diction
 		else:
 			canvas.draw_colored_polygon(PackedVector2Array([outer[i],outer[i+1],m1,m0]), a)
 			canvas.draw_colored_polygon(PackedVector2Array([m0,m1,inner[i+1],inner[i]]), b)
-	ART.draw_crescent_material(canvas,outer,inner,p)
+	ART.draw_crescent_material(canvas,outer,inner,p,phase)
 	# Narrow ground bevel follows the real crescent, with no change to tip.
 	for i in range(inner.size()-1):
 		var a: Vector2 = inner[i]
