@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/world/sepulchre_crownless_v266.svg" id="bg"]
+[ext_resource type="Texture2D" path="res://assets/world/sepulchre_crownless_gothic.png" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/sepulchre_gauntlet_v266.gd" id="trial"]
 
@@ -19,6 +19,8 @@ y_sort_enabled = true
 texture = ExtResource("bg")
 centered = false
 z_index = -50
+scale = Vector2(2, 2)
+metadata/logical_room_size = Vector2(1600, 1200)
 
 [node name="Collisions" type="Node2D" parent="."]
 

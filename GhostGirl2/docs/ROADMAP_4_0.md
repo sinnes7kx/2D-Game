@@ -48,6 +48,11 @@ The numbered domain sections below retain their established identifiers for cros
 
 ## 02 — Visual overhaul and real textures
 
+### Regional gothic art direction (owner requested)
+- Keep Lanternhaven and the woods as the familiar, warm-amber and moonlit woodland baseline; beyond them, move toward distinct decaying gothic architecture, dark textured stone, muted floral motifs, worn iron and selective candlelight. Preserve Ghost Girl's exact appearance and each approved room's identity. Avoid mere recolors, mirrored backgrounds, flat placeholder geometry and combat-obscuring ornament.
+- Initial source slice: the three Sepulchre arenas now have separately rendered raster backgrounds (Ossuary: worn burial nave and arched niches; Thorn Reliquary: diagonal tiles and rose mosaic; Crownless: large slate slabs and memorial compass). Original arena extents, collisions, portals, spawn wells and rituals are preserved. The old SVGs remain as references. This is a material and composition pass, not a finished hand-painted architectural rebuild; engine review pending.
+- Next: assess Moonwake Crypt, Sanctum, gardens and the paths beyond Moonthorn individually. Use original artwork and meaningful architectural landmarks, preserve approved moor artwork unless explicitly requested, and keep later zones visually distinct without disrupting traversal. See [regional art direction](regional_art_direction.md).
+
 Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and stone fire bowl. Existing collision, prop placement and animated flame are retained. [Asset and verification notes](lanternhaven_visits_and_textures.md)
 
 - Local follow-up implements dark gothic workstation and building materials, a brighter working stash door, intermittent smithing audio, three additional melody notes, reduced preview build time, larger backpack art and click feedback, and subtle footprints on authored soft paths. [Verification and remaining review](town_and_inventory_followup.md)
