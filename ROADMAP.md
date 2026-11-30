@@ -100,6 +100,11 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Collection vault UI follow-up: 64px list icons and 40px physical grid pitch, shared cropped icon cache and a selected-treasure gallery using existing raster frames and genuine rolled palette. Chrome search and dedicated filter, visible filtered collection counts, no new roll or item migration. Original transfer/rollback and collection actions preserved. Existing filter/layout smoke expanded; Godot F5/headless pending. Continue merchant and dialogue UI before new art/content.
 
+### Lanternhaven player home (source implementation; runtime review pending)
+
+- Designate the existing northeast three-floor house as the player's personal home. Keep the approved paintings, room IDs, collision, reciprocal portals and town music. Add contextual E interactions for the ground-floor fireplace, reading nook and table; the upstairs bed, journal and moonlit window; and cellar supplies and ordinary stash. The fireplace toggle is room-local and also disables its arrow ignition group when extinguished. Bed rest restores existing resources without changing the saved checkpoint or reloading the room. Cellar storage opens the same existing stash, with proximity checks and no duplicate item records. No new save schema, loot, ownership or trading system. Actual sitting/sleep animations and personal item display furniture remain open.
+- Extend the existing registered hearth/road smoke with room interaction anchor, prompt, stash and fireplace toggle checks. Source-level checks only; headless, F5, existing-save stash transfers and visual tuning remain pending. See [player home notes](GhostGirl2/docs/player_home.md).
+
 ### Lanternhaven East House (2026-11-30)
 
 - The northeastern house now opens into a walkable hearth room. The timber stairs lead to a moonlit reading loft and a floor hatch leads to the slate pantry cellar. Each floor uses its own painted cutaway, with solid walls and furniture footprints, ordinary interaction prompts, and landings that return to the matching doorway.

@@ -2,6 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/world/interiors/lanternhaven_east_cellar.webp" id="painting"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home_interaction"]
+[ext_resource type="Script" path="res://scripts/town_stash_v193.gd" id="stash"]
 
 [node name="EastCellar" type="Node2D"]
 y_sort_enabled = true
@@ -54,3 +56,27 @@ draw_portal_effect = false
 [node name="Carryables" type="Node2D" parent="Gameplay"]
 
 [node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="Preserves" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(300, 410)
+script = ExtResource("home_interaction")
+action = "inspect"
+prompt = "Examine preserves"
+description = "Jars of fruit and bundles of dried herbs."
+
+[node name="Barrels" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(910, 411)
+script = ExtResource("home_interaction")
+action = "inspect"
+prompt = "Examine supplies"
+description = "Oak barrels and earthenware keep the pantry stocked."
+
+[node name="Stashes" type="Node2D" parent="Gameplay"]
+
+[node name="PantryStorage" type="Node2D" parent="Gameplay/Stashes"]
+position = Vector2(600, 360)
+script = ExtResource("stash")
+interaction_name = "Open home stash"
+show_chest = false
