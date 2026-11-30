@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_oath_tree.png" id="v243_tree"]
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_plaza_stonework.png" id="plaza_stonework"]
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_plaza_lantern.svg" id="plaza_lantern"]
+[ext_resource type="Script" path="res://scripts/breakable_container_v241.gd" id="v241_prop"]
 [ext_resource type="Shader" path="res://assets/effects/lanternhaven_materials.gdshader" id="town_surface_shader"]
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_surface_mask.svg" id="town_surface_mask"]
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_material_atlas.png" id="town_material_atlas"]
@@ -80,6 +81,9 @@ size = Vector2(215, 138)
 
 [sub_resource type="RectangleShape2D" id="StashCollisionShape"]
 size = Vector2(84, 52)
+
+[sub_resource type="CircleShape2D" id="v241_prop_shape"]
+radius = 24.0
 
 [sub_resource type="CircleShape2D" id="V243TreeRoots"]
 radius = 46.0
@@ -478,6 +482,72 @@ texture = ExtResource("v202_tiara_icon")
 
 [node name="BreakableContainers" type="Node2D" parent="Gameplay" unique_id=1893210536]
 y_sort_enabled = true
+
+[node name="Prop0" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(460, 1070)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v241_prop")
+kind = "crate"
+prop_seed = 241
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop0"]
+shape = SubResource("v241_prop_shape")
+
+[node name="Prop1" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(530, 1070)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v241_prop")
+kind = "barrel"
+prop_seed = 242
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop1"]
+shape = SubResource("v241_prop_shape")
+
+[node name="Prop2" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1050, 1560)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v241_prop")
+kind = "crate"
+prop_seed = 243
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop2"]
+shape = SubResource("v241_prop_shape")
+
+[node name="Prop3" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1120, 1560)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v241_prop")
+kind = "barrel"
+prop_seed = 244
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop3"]
+shape = SubResource("v241_prop_shape")
+
+[node name="Prop4" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(2520, 1460)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v241_prop")
+kind = "crate"
+prop_seed = 245
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop4"]
+shape = SubResource("v241_prop_shape")
+
+[node name="Prop5" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(2585, 1460)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("v241_prop")
+kind = "barrel"
+prop_seed = 246
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop5"]
+shape = SubResource("v241_prop_shape")
 
 [node name="OathTree" type="StaticBody2D" parent="Gameplay" unique_id=1961798796]
 position = Vector2(2070, 1030)

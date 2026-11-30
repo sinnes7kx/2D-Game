@@ -57,6 +57,12 @@ func _physics_process(delta: float) -> void:
     else:
         queue_redraw()
 
+# Keep the visual centered on the existing collider regardless of texture width.
+# The shared ground contact stays five logical pixels below the body origin.
+static func art_rect(texture: Texture2D) -> Rect2:
+    var extent: Vector2 = texture.get_size() * 0.5
+    return Rect2(Vector2(-extent.x * 0.5, 5.0 - extent.y), extent)
+
 func _draw() -> void:
     if broken:
         for i in range(9):
@@ -68,7 +74,6 @@ func _draw() -> void:
     draw_circle(Vector2.ZERO, 32.0, Color(0.02, 0.02, 0.03, 0.33))
     draw_set_transform(Vector2.ZERO)
     var art: Texture2D = BARREL_ART if kind == "barrel" else CRATE_ART
-    var size: Vector2 = art.get_size() * 0.5
-    draw_texture_rect(art, Rect2(Vector2(-27.0, 5.0 - size.y), size), false)
+    draw_texture_rect(art, art_rect(art), false)
     if health < durability:
         draw_polyline(PackedVector2Array([Vector2(-8,-43),Vector2(2,-28),Vector2(-3,-22),Vector2(8,-10)]),Color("cfad87"),1.8,true)
