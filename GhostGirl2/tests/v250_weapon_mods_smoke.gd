@@ -47,6 +47,17 @@ func _initialize() -> void:
 		assert(GhostItemGenerator.create(definition,55,"rare").fixed_bow_element()==-1)
 		assert(not elements.can_collect_fire(fixed_ids[i]))
 	assert(elements.can_collect_fire(-1))
+	var wand_paths: Array[String]=["res://items/ashbound_wand.tres","res://items/briar_wand.tres","res://items/hunter_censer_wand.tres","res://items/v132/censer_of_the_fourth_bell.tres","res://items/v134/vesperglass_wand.tres"]
+	var wand_elements: Array[int]=[1,2,3,3,2]
+	for i in range(wand_paths.size()):
+		var wand_base: GhostItemData=load(wand_paths[i]) as GhostItemData
+		for quality in ["normal","rare","unique"]:
+			var elemental_wand: GhostItemInstance=GhostItemGenerator.create(wand_base,34118,quality)
+			assert(int(elements.wand_profile(elemental_wand)["element"])==wand_elements[i])
+			assert(is_equal_approx(elements.spell_power(100.0,elemental_wand),115.0))
+			elemental_wand.apply_cosmetic_seed(444)
+			assert(int(elements.wand_profile(elemental_wand)["element"])==wand_elements[i])
+			assert(markup.item_info(elemental_wand,false).contains("+15%"))
 	assert(is_equal_approx(elements.impact_power(100.0,2),120.0))
 	assert(is_equal_approx(elements.impact_power(100.0,-1),100.0))
 	assert(is_equal_approx(elements.stagger_power(1.0,3),1.0))

@@ -7,6 +7,51 @@ const PROFILES: Dictionary = {
 	"dawnlace_bow": {"element":3,"name":"Light","ink":"f8ecae","bonus":0.20,"poise":1.0,"slow_seconds":0.0,"slow_factor":1.0,"effect":"Blinds enemies for 2 seconds · Reveals hidden objects"}
 }
 
+# Wand bases have an authored gameplay element at every quality. Unique
+# wand innate/active powers remain separate, not a second unique-only mod.
+const WAND_ELEMENTS: Dictionary = {
+	"ashbound_wand":1,
+	"briar_wand":2,
+	"hunter_censer_wand":3,
+	"v132_fourth_bell_censer":3,
+	"v134_vesperglass_wand":2
+}
+
+static func wand_profile(item: Variant) -> Dictionary:
+	if item==null or item.definition==null or item.is_broken() or item.get_slot()!="wand":
+		return {}
+	var element: int=int(WAND_ELEMENTS.get(str(item.definition.item_id),-1))
+	if element<0:
+		return {}
+	var result: Dictionary=for_element(element).duplicate()
+	result["bonus"]=0.15
+	match element:
+		1: result["effect"]="Burns enemies for 10% spell damage over 2s"
+		2: result["effect"]="Chills enemies for 1.8 seconds"
+		3: result["effect"]="Blinds enemies for 2 seconds"
+	return result
+
+static func tooltip_profile(item: Variant) -> Dictionary:
+	var wand: Dictionary=wand_profile(item)
+	return wand if not wand.is_empty() else profile(item)
+
+static func spell_power(power: float,item: Variant) -> float:
+	return power*(1.0+float(wand_profile(item).get("bonus",0.0)))
+
+static func apply_status(target: Node,element: int,damage: float) -> void:
+	if not is_instance_valid(target) or target.is_queued_for_deletion():
+		return
+	match element:
+		1:
+			if target.has_method("apply_elemental_burn"):
+				target.call("apply_elemental_burn",damage*0.10)
+		2:
+			if target.has_method("apply_frost_slow"):
+				target.call("apply_frost_slow",cold_duration(2),cold_factor(2))
+		3:
+			if target.has_method("apply_light_blindness"):
+				target.call("apply_light_blindness")
+
 static func profile(item: Variant) -> Dictionary:
 	if item==null or item.definition==null or item.is_broken() or item.weapon_style()!="bow" or item.quality!="unique":
 		return {}
