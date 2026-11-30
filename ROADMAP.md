@@ -40,6 +40,12 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 - Local Godot 4.7.1 import and targeted town, collection, dropdown and weapon-render checks passed. The active checkout's root-level portal layout is now supported by world binding and minimap alongside the original nested layout. F5 event pacing, full room transition and painted NPC/older hardware review are still open. [Change and validation notes](GhostGirl2/docs/lanternhaven_visits_and_textures.md)
 - Continued the texture pass with detailed cobbles and a stone hearth bowl in the central plaza. The new raster layer uses the existing plaza center and leaves the animated flame and collision in place. Two original lanterns now render on a separate layer above the plaza stonework. See the same change notes for visual and test evidence.
 
+### Bottom-left portrait and resource jewels (2026-11-30; source implementation, runtime review pending)
+
+- Owner-directed HUD slice ahead of the dedicated UI cleanup: relocate the existing expression portrait, painted frame and rose ornament directly above the bottom-left utility row. Replace visible horizontal health/stamina fills with compact bronze-set crimson and moon-blue radial jewels, distinct silhouettes and exact current/max values. The existing blue resource is stamina, not a new mana pool. The original Range nodes, setters, expression logic, resource balance, controls, action strip, items and saves remain authoritative and unchanged.
+- Keep the status cluster and transient pickup/carry text separate from the center action strip, with a narrow-width lift. Move the optional Vigil status into the freed top-left space. No new asset transfer or claim of completed environmental texture work; the jewel geometry is a lightweight UI-only drawing, reusing existing portrait art and trim.
+- Extend the existing registered v232 smoke fixture with ratio, depletion and responsive layout checks. Source changes only; Godot import, headless and interactive F5, readability, narrow-window and older-hardware review remain outstanding.
+
 ### Phase 01 foundation validation recovery (2026-11-30)
 
 - Restore the missing cardinal ranged smoke registration (104 scripts now registered exactly once), refresh four stale offline checks against the current shared glow/wand/impact implementations, and remove 79 observed stale external texture UID hints while preserving resource paths and content. No item rolls, save schema or gameplay code changes.

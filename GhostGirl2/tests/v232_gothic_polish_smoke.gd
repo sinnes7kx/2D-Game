@@ -103,6 +103,39 @@ func _verify() -> void:
             assert(previous.end.x<cell.position.x)
         previous=cell
     assert(HUD_SKIN.ACTIONS==["attack_light","attack_heavy","hook_object","hook_anchor","use_dew","inventory"])
+    # New dial is a presentation-only view of the existing Range.
+    assert(is_zero_approx(METER.dial_sweep(-1.0)))
+    assert(is_zero_approx(METER.dial_sweep(0.0)))
+    assert(is_equal_approx(METER.dial_sweep(0.5),PI))
+    assert(is_equal_approx(METER.dial_sweep(1.0),TAU))
+    assert(is_equal_approx(METER.dial_sweep(2.0),TAU))
+    var dial_source: ProgressBar=ProgressBar.new()
+    root.add_child(dial_source)
+    var dial: Control=METER.new()
+    dial.call("bind",dial_source,true,true)
+    dial_source.max_value=136.0
+    dial_source.value=100.0
+    assert(dial.get("radial") and dial.get("stamina"))
+    assert(dial.get("source_bar")==dial_source)
+    assert(is_equal_approx(dial_source.ratio,100.0/136.0))
+    dial_source.value=0.0
+    assert(is_zero_approx(dial_source.ratio))
+    dial_source.free()
+    for screen_width in [960.0,1280.0,1648.0,1920.0]:
+        var cluster: Dictionary=HUD_SKIN.resource_layout(screen_width)
+        var frame: Rect2=cluster["frame"]
+        var face: Rect2=cluster["portrait"]
+        var hp_dial: Rect2=cluster["health"]
+        var sp_dial: Rect2=cluster["stamina"]
+        var carry: Rect2=cluster["carrying"]
+        var toast: Rect2=cluster["pickup"]
+        var strip_width: float=minf(630.0,maxf(280.0,screen_width-24.0))
+        var strip: Rect2=Rect2((screen_width-strip_width)*0.5,-113,strip_width,106)
+        assert(frame.encloses(face))
+        assert(frame.end.x<hp_dial.position.x and hp_dial.end.x<sp_dial.position.x)
+        assert(sp_dial.end.y<-54.0 and frame.end.y<-54.0)
+        assert(not strip.intersects(frame) and not strip.intersects(hp_dial) and not strip.intersects(sp_dial))
+        assert(toast.end.y<carry.position.y and carry.end.y<frame.position.y)
     var meter_source: Rect2=MATERIAL.KIT_REGIONS["health"]
     for i in range(101):
         var ratio: float=float(i)/100.0
