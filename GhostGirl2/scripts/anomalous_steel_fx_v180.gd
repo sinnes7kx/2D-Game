@@ -58,6 +58,16 @@ static func edge_shimmer(u: float,time: float,tier: int,prismatic: bool) -> floa
 	var secondary: float=pow(0.5+0.5*cos((u-time*speed+0.48)*TAU),5.0)
 	return 0.48+0.67*crest+0.18*secondary
 
+# A narrow lit core remains readable even with charcoal/near-black seeded hues.
+# Keep the broad bloom in the exact seeded color; only the narrow core is lit.
+static func edge_core_color(ink: Color, look: Dictionary) -> Color:
+	var eligible: bool = int(look.get("special_effect", 0)) > 0 or bool(look.get("prism", false)) or bool(look.get("rainbow", false))
+	return ink.lerp(Color.WHITE, 0.46 if eligible else 0.34)
+
+static func edge_core_opacity(look: Dictionary) -> float:
+	var eligible: bool = int(look.get("special_effect", 0)) > 0 or bool(look.get("prism", false)) or bool(look.get("rainbow", false))
+	return 0.62 if eligible else 0.48
+
 static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Color], look: Dictionary, time: float, strength: float = 1.0, details: bool = true) -> void:
 	if path.size() < 2 or FX_LEVEL.intensity <= 0.0:
 		return
@@ -89,11 +99,11 @@ static func draw_edge(canvas: Node2D, path: PackedVector2Array, colors: Array[Co
 			# Layered soft bloom and a bright metal-following core. Independent of
 			# particle motion; no flat opaque rectangle over the weapon.
 			var shimmer: float = edge_shimmer(u,time,tier,protected_top)
-			var core: Color = ink.lerp(Color.WHITE, 0.34)
+			var core: Color = edge_core_color(ink, look)
 			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.025 * power)), 8.0, true)
 			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.075 * power)), 5.0, true)
 			canvas.draw_line(a, b, Color(ink.r, ink.g, ink.b, FX_LEVEL.edge_alpha(canvas, 0.19 * power * shimmer)), 2.8, true)
-			canvas.draw_line(a, b, Color(core.r, core.g, core.b, FX_LEVEL.edge_alpha(canvas, 0.48 * power * shimmer)), 1.05, true)
+			canvas.draw_line(a, b, Color(core.r, core.g, core.b, FX_LEVEL.edge_alpha(canvas, edge_core_opacity(look) * power * shimmer)), 1.05, true)
 		covered+=section
 	if not details:
 		return

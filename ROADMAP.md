@@ -100,6 +100,10 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Collection vault UI follow-up: 64px list icons and 40px physical grid pitch, shared cropped icon cache and a selected-treasure gallery using existing raster frames and genuine rolled palette. Chrome search and dedicated filter, visible filtered collection counts, no new roll or item migration. Original transfer/rollback and collection actions preserved. Existing filter/layout smoke expanded; Godot F5/headless pending. Continue merchant and dialogue UI before new art/content.
 
+### Seeded weapon glow visibility recovery (source implementation; runtime review pending)
+
+- Owner reported some weapon effects becoming less visible after the 70% UI cleanup. Keep the genuine seeded/purchased/debug eligibility gate and legacy values inert; remove the extra 48/72/80% prestige-layer opacity multiplier and stale legacy fallback check. Use one shared 70% layer scale; raise only the narrow shared blade core for eligible effects so dark palettes remain readable, preserving broad seeded hue, geometry, motif, particle budgets, bow Off, global mute and physical renderer ownership. No new rarity rolls, item changes, stats or saves. Extend registered v216 smoke across fourteen weapon styles and deprecated values; runtime/import/F5 comparison pending. Ordinary non-effect weapons remain unlit by design.
+
 ### Lanternhaven East House (2026-11-30)
 
 - The northeastern house now opens into a walkable hearth room. The timber stairs lead to a moonlit reading loft and a floor hatch leads to the slate pantry cellar. Each floor uses its own painted cutaway, with solid walls and furniture footprints, ordinary interaction prompts, and landings that return to the matching doorway.
