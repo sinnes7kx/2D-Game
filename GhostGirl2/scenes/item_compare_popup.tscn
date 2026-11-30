@@ -78,10 +78,10 @@ custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-scroll_active = true
+scroll_active = false
 bbcode_enabled = true
 theme_override_font_sizes/normal_font_size = 15
-fit_content = false
+fit_content = true
 text = ""
 
 [node name="VisualHint" type="Label" parent="Columns/Current/Layout"]
@@ -116,10 +116,10 @@ custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-scroll_active = true
+scroll_active = false
 bbcode_enabled = true
 theme_override_font_sizes/normal_font_size = 15
-fit_content = false
+fit_content = true
 text = ""
 
 [node name="VisualHint" type="Label" parent="Columns/Equipped/Layout"]
