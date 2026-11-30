@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/portal.gd" id="act_portal"]
 [ext_resource type="Script" path="res://scripts/pressure_plate.gd" id="act_plate"]
@@ -9,6 +9,10 @@
 [ext_resource type="Script" path="res://scripts/room_aurora.gd" id="act_aurora"]
 [ext_resource type="Script" path="res://scripts/beam_puzzle.gd" id="act_beam"]
 [ext_resource type="Script" path="res://scripts/hook_anchor.gd" id="act_anchor"]
+[ext_resource type="Texture2D" path="res://assets/world/props/garden_iron_rose_anchor.png" id="garden_anchor_art"]
+[ext_resource type="Texture2D" path="res://assets/world/props/glasshouse_rose.png" id="flower_rose_art"]
+[ext_resource type="Texture2D" path="res://assets/world/props/glasshouse_lily.png" id="flower_lily_art"]
+[ext_resource type="Texture2D" path="res://assets/world/props/glasshouse_iris.png" id="flower_iris_art"]
 [ext_resource type="PackedScene" path="res://scenes/carryable.tscn" id="act_carry"]
 [ext_resource type="Texture2D" path="res://assets/props/stone_pile.png" id="act_stone"]
 [ext_resource type="Texture2D" path="res://assets/world/glasshouse.png" id="1_background"]
@@ -141,6 +145,7 @@ position = Vector2(701, 1102)
 script = ExtResource("act_token")
 interaction_name = "Touch the pink rose"
 kind = "blossom"
+blossom_art = ExtResource("flower_rose_art")
 tint = Color(0.96, 0.60, 0.77, 1)
 orientation = 0
 
@@ -149,6 +154,7 @@ position = Vector2(1148, 1226)
 script = ExtResource("act_token")
 interaction_name = "Touch the white lily"
 kind = "blossom"
+blossom_art = ExtResource("flower_lily_art")
 tint = Color(0.89, 0.91, 1.0, 1)
 orientation = 0
 
@@ -157,6 +163,7 @@ position = Vector2(1828, 1195)
 script = ExtResource("act_token")
 interaction_name = "Touch the violet iris"
 kind = "blossom"
+blossom_art = ExtResource("flower_iris_art")
 tint = Color(0.69, 0.57, 0.97, 1)
 orientation = 0
 
@@ -188,6 +195,7 @@ area = "glasshouse"
 [node name="MoonRoseAnchor_1" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1658, 776)
 script = ExtResource("act_anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="AtmosphereV292" type="Node2D" parent="."]
 

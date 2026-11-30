@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/collectible_item.gd" id="treasure_script"]
 [ext_resource type="Resource" path="res://items/rosewing_mantle.tres" id="item_0"]
@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/layers/garden_arbor_foreground.png" id="foreground"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/hook_anchor.gd" id="anchor"]
+[ext_resource type="Texture2D" path="res://assets/world/props/garden_iron_rose_anchor.png" id="garden_anchor_art"]
 [ext_resource type="Script" path="res://scripts/atmosphere.gd" id="dust"]
 [ext_resource type="PackedScene" path="res://scenes/carryable.tscn" id="carry"]
 [ext_resource type="PackedScene" path="res://scenes/ambience/flame_ambience.tscn" id="flame"]
@@ -200,14 +201,17 @@ position = Vector2(1720, 1190)
 [node name="ArborRose_1" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(690, 770)
 script = ExtResource("anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="ArborRose_2" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1740, 725)
 script = ExtResource("anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="ArborRose_3" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1800, 1380)
 script = ExtResource("anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="FutureSecrets" type="Node2D" parent="Gameplay"]
 

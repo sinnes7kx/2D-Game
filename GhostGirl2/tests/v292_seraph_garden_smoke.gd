@@ -54,6 +54,30 @@ func _verify() -> void:
 	for key in ["garden","garden_arbor","garden_bridge","glasshouse"]:
 		var scene: PackedScene = load("res://scenes/rooms/"+key+".tscn")
 		var room: Node2D = scene.instantiate()
+		var background: Sprite2D = room.get_node("PaintedRoom")
+		assert(background.texture.resource_path == "res://assets/world/"+key+".png")
+		var anchors: Node = room.get_node("Gameplay/HookAnchors")
+		var anchor_counts: Dictionary = {"garden":2,"garden_arbor":3,"garden_bridge":3,"glasshouse":1}
+		assert(anchors.get_child_count()==int(anchor_counts[key]))
+		for anchor in anchors.get_children():
+			var art: Texture2D = anchor.get("anchor_art")
+			assert(art!=null and art.get_size()==Vector2(144,144))
+			assert(art.resource_path.ends_with("garden_iron_rose_anchor.png"))
+			assert(float(anchor.get("hover_radius"))==29.0)
+		if key=="glasshouse":
+			for flower in ["rose","lily","iris"]:
+				var blossom: Node2D = room.get_node("Gameplay/PuzzlePieces/blossom_"+flower)
+				var art: Texture2D = blossom.get("blossom_art")
+				assert(art.get_size()==Vector2(144,144))
+				assert(art.resource_path.ends_with("glasshouse_"+flower+".png"))
+				assert(blossom.get("kind")=="blossom" and not bool(blossom.get("lit")))
+		if key=="garden_bridge":
+			var route_art: Texture2D = preload("res://assets/world/props/bridge_rose_lantern.png")
+			assert(route_art.get_size()==Vector2(128,160))
+			var lamps: Node = room.get_node("Gameplay/V148RoseRun/Lanterns")
+			assert(lamps.get_child_count()==3)
+			for index in range(1,4):
+				assert(int(lamps.get_node("Lantern"+str(index)).get("order"))==index)
 		var markers: Node2D = room.get_node("AtmosphereV292")
 		assert(markers.get_child_count()>=5)
 		for marker in markers.get_children():

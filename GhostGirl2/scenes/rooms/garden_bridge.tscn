@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/collectible_item.gd" id="treasure_script"]
 [ext_resource type="Resource" path="res://items/mourning_locket.tres" id="item_0"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/layers/garden_bridge_foreground.png" id="foreground"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/hook_anchor.gd" id="anchor"]
+[ext_resource type="Texture2D" path="res://assets/world/props/garden_iron_rose_anchor.png" id="garden_anchor_art"]
 [ext_resource type="Script" path="res://scripts/atmosphere.gd" id="dust"]
 [ext_resource type="PackedScene" path="res://scenes/carryable.tscn" id="carry"]
 [ext_resource type="PackedScene" path="res://scenes/ambience/flame_ambience.tscn" id="flame"]
@@ -198,14 +199,17 @@ position = Vector2(560, 955)
 [node name="AcrossTheBreak" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1090, 785)
 script = ExtResource("anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="ReturnBankRose" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1490, 785)
 script = ExtResource("anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="RoseGazebo" type="Node2D" parent="Gameplay/HookAnchors"]
 position = Vector2(1910, 745)
 script = ExtResource("anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="FutureSecrets" type="Node2D" parent="Gameplay"]
 
