@@ -3,6 +3,9 @@ extends Control
 const MARKUP = preload("res://scripts/item_rich_text.gd")
 const ROW_HEIGHT: float = 30.0
 const CELL_WIDTH: float = 27.0
+const ICON_SIZE: float = 23.0
+const EMPTY_ART = preload("res://assets/ui/gothic/socket_empty.png")
+const FILLED_ART = preload("res://assets/ui/gothic/socket_filled.png")
 var socket_count: int = 0
 var filled_count: int = 0
 var socket_names: Array[String] = []
@@ -12,6 +15,7 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(0,ROW_HEIGHT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mouse_default_cursor_shape = Control.CURSOR_HELP
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	resized.connect(queue_redraw)
 	hide()
 
@@ -70,9 +74,6 @@ func _draw() -> void:
 	var left: float = (size.x-float(socket_count)*CELL_WIDTH)*0.5
 	for i in range(socket_count):
 		var center: Vector2 = Vector2(left+(float(i)+0.5)*CELL_WIDTH,size.y*0.5)
-		var ink: Color = Color("b4d2ff") if i<filled_count else Color("dfc38e")
-		draw_arc(center,8.0,0.0,TAU,32,ink,1.4,true)
-		if i<filled_count:
-			draw_circle(center,4.2,ink,true,-1.0,true)
-		else:
-			draw_arc(center,4.2,0.0,TAU,24,ink,1.0,true)
+		var art: Texture2D = FILLED_ART if i<filled_count else EMPTY_ART
+		var extent: Vector2 = Vector2.ONE*ICON_SIZE
+		draw_texture_rect(art,Rect2(center-extent*0.5,extent),false)
