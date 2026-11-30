@@ -40,8 +40,8 @@
 [ext_resource type="Texture2D" uid="uid://pql1sskwujy5" path="res://assets/world/residents/yselle_side_v318.svg" id="v318_yselle_side"]
 [ext_resource type="Texture2D" path="res://assets/world/residents/lanternhaven_fletcher_workstation.png" id="v321_fletcher"]
 [ext_resource type="Texture2D" path="res://assets/world/residents/lanternhaven_forge_workstation.png" id="v321_forge"]
-[ext_resource type="Texture2D" uid="uid://chbcvxbntwvg4" path="res://assets/world/residents/ledger_station_v321.svg" id="v321_ledger"]
-[ext_resource type="Texture2D" uid="uid://dvxi0oraeboqf" path="res://assets/world/residents/relic_station_v321.svg" id="v321_relic"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/lanternhaven_ledger_workstation.png" id="v321_ledger"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/lanternhaven_relic_workstation.png" id="v321_relic"]
 [ext_resource type="Script" path="res://scripts/town_workstation_v321.gd" id="v321_workstation"]
 [ext_resource type="Texture2D" uid="uid://daje75ni67opb" path="res://assets/world/residents/amber_cat_v322.svg" id="v322_amber"]
 [ext_resource type="Texture2D" uid="uid://btmtalv11ywp1" path="res://assets/world/residents/ash_cat_v322.svg" id="v322_ash"]
@@ -748,7 +748,8 @@ resident_path = NodePath("../../ResidentsV317/Mirelle")
 [node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/LedgerDesk" unique_id=794876107]
 z_index = -1
 texture = ExtResource("v321_ledger")
-offset = Vector2(0, -39)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -78)
 
 [node name="ForgeAnvil" type="Node2D" parent="Gameplay/WorkstationsV321" unique_id=479685936]
 position = Vector2(1040, 1750)
@@ -783,7 +784,8 @@ resident_path = NodePath("../../ResidentsV317/Vesper")
 [node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/RelicDisplay" unique_id=1890341447]
 z_index = -1
 texture = ExtResource("v321_relic")
-offset = Vector2(0, -39)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -78)
 
 [node name="TownCatsV322" type="Node2D" parent="Gameplay" unique_id=1846871803]
 y_sort_enabled = true
