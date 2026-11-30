@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://beu4pp0lji0m7"]
 
 [ext_resource type="Script" uid="uid://dh7acqh3v4d5d" path="res://scripts/equipment_panel.gd" id="1_controller"]
-[ext_resource type="Texture2D" uid="uid://2u2swibnqnp2" path="res://assets/ghost/idle_front_00.png" id="2_doll"]
+[ext_resource type="Texture2D" path="res://assets/ghost/idle_front_00.png" id="2_doll"]
 
 [sub_resource type="StyleBoxFlat" id="IronPanel"]
 content_margin_left = 18.0

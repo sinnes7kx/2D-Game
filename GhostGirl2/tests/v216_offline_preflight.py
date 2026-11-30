@@ -110,7 +110,7 @@ def main() -> int:
     errors += verify("scripts/bow_arrow_v126.gd", (
         "var projectile_style: int = 0", "var visual_glow_scale: float = 1.0",
         "if visual_glow_scale <= 0.0:",
-        "func _impact(where: Vector2)",
+        'func _impact(where: Vector2, surface: String = "stone")',
     ))
     errors += verify("scripts/player.gd", (
         'arrow.set("projectile_style", VISUAL_CHOICES_V216.projectile_style(equipped))',
@@ -125,11 +125,18 @@ def main() -> int:
         "MOTIF_V216.draw_motif(", "FX_LEVEL.intensity <= 0.0",
     ))
     errors += verify("scripts/scythe_rig_v190.gd", (
-        "var show_light: bool = equipped == null or equipped.glow_level_override != 0",
+        "var glow_scale: float = RENDER.effect_scale(equipped)",
+        "var show_light: bool = glow_scale>0.0",
         "style, ashglass, side, show_light, active_item_id",
     ))
     errors += verify("scripts/v174_dual_sword_blade.gd", (
-        "var lit: bool = owned == null or owned.glow_level_override != 0",
+        "RENDER.draw_owned_light(self,body,geometry,look,render_phase)",
+    ))
+    # Physical rigs now delegate glow policy to the shared render contract.
+    # Guard both the call sites and its Off/global-intensity checks.
+    errors += verify("scripts/animation/weapon_render_contract.gd", (
+        "return CHOICES.effect_scale(item) if item!=null and enabled else 0.0",
+        "if item==null or effect_scale(item)<=0.0 or FX.intensity<=0.0:",
     ))
     errors += verify("scripts/player.gd", (
         "if VISUAL_CHOICES_V216.effect_scale(equipped) > 0.0:",
@@ -139,7 +146,10 @@ def main() -> int:
         "static func world_tip(", "static func alignment_offset(",
     ))
     errors += verify("scripts/equipment_visuals.gd", (
-        "WAND_ANCHORS_V216.rows()", "WAND_ANCHORS_V216.alignment_offset(",
+        "WAND_ANCHORS_V216.rows()", "WAND_ANCHORS_V216.body_grip(",
+        "WAND_ANCHORS_V216.pose_rotation_v294(",
+        "WAND_ANCHORS_V216.rendered_span(",
+        "target_grip - (grip * WAND_ANCHORS_V216.VISUAL_SCALE).rotated(wand_visual.rotation)",
     ))
     errors += verify("scripts/wand_idle_glimmer.gd", (
         "WAND_ANCHORS_V216.rendered_span(", "to_local(body.to_global(points[0]))",

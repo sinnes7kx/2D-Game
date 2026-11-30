@@ -14,6 +14,7 @@ quick_tests=(
   cardinal_dodge_frames_smoke.gd
   cardinal_jump_frames_smoke.gd
   cardinal_melee_frames_smoke.gd
+  cardinal_ranged_frames_smoke.gd
   v303_special_effect_smoke.gd
   weapon_render_contract_smoke.gd
   v186_animation_smoke.gd
