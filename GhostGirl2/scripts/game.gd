@@ -726,7 +726,7 @@ func _process(_delta: float) -> void:
 		else:
 			ui.set_prompt("E  " + str(current_target.get("interaction_name")).to_upper() if bool(current_target.get("opened")) else "")
 	elif current_target.is_in_group("v182_exhibition"):
-		ui.set_prompt("E  INSPECT DISPLAY")
+		ui.set_prompt("E  INSPECT DISPLAY" if current_target.call("get_displayed_item")!=null else "")
 	elif current_target.is_in_group("interactable"):
 		ui.set_prompt("E  INTERACT")
 	else:

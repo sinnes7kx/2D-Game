@@ -3,7 +3,6 @@ signal item_hovered(item: Variant, equipped: Variant)
 signal item_hover_cleared
 signal cursor_pick_requested(index: int)
 signal inspect_requested(item: GhostItemInstance)
-signal vault_requested(item: GhostItemInstance)
 signal cursor_place_requested(page: int, col: int, row: int)
 signal cursor_cancel_requested
 signal cursor_drop_requested(index: int)
@@ -74,7 +73,6 @@ func _ready() -> void:
 	$Layout/Header/SortBackpack.pressed.connect(_sort_backpack)
 	equip_button.pressed.connect(_equip)
 	inspect_button.pressed.connect(_inspect_selected)
-	$Layout/Header/VaultButton.pressed.connect(func() -> void: vault_requested.emit(selected_weapon_for_inspection()))
 	socket_button.pressed.connect(_select_socket)
 	destroy_button.pressed.connect(_request_delete)
 	$Layout/DetailsWell/DetailsVBox/SeedRow/RerollSeed.pressed.connect(_reroll_selected_seed)
