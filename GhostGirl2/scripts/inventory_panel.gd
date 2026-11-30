@@ -506,6 +506,9 @@ func _ensure_spawn_lab() -> bool:
 func _open_spawn_lab() -> void:
 	if _ensure_spawn_lab():
 		cursor_cancel_requested.emit()
+		var admin: Window=get_parent().get_parent().get_node_or_null("DebugAdminMenu") as Window
+		if is_instance_valid(admin):
+			admin.hide()
 		spawn_lab.call("open_lab",inventory)
 
 func _on_palette_applied(item: GhostItemInstance) -> void:
@@ -738,11 +741,10 @@ func _create_glow_editor() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	glow_editor.add_child(content)
 	var title: Label = Label.new()
-	title.text = "GLOW · YOUR COSMETIC STYLE (saved separately from roll)"
+	title.text = "BOW · YOUR COSMETIC STYLE"
 	title.add_theme_font_size_override("font_size", 11)
 	content.add_child(title)
 	var sections: Array[Dictionary] = [
-		{"key": "glow", "title": "Light strength", "labels": ["Natural", "Off", "70%"]},
 		{"key": "bow_body", "title": "Bow body", "labels": ["Natural", "Off", "Limbs", "Limbs + string", "Full bow"]},
 		{"key": "projectile", "title": "Arrow appearance", "labels": ["Natural", "Plain", "Moonthread", "Twin Helix", "Halo Burst", "Petal Drift", "Glass Motes", "Comet Tail", "Starlace", "Wisp Bloom"]}
 	]
@@ -763,7 +765,7 @@ func _create_glow_editor() -> void:
 			button.button_group = group
 			button.add_theme_font_size_override("font_size", 14)
 			grid.add_child(button)
-			var choice_value: int=7 if str(section["key"])=="glow" and i==2 else i-1
+			var choice_value: int=i-1
 			button.toggled.connect(_set_glow_choice.bind(str(section["key"]),choice_value))
 			glow_choices.append({"button": button, "key": str(section["key"]), "value": choice_value, "heading": heading, "grid": grid})
 	glow_editor.hide()
@@ -774,19 +776,19 @@ func _refresh_glow_editor(item: GhostItemInstance) -> void:
 	var eligible: bool = _is_glow_item(item)
 	if is_instance_valid(debug_layer_switch):
 		debug_layer_switch.visible = false # Test controls now have their own host.
-	glow_editor.visible = eligible
+	glow_editor.visible = eligible and item.weapon_style()=="bow"
 	if not glow_editor.visible:
 		return
 	var bow: bool = item.weapon_style() == "bow"
 	for choice in glow_choices:
 		var key: String = str(choice["key"])
-		var shown: bool = key == "glow" or bow
+		var shown: bool = bow
 		var title: Label = choice["heading"] as Label
 		var grid: GridContainer = choice["grid"] as GridContainer
 		title.visible = shown
 		grid.visible = shown
 		var option: CheckBox = choice["button"] as CheckBox
-		var current: int = LOOK_CHOICES_V219.chosen_glow_level(item) if key == "glow" else (item.bow_glow_mode_override if key == "bow_body" else item.bow_projectile_style_override)
+		var current: int = item.bow_glow_mode_override if key == "bow_body" else item.bow_projectile_style_override
 		option.set_pressed_no_signal(current == int(choice["value"]))
 		if bow and key == "projectile" and int(choice["value"]) == -1:
 			option.tooltip_text = "Current seed: " + LOOK_CHOICES_V219.projectile_label(LOOK_CHOICES_V219.seeded_projectile_style(item))
@@ -802,11 +804,11 @@ func _set_glow_choice(pressed: bool, key: String, value: int) -> void:
 	var item: GhostItemInstance = _selected_cosmetic_item()
 	if not _is_glow_item(item):
 		return
-	if key != "glow" and item.weapon_style() != "bow":
+	if key not in ["bow_body","projectile"] or item.weapon_style() != "bow":
 		return
-	var field: String = "glow_level_override" if key == "glow" else ("bow_glow_mode_override" if key == "bow_body" else "bow_projectile_style_override")
+	var field: String = "bow_glow_mode_override" if key == "bow_body" else "bow_projectile_style_override"
 	var old_value: int = int(item.get(field))
-	item.set(field,LOOK_CHOICES_V219.normalized_glow_level(value) if key=="glow" else clampi(value,-1,3 if key=="bow_body" else 8))
+	item.set(field,clampi(value,-1,3 if key=="bow_body" else 8))
 	if not inventory.save_game():
 		item.set(field, old_value)
 		_refresh_glow_editor(item)

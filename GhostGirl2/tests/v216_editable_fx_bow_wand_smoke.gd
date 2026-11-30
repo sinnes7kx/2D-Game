@@ -48,32 +48,21 @@ func _verify() -> void:
 	if CHOICES.chosen_glow_level(scythe) != -1 or CHOICES.effect_scale(bow) != (0.70 if bow.has_special_effect() else 0.0):
 		_fail("Natural glow must follow the genuine special effect roll")
 		return
-	scythe.glow_level_override = 5
-	if AURA.rolled_level(scythe) != 7 or not is_equal_approx(AURA.opacity(5), 0.70):
-		_fail("Legacy scythe aura did not resolve to 70%")
-		return
-	for level in [6, 7]:
-		scythe.glow_level_override = level
-		if AURA.rolled_level(scythe) != 7 or not is_equal_approx(AURA.opacity(level), 0.70) or not is_equal_approx(CHOICES.opacity(scythe), 0.70):
-			_fail("Extended scythe opacity did not apply")
-			return
-	scythe.glow_level_override = 0
-	if AURA.rolled_level(scythe) != 0 or CHOICES.effect_scale(scythe) != 0.0:
-		_fail("Saved Off did not remove optional aura")
-		return
-	scythe.glow_level_override = -1
-	if AURA.rolled_level(scythe) != AURA.rolled_level(scythe):
-		_fail("Natural seed aura is not stable")
-		return
+	var seeded_scythe: float=CHOICES.effect_scale(scythe)
+	for level in [-1,0,3,5,7]:
+		scythe.glow_level_override=level
+		assert(is_equal_approx(CHOICES.effect_scale(scythe),seeded_scythe))
+		assert(AURA.rolled_level(scythe)==(7 if seeded_scythe>0.0 else 0))
+	scythe.glow_level_override=-1
 	bow.apply_cosmetic_uid("abcdef0123456789abcdef0123456789")
 	var seeded_style: int = CHOICES.projectile_style(bow)
 	if CHOICES.projectile_style(bow) != seeded_style or seeded_style < 0 or seeded_style > 8:
 		_fail("Bow projectile appearance is not reproducible from its UID")
 		return
-	bow.glow_level_override = 3
-	if not is_equal_approx(CHOICES.effect_scale(bow), 0.70) or not is_equal_approx(CHOICES.opacity(bow), 0.70):
-		_fail("Legacy positive glow resolves to 70% without changing saved choice")
-		return
+	# A synthetic genuine effect is used for body/string and persistence tests.
+	bow.special_effect_v303=1
+	bow.glow_level_override=3
+	assert(bow.has_special_effect() and is_equal_approx(CHOICES.effect_scale(bow),0.70))
 	bow.bow_glow_mode_override = 3
 	bow.bow_projectile_style_override = 8
 	if CHOICES.projectile_style(bow) != 8 or CHOICES.bow_mode(bow) != 3:
@@ -94,10 +83,8 @@ func _verify() -> void:
 		if CHOICES.bow_body_visible(bow) != bool(case["body"]) or CHOICES.bow_string_visible(bow) != bool(case["string"]):
 			_fail("Bow body/string visibility does not match selected mode")
 			return
-	bow.glow_level_override = 0
-	if CHOICES.bow_body_visible(bow) or CHOICES.bow_string_visible(bow):
-		_fail("Glow Off overrides bow body and string glow regardless of mode")
-		return
+	bow.glow_level_override=0
+	assert(CHOICES.bow_body_visible(bow) and CHOICES.bow_string_visible(bow))
 	bow.glow_level_override = 3
 	bow.bow_glow_mode_override = 3
 	var fx_source: String = FileAccess.get_file_as_string("res://scripts/weapon_prestige_fx.gd")
@@ -133,7 +120,7 @@ func _verify() -> void:
 	# v2.19: inspection and cards must distinguish saved edits from seed-derived appearance.
 	var before_read: Dictionary = inv._serialize_item(bow, Vector2i(1, 0))
 	var details: Array[String] = CHOICES.appearance_details(bow)
-	if CHOICES.seeded_projectile_style(bow) != seeded_style or not CHOICES.has_personalization(bow) or not details.has("Custom arrow ornament: Wisp Bloom") or not details.has("Custom glow: 70%") or not details.has("Custom bow body: Full bow"):
+	if CHOICES.seeded_projectile_style(bow) != seeded_style or not CHOICES.has_personalization(bow) or not details.has("Custom arrow ornament: Wisp Bloom") or details.has("Custom glow: 70%") or not details.has("Custom bow body: Full bow"):
 		_fail("Collector appearance details lost seed or saved customization")
 		return
 	if not CARD.compose(bow).contains("GG1 identifies the base seed only") or not MARKUP.item_info(bow, true).contains("Personalized appearance") or MARKUP.item_info(bow, false).contains("Custom arrow ornament:"):
@@ -190,12 +177,12 @@ func _verify() -> void:
 	panel.call("_on_slot_pressed", 1)
 	var controls: ScrollContainer = panel.get("glow_editor") as ScrollContainer
 	var choices: Array[Dictionary] = panel.get("glow_choices")
-	if controls == null or not controls.visible or choices.size() != 22:
+	if controls == null or not controls.visible or choices.size() != 15:
 		_fail("Editable glow/bow/arrow groups missing in live inventory")
 		return
 	var before_blocked: Dictionary = inv._serialize_item(bow, Vector2i(1, 0))
 	inv.save_block_reason = "fixture: do not write test items"
-	panel.call("_set_glow_choice", true, "glow", 5)
+	panel.call("_set_glow_choice", true, "bow_body", 1)
 	if inv._serialize_item(bow, Vector2i(1, 0)) != before_blocked:
 		_fail("Failed save did not roll back glow edit")
 		return
@@ -203,7 +190,8 @@ func _verify() -> void:
 	root.add_child(lens)
 	lens.call("bind_inventory", inv)
 	lens.call("open_item", scythe)
-	lens.call("_select_scythe_glow", 6)
+	assert(lens.find_child("ScytheGlowPreviewV211",true,false)==null)
+	assert(bool((lens.get("model") as Node).get("glow_enabled")))
 	if scythe.glow_level_override != -1:
 		_fail("Lens changed owned item after rejected save")
 		return

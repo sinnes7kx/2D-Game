@@ -17,11 +17,9 @@ var heading: Label
 var anomaly_title: Label
 var info: RichTextLabel
 var status: Label
-var glow_button: CheckButton
 var motion_button: CheckButton
 var options_menu: MenuButton
 var advanced_info: bool = false
-var scythe_glow_choices: OptionButton
 var palette_row: HBoxContainer
 var palette_menu: OptionButton
 var palette_lab: ConfirmationDialog
@@ -138,31 +136,10 @@ func _ready() -> void:
 	var controls: HBoxContainer = HBoxContainer.new()
 	controls.add_theme_constant_override("separation", 12)
 	layout.add_child(controls)
-	glow_button = CheckButton.new()
-	glow_button.text = "Illumination"
-	glow_button.button_pressed = true
-	controls.add_child(glow_button)
-	glow_button.toggled.connect(_toggle_glow)
 	motion_button = CheckButton.new()
 	motion_button.text = "Motion preview"
 	controls.add_child(motion_button)
 	motion_button.hide()
-	var glow_row: HBoxContainer = HBoxContainer.new()
-	glow_row.name = "ScytheGlowRowV211"
-	layout.add_child(glow_row)
-	var glow_caption: Label = Label.new()
-	glow_caption.text = "WEAPON GLOW · SAVED STYLE"
-	glow_caption.add_theme_font_size_override("font_size", 12)
-	glow_row.add_child(glow_caption)
-	scythe_glow_choices = OptionButton.new()
-	scythe_glow_choices.name = "ScytheGlowPreviewV211"
-	scythe_glow_choices.tooltip_text = "Choose Natural, Off or 70% glow; original seed unchanged"
-	scythe_glow_choices.add_item("Natural (seeded)")
-	scythe_glow_choices.add_item("Off")
-	scythe_glow_choices.add_item("70% glow")
-	scythe_glow_choices.item_selected.connect(_select_scythe_glow)
-	glow_row.add_child(scythe_glow_choices)
-	glow_row.hide()
 	_install_palette_controls(layout)
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -220,14 +197,9 @@ func open_item(value: GhostItemInstance) -> void:
 	heading.add_theme_color_override("font_color", value.quality_color())
 	advanced_info = Input.is_key_pressed(KEY_ALT)
 	_refresh_info()
-	glow_button.disabled = false
 	motion_button.disabled = false
-	scythe_glow_choices.get_parent().visible = value.get_slot() in ["sword","wand"]
 	palette_row.visible=OS.is_debug_build() and _owns_inspected() and value.get_slot()!="none"
 	palette_menu.select(0)
-	scythe_glow_choices.select(glow_choice_index(value.glow_level_override))
-	scythe_glow_choices.disabled = owned_inventory == null or not (owned_inventory.contents.has(value) or owned_inventory.vault.has(value))
-	glow_button.set_pressed_no_signal(true)
 	motion_button.set_pressed_no_signal(false)
 	options_menu.get_popup().set_item_checked(options_menu.get_popup().get_item_index(0), false)
 	model.set("glow_enabled", true)
@@ -237,7 +209,7 @@ func open_item(value: GhostItemInstance) -> void:
 	status.text = "Drag to rotate · Wheel to zoom"
 	_refresh_rainbow_option()
 	if value.weapon_style() == "scythe":
-		status.text = "Curved blade highlights · full-scythe glow %d%% · Natural keeps the original seed" % (SCYTHE_GLOW.rolled_level(value) * 10)
+		status.text = "Curved blade highlights · seeded glow %d%%" % (SCYTHE_GLOW.rolled_level(value) * 10)
 
 func close_lens() -> void:
 	_on_skill_exit(null)
@@ -247,31 +219,6 @@ func close_lens() -> void:
 	inspected = null
 	prestige_frame.call("bind",null,false)
 	model.call("set_item", null)
-
-static func glow_choice_index(level: int) -> int:
-	return 0 if level<0 else (1 if level==0 else 2)
-
-func _select_scythe_glow(index: int) -> void:
-	if inspected == null or inspected.get_slot() not in ["sword","wand"] or owned_inventory == null:
-		return
-	# Only an exact owned instance in backpack or vault can be personalized.
-	if not (owned_inventory.contents.has(inspected) or owned_inventory.vault.has(inspected)):
-		return
-	var value: int = [-1,0,7][clampi(index,0,2)]
-	var previous: int = inspected.glow_level_override
-	inspected.glow_level_override = value
-	if not owned_inventory.save_game():
-		inspected.glow_level_override = previous
-		scythe_glow_choices.select(glow_choice_index(previous))
-		status.text = "Could not save glow · original appearance restored"
-		return
-	model.call("set_glow_preview_override", -1)
-	model.queue_redraw()
-	owned_inventory.contents_changed.emit()
-	owned_inventory.equipment_changed.emit()
-	var current: float = CHOICES.effect_scale(inspected)
-	status.text = "Saved weapon glow · %d%% · original seed unchanged" % roundi(current*100.0)
-	_refresh_info()
 
 func _owns_inspected() -> bool:
 	return is_instance_valid(owned_inventory) and inspected!=null and (owned_inventory.contents.has(inspected) or owned_inventory.vault.has(inspected))
@@ -332,10 +279,6 @@ func _refresh_palette(value: GhostItemInstance) -> void:
 	_refresh_info()
 	model.queue_redraw()
 	status.text="Temporary palette · original roll unchanged" if value.has_debug_palette_preview() else "Original palette restored"
-
-func _toggle_glow(active: bool) -> void:
-	model.set("glow_enabled", active)
-	model.queue_redraw()
 
 func _reset_view() -> void:
 	angle = -0.35
@@ -441,7 +384,7 @@ func _apply_rainbow() -> void:
 		return
 	if owned_inventory.spend_rainbow(inspected):
 		model.call("set_item", inspected)
-		model.set("glow_enabled", glow_button.button_pressed)
+		model.set("glow_enabled", true)
 		_refresh_info()
 		status.text = "Iridescent skin applied · stats and original seed unchanged"
 	else:

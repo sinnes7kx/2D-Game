@@ -27,21 +27,17 @@ static func seeded_projectile_style(item: GhostItemInstance) -> int:
 	return 0 if int(digest[0]) < 184 else 1 + int(digest[1]) % 8
 
 static func chosen_glow_level(item: GhostItemInstance) -> int:
-	return normalized_glow_level(item.glow_level_override) if item!=null else -1
+	return -1 # Deprecated saved choice: render the genuine seed.
 
 # Preserve the original saved value; legacy positive choices resolve to 70%.
 static func normalized_glow_level(level: int) -> int:
 	return -1 if level<0 else (0 if level==0 else 7)
 
-# Natural follows the genuine effect ticket; nonzero light uses 70%.
+# Only genuine seeded effects, purchased skins or explicit debug previews
+# illuminate. Legacy Off/positive preferences remain serialized but inert.
 static func effect_scale(item: GhostItemInstance) -> float:
-	var level: int = chosen_glow_level(item)
 	if item==null:
 		return 0.0
-	if OS.is_debug_build() and item.has_debug_palette_preview() and item.debug_border_tier>0:
-		return 0.70 # Explicit temporary test illumination; never stored.
-	if level>=0:
-		return GLOW_LEVELS[level]
 	return 0.70 if item.has_special_effect() or item.rainbow_skin or (OS.is_debug_build() and (item.debug_visual_override>0 or item.debug_collector_tier>=3 or (item.has_debug_palette_preview() and item.debug_border_tier>0))) else 0.0
 
 static func opacity(item: GhostItemInstance, _natural_opacity: float = 0.20) -> float:
@@ -65,8 +61,6 @@ static func has_personalization(item: GhostItemInstance) -> bool:
 		return false
 	var slot: String = item.get_slot()
 	if slot in ["sword", "wand"]:
-		if item.glow_level_override >= 0:
-			return true
 		if item.weapon_style() == "bow":
 			return item.bow_glow_mode_override >= 0 or item.bow_projectile_style_override >= 0
 	if str(item.definition.item_id) == "v202_luminous_eyes":
@@ -77,9 +71,6 @@ static func appearance_details(item: GhostItemInstance) -> Array[String]:
 	var lines: Array[String] = []
 	if item == null or item.definition == null:
 		return lines
-	if item.get_slot() in ["sword", "wand"] and item.glow_level_override >= 0:
-		var level: int = chosen_glow_level(item)
-		lines.append("Custom glow: " + ("Off" if level == 0 else "%d%%" % (level * 10)))
 	if item.weapon_style() == "bow":
 		if item.bow_glow_mode_override >= 0:
 			lines.append("Custom bow body: " + BOW_GLOW_MODES[bow_mode(item) + 1])
