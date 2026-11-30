@@ -6,26 +6,28 @@
 
 _Last updated: 2026-11-30 · Godot 4 · living design and delivery plan, not a claim of completion or a release-date promise._
 
-## Owner-approved 4.0 development direction (2026-11-30)
+## Owner-approved 4.0 development direction (2026-11-30; revised priorities)
 
-The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) is the detailed forward-looking RPG development plan approved by the owner. It supplements this canonical master roadmap and retains the collection-first north star, save integrity, seeded rarity, approachable PvE, showcasing, secure future trading and optional competitive track. It does not erase historical plans or declare pending source/asset work complete.
+The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains the detailed approved development plan. It supplements this canonical master roadmap and retains the collection-first north star, save integrity, seeded rarity, approachable PvE, showcasing, secure future trading and optional competitive track. It does not erase historical plans or declare pending source/asset work complete.
 
-| Phase | Approved scope |
+**Owner-directed sequence: finish the remaining Lanternhaven events → real texture replacement → asset integration, reliability and UI cleanup → subsequent RPG milestones.** P0 save, import and runtime safeguards remain continuous release gates, not deferred bugs. The detailed roadmap distinguishes source-present and verified work.
+
+| Target | Primary focus |
 | --- | --- |
-| 01 | Foundation, pending asset integration and engine reliability |
-| 02 | Real painted raster textures and material/environment overhaul |
-| 03 | More alternative animations and refined directional/action animation |
-| 04 | Character XP and leveling, distinct from equipment iLvl |
-| 05 | Talent trees for melee, magic, ranged, control, summoning and survival builds |
-| 06 | More distinct weapon classes and refined combat |
-| 07 | Loot/equipment/crafting; hide weapon levels and consolidate into ALT-only item level |
-| 08 | Quiet inventory/HUD; remove permanent “P - Inspect” and other clutter, preserve actions |
-| 09 | Living town, NPC relationships, random events, wildlife and services |
-| 10 | Exploration, rose-hook puzzles, secrets and dungeons |
-| 11 | Endgame, replayability, collecting, showcasing and future trading |
-| 12 | Audio, optimization, actual Godot verification and release polish |
+| v3.26–3.30 | Traveling merchants/strangers, NPC friendships/rivalries, rare celebrations, unexpected quest-potential encounters; NPC scale |
+| v3.31–3.40 | Replace drawn objects, terrain and material surfaces with real textured art |
+| v3.41–3.45 | Asset integration, reliability, UI cleanup; narrow art-first tooltip, Prismatic/ALT palette hover, empty slots, textured dialogue |
+| v3.46–3.50 | Fresher diagonal attacks, alternative/refined animations, head attachment fixes |
+| v3.51–3.60 | Character XP and leveling |
+| v3.61–3.70 | Talent trees, build diversity, starter familiar, active support skills and minimal tips |
+| v3.71–3.80 | Weapon classes and distinct art, innate crit/attack speed, compatible affix pools, status effects |
+| v3.81–3.85 | Ground item art and rarity hover, loot, equipment and crafting |
+| v3.86–3.90 | Smarter enemies, tactical bosses and phase transitions |
+| v3.91–3.95 | Expanded gothic/surreal world map, exploration, secrets and endgame |
+| v3.96–3.99 | Sound variety, performance, continuous refinement and release testing |
+| **v4.0** | **Cohesive RPG release, subject to all release gates** |
 
-**Next sprint:** close current asset/runtime blockers, then implement the low-risk UI cleanup and ALT-only item-level presentation before the character XP foundation. The detailed plan contains acceptance-oriented checklists and flexible v3.26–v4.0 windows. Level cap 50, talent names, exact values and version ranges are provisional design proposals; maintain existing item rolls and collection access. No mandatory grind or competitive gate for ordinary collecting.
+**Specific owner decisions:** wand spell power is wand-only for new rolls; daggers have 10% innate critical chance as the initial reference, with conservative rolled crit modifiers; all weapon bases get innate attack speed and crit. Hide weapon/item-level text for now, preserve underlying iLvl, and only reintroduce it under ALT later. Replace Range text with weapon class in the compact tooltip, remove redundant Inspect/skill hints, preserve six rolled colors and genuine Prismatic rarity. Actual textures, performance and refinement are ongoing requirements. Other balance values and version windows remain provisional; preserve existing saved items and accessible collecting.
 
 ### Phase 01 foundation validation recovery (2026-11-30)
 
