@@ -47,6 +47,58 @@ static func draw_shaft_material(canvas: Node2D, start: Vector2, end: Vector2, wi
 		canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,0.68)]),patch["uv"],art)
 
 
+# Object-local planar projection for broad forged heads. UVs follow the
+# weapon axis, never the room, camera, or swing direction.
+static func head_material_uv(outline: PackedVector2Array, axis: Vector2) -> PackedVector2Array:
+	var uv: PackedVector2Array=PackedVector2Array()
+	if outline.size()<3 or axis.is_zero_approx():
+		return uv
+	var tangent: Vector2=axis.normalized()
+	var normal: Vector2=tangent.orthogonal()
+	var low: Vector2=Vector2(INF,INF)
+	var high: Vector2=Vector2(-INF,-INF)
+	for point in outline:
+		var local: Vector2=point-outline[0]
+		var projected: Vector2=Vector2(local.dot(tangent),local.dot(normal))
+		uv.append(projected)
+		low=low.min(projected)
+		high=high.max(projected)
+	var extent: Vector2=high-low
+	if extent.x<0.001 or extent.y<0.001:
+		return PackedVector2Array()
+	for i in range(uv.size()):
+		uv[i]=((uv[i]-low)/extent).clamp(Vector2.ZERO,Vector2.ONE)
+	return uv
+
+static func draw_head_material(canvas: Node2D, outline: PackedVector2Array, axis: Vector2, p: Dictionary) -> void:
+	var uv: PackedVector2Array=head_material_uv(outline,axis)
+	if uv.size()!=outline.size() or uv.is_empty():
+		return
+	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
+	canvas.draw_polygon(outline,PackedColorArray([Color(1,1,1,strength)]),uv,blade_material(p))
+
+# The crescent uses its exact paired contours. A single terminal vertex
+# avoids duplicate-tip triangulation and keeps longitudinal grain curved.
+static func crescent_material_patch(outer: PackedVector2Array, inner: PackedVector2Array) -> Dictionary:
+	if outer.size()<3 or outer.size()!=inner.size() or not outer[-1].is_equal_approx(inner[-1]):
+		return {}
+	var last: int=outer.size()-1
+	var points: PackedVector2Array=outer.duplicate()
+	var uv: PackedVector2Array=PackedVector2Array()
+	for i in range(outer.size()):
+		uv.append(Vector2(float(i)/float(last),0.5 if i==last else 0.0))
+	for i in range(last-1,-1,-1):
+		points.append(inner[i])
+		uv.append(Vector2(float(i)/float(last),1.0))
+	return {"points":points,"uv":uv}
+
+static func draw_crescent_material(canvas: Node2D, outer: PackedVector2Array, inner: PackedVector2Array, p: Dictionary) -> void:
+	var patch: Dictionary=crescent_material_patch(outer,inner)
+	if patch.is_empty():
+		return
+	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
+	canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,strength)]),patch["uv"],blade_material(p))
+
 static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 	if look.is_empty():
 		return {}

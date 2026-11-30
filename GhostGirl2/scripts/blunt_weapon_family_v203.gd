@@ -2,6 +2,7 @@ extends RefCounted
 ## v2.03 original drawn blunt-weapon heads, sharing the existing MAUL
 ## hand/attack frame guides. Only geometry and FX vary; not damage or hitboxes.
 const SURFACE = preload("res://scripts/living_metal_v187.gd")
+const ART = preload("res://scripts/modular_weapon_art_v178.gd")
 const FX = preload("res://scripts/anomalous_steel_fx_v180.gd")
 const FX_LEVEL = preload("res://scripts/fx_intensity_v1924.gd")
 
@@ -54,7 +55,9 @@ static func draw_blunt(canvas: Node2D, grip: Vector2, head: Vector2, profile: Di
 	var heel: Vector2 = grip - axis * 18.0
 	canvas.draw_line(heel, shaft_tip, Color("201b20"), 5.4, true)
 	canvas.draw_line(heel, shaft_tip, Color(profile["grip"]).lerp(Color("594239"), 0.38), 3.9, true)
+	ART.draw_shaft_material(canvas,heel,shaft_tip,3.9,ART.WOOD_ART)
 	canvas.draw_line(grip - axis * 12.0, grip + axis * 13.0, Color("2c2429"), 4.6, true)
+	ART.draw_shaft_material(canvas,grip-axis*12.0,grip+axis*13.0,4.6,ART.LEATHER_ART)
 	for i in range(10):
 		var wrap: Vector2 = grip - axis * 11.0 + axis * float(i) * 2.5
 		canvas.draw_line(wrap - n * 1.8, wrap + n * 1.8 + axis * 0.9, Color("78665e"), 0.55, true)
@@ -88,6 +91,7 @@ static func draw_blunt(canvas: Node2D, grip: Vector2, head: Vector2, profile: Di
 		var b: Vector2 = outline[(i + 1) % outline.size()]
 		var lit: float = clampf(0.5 + (a-center).normalized().dot(-n) * 0.36, 0.0, 1.0)
 		canvas.draw_colored_polygon(PackedVector2Array([center, a, b]), shade.lerp(steel, lit))
+	ART.draw_head_material(canvas,outline,axis,profile)
 	var closed: PackedVector2Array = outline.duplicate()
 	closed.append(closed[0])
 	canvas.draw_polyline(closed, shade.darkened(0.2), 1.1, true)

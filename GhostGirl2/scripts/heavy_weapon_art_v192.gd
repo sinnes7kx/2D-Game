@@ -91,6 +91,7 @@ static func draw_heavy(canvas: Node2D, grip: Vector2, head: Vector2, p: Dictiona
 	canvas.draw_line(foot,head,Color("211b29"),5.6,true)
 	canvas.draw_line(foot,head,Color(p["grip"]).lerp(Color("594239"),0.30) if style == "maul" else p["grip"],3.8,true)
 	if style == "maul":
+		ART.draw_shaft_material(canvas,foot,head,3.8,ART.WOOD_ART)
 		canvas.draw_line(head-axis*17.0,head-axis*6.0,Color("3c3a40"),7.0,true)
 		canvas.draw_line(head-axis*16.0+n*2.7,head-axis*7.0+n*2.7,Color("88858a"),0.8,true)
 	ART.draw_grip(canvas,grip-axis*9.0,grip+axis*9.0,4.3,p)
@@ -102,6 +103,7 @@ static func draw_heavy(canvas: Node2D, grip: Vector2, head: Vector2, p: Dictiona
 		for i in range(outline.size()):
 			var ink: Color = SURFACE.surface_color(p,float(i)/float(outline.size()),0.25 if i%2==0 else 0.75,phase)
 			canvas.draw_colored_polygon(PackedVector2Array([center,outline[i],outline[(i+1)%outline.size()]]),ink)
+		ART.draw_head_material(canvas,outline,axis,p)
 		var edge: PackedVector2Array = PackedVector2Array([outline[1],outline[2],outline[3],outline[4]])
 		for i in range(edge.size()-1):
 			var a: Vector2 = edge[i]
@@ -112,6 +114,7 @@ static func draw_heavy(canvas: Node2D, grip: Vector2, head: Vector2, p: Dictiona
 		ART.draw_blade(canvas,head-axis*3.0,head+axis*22.0,3.7,p,phase)
 		var hook: PackedVector2Array = PackedVector2Array([head-axis*9.0,head-axis*12.0-n*side*12.0,head+axis*5.0-n*side*5.0])
 		canvas.draw_colored_polygon(hook,p["shade"])
+		ART.draw_head_material(canvas,hook,axis,p)
 		canvas.draw_polyline(hook,Color(p["shade"]).darkened(0.20),0.85,true)
 		canvas.draw_line(hook[1],hook[2],Color(p["edge"]).lerp(p["metal"],0.40),0.7,true)
 		if glow and glow_scale>0.0:
@@ -125,6 +128,7 @@ static func draw_heavy(canvas: Node2D, grip: Vector2, head: Vector2, p: Dictiona
 		for i in range(outline.size()):
 			var ink: Color = SURFACE.surface_color(p,float(i)/float(outline.size()),0.25 if i%2==0 else 0.75,phase)
 			canvas.draw_colored_polygon(PackedVector2Array([head,outline[i],outline[(i+1)%outline.size()]]),ink)
+		ART.draw_head_material(canvas,outline,axis,p)
 		var closed: PackedVector2Array = outline.duplicate()
 		closed.append(outline[0])
 		canvas.draw_polyline(closed,p["edge"],0.9,true)

@@ -6,6 +6,10 @@ const FX = preload("res://scripts/fx_intensity_v1924.gd")
 const ART = preload("res://scripts/modular_weapon_art_v178.gd")
 const WAND = preload("res://scripts/wand_anchors_v216.gd")
 const WAND_LIGHT=preload("res://scripts/animation/wand_held_light.gd")
+const HEAVY_MATERIAL=preload("res://scripts/heavy_weapon_art_v192.gd")
+const SCYTHE_MATERIAL=preload("res://scripts/scythe_art_v190.gd")
+const BLUNT_MATERIAL=preload("res://scripts/blunt_weapon_family_v203.gd")
+const AXE_MATERIAL=preload("res://scripts/weapon_models_v283.gd")
 
 func _initialize() -> void:
 	var profile: Dictionary = {"width_scale":1.0,"shape":0,"shoulder":1.0,"taper":1.0}
@@ -38,6 +42,38 @@ func _initialize() -> void:
 			assert(is_equal_approx(corners[0].distance_to(corners[3]),4.0))
 	assert(ART.material_patch(PackedVector2Array(),PackedVector2Array(),0).is_empty())
 	assert(ART.shaft_material_patch(Vector2.ZERO,Vector2.ZERO,4.0).is_empty())
+	for index in range(8):
+		var heading: Vector2=DIR.heading(index)
+		for scale_value in [0.8,1.0,1.2]:
+			var p: Dictionary={"heavy_head_span":scale_value,"heavy_head_flare":scale_value,"scythe_span":scale_value,"scythe_curve":0.7,"width_scale":scale_value}
+			var outlines: Array[PackedVector2Array]=[HEAVY_MATERIAL.halberd_outline(material_origin,heading,p,-1.0),HEAVY_MATERIAL.halberd_outline(material_origin,heading,p,1.0),HEAVY_MATERIAL.maul_outline(material_origin,heading,p,false),HEAVY_MATERIAL.maul_outline(material_origin,heading,p,true)]
+			for kind in ["mace","morningstar","flail"]:
+				outlines.append(BLUNT_MATERIAL.head_outline(material_origin,heading,kind))
+			for outline in outlines:
+				var uv: PackedVector2Array=ART.head_material_uv(outline,heading)
+				assert(uv.size()==outline.size())
+				for coord in uv:
+					assert(Rect2(0,0,1.001,1.001).has_point(coord))
+				var shifted: PackedVector2Array=outline.duplicate()
+				for i in range(shifted.size()):
+					shifted[i]+=Vector2(45,-25)
+				var shifted_uv: PackedVector2Array=ART.head_material_uv(shifted,heading)
+				for i in range(uv.size()):
+					assert(uv[i].is_equal_approx(shifted_uv[i]))
+			for side in [-1.0,1.0]:
+				var edges: Array[PackedVector2Array]=SCYTHE_MATERIAL.contours(material_origin,heading,p,side)
+				var patch: Dictionary=ART.crescent_material_patch(edges[0],edges[1])
+				var points: PackedVector2Array=patch["points"]
+				var uv: PackedVector2Array=patch["uv"]
+				assert(points.size()==25 and uv.size()==25)
+				assert(points[12]==edges[0][-1] and uv[12]==Vector2(1.0,0.5))
+				assert(points[0]==edges[0][0] and points[-1]==edges[1][0])
+				assert(not Geometry2D.triangulate_polygon(points).is_empty())
+	for id in ["briar_hatchet_v283","gravecleaver_axe_v283","gallows_greataxe_v283","rosehook_bearded_axe_v286","ossuary_poleaxe_v286"]:
+		var edge: PackedVector2Array=AXE_MATERIAL.axe_edge(id)
+		assert(edge.size()>=4 and ART.head_material_uv(edge,Vector2.RIGHT).size()==edge.size())
+	assert(ART.head_material_uv(PackedVector2Array(),Vector2.RIGHT).is_empty())
+	assert(ART.crescent_material_patch(PackedVector2Array(),PackedVector2Array()).is_empty())
 	var expected: Dictionary = {"blade":[10.0,4.2,0.0],"dagger":[16.2,3.2,0.0],"forge_dagger":[8.0,2.8,0.0],"dual_sword":[15.0,6.6,2.0],"dual_dagger":[12.0,3.1,0.0]}
 	for style in expected:
 		var preview: PackedVector2Array=RENDER.preview_span(style)
