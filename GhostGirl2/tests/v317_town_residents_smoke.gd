@@ -2,6 +2,7 @@ extends SceneTree
 const TOWN = preload("res://scenes/rooms/lanternhaven.tscn")
 const FRAMES = preload("res://scripts/town_resident_frames_v319.gd")
 const MARKET = preload("res://scripts/town_market_v323.gd")
+const ENCOUNTERS = preload("res://scripts/town_encounter_library_v324.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -13,6 +14,9 @@ func _verify() -> void:
 	var town: Node2D = TOWN.instantiate()
 	root.add_child(town)
 	var residents: Node2D = town.get_node("Gameplay/ResidentsV317")
+	var director: Node2D = town.get_node("Gameplay/AmbientEncountersV324")
+	# Disable chance-driven starts during deterministic regression checks.
+	director.set_physics_process(false)
 	if residents.get_child_count() != 4 or not residents.y_sort_enabled:
 		_fail("Resident count or y sorting")
 		return
@@ -166,6 +170,56 @@ func _verify() -> void:
 		_fail("Resident did not pause for visitor")
 		return
 	guest.free()
+	# Put two residents at their real hearth stops for deterministic event tests.
+	var left: CharacterBody2D = residents.get_node("Mirelle") as CharacterBody2D
+	var right: CharacterBody2D = residents.get_node("Edrin") as CharacterBody2D
+	left.position = Vector2(1650, 1390)
+	right.position = Vector2(1760, 1390)
+	left.set("last_stop", 4)
+	right.set("last_stop", 6)
+	for npc in [left, right]:
+		npc.set("visitor_near", false)
+		npc.set("conversation_left", 0.0)
+		npc.set("dwell_left", 20.0)
+		npc.set("moving", false)
+	await physics_frame
+	if not bool(director.call("try_begin", left, right, "hearth_story")):
+		_fail("Eligible hearth conversation did not start")
+		return
+	if left.get("ambient_partner") != right or right.get("ambient_partner") != left or bool(left.get("moving")) or bool(left.call("is_working_at_stop", 4)):
+		_fail("Encounter lock or work pause")
+		return
+	var before_event: Vector2 = left.position
+	for i in range(10):
+		await physics_frame
+	if left.position.distance_to(before_event) > 0.01:
+		_fail("Encounter failed to hold routine")
+		return
+	# A player interaction preempts the encounter immediately on its next tick.
+	left.call("interact")
+	director.call("_physics_process", 0.1)
+	if left.get("ambient_partner") != null or right.get("ambient_partner") != null or not (director.get("current_event") as Dictionary).is_empty():
+		_fail("Encounter failed to release both participants")
+		return
+	left.set("conversation_left", 0.0)
+	director.set("global_cooldown_left", 0.0)
+	if bool(director.call("try_begin", left, right, "hearth_story")):
+		_fail("Pair cooldown failed")
+		return
+	var event_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var argument: Dictionary = ENCOUNTERS.select(event_rng, "Edrin", "Yselle", "forge_dispute")
+	if argument.is_empty() or str(argument["kind"]) != "argument" or not ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "forge_dispute").is_empty():
+		_fail("Character-specific event selection")
+		return
+	for event in ENCOUNTERS.EVENTS:
+		var lines: Array = event["lines"]
+		if lines.size() < 2:
+			_fail("Event needs alternating lines")
+			return
+		for beat in lines:
+			if int(beat[0]) not in [0, 1] or str(beat[1]).is_empty() or float(beat[2]) <= 0.0:
+				_fail("Invalid ambient event beat")
+				return
 	if OS.get_environment("GHOSTGIRL_REQUIRE_PAINTED_NPCS") == "1" and painted_count != 4:
 		_fail("Painted release requires all four real NPC atlases")
 		return
@@ -173,7 +227,7 @@ func _verify() -> void:
 	if not get_nodes_in_group("town_resident_v317").is_empty() or not get_nodes_in_group("town_cat_v322").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.23 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
+	print("v3.24 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
 	quit(0)
 
 func _fail(message: String) -> void:

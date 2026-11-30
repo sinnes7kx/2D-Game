@@ -32,6 +32,7 @@ var blocked_attempts: int = 0
 var route_step: int = 1
 var restore_gaze: bool = false
 var social_partner: Node2D
+var ambient_partner: Node2D
 @onready var art: Sprite2D = $Art
 
 func _ready() -> void:
@@ -82,7 +83,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		visitor_near = false
 	moving = false
-	if not visitor_near and conversation_left <= 0.0:
+	if not visitor_near and conversation_left <= 0.0 and is_instance_valid(ambient_partner):
+		_face_visitor(ambient_partner.global_position - global_position)
+	elif not visitor_near and conversation_left <= 0.0:
 		if restore_gaze:
 			restore_gaze = false
 			if dwell_left > 0.0:
@@ -180,6 +183,19 @@ func _animate(delta: float) -> void:
 	art.scale.y = lerpf(art.scale.y, stretch, minf(delta * 12.0, 1.0))
 	art.rotation = lerpf(art.rotation, sway, minf(delta * 12.0, 1.0))
 
+func can_ambient_encounter() -> bool:
+	return is_inside_tree() and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner)
+
+func begin_ambient_encounter(partner: Node2D) -> void:
+	ambient_partner = partner
+	moving = false
+	_face_visitor(partner.global_position - global_position)
+	_sync_painted_art()
+
+func end_ambient_encounter() -> void:
+	ambient_partner = null
+	restore_gaze = true
+
 func is_social_resting() -> bool:
 	return social_stop >= 0 and is_working_at_stop(social_stop)
 
@@ -194,7 +210,7 @@ func _update_social_gaze() -> void:
 func is_working_at_stop(index: int) -> bool:
 	if index < 0 or index >= route_offsets.size():
 		return false
-	return last_stop == index and dwell_left > 0.0 and not moving and not visitor_near and conversation_left <= 0.0 and position.distance_to(home + route_offsets[index]) <= 2.0
+	return last_stop == index and dwell_left > 0.0 and not moving and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner) and position.distance_to(home + route_offsets[index]) <= 2.0
 
 func contextual_remark(range_completed: bool) -> String:
 	# Read-only acknowledgement of the existing save-backed range completion.
