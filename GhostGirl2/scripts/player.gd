@@ -452,8 +452,10 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		_play_if_changed(_weapon_motion_prefix(false) + facing_name)
 		if healing_time_left <= 0.0:
+			var health_before_dew: float = health
 			health = minf(maximum_health(), health + maximum_health() * 0.43)
 			world.ui.set_health(health, maximum_health())
+			preload("res://scripts/ui/level_up_effect.gd").play_heal_on(self, health_before_dew, health)
 		move_and_slide()
 		return
 	rally_time_left = maxf(0.0, rally_time_left - delta)
@@ -1150,6 +1152,7 @@ func _advance_spell(delta: float) -> void:
 		_update_hand()
 
 func reset_action_state() -> void:
+	preload("res://scripts/ui/level_up_effect.gd").clear_on(self)
 	parry_left = 0.0
 	_clear_seraph_v292()
 	_clear_ivory_guard_v289()

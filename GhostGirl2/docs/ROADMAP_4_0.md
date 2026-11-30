@@ -52,7 +52,9 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 
 - Local follow-up implements dark gothic workstation and building materials, a brighter working stash door, intermittent smithing audio, three additional melody notes, reduced preview build time, larger backpack art and click feedback, and subtle footprints on authored soft paths. [Verification and remaining review](town_and_inventory_followup.md)
 - Westwood Road's six existing breakables use painted oak crate and iron-banded barrel sprites. Headless tests covered the existing collider and break behavior, and the rendered scene was inspected. [Asset and verification notes](town_and_inventory_followup.md)
+- Source recovery: restore Lanternhaven's six historical containers omitted by the latest scene serialization, using the same installed oak and iron raster textures. Center both sprite types over their existing colliders. Preserve original anchors and gameplay; targeted smoke assertions expanded, runtime and NPC clearance review pending.
 
+- Westwood Road now samples the existing painted dirt/road atlas along its original path, excluding background tree and lantern silhouettes. Material integration only; new forest and furniture artwork and runtime review remain open.
 - [ ] Replace simple drawn/geometry-only environmental textures and objects with actual detailed original or appropriately licensed textured raster artwork and sprites. Begin with Lanternhaven objects, terrain and props after finishing the town milestone; then extend to equipment materials and the rest of the world. Do not label procedural shading alone as a completed texture replacement.
 - [ ] Prioritize stone/cobblestone/floors, weathered timber, carved furniture, forged metal, architecture, doors, containers, workstations, foliage, wildlife, fire, water and weather.
 - [ ] Add moss, cracks, surface wear, decals, believable depth, restrained shadows and lighting, separated animated water/foliage/cloud layers where appropriate.
@@ -78,7 +80,7 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 - [ ] Award XP for confirmed legitimate enemy defeat, bosses, quests and discoveries, using exactly-once grants for one-time events and safe deduplication for repeatable events.
 - [ ] Draft an increasing XP curve; initial proposal: maximum level 50, modest health/stamina/base-stat gains, milestone rewards and talent points from leveling. Balance in a small playable vertical slice before locking values.
 - [ ] Prevent trivial enemy farming, duplicate kill callbacks and practice/debug grants from inflating real XP.
-- [ ] Make XP subtle and contextual, with optional quiet level-up animation/audio and character-sheet progress.
+- [ ] Make XP subtle and contextual, with optional quiet level-up animation/audio and character-sheet progress. **Presentation foundation:** owner-supplied light pillar and original bell chord, debug-only preview and Low profile; wire to a confirmed durable character-level gain when progression exists. No XP or save changes yet; runtime review pending.
 - [ ] Add save-compatible versioned progression data, explicit defaults for legacy saves, backups and atomic durable updates; never reroll or remove owned items during migration.
 - [ ] Provide talent reset and future loadouts without resetting equipment or world progression.
 - [ ] Keep ordinary equipment, collectible visuals and accessible farming available without mandatory level grinding or ranked participation. Competitive normalization must account for progression.

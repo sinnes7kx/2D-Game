@@ -2,6 +2,7 @@ extends SceneTree
 const TOWN = preload("res://scenes/rooms/lanternhaven.tscn")
 const ROAD = preload("res://scenes/rooms/westwood_road.tscn")
 const HEARTH = preload("res://scripts/hearth_light_v242.gd")
+const PROP = preload("res://scripts/breakable_container_v241.gd")
 func _initialize() -> void:
     call_deferred("_verify")
 
@@ -29,11 +30,33 @@ func _verify() -> void:
         push_error("Forest ambience missing")
         quit(1)
         return
+    var town_positions: Array[Vector2] = [Vector2(460,1070),Vector2(530,1070),Vector2(1050,1560),Vector2(1120,1560),Vector2(2520,1460),Vector2(2585,1460)]
     for room in [town,road]:
-        if room.get_node("Gameplay/BreakableContainers").get_child_count() != 6:
+        var containers: Node2D = room.get_node("Gameplay/BreakableContainers")
+        if containers.get_child_count() != 6 or not containers.y_sort_enabled:
             push_error("Existing scenery props lost")
             quit(1)
             return
+        var crates: int = 0
+        var barrels: int = 0
+        for i in range(6):
+            var prop: StaticBody2D = containers.get_node("Prop%d" % i)
+            var collider: CollisionShape2D = prop.get_node("Shape")
+            assert(prop.get_script() == PROP and prop.collision_layer == 2 and prop.collision_mask == 0)
+            assert(collider.shape is CircleShape2D and is_equal_approx(collider.shape.radius,24.0))
+            assert(prop.get("prop_seed") == 241+i and prop.get("durability") == 8.0)
+            if prop.get("kind") == "crate":
+                crates += 1
+            elif prop.get("kind") == "barrel":
+                barrels += 1
+            if room == town:
+                assert(prop.position == town_positions[i])
+        assert(crates == 3 and barrels == 3)
+    for texture in [PROP.CRATE_ART, PROP.BARREL_ART]:
+        var bounds: Rect2 = PROP.art_rect(texture)
+        assert(is_zero_approx(bounds.get_center().x))
+        assert(is_equal_approx(bounds.end.y,5.0))
+        assert(bounds.size == texture.get_size()*0.5)
     town.free()
     road.free()
     var fire: Node2D=HEARTH.new()

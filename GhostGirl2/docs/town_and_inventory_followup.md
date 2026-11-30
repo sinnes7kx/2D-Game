@@ -22,3 +22,13 @@ A rendered run of the main scene with an isolated save directory verified that t
 Westwood Road uses two original raster sprites for its six existing breakables. The source atlas contains a weathered diagonal-braced oak crate and an iron-banded barrel on transparent cells, rendered from a slightly elevated front angle. Cropped sprites are installed as `assets/props/westwood_crate.png` and `assets/props/westwood_barrel.png`. The props keep their y-sort, collision, damage, hook and cleanup behavior.
 
 The compact tooltip omits the Inspect and Alt-hover shortcut copy. The skill hover and Lens shortcut remain available. The Seraph Reaper's art fits from its existing model geometry in the ordinary and comparison views. In a rendered run its alpha occupied a centered 57 × 137 area inside a 252 × 168 viewport with clear margins. The presentation and Prismatic smoke tests and Python preflight passed. Manual F5 for this follow-up remains open.
+
+## Lanternhaven container recovery (source-only follow-up)
+
+The latest town scene serialization (`a9b6c258`) retained the empty `Gameplay/BreakableContainers` group but omitted the six historical bodies and their script/shape resources. Restore precisely those scene blocks from its parent (`848ffadb`), preserving the current textured town, root-level portals, NPCs and workstations. Three crates and three barrels now reference the existing shared painted container script. Center each texture on its body instead of a fixed 27-pixel offset, preserving the existing scale and +5 ground contact. No new artwork, loot, durability, item or save changes. The existing v242 smoke now checks original town anchors, both rooms' counts, seeds, collision and art geometry; this extends the existing registered suite. Historical positions are clear of the straight authored resident/visitor patrol centerlines by source geometry, but dynamic NPC navigation, room entry and F5 visual clearance remain unverified. No Godot run or CI claim for this slice.
+
+## Westwood textured surface (source only)
+
+Use the existing painted dirt/road atlas through a 750×400 mask traced from the original path, with tree and lantern silhouette cutouts. The shared terrain shader accepts world extent and blend strength; Lanternhaven defaults are unchanged. No new standalone paintings or collision/save changes. Smoke assertions added; shader compilation, F5 and old GPU profiling pending.
+
+Both rooms' containers now use an original short offline synthesized layered wood crack WAV rather than an arrow contact sound. The level-up presentation is independent; see progression_fx.md. No new gameplay or save changes. Audio balance untested.

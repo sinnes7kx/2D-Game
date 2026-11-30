@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://scripts/wilderness_ambience.gd" id="v242_motes"]
 [ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="v242_light"]
 [ext_resource type="Script" path="res://scripts/world/ground_footprints.gd" id="footprints"]
+[ext_resource type="Shader" path="res://assets/effects/lanternhaven_materials.gdshader" id="road_surface_shader"]
+[ext_resource type="Texture2D" path="res://assets/world/lanternhaven_material_atlas.png" id="road_material_atlas"]
+[ext_resource type="Texture2D" path="res://assets/world/westwood_surface_mask.svg" id="road_surface_mask"]
 
 [sub_resource type="CircleShape2D" id="v241_prop_shape"]
 radius = 24.0
@@ -21,9 +24,17 @@ size = Vector2(100, 1600)
 [sub_resource type="CircleShape2D" id="trunk"]
 radius = 21.0
 
+[sub_resource type="ShaderMaterial" id="WestwoodTerrain"]
+shader = ExtResource("road_surface_shader")
+shader_parameter/surface_mask = ExtResource("road_surface_mask")
+shader_parameter/materials = ExtResource("road_material_atlas")
+shader_parameter/world_extent = Vector2(3000, 1600)
+shader_parameter/surface_strength = 0.64
+
 [node name="WestwoodRoad" type="Node2D"]
 y_sort_enabled = true
 [node name="PaintedRoom" type="Sprite2D" parent="."]
+material = SubResource("WestwoodTerrain")
 texture = ExtResource("bg")
 centered = false
 z_index = -50
