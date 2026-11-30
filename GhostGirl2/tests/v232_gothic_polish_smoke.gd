@@ -96,13 +96,26 @@ func _verify() -> void:
                 for typing in [false,true]:
                     assert(policy.allows_walk(gear_open,modal,cursor,typing)==(gear_open and not modal and not cursor and not typing))
     var previous: Rect2=Rect2()
-    for i in range(7):
+    for i in range(5):
         var cell: Rect2=HUD_SKIN.action_cell(i)
         assert(Rect2(0,0,1,1).encloses(cell))
+        assert(cell.size.is_equal_approx(HUD_SKIN.action_cell(0).size))
+        assert(Rect2(0,0,1,1).encloses(HUD_SKIN.action_icon_region(i)))
         if i>0:
             assert(previous.end.x<cell.position.x)
         previous=cell
-    assert(HUD_SKIN.ACTIONS==["attack_light","attack_heavy","hook_object","hook_anchor","use_dew","inventory"])
+    assert(HUD_SKIN.ACTIONS==["skill_special","hook_object","hook_anchor","use_dew","skill_reserved"])
+    assert(HUD_SKIN.action_icon_region(1).size.x>HUD_SKIN.action_icon_region(0).size.x)
+    assert(HUD_SKIN.action_icon_region(2)==HUD_SKIN.action_icon_region(1))
+    for i in range(5):
+        var events: Array[InputEvent]=InputMap.action_get_events(HUD_SKIN.ACTIONS[i])
+        assert(not events.is_empty() and events[0] is InputEventKey)
+        assert((events[0] as InputEventKey).physical_keycode==KEY_1+i)
+    var player_script: Script=preload("res://scripts/player.gd")
+    assert(player_script.heavy_hold_action(true)=="skill_special")
+    assert(player_script.heavy_hold_action(false)=="attack_heavy")
+    for event in InputMap.action_get_events("attack_heavy"):
+        assert(not event is InputEventKey or (event as InputEventKey).physical_keycode!=KEY_1)
     # New dial is a presentation-only view of the existing Range.
     assert(is_zero_approx(METER.dial_sweep(-1.0)))
     assert(is_zero_approx(METER.dial_sweep(0.0)))
@@ -129,7 +142,7 @@ func _verify() -> void:
         var sp_dial: Rect2=cluster["stamina"]
         var carry: Rect2=cluster["carrying"]
         var toast: Rect2=cluster["pickup"]
-        var strip_width: float=minf(630.0,maxf(280.0,screen_width-24.0))
+        var strip_width: float=HUD_SKIN.action_strip_width(screen_width)
         var strip: Rect2=Rect2((screen_width-strip_width)*0.5,-113,strip_width,106)
         assert(frame.encloses(face))
         assert(frame.end.x<hp_dial.position.x and hp_dial.end.x<sp_dial.position.x)

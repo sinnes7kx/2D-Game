@@ -183,6 +183,9 @@ func register_thrown_weapon_v273(shot: Node) -> void:
 	queued_action=""
 	buffered_attack_valid=false
 var special_mouse_frame_v272: int = -100
+# Transient dispatch and held-input source; never saved or used as a damage modifier.
+var numbered_skill_request: bool = false
+var numbered_skill_hold: bool = false
 var twinblade_weapon_v272: GhostItemInstance
 var twinblade_second_v272: bool = false
 var twinblade_reward_v272: bool = false
@@ -631,6 +634,8 @@ func _physics_process(delta: float) -> void:
 		if _gameplay_pressed("dodge") and stamina >= _action_cost(DODGE_COST, true):
 			_begin_dodge()
 			return
+		if _gameplay_pressed("skill_special") and _try_numbered_skill():
+			return
 		if _gameplay_pressed("attack_heavy") and stamina >= _attack_action_cost(true):
 			_begin_weapon_attack(true)
 			return
@@ -1054,7 +1059,27 @@ func _input(event: InputEvent) -> void:
 		touch_aim_active = false
 
 func _special_modifier_v272() -> bool:
-	return Input.is_key_pressed(KEY_SHIFT) or Input.is_physical_key_pressed(KEY_SHIFT) or Engine.get_physics_frames()-special_mouse_frame_v272<=2
+	return numbered_skill_request or Input.is_key_pressed(KEY_SHIFT) or Input.is_physical_key_pressed(KEY_SHIFT) or Engine.get_physics_frames()-special_mouse_frame_v272<=2
+
+static func heavy_hold_action(numbered: bool) -> String:
+	return "skill_special" if numbered else "attack_heavy"
+
+func _heavy_held() -> bool:
+	return Input.is_action_pressed(heavy_hold_action(numbered_skill_hold))
+
+func _try_numbered_skill() -> bool:
+	# Slot 1 is not an alias for normal heavy attack. Empty/broken/non-unique
+	# weapons do nothing; actual skills go through their existing checks.
+	if world==null or world.inventory==null or carrying!=null:
+		return false
+	var item: GhostItemInstance=world.inventory.get_equipped("sword")
+	if UNIQUE_SPECIALS_V261.kind(item).is_empty():
+		return false
+	buffered_attack_valid=false
+	numbered_skill_request=true
+	_begin_weapon_attack(true)
+	numbered_skill_request=false
+	return true
 
 func _gameplay_pressed(action: String) -> bool:
 	return world!=null and not world.ui.is_menu_open() and not world.ui.has_cursor_item() and Input.is_action_just_pressed(action)
@@ -1166,6 +1191,8 @@ func reset_action_state() -> void:
 	special_weapon_v261 = null
 	buffered_special_v261 = false
 	special_mouse_frame_v272=-100
+	numbered_skill_request=false
+	numbered_skill_hold=false
 	twinblade_weapon_v272=null
 	twinblade_second_v272=false
 	_reset_combo_v239()
@@ -1318,6 +1345,7 @@ func _begin_jump() -> void:
 func _begin_jump_attack(_from_heavy_button: bool = true) -> void:
 	if jump_time_left <= 0.0 or jump_attack_active or carrying != null:
 		return
+	numbered_skill_hold=false
 	if _weapon_style() == "crossbow":
 		_begin_crossbow(_from_heavy_button, true)
 		return
@@ -1577,6 +1605,7 @@ func _begin_weapon_attack(heavy: bool) -> void:
 	if carrying != null or (_weapon_style() in ["bow","crossbow"] and ranged_shot_cooldown>0.0):
 		buffered_attack_valid=false
 		return
+	numbered_skill_hold=numbered_skill_request
 	var special_requested_v288: bool = buffered_special_v261 if buffered_attack_valid else _special_modifier_v272()
 	if heavy and special_requested_v288:
 		var owner_v288: GhostItemInstance = world.inventory.get_equipped("sword")
@@ -1765,7 +1794,7 @@ func relic_commit_v288(id: String,seconds: float) -> void:
 	relic_cooldowns_v288[id]=Time.get_ticks_msec()+roundi(seconds*1000.0)
 
 func _begin_relic_channel_v288(item: GhostItemInstance,id: String) -> void:
-	if item==null or item.is_broken() or stamina<5.0 or not Input.is_action_pressed("attack_heavy") or not relic_channel_v288.is_empty():
+	if item==null or item.is_broken() or stamina<5.0 or not _heavy_held() or not relic_channel_v288.is_empty():
 		return
 	if thrown_weapon_busy_v273() or jump_time_left>0.0 or dodge_time_left>0.0 or attack_time_left>0.0:
 		return
@@ -1802,7 +1831,7 @@ func _end_relic_channel_v288() -> void:
 func _advance_relic_channel_v288(delta: float) -> void:
 	var item: GhostItemInstance = relic_channel_owner_v288
 	var id: String = UNIQUE_SPECIALS_V261.kind(item)
-	if item==null or world.inventory.get_equipped("sword")!=item or not RELIC_MECHANICS_V288.is_channel(id) or not Input.is_action_pressed("attack_heavy") or stamina<=0.0:
+	if item==null or world.inventory.get_equipped("sword")!=item or not RELIC_MECHANICS_V288.is_channel(id) or not _heavy_held() or stamina<=0.0:
 		_end_relic_channel_v288()
 		move_and_slide()
 		return
@@ -2077,7 +2106,7 @@ func _advance_bow_draw(delta: float) -> void:
 		bow_draw_active = false
 		body_art.play()
 		return
-	var release_requested: bool = not Input.is_action_pressed("attack_heavy")
+	var release_requested: bool = not _heavy_held()
 	if not release_requested:
 		bow_draw_time += delta
 	# Cursor aiming remains manual. Draw angle and facing can change while
@@ -2431,7 +2460,7 @@ func _advance_attack(delta: float) -> void:
 		if throw_charge_time_v276>=THROW_MAX_V276 and not throw_charge_ready_v276:
 			throw_charge_ready_v276=true
 			COMBAT_JUICE.play(get_tree().current_scene,global_position,"throw_ready",-17.0)
-		if throw_charge_time_v276<THROW_MIN_V276 or Input.is_action_pressed("attack_heavy"):
+		if throw_charge_time_v276<THROW_MIN_V276 or _heavy_held():
 			if body_art.frame>=2:
 				body_art.set_frame_and_progress(2,0.0)
 				body_art.pause()
@@ -2443,7 +2472,7 @@ func _advance_attack(delta: float) -> void:
 	# Do not reach the hit threshold while the player is charging.
 	if dagger_charge_active:
 		dagger_charge_time += delta
-		if dagger_charge_time < DAGGER_CHARGE_MIN or (Input.is_action_pressed("attack_heavy") and dagger_charge_time < DAGGER_CHARGE_MAX):
+		if dagger_charge_time < DAGGER_CHARGE_MIN or (_heavy_held() and dagger_charge_time < DAGGER_CHARGE_MAX):
 			if body_art.frame >= 2:
 				body_art.pause()
 			return
@@ -2953,7 +2982,7 @@ func _advance_eclipse_dance_v262(delta: float) -> void:
 		attack_time_left = 0.0
 		velocity = Vector2.ZERO
 		return
-	if dance_stage_v262 == 1 and DANCE_V262.can_chain(dance_elapsed_v262) and _gameplay_pressed("attack_heavy") and _special_modifier_v272():
+	if dance_stage_v262 == 1 and DANCE_V262.can_chain(dance_elapsed_v262) and (_gameplay_pressed("skill_special") or (_gameplay_pressed("attack_heavy") and _special_modifier_v272())):
 		if not dance_follow_v262 and stamina >= _action_cost(DANCE_V262.FOLLOW_COST,false):
 			dance_follow_v262 = true
 			COMBAT_JUICE.play(get_tree().current_scene,global_position,"evade",-23.0)
