@@ -486,7 +486,7 @@ func _draw() -> void:
 		# The shared physical light owns genuine drop effects; do not stack
 		# the old rarity motifs and floating signature over the same wand.
 		var held_light: Node2D = body.get_node_or_null("WandHeldLight") as Node2D
-		if item.has_special_effect() and is_instance_valid(held_light) and held_light.visible:
+		if is_instance_valid(held_light) and held_light.visible:
 			return
 	if item.weapon_style() == "blade" and not (visible_clip.begins_with("sword_") or visible_clip.begins_with("attack_sword_")):
 		return

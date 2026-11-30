@@ -102,6 +102,8 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 ### Seeded weapon glow visibility recovery (source implementation; runtime review pending)
 
+- Follow-up in PR #239: model-based axes, rapiers and Seraph Reaper no longer apply a second session-intensity multiplier or 80% model cap; their shared edge/particle helpers own session intensity. Wand held/fallback/Inspect uses the same tip light and seed gate, including same-instance debug and purchased appearance changes; suppress duplicate prestige wand light when the physical renderer owns it. Brighten the existing narrow wand core and blunt head rim, no changed geometry or particle counts. Update stale shared render smoke assumptions for deprecated manual overrides and explicitly seed synthetic fixtures. Scythe's existing curved rim and aura retained; physical ethereal/broken opacity remains intentional. Source-only, no rendered brightness verification.
+
 - Owner reported some weapon effects becoming less visible after the 70% UI cleanup. Keep the genuine seeded/purchased/debug eligibility gate and legacy values inert; remove the extra 48/72/80% prestige-layer opacity multiplier and stale legacy fallback check. Use one shared 70% layer scale; raise only the narrow shared blade core for eligible effects so dark palettes remain readable, preserving broad seeded hue, geometry, motif, particle budgets, bow Off, global mute and physical renderer ownership. No new rarity rolls, item changes, stats or saves. Extend registered v216 smoke across fourteen weapon styles and deprecated values; runtime/import/F5 comparison pending. Ordinary non-effect weapons remain unlit by design.
 
 ### Lanternhaven East House (2026-11-30)

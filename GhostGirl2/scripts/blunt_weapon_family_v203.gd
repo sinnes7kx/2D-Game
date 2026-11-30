@@ -113,7 +113,8 @@ static func draw_blunt(canvas: Node2D, grip: Vector2, head: Vector2, profile: Di
 		for side in [-1.0, 1.0]:
 			canvas.draw_circle(center + n * side * 4.3, 0.9, trim.darkened(0.12))
 	if glow and glow_scale>0.0 and FX_LEVEL.intensity > 0.0:
-		_rim(canvas, outline, gradient, look, time, 0.65,glow_scale)
+		# Keep the existing head outline and particle budget; restore rim presence.
+		_rim(canvas, outline, gradient, look, time, 0.90,glow_scale)
 
 static func draw_seeded_aura(canvas: Node2D, head: Vector2, gradient: Array[Color], look: Dictionary, time: float, glow_scale: float=1.0) -> void:
 	var tier: int = clampi(int(look.get("particle_tier", 0)), 0, 6)
