@@ -26,6 +26,7 @@ func _verify() -> void:
 		if npc == null or not npc.is_in_group("interactable") or not npc.is_in_group("town_resident_v317") or npc.is_in_group("enemy"):
 			_fail("Friendly interaction registration")
 			return
+		npc.call("_face", Vector2.DOWN)
 		var art: Sprite2D = npc.get_node("Art") as Sprite2D
 		var feet: CollisionShape2D = npc.get_node("Feet") as CollisionShape2D
 		var label: String = str(npc.get("resident_name"))
@@ -38,6 +39,11 @@ func _verify() -> void:
 		var side: Texture2D = npc.get("side_art") as Texture2D
 		var back: Texture2D = npc.get("back_art") as Texture2D
 		var route: PackedVector2Array = npc.get("route_offsets")
+		var gazes: PackedStringArray = npc.get("stop_directions")
+		var stops: PackedFloat32Array = npc.get("stop_seconds")
+		if gazes.size() != route.size() or stops.size() != route.size() or float(npc.call("_stop_duration", 0)) != stops[0]:
+			_fail("Resident stop schedule")
+			return
 		if side == null or back == null or side == back or side == art.texture or back == art.texture or side.get_size() != Vector2(128, 144) or back.get_size() != Vector2(128, 144) or route.size() != 3 or route[0] != Vector2.ZERO:
 			_fail("Directional artwork or local route missing")
 			return
@@ -90,6 +96,28 @@ func _verify() -> void:
 	if get_nodes_in_group("town_resident_v317").size() != 4 or not get_nodes_in_group("enemy").is_empty():
 		_fail("Town must remain safe")
 		return
+	var workstations: Node2D = town.get_node("Gameplay/WorkstationsV321")
+	if workstations.get_child_count() != 4:
+		_fail("Missing town work areas")
+		return
+	for child in workstations.get_children():
+		var worker: Node = child.get("resident") as Node
+		if worker == null or not worker.is_in_group("town_resident_v317"):
+			_fail("Work area is not linked to its resident")
+			return
+		worker.set("conversation_left", 0.0)
+		if not bool(worker.call("is_working_at_stop", 0)):
+			_fail("Home activity should be active at rest")
+			return
+		worker.set("visitor_near", true)
+		if bool(worker.call("is_working_at_stop", 0)):
+			_fail("Work should pause for a visitor")
+			return
+		worker.set("visitor_near", false)
+	var fletcher: Node = residents.get_node("Yselle")
+	if not str(fletcher.call("contextual_remark", true)).contains("Three perfect arrows"):
+		_fail("Fletcher does not acknowledge the existing completion flag")
+		return
 	# Actual movement and approach freeze in the headless physics scene.
 	var walker: CharacterBody2D = residents.get_node("Mirelle")
 	walker.set("dwell_left", 0.0)
@@ -113,11 +141,14 @@ func _verify() -> void:
 		_fail("Resident did not pause for visitor")
 		return
 	guest.free()
+	if OS.get_environment("GHOSTGIRL_REQUIRE_PAINTED_NPCS") == "1" and painted_count != 4:
+		_fail("Painted release requires all four real NPC atlases")
+		return
 	town.free()
 	if not get_nodes_in_group("town_resident_v317").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.19 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
+	print("v3.21 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
 	quit(0)
 
 func _fail(message: String) -> void:

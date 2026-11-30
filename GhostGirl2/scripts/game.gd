@@ -804,7 +804,7 @@ func interact() -> void:
 		ui.show_pickup(str(target.call("inspect_text")), Color("d6c6d8"))
 		return
 	if target.is_in_group("town_resident_v317"):
-		var remark: String = str(target.call("interact"))
+		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect")))
 		if not remark.is_empty():
 			ui.show_pickup(remark, Color("e6ccac"))
 		return

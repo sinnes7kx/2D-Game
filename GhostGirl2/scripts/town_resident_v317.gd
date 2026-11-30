@@ -11,6 +11,8 @@ const PAINTED_V319 = preload("res://scripts/town_resident_frames_v319.gd")
 @export var walking_speed: float = 24.0
 @export var dwell_seconds: float = 8.0
 @export var initial_dwell: float = 4.0
+@export var stop_directions: PackedStringArray = PackedStringArray()
+@export var stop_seconds: PackedFloat32Array = PackedFloat32Array()
 var next_remark: int = 0
 var home: Vector2
 var route_index: int = 0
@@ -23,6 +25,10 @@ var art_clock: float = 0.0
 var moving: bool = false
 var painted_sprite: AnimatedSprite2D
 var facing_key: String = "front"
+var last_stop: int = 0
+var blocked_attempts: int = 0
+var route_step: int = 1
+var restore_gaze: bool = false
 @onready var art: Sprite2D = $Art
 
 func _ready() -> void:
@@ -32,6 +38,7 @@ func _ready() -> void:
 	front_art = art.texture
 	dwell_left = initial_dwell
 	route_index = 1 if route_offsets.size() > 1 else 0
+	_set_stop_gaze(0)
 	_install_painted_art()
 
 func _install_painted_art() -> void:
@@ -55,6 +62,8 @@ func _sync_painted_art() -> void:
 	painted_sprite.flip_h = facing_key == "left"
 	if painted_sprite.animation != desired or not painted_sprite.is_playing():
 		painted_sprite.play(desired)
+	# Gentle resident-specific cadence; frame art is not stretched.
+	painted_sprite.speed_scale = clampf(walking_speed / 24.0, 0.75, 1.25) if moving else clampf(2.0 / maxf(idle_seconds, 0.1), 0.7, 1.3)
 
 func _physics_process(delta: float) -> void:
 	conversation_left = maxf(0.0, conversation_left - delta)
@@ -64,11 +73,16 @@ func _physics_process(delta: float) -> void:
 		var toward: Vector2 = visitor.global_position - global_position
 		visitor_near = toward.length() <= (155.0 if visitor_near else 125.0)
 		if visitor_near:
-			_face(toward)
+			restore_gaze = true
+			_face_visitor(toward)
 	else:
 		visitor_near = false
 	moving = false
 	if not visitor_near and conversation_left <= 0.0:
+		if restore_gaze:
+			restore_gaze = false
+			if dwell_left > 0.0:
+				_set_stop_gaze(last_stop)
 		_advance_route(delta)
 	_animate(delta)
 
@@ -80,17 +94,61 @@ func _advance_route(delta: float) -> void:
 		return
 	var remaining: Vector2 = home + route_offsets[route_index] - position
 	if remaining.length() <= 0.8:
-		route_index = (route_index + 1) % route_offsets.size()
-		dwell_left = dwell_seconds
+		last_stop = route_index
+		blocked_attempts = 0
+		route_index = posmod(route_index + route_step, route_offsets.size())
+		dwell_left = _stop_duration(last_stop)
+		_set_stop_gaze(last_stop)
 		return
 	var step: Vector2 = remaining.limit_length(walking_speed * delta)
 	_face(step)
 	var before: Vector2 = position
 	var collision: KinematicCollision2D = move_and_collide(step)
 	moving = position.distance_squared_to(before) > 0.0001
-	# Wait and retry when blocked. Never teleport through a wall or actor.
+	# Wait on obstruction; after three failed attempts, return toward the last stop.
+	# Never teleport, and never skip directly through a blocked route segment.
 	if collision != null:
+		blocked_attempts += 1
 		dwell_left = 0.75
+		if blocked_attempts >= 3:
+			blocked_attempts = 0
+			route_step = -route_step
+			route_index = last_stop
+	else:
+		blocked_attempts = 0
+
+func _stop_duration(index: int) -> float:
+	if index >= 0 and index < stop_seconds.size():
+		return maxf(0.0, stop_seconds[index])
+	return dwell_seconds
+
+func _set_stop_gaze(index: int) -> void:
+	if index < 0 or index >= stop_directions.size():
+		return
+	match stop_directions[index]:
+		"front":
+			_face(Vector2.DOWN)
+		"back":
+			_face(Vector2.UP)
+		"left":
+			_face(Vector2.LEFT)
+		"right":
+			_face(Vector2.RIGHT)
+
+func _face_visitor(direction: Vector2) -> void:
+	# Keep the current facing near diagonal boundaries so a stationary visitor
+	# cannot trigger flicker from tiny movement or interpolation.
+	if direction.length_squared() < 0.01:
+		return
+	var horizontal: bool = facing_key == "left" or facing_key == "right"
+	var x: float = absf(direction.x)
+	var y: float = absf(direction.y)
+	if horizontal and y < x * 1.18:
+		_face(Vector2(signf(direction.x), 0.0))
+	elif not horizontal and x < y * 1.18:
+		_face(Vector2(0.0, signf(direction.y)))
+	else:
+		_face(direction)
 
 func _face(direction: Vector2) -> void:
 	if direction.length_squared() < 0.01:
@@ -116,6 +174,18 @@ func _animate(delta: float) -> void:
 		sway = sin(art_clock * 8.5) * 0.018
 	art.scale.y = lerpf(art.scale.y, stretch, minf(delta * 12.0, 1.0))
 	art.rotation = lerpf(art.rotation, sway, minf(delta * 12.0, 1.0))
+
+func is_working_at_stop(index: int) -> bool:
+	if index < 0 or index >= route_offsets.size():
+		return false
+	return last_stop == index and dwell_left > 0.0 and not moving and not visitor_near and conversation_left <= 0.0 and position.distance_to(home + route_offsets[index]) <= 2.0
+
+func contextual_remark(range_completed: bool) -> String:
+	# Read-only acknowledgement of the existing save-backed range completion.
+	if resident_name == "Yselle" and range_completed:
+		conversation_left = 4.0
+		return "Yselle · Three perfect arrows. You have earned that bow."
+	return interact()
 
 func prompt_text() -> String:
 	return "E  TALK TO " + resident_name.to_upper() + "  ·  " + occupation.to_upper()

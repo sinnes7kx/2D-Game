@@ -41,6 +41,12 @@
 [ext_resource type="Texture2D" path="res://assets/world/residents/vesper_side_v318.svg" id="v318_vesper_side"]
 [ext_resource type="Texture2D" path="res://assets/world/residents/vesper_back_v318.svg" id="v318_vesper_back"]
 
+[ext_resource type="Script" path="res://scripts/town_workstation_v321.gd" id="v321_workstation"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/ledger_station_v321.svg" id="v321_ledger"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/forge_station_v321.svg" id="v321_forge"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/fletcher_station_v321.svg" id="v321_fletcher"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/relic_station_v321.svg" id="v321_relic"]
+
 [sub_resource type="CapsuleShape2D" id="V317ResidentFeet"]
 radius = 13.0
 height = 30.0
@@ -659,6 +665,8 @@ route_offsets = PackedVector2Array(0, 0, 92, 0, 92, 78)
 walking_speed = 23.0
 dwell_seconds = 8.0
 initial_dwell = 4.0
+stop_directions = PackedStringArray("front", "right", "back")
+stop_seconds = PackedFloat32Array(9, 5, 12)
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Mirelle"]
 texture = ExtResource("v317_mirelle")
@@ -684,6 +692,8 @@ route_offsets = PackedVector2Array(0, 0, 100, 0, 100, 82)
 walking_speed = 30.0
 dwell_seconds = 10.0
 initial_dwell = 7.0
+stop_directions = PackedStringArray("left", "front", "back")
+stop_seconds = PackedFloat32Array(12, 6, 9)
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Edrin"]
 texture = ExtResource("v317_edrin")
@@ -709,6 +719,8 @@ route_offsets = PackedVector2Array(0, 0, -80, 0, -80, 65)
 walking_speed = 27.0
 dwell_seconds = 6.0
 initial_dwell = 2.0
+stop_directions = PackedStringArray("right", "back", "front")
+stop_seconds = PackedFloat32Array(5, 8, 6)
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Yselle"]
 texture = ExtResource("v317_yselle")
@@ -734,6 +746,8 @@ route_offsets = PackedVector2Array(0, 0, 130, 0, 130, 65)
 walking_speed = 21.0
 dwell_seconds = 12.0
 initial_dwell = 9.0
+stop_directions = PackedStringArray("front", "left", "right")
+stop_seconds = PackedFloat32Array(12, 7, 10)
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Vesper"]
 texture = ExtResource("v317_vesper")
@@ -742,3 +756,51 @@ offset = Vector2(0, -58)
 [node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Vesper"]
 position = Vector2(0, -8)
 shape = SubResource("V317ResidentFeet")
+
+; v321 — small decorative, non-blocking work areas, active only at resident home stops.
+[node name="WorkstationsV321" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="LedgerDesk" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1260, 1033)
+script = ExtResource("v321_workstation")
+kind = "ledger"
+resident_path = NodePath("../../ResidentsV317/Mirelle")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/LedgerDesk"]
+z_index = -1
+texture = ExtResource("v321_ledger")
+offset = Vector2(0, -39)
+
+[node name="ForgeAnvil" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1040, 1750)
+script = ExtResource("v321_workstation")
+kind = "forge"
+resident_path = NodePath("../../ResidentsV317/Edrin")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/ForgeAnvil"]
+z_index = -1
+texture = ExtResource("v321_forge")
+offset = Vector2(0, -39)
+
+[node name="BowBench" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(1310, 1960)
+script = ExtResource("v321_workstation")
+kind = "fletcher"
+resident_path = NodePath("../../ResidentsV317/Yselle")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/BowBench"]
+z_index = -1
+texture = ExtResource("v321_fletcher")
+offset = Vector2(0, -39)
+
+[node name="RelicDisplay" type="Node2D" parent="Gameplay/WorkstationsV321"]
+position = Vector2(2700, 2050)
+script = ExtResource("v321_workstation")
+kind = "relic"
+resident_path = NodePath("../../ResidentsV317/Vesper")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/WorkstationsV321/RelicDisplay"]
+z_index = -1
+texture = ExtResource("v321_relic")
+offset = Vector2(0, -39)
