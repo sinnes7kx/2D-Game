@@ -46,7 +46,7 @@ func receive_damage(amount: float, source: Vector2 = Vector2.ZERO) -> void:
         remove_from_group("breakable_container")
         set_deferred("collision_layer", 0)
         FEEL.burst(get_parent(), global_position, "wood", 1.1, burst_direction, prop_seed)
-        AUDIO.play(get_tree().current_scene, global_position, "arrow_wood", -13.0)
+        AUDIO.play(get_tree().current_scene, global_position, "wood_container_break", -13.0)
         set_physics_process(true)
     queue_redraw()
 

@@ -1,11 +1,13 @@
 extends SceneTree
 const JUICE = preload("res://scripts/combat_juice_v194.gd")
+const LEVEL_FX = preload("res://scripts/ui/level_up_effect.gd")
+const PERF = preload("res://scripts/performance_profiles_v230.gd")
 
 func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
-    for cue in ["swing", "hit", "parry", "dodge", "spell", "spell_heavy", "spell_release", "spell_release_heavy", "spell_hit", "debris", "evade", "arrow_flesh", "arrow_wood", "arrow_stone", "arrow_metal", "arrow_water", "arrow_magic","armor_heavy_hit","armor_light_hit","masonry_heavy_hit","unarmed_heavy_hit","dagger_contact","polearm_heavy_impact","blunt_heavy_swing","polearm_heavy_swing"]:
+    for cue in ["swing", "hit", "parry", "dodge", "spell", "spell_heavy", "spell_release", "spell_release_heavy", "spell_hit", "debris", "evade", "arrow_flesh", "arrow_wood", "arrow_stone", "arrow_metal", "arrow_water", "arrow_magic","armor_heavy_hit","armor_light_hit","masonry_heavy_hit","unarmed_heavy_hit","dagger_contact","polearm_heavy_impact","blunt_heavy_swing","polearm_heavy_swing","level_up","wood_container_break"]:
         var clip: AudioStreamWAV = JUICE._render(cue)
         if clip == null or clip.data.size() < 1000 or clip.mix_rate != JUICE.RATE:
             _fail("Missing or malformed generated cue: " + cue)
@@ -28,6 +30,29 @@ func _verify() -> void:
     if get_nodes_in_group("ghost_impact_audio").size() != 0:
         _fail("Muted cues spawned voices")
         return
+    var hero: Node2D = Node2D.new()
+    world.add_child(hero)
+    var fx: Node2D = LEVEL_FX.play_on(hero)
+    assert(fx != null and LEVEL_FX.play_on(hero) == fx)
+    var light_rect: ColorRect = fx.get_node("LightPillar")
+    var bell: AudioStreamPlayer = fx.get_node("LevelUpBell")
+    assert(light_rect.mouse_filter == Control.MOUSE_FILTER_IGNORE and not bell.playing)
+    assert(light_rect.material is ShaderMaterial)
+    var mat: ShaderMaterial = light_rect.material
+    assert(is_zero_approx(float(mat.get_shader_parameter("progress"))))
+    fx.call("_process", LEVEL_FX.DURATION * 0.5)
+    assert(is_equal_approx(float(mat.get_shader_parameter("progress")),0.5))
+    fx.call("_process", LEVEL_FX.DURATION * 0.5)
+    assert(fx.is_queued_for_deletion())
+    var previous_profile: int = PERF.profile
+    PERF.profile = PERF.Profile.LOW
+    var hero_two: Node2D = Node2D.new()
+    world.add_child(hero_two)
+    var reduced: Node2D = LEVEL_FX.play_on(hero_two)
+    var reduced_rect: ColorRect = reduced.get_node("LightPillar")
+    assert(reduced_rect.size.x < light_rect.size.x and reduced_rect.material != mat)
+    assert((reduced_rect.material as ShaderMaterial).get_shader_parameter("rings") == 1)
+    PERF.profile = previous_profile
     JUICE.set_sound_level(1.0)
     JUICE.set_shake_level(1.0)
     JUICE.play(world, Vector2.ZERO, "hit")

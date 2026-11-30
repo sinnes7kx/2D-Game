@@ -30,3 +30,5 @@ The latest town scene serialization (`a9b6c258`) retained the empty `Gameplay/Br
 ## Westwood textured surface (source only)
 
 Use the existing painted dirt/road atlas through a 750×400 mask traced from the original path, with tree and lantern silhouette cutouts. The shared terrain shader accepts world extent and blend strength; Lanternhaven defaults are unchanged. No new standalone paintings or collision/save changes. Smoke assertions added; shader compilation, F5 and old GPU profiling pending.
+
+Both rooms' containers now use an original short offline synthesized layered wood crack WAV rather than an arrow contact sound. The level-up presentation is independent; see progression_fx.md. No new gameplay or save changes. Audio balance untested.

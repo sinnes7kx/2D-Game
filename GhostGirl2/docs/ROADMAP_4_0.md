@@ -80,7 +80,7 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 - [ ] Award XP for confirmed legitimate enemy defeat, bosses, quests and discoveries, using exactly-once grants for one-time events and safe deduplication for repeatable events.
 - [ ] Draft an increasing XP curve; initial proposal: maximum level 50, modest health/stamina/base-stat gains, milestone rewards and talent points from leveling. Balance in a small playable vertical slice before locking values.
 - [ ] Prevent trivial enemy farming, duplicate kill callbacks and practice/debug grants from inflating real XP.
-- [ ] Make XP subtle and contextual, with optional quiet level-up animation/audio and character-sheet progress.
+- [ ] Make XP subtle and contextual, with optional quiet level-up animation/audio and character-sheet progress. **Presentation foundation:** owner-supplied light pillar and original bell chord, debug-only preview and Low profile; wire to a confirmed durable character-level gain when progression exists. No XP or save changes yet; runtime review pending.
 - [ ] Add save-compatible versioned progression data, explicit defaults for legacy saves, backups and atomic durable updates; never reroll or remove owned items during migration.
 - [ ] Provide talent reset and future loadouts without resetting equipment or world progression.
 - [ ] Keep ordinary equipment, collectible visuals and accessible farming available without mandatory level grinding or ranked participation. Competitive normalization must account for progression.

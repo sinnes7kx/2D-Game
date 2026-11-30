@@ -373,6 +373,10 @@ static func nearer_contact(origin: Vector2,current: Vector2,candidate: Vector2) 
     return a<b or (a==b and (candidate.x<current.x or (candidate.x==current.x and candidate.y<current.y)))
 
 static func _render(kind: String) -> AudioStreamWAV:
+    if kind == "level_up":
+        return preload("res://assets/audio/level_up_bell.wav")
+    if kind == "wood_container_break":
+        return preload("res://assets/audio/wood_container_break.wav")
     if kind in ["bow_draw","bow_nock"]:
         return _render_bow_tension(kind)
     if kind in ["player_hurt","player_hurt_heavy"]:

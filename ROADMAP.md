@@ -46,6 +46,11 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 - Keep the status cluster and transient pickup/carry text separate from the center action strip, with a narrow-width lift. Move the optional Vigil status into the freed top-left space. No new asset transfer or claim of completed environmental texture work; the jewel geometry is a lightweight UI-only drawing, reusing existing portrait art and trim.
 - Extend the existing registered v232 smoke fixture with ratio, depletion and responsive layout checks. Source changes only; Godot import, headless and interactive F5, readability, narrow-window and older-hardware review remain outstanding.
 
+### Westwood textured ground and level-up presentation (2026-11-30; source implementation, runtime review pending)
+
+- Restore missing Lanternhaven containers and align raster sprites to original collision. Sample existing painted dirt/road atlas through an authored Westwood path mask with tree and lantern silhouette cutouts. Keep geometry, navigation, saves and previous Lanternhaven shading defaults. New original layered wood-break audio is generated offline and uses the existing capped/mutable audio path. No new standalone forest, furniture or NPC artwork claimed.
+- Owner-supplied level-up light pillar and dedicated original ascending bell chord: preserve Pixel Dreamer Studio attribution, correct two negative-base squared terms, one-shot actor-local material, reduced Low profile. Debug / Admin preview is test-only, with no XP, level, item, save or reward mutation. Wire to a confirmed durable character-level gain in the actual progression milestone. Optional large slash shader deferred to avoid duplicated baked trails and unverified presets. See [progression FX](GhostGirl2/docs/progression_fx.md). Existing smoke coverage extended; Godot import/headless/F5 and hardware testing pending.
+
 ### Phase 01 foundation validation recovery (2026-11-30)
 
 - Restore the missing cardinal ranged smoke registration (104 scripts now registered exactly once), refresh four stale offline checks against the current shared glow/wand/impact implementations, and remove 79 observed stale external texture UID hints while preserving resource paths and content. No item rolls, save schema or gameplay code changes.

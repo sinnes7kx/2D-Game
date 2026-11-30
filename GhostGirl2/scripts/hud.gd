@@ -157,12 +157,26 @@ func _build_debug_admin() -> void:
 	close.text="Close"
 	close.pressed.connect(debug_admin.hide)
 	controls.add_child(close)
+	var level_preview: Button = Button.new()
+	level_preview.text = "Preview level-up effect (test only)"
+	level_preview.focus_mode = Control.FOCUS_NONE
+	level_preview.pressed.connect(_preview_level_up_fx)
+	controls.add_child(level_preview)
 	debug_admin.hide()
 	toggle.pressed.connect(func():
 		if not debug_admin.visible:
 			_cancel_cursor_item()
 			_hide_item_hover()
 		debug_admin.visible=not debug_admin.visible)
+
+func _preview_level_up_fx() -> void:
+	if not OS.is_debug_build():
+		return
+	var hero: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
+	if not is_instance_valid(hero):
+		return
+	debug_admin.hide()
+	preload("res://scripts/ui/level_up_effect.gd").play_on(hero)
 
 func _build_codex_bar() -> void:
 	var bar: HBoxContainer = HBoxContainer.new()
