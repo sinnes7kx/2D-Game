@@ -1,6 +1,18 @@
 extends Control
 signal inspect_requested(item: GhostItemInstance)
 const FILTERS = preload("res://scripts/v208_vault_filters.gd")
+const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
+const MARKUP = preload("res://scripts/item_rich_text.gd")
+const PALETTE = preload("res://scripts/ui/tooltip_palette_strip.gd")
+const CARD = preload("res://scripts/item_compare_popup.gd")
+const LIST_ICON_SIZE: int = 64
+var gallery_row: HBoxContainer
+var gallery_art: TextureRect
+var gallery_name: Label
+var gallery_palette: Control
+var gallery_frame: PanelContainer
+var gallery_caption: Label
+var icon_cache: Dictionary={}
 var inventory: Node
 var selected_item: GhostItemInstance
 var list: ItemList
@@ -50,18 +62,9 @@ func _ready() -> void:
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(810, 565)
+	panel.custom_minimum_size = Vector2(1000, 565)
 	preload("res://scripts/gothic_ui_v273.gd").apply(panel)
 	center.add_child(panel)
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color("19121e")
-	style.border_color = Color("9f805c")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(3)
-	style.content_margin_left = 18
-	style.content_margin_right = 18
-	style.content_margin_top = 16
-	style.content_margin_bottom = 16
 	panel.add_theme_stylebox_override("panel", preload("res://scripts/gothic_material_v274.gd").panel_style(Color("100d12"),Color("a08056"),18))
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation",10)
@@ -82,6 +85,8 @@ func _ready() -> void:
 	preload("res://scripts/gothic_ui_v273.gd").title(title)
 	layout.add_child(title)
 	count_label = Label.new()
+	count_label.add_theme_color_override("font_color",Color("d9bd90"))
+	count_label.add_theme_font_size_override("font_size",14)
 	layout.add_child(count_label)
 	var filters: HBoxContainer = HBoxContainer.new()
 	filter_row=filters
@@ -134,11 +139,49 @@ func _ready() -> void:
 	collector_filter.tooltip_text="Genuine drop effects and collection status; no debug rarity"
 	collector_filter.item_selected.connect(func(_i: int) -> void: refresh())
 	advanced.add_child(collector_filter)
+	gallery_row=HBoxContainer.new()
+	gallery_row.name="TreasureGallery"
+	gallery_row.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	gallery_row.add_theme_constant_override("separation",18)
+	layout.add_child(gallery_row)
 	list = ItemList.new()
-	list.custom_minimum_size = Vector2(0, 320)
+	list.custom_minimum_size = Vector2(0, 300)
+	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	list.fixed_icon_size = Vector2i(40, 40)
-	layout.add_child(list)
+	list.fixed_icon_size = Vector2i(LIST_ICON_SIZE, LIST_ICON_SIZE)
+	list.add_theme_constant_override("v_separation",10)
+	list.add_theme_constant_override("icon_margin",12)
+	gallery_row.add_child(list)
+	gallery_frame=PanelContainer.new()
+	gallery_frame.name="SelectedTreasure"
+	gallery_frame.custom_minimum_size.x=270
+	gallery_row.add_child(gallery_frame)
+	var gallery: VBoxContainer=VBoxContainer.new()
+	gallery.add_theme_constant_override("separation",8)
+	gallery_frame.add_child(gallery)
+	gallery_name=Label.new()
+	gallery_name.name="TreasureName"
+	gallery_name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	gallery_name.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	gallery_name.add_theme_font_override("font",MARKUP.title_font())
+	gallery_name.add_theme_font_size_override("font_size",18)
+	gallery.add_child(gallery_name)
+	gallery_art=TextureRect.new()
+	gallery_art.name="TreasureArtwork"
+	gallery_art.custom_minimum_size=Vector2(0,144)
+	gallery_art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	gallery_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gallery_art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	gallery.add_child(gallery_art)
+	gallery_palette=PALETTE.new()
+	gallery.add_child(gallery_palette)
+	gallery_caption=Label.new()
+	gallery_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	gallery_caption.add_theme_font_size_override("font_size",12)
+	gallery_caption.add_theme_color_override("font_color",Color("a99bab"))
+	gallery_caption.text="Base artwork · inspect for the full appearance"
+	gallery_caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	gallery.add_child(gallery_caption)
 	list.item_selected.connect(_select)
 	list.item_activated.connect(func(_index: int) -> void: _inspect())
 	details = Label.new()
@@ -205,7 +248,7 @@ func _set_grid_mode(value: bool) -> void:
 	physical_grid.visible=grid_mode
 	grid_tools.visible=grid_mode
 	grid_note.visible=grid_mode
-	for control in [filter_row,advanced_row,list,details,exhibition_row,action_row,count_label]:
+	for control in [filter_row,advanced_row,gallery_row,details,exhibition_row,action_row,count_label]:
 		control.visible=not grid_mode
 	grid_toggle.visible=_can_transfer() and (not town_storage_only or not _unplaced_items().is_empty())
 	grid_toggle.text=("Recover stored items" if grid_mode else "Back to storage") if town_storage_only else ("Collection list" if grid_mode else "Item grids")
@@ -308,17 +351,23 @@ func refresh() -> void:
 		var worn: bool = inventory.get_equipped(item.get_slot())==item
 		var marks: String = ("★ " if item.collector_favorite else "")+("◆ " if item.collector_locked else "")+("✓ " if worn else "")
 		var label_text: String = marks+item.display_name()
-		if item.has_special_effect():
+		if item.has_special_effect() or item.has_chrome():
 			label_text+="   ·   "+FILTERS.collector_label(item)
 		if item.exhibition_slot>=0:
 			label_text+=" · Display %d" % (item.exhibition_slot+1)
 		if item.is_broken():
 			label_text+=" · Broken"
 		shown.append(item)
-		var index: int = list.add_item(label_text, item.definition.icon)
+		var index: int = list.add_item(label_text, _list_icon(item.definition.icon))
 		list.set_item_custom_fg_color(index, item.quality_color())
 	count_label.text = "BACKPACK  ·  %d treasures" % candidates.size() if source_view.selected==1 else "STASH  ·  %d / %d" % [inventory.vault.size()+inventory.unresolved_vault.size(),inventory.VAULT_CAPACITY]
 	count_label.text += "  ·  %d shown" % shown.size()
+	var summary: Dictionary=collection_summary(shown)
+	count_label.text += "  ·  %d special  ·  %d Chrome  ·  %d favorites" % [summary["special"],summary["chrome"],summary["favorites"]]
+	exhibition_row.visible=source_view.selected==0
+	withdraw.visible=source_view.selected==0
+	deposit.visible=source_view.selected==1
+	equip.visible=source_view.selected==1
 	exhibition_row.visible=not town_storage_only and source_view.selected==0
 	withdraw.visible=town_storage_only or source_view.selected==0
 	deposit.visible=not town_storage_only and source_view.selected==1
@@ -330,6 +379,42 @@ func refresh() -> void:
 		selected_item = null
 	_refresh_displays()
 	_update_buttons()
+
+# Counts reflect the displayed collection, not a fictional rarity estimate.
+# No state is written and debug previews never count as genuine effects.
+static func collection_summary(items: Array) -> Dictionary:
+	var summary: Dictionary={"special":0,"chrome":0,"favorites":0}
+	for item in items:
+		if item==null:
+			continue
+		if item.has_special_effect():
+			summary["special"]+=1
+		if item.has_chrome():
+			summary["chrome"]+=1
+		if item.collector_favorite:
+			summary["favorites"]+=1
+	return summary
+
+# Reuse one padded atlas per base icon; refreshing large collections
+# must not allocate a new texture resource for every owned instance.
+func _list_icon(source: Texture2D) -> Texture2D:
+	if source==null:
+		return null
+	var id: int=source.get_instance_id()
+	if not icon_cache.has(id):
+		if icon_cache.size()>=256:
+			icon_cache.erase(icon_cache.keys()[0])
+		icon_cache[id]=CARD.fitted_icon(source)
+	return icon_cache[id] as Texture2D
+
+func _refresh_gallery(item: GhostItemInstance) -> void:
+	var present: bool=item!=null and item.definition!=null
+	gallery_name.text=item.display_name() if present else "Choose a treasure"
+	gallery_name.add_theme_color_override("font_color",item.quality_color() if present else Color("b6a7b3"))
+	gallery_frame.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),item.quality_color() if present else Color("73583f"),15))
+	gallery_art.texture=_list_icon(item.definition.icon) if present else null
+	gallery_palette.call("bind",item if present else null)
+	gallery_caption.visible=present
 
 func _select(index: int) -> void:
 	if index >= 0 and index < shown.size():
@@ -349,8 +434,9 @@ func _update_buttons() -> void:
 	inspect.disabled = not (stored or carried)
 	favorite.disabled = not (stored or carried)
 	lock.disabled = not (stored or carried)
+	_refresh_gallery(selected_item if stored or carried else null)
 	if stored or carried:
-		details.text = "%s  ·  %s  ·  %s" % [selected_item.display_name(), FILTERS.collector_label(selected_item), "Stored safely" if stored else ("Equipped" if worn else "In backpack")]
+		details.text = "%s  ·  %s" % [FILTERS.collector_label(selected_item), "Stored safely" if stored else ("Equipped" if worn else "In backpack")]
 		favorite.text = "Unfavorite" if selected_item.collector_favorite else "Favorite"
 		lock.text = "Unlock" if selected_item.collector_locked else "Protect"
 		if stored and selected_item.exhibition_slot >= 0:

@@ -87,6 +87,8 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 - Finish UI before further art/content expansion. Prioritize readable inventory/equipment, tooltip, stash, merchant, dialogue and HUD consistency. Then replace remaining flat environmental/HUD/item art with genuinely detailed raster assets matching the approved dark gothic reference and Lanternhaven lamp. Earlier pastel sheets are silhouette inspiration, not active palette. Create a reusable indoor furniture/architecture kit and distinct walkable houses with safe reciprocal transitions and collision. Defer new combo and character-sprite expansion, XP and talent work; preserve merged features. All save, identity and runtime gates remain continuous.
 - First UI slice: empty equipment buttons have no visible labels, retain native contextual hints and textured frames. Remove redundant corner palette chips without affecting equipped icons, authentic Prismatic borders or tooltip swatches. Source checks and existing live-preview smoke assertions only; actual Godot review and black-square diagnosis remain pending.
 
+- Collection vault UI follow-up: 64px list icons and 40px physical grid pitch, shared cropped icon cache and a selected-treasure gallery using existing raster frames and genuine rolled palette. Chrome search and dedicated filter, visible filtered collection counts, no new roll or item migration. Original transfer/rollback and collection actions preserved. Existing filter/layout smoke expanded; Godot F5/headless pending. Continue merchant and dialogue UI before new art/content.
+
 ## Read this first: the game we are building
 
 ### Product promise

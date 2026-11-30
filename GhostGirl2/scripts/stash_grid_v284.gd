@@ -5,9 +5,10 @@ signal stash_page_changed(page: int)
 ## Two physical grids; the cursor reserves its source until a valid drop.
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const UI = preload("res://scripts/gothic_ui_v273.gd")
-const CELL: float = 32.0
+const CELL: float = 40.0
 const STASH_ORIGIN: Vector2 = Vector2(0,30)
-const BAG_ORIGIN: Vector2 = Vector2(410,30)
+const BAG_ORIGIN: Vector2 = Vector2(510,30)
+const ITEM_GUTTER: float = 3.0
 var inventory: Node
 var access: Callable
 var stash_page: int = 0
@@ -20,7 +21,7 @@ var note: Label
 var tabs: Label
 
 func _ready() -> void:
-	custom_minimum_size=Vector2(768,430)
+	custom_minimum_size=Vector2(950,510)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(func():
 		mouse=Vector2(-100,-100)
@@ -177,7 +178,7 @@ func _draw() -> void:
 		return
 	var font: Font = UI.title_font()
 	draw_string(font,Vector2(0,20),"STASH   %d / %d"%[stash_page+1,inventory.STASH_PAGES],HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("d9bd90"))
-	draw_string(font,Vector2(410,20),"BACKPACK",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("d9bd90"))
+	draw_string(font,Vector2(BAG_ORIGIN.x,20),"BACKPACK",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("d9bd90"))
 	for stash in [true,false]:
 		var origin: Vector2 = STASH_ORIGIN if stash else BAG_ORIGIN
 		var cols: int = 12 if stash else 11
@@ -186,7 +187,7 @@ func _draw() -> void:
 		for y in range(rows):
 			for x in range(cols):
 				var r: Rect2 = Rect2(origin+Vector2(x,y)*CELL,Vector2.ONE*CELL)
-				MATERIAL.draw_clean_grid_cell(self,r)
+				MATERIAL.draw_clean_grid_cell(self,r.grow(-1.0))
 		var items: Array = inventory.vault if stash else inventory.contents
 		for i in range(items.size()):
 			var item: GhostItemInstance = items[i]
@@ -195,7 +196,7 @@ func _draw() -> void:
 			var pos: Vector2i = inventory.stash_position_v284(item) if stash else inventory.get_position(i)
 			if pos.x<0 or int(pos.y/rows)!=page:
 				continue
-			var rect: Rect2 = Rect2(origin+Vector2(pos.x,posmod(pos.y,rows))*CELL+Vector2.ONE,Vector2(inventory.get_item_size(item))*CELL-Vector2.ONE*3)
+			var rect: Rect2 = Rect2(origin+Vector2(pos.x,posmod(pos.y,rows))*CELL+Vector2.ONE*ITEM_GUTTER,Vector2(inventory.get_item_size(item))*CELL-Vector2.ONE*ITEM_GUTTER*2.0)
 			_draw_item(item,rect)
 			if not stash and inventory.equipment.values().has(i):
 				draw_string(font,rect.position+Vector2(3,12),"E",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("cbe4bd"))

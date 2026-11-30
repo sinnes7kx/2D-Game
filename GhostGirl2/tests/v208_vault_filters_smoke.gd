@@ -18,6 +18,7 @@ func _verify() -> void:
 		var quality: String = "rare" if i < 2 else "magic"
 		var item: GhostItemInstance = GhostItemGenerator.create(data, 208010 + i, quality)
 		item.collector_favorite = i == 0
+		item.chrome_v1=false # Explicit presentation fixtures, independent of birth odds.
 		inv.vault.append(item)
 	# Explicit persisted-roll fixtures independent of natural drop odds.
 	inv.vault[0].special_effect_v303=1
@@ -94,6 +95,29 @@ func _verify() -> void:
 	ui.refresh()
 	assert(ui.get("shown")==[owned[1]] and ui.get("selected_item")==null)
 	assert(str(ui.get("count_label").text).contains("1 shown"))
+	assert(VAULT.collection_summary(owned)=={"special":2,"chrome":0,"favorites":1})
+	assert((ui.get("list") as ItemList).fixed_icon_size==Vector2i(64,64))
+	assert((ui.get("gallery_art") as TextureRect).texture==null)
+	ui.call("_select",0)
+	assert((ui.get("gallery_name") as Label).text==owned[1].display_name())
+	assert((ui.get("gallery_art") as TextureRect).texture!=null)
+	assert((ui.get("gallery_palette") as Control).get("colors")==preload("res://scripts/item_rich_text.gd").cosmetic_indicator(owned[1]))
+	assert(FILTERS.COLLECTION_FILTERS[7]=="Chrome")
+	assert(FILTERS.filtered(inv.vault,"all","all",0,false,"",7).is_empty())
+	# A separate synthetic Chrome fixture never enters the owned collection.
+	var chrome: GhostItemInstance=GhostItemGenerator.create(owned[2].definition,208099,"rare")
+	chrome.chrome_v1=true
+	assert(chrome.has_chrome())
+	assert(FILTERS.filtered([chrome],"all","all",0,false,"chrome",7)==[chrome])
+	assert(FILTERS.collector_label(chrome).contains("Chrome"))
+	assert(VAULT.collection_summary([chrome])["chrome"]==1)
+	assert(ui.call("_list_icon",owned[1].definition.icon)==ui.call("_list_icon",owned[1].definition.icon))
+	var grid: Control=ui.get("physical_grid")
+	assert(grid.call("_zone",Vector2(20,50))["cell"]==Vector2i(0,0))
+	assert(grid.call("_zone",Vector2(479,509))["cell"]==Vector2i(11,11))
+	assert(grid.call("_zone",Vector2(490,100)).is_empty())
+	assert(grid.call("_zone",Vector2(949,269))["cell"]==Vector2i(10,5))
+	assert(grid.call("_zone",Vector2(950,270)).is_empty())
 	if inv.vault != owned or inv._build_save_data() != before:
 		_fail("Sorting or filtering mutated owned items or save records")
 		return
