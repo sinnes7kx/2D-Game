@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://sd03r18e6ey" path="res://assets/world/garden.png" id="1_background"]
 [ext_resource type="Texture2D" uid="uid://dhkefo8lq6h33" path="res://assets/world/layers/garden_foreground.png" id="1_foreground"]
 [ext_resource type="Script" uid="uid://cpp8skfqy6tt" path="res://scripts/hook_anchor.gd" id="act_anchor"]
+[ext_resource type="Texture2D" path="res://assets/world/props/garden_iron_rose_anchor.png" id="garden_anchor_art"]
 [ext_resource type="Script" uid="uid://dlocpkb2wktxo" path="res://scripts/atmosphere.gd" id="act_atmosphere"]
 [ext_resource type="PackedScene" path="res://scenes/carryable.tscn" id="act_carry"]
 [ext_resource type="PackedScene" path="res://scenes/ambience/flame_ambience.tscn" id="act_flame"]
@@ -225,10 +226,12 @@ scale = Vector2(2, 2)
 [node name="MoonRoseAnchor_1" type="Node2D" parent="Gameplay/HookAnchors" unique_id=1931374134]
 position = Vector2(1695, 1100)
 script = ExtResource("act_anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="MoonRoseAnchor_2" type="Node2D" parent="Gameplay/HookAnchors" unique_id=1425237896]
 position = Vector2(1515, 1245)
 script = ExtResource("act_anchor")
+anchor_art = ExtResource("garden_anchor_art")
 
 [node name="Collectibles" type="Node2D" parent="Gameplay" unique_id=862664990]
 
