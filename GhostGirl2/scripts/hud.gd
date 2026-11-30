@@ -488,9 +488,9 @@ func _build_controls_window() -> void:
 	scroll.add_child(rows)
 	var sections: Array=[
 		["MOVEMENT", [["WASD / Arrows","Move independently of cursor"],["Mouse","Aim / face cursor"],["Shift","Sprint"],["Space","Backstep away from aim"],["C","Jump"],["L / Wheel","Target lock / cycle"]]],
-		["COMBAT", [["Mouse1","Light attack"],["Mouse2","Heavy attack / hold charge where supported"],["F / Mouse4 / P / Mouse3","Parry · time incoming melee contact"],["Shift + Mouse2","Equipped unique skill"],["WASD + held charge","Backpedal or strafe at 45% walking speed"],["Space during grounded charge","Cancel supported charge into dodge"],["Mouse1 / Mouse2 (wand)","Normal / strong weapon shot"],["N","Heal"]]],
+		["COMBAT", [["Mouse1","Light attack"],["Mouse2","Heavy attack / hold charge where supported"],["F / Mouse4 / P / Mouse3","Parry · time incoming melee contact"],["1 / Shift + Mouse2","Equipped unique skill · hold/release where supported"],["WASD + held charge","Backpedal or strafe at 45% walking speed"],["Space during grounded charge","Cancel supported charge into dodge"],["Mouse1 / Mouse2 (wand)","Normal / strong weapon shot"],["4 / N","Heal"]]],
 		["COMBOS", [["Mouse1 × 3","Light chain"],["Mouse1 × 2 → Mouse2","Heavy finisher"],["Backstep → Mouse2","Lunge in follow-up window"],["Successful parry → Attack","Counter window"],["Jump → Mouse2","Aerial attack"]]],
-		["EXPLORATION", [["E","Interact / collect"],["Q / R","Pull item / grapple"],["G / Y","Drop / throw object"]]],
+		["EXPLORATION", [["E","Interact / collect"],["2 / Q","Rose-hook pull"],["3 / R","Rose-hook traverse"],["5","Reserved skill slot"],["G / Y","Drop / throw object"]]],
 		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["P / Shift + Mouse2 (inventory)","Collector Lens"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
 		["PRESENTATION", [["Shift + F2","FPS display"],["Shift + F3","Graphics profile"],["Shift + F4","Hair and dress motion"],["Shift + F5 / F6","Atmosphere / gothic filter"],["F8 / F9","Camera shake / impact sound"]]]
 	]
@@ -816,7 +816,7 @@ func set_stamina(current: float, maximum: float) -> void:
 		painted_hud.call("update_meter",true,current,maximum)
 
 func set_dew(current: int, maximum: int) -> void:
-	dew_label.text = "N  ·  EMBER DEW  %d/%d" % [current, maximum]
+	dew_label.text = "Dew %d/%d" % [current, maximum]
 	if is_instance_valid(painted_hud):
 		painted_hud.call("update_dew",current,maximum)
 

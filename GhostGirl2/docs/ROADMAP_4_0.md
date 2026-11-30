@@ -140,6 +140,8 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 
 ## 08 — Inventory and minimal UI
 
+- Owner-directed skill bar: five equal compact cells, no light/heavy attack or backpack slot. Bold top number only: 1 equipped unique weapon skill, 2 hook pull, 3 hook traverse, 4 heal, 5 reserved. All icon art fills the inner slot with cropped transparent margins and preserved aspect ratio; bold numbers overlap the artwork on a foreground layer with dark outlines. No separate key row or action names. Dew charges stay outside the strip by health. Number input uses the existing unique skill/hold/release path, including full bow draw, channels, thrown weapons and Eclipse follow-up; no heavy fallback on an empty skill. Legacy Q/R/N and Shift+RMB remain aliases, ordinary attacks and B inventory unchanged. Authored layout/input assertions; Godot import/headless and F5 pending.
+
 - [ ] Remove persistent clutter text such as **P - Inspect** and redundant **Alt + hover skill for details** (including equivalent typographic variants), without removing the inspect action, existing TAB/ALT behaviors, binding, accessibility or discovery via controls/help menu.
 - [ ] Hide weapon-level and item-level labels for now, including comparison and related equipment views; retain underlying iLvl and the longer-term ALT-only plan in section 07.
 - [ ] Adopt the approved narrow item tooltip concept: taller art area, centered fully fitted item art with safe margins, text pushed down slightly, less unused horizontal space and no stretched/fat card. Place actual weapon type next to damage where Range appeared; remove Range text without removing its gameplay meaning.

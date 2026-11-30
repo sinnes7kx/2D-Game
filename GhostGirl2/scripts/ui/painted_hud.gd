@@ -6,14 +6,13 @@ const MAP = preload("res://scripts/ui/room_minimap.gd")
 const METER = preload("res://scripts/ui/painted_meter.gd")
 const HOOK_ICON = preload("res://assets/ui/reliquary/rose_hook.png")
 const DEW_ICON = preload("res://assets/ui/reliquary/blood_dew.png")
-const PACK_ICON=preload("res://assets/ui/reliquary/rose_cube.png")
-const UNARMED_ICON=preload("res://assets/ui/reliquary/thornlace_gloves.png")
 const SKILLS=preload("res://scripts/unique_specials_v261.gd")
+const ACTIONS: Array[String] = ["skill_special","hook_object","hook_anchor","use_dew","skill_reserved"]
+const BAR_WIDTH: float=400.0
+const BAR_HEIGHT: float=106.0
 var technique_icon: TextureRect
-var technique_label: Label
-var technique_key: Label
 var technique_cell: PanelContainer
-const ACTIONS: Array[String] = ["attack_light","attack_heavy","hook_object","hook_anchor","use_dew","inventory"]
+var key_font: SystemFont
 var hud: CanvasLayer
 var overlay: Control
 var map_view: Control
@@ -22,8 +21,6 @@ var portrait_frame: PanelContainer
 var portrait_rose: TextureRect
 var stamina_text: Label
 var dew_text: Label
-var weapon_views: Array[TextureRect]=[]
-var weapon_labels: Array[Label]=[]
 var action_keys: Array[Label]=[]
 var dew_icon: TextureRect
 var inventory: Node
@@ -59,7 +56,7 @@ func _rect(control: Control,preset: int,offsets: Rect2) -> void:
 # Bottom-left cluster, clear of the utility row (top at -54) and action strip.
 # On narrow screens lift the entire cluster above the center strip.
 static func resource_layout(screen_width: float) -> Dictionary:
-	var strip_width: float=minf(630.0,maxf(280.0,screen_width-24.0))
+	var strip_width: float=action_strip_width(screen_width)
 	var strip_left: float=(screen_width-strip_width)*0.5
 	var lift: float=54.0 if strip_left<284.0 else 0.0
 	return {
@@ -69,7 +66,8 @@ static func resource_layout(screen_width: float) -> Dictionary:
 		"health":Rect2(104,-174-lift,82,101),
 		"stamina":Rect2(190,-174-lift,82,101),
 		"carrying":Rect2(19,-214-lift,285,22),
-		"pickup":Rect2(19,-242-lift,375,24)
+		"pickup":Rect2(19,-242-lift,375,24),
+		"dew":Rect2(104,-70-lift,82,16)
 	}
 
 func layout_resources(screen_width: float) -> void:
@@ -81,10 +79,24 @@ func layout_resources(screen_width: float) -> void:
 	_rect(overlay.get_node("StaminaMeter") as Control,Control.PRESET_BOTTOM_LEFT,regions["stamina"])
 	_rect(overlay.get_node("CarryingHint") as Control,Control.PRESET_BOTTOM_LEFT,regions["carrying"])
 	_rect(overlay.get_node("PickupToast") as Control,Control.PRESET_BOTTOM_LEFT,regions["pickup"])
+	_rect(overlay.get_node("HealingDew") as Control,Control.PRESET_BOTTOM_LEFT,regions["dew"])
 
-# Six core controls and a wider technique cell for the equipped skill.
+# Five equal cells, sized to match the original compact Pack cell.
+static func action_strip_width(screen_width: float) -> float:
+	return minf(BAR_WIDTH,maxf(1.0,screen_width-24.0))
+
 static func action_cell(index: int) -> Rect2:
-	return Rect2(0.733,0.07,0.254,0.86) if index>=6 else Rect2(0.013+float(clampi(index,0,5))*0.12,0.07,0.113,0.86)
+	return Rect2(0.013+float(clampi(index,0,4))*0.196,0.07,0.19,0.86)
+
+# Artwork uses the entire inner cell; the key overlays it instead of reserving a row.
+static func action_icon_region(_index: int) -> Rect2:
+	return Rect2(0,0,1,1)
+
+static func action_hotkey_region() -> Rect2:
+	return Rect2(0,0,1,0.24)
+
+const ACTION_ART_INSET: float=2.0
+const ACTION_HOTKEY_LAYER: int=1
 
 static func action_key(action: String) -> String:
 	for event in InputMap.action_get_events(action):
@@ -167,7 +179,12 @@ func setup(controller: CanvasLayer) -> void:
 		bar.add_child(amount)
 		_anchor_region(amount,Rect2(0,0.82,1,0.18))
 	layout_resources(hud.get_viewport().get_visible_rect().size.x)
-	overlay.get_node("HealingDew").hide()
+	# Charge count is outside the skill windows, near the health jewel.
+	dew_text=overlay.get_node("HealingDew") as Label
+	dew_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	dew_text.add_theme_font_size_override("font_size",11)
+	dew_text.text="Dew"
+	dew_text.show()
 	var location: Label=overlay.get_node("LocationLabel") as Label
 	_rect(location,Control.PRESET_TOP_RIGHT,Rect2(-244,7,230,25))
 	THEME.title(location)
@@ -205,14 +222,18 @@ func setup(controller: CanvasLayer) -> void:
 	var strip: PanelContainer=action_strip
 	overlay.add_child(strip)
 	strip.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("9b7955"),4,true))
-	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-315,-113,630,106))
+	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-BAR_WIDTH*0.5,-113,BAR_WIDTH,BAR_HEIGHT))
 	var surface: Control=Control.new()
 	surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	strip.add_child(surface)
-	var names: Array[String]=["Light","Heavy","Pull","Traverse","Dew","Pack","Technique"]
-	for i in range(names.size()):
+	key_font=SystemFont.new()
+	key_font.font_names=PackedStringArray(["Noto Sans","DejaVu Sans","Arial"])
+	key_font.font_weight=700
+	var hook_art: Texture2D=cropped_icon(HOOK_ICON)
+	for i in range(ACTIONS.size()):
 		var cell: PanelContainer=PanelContainer.new()
-		cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color.WHITE,5.0))
+		cell.name="SkillSlot"+str(i+1)
+		cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color.WHITE,ACTION_ART_INSET))
 		cell.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		surface.add_child(cell)
 		_anchor_region(cell,action_cell(i))
@@ -220,39 +241,33 @@ func setup(controller: CanvasLayer) -> void:
 		content.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		cell.add_child(content)
 		var art: TextureRect=TextureRect.new()
+		art.name="SkillIcon"
 		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		content.add_child(art)
-		_anchor_region(art,Rect2(0.05,0.0,0.90,0.64))
-		if i<2:
-			weapon_views.append(art)
-		elif i in [2,3]:
-			art.texture=cropped_icon(HOOK_ICON)
-		elif i==4:
-			art.texture=cropped_icon(DEW_ICON)
-			dew_icon=art
-		elif i==5:
-			art.texture=cropped_icon(PACK_ICON)
-		else:
-			technique_icon=art
-			technique_cell=cell
-		var description: Label=_label(names[i],11)
-		description.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-		content.add_child(description)
-		_anchor_region(description,Rect2(0.0,0.62,1.0,0.20))
-		if i<2:
-			weapon_labels.append(description)
-		if i==4:
-			dew_text=description
-		var key: Label=_label(action_key(ACTIONS[i]) if i<ACTIONS.size() else "Shift+"+action_key("attack_heavy"),10,Color("d4b28e"))
-		key.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		_anchor_region(art,action_icon_region(i))
+		match i:
+			0:
+				technique_icon=art
+				technique_cell=cell
+			1,2:
+				art.texture=hook_art
+			3:
+				art.texture=cropped_icon(DEW_ICON)
+				dew_icon=art
+		var key: Label=_label(str(i+1),17,Color("f6dfbd"))
+		key.name="Hotkey"
+		key.add_theme_font_override("font",key_font)
+		# Explicit foreground layer and dark outline keep the numeral legible
+		# over bright item pixels without obscuring the rest of the artwork.
+		key.z_index=ACTION_HOTKEY_LAYER
+		key.add_theme_color_override("font_outline_color",Color("100a12"))
+		key.add_theme_constant_override("outline_size",5)
 		content.add_child(key)
-		_anchor_region(key,Rect2(0.0,0.82,1.0,0.18))
+		_anchor_region(key,action_hotkey_region())
 		action_keys.append(key)
-		if i==6:
-			technique_label=description
-			technique_key=key
+	_refresh_weapon()
 	tabs=_plate("InventoryPageTabs")
 	overlay.add_child(tabs)
 	tabs.z_index=35
@@ -327,8 +342,8 @@ func layout_inventory(opening: bool=false) -> void:
 	var opened: bool=opening or inv.visible or eq.visible
 	var dims: Vector2=hud.get_viewport().get_visible_rect().size
 	layout_resources(dims.x)
-	var bar_width: float=minf(630.0,maxf(280.0,dims.x-24.0))
-	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,106))
+	var bar_width: float=action_strip_width(dims.x)
+	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,BAR_HEIGHT))
 	var left_size: Vector2=eq.get_combined_minimum_size()
 	var right_size: Vector2=inv.get_combined_minimum_size()
 	var width: float=maxf(left_size.x,right_size.x)
@@ -375,28 +390,11 @@ func _refresh_weapon() -> void:
 	var item: GhostItemInstance=null
 	if is_instance_valid(inventory):
 		item=inventory.get_equipped("sword")
-		if item==null:
-			item=inventory.get_equipped("wand")
-	for i in range(weapon_views.size()):
-		weapon_views[i].texture=cropped_icon(item.definition.icon if item!=null and item.definition!=null else UNARMED_ICON)
-		var style: String=item.weapon_style() if item!=null else ""
-		if item!=null and item.get_slot()=="wand":
-			weapon_labels[i].text="Cast" if i==0 else "Charge"
-		elif style=="bow":
-			weapon_labels[i].text="Shoot" if i==0 else "Draw"
-		elif style=="crossbow":
-			weapon_labels[i].text="Shoot" if i==0 else "Heavy"
-		else:
-			weapon_labels[i].text="Light" if i==0 else "Heavy"
-
 	if is_instance_valid(technique_icon):
-		var skill: String=SKILLS.label(item)
-		var present: bool=not SKILLS.kind(item).is_empty() and not skill.is_empty()
+		var present: bool=not SKILLS.kind(item).is_empty() and not SKILLS.label(item).is_empty()
 		technique_icon.texture=cropped_icon(item.definition.icon) if present else null
-		technique_label.text=skill.split(" · ",true,1)[0] if present else "Technique"
-		technique_key.text="Shift+"+action_key("attack_heavy") if present else "—"
-		technique_cell.modulate=Color.WHITE if present else Color(0.54,0.54,0.58,0.8)
-		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("e5c28a") if present else Color.WHITE,5.0))
+		technique_icon.modulate=Color.WHITE
+		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("e5c28a") if present else Color.WHITE,ACTION_ART_INSET))
 
 # Crop transparent padding from actual existing authored inventory art.
 static func cropped_icon(source: Texture2D) -> Texture2D:
@@ -409,14 +407,9 @@ static func cropped_icon(source: Texture2D) -> Texture2D:
 	return result
 
 func update_ranged_recovery(remaining: float,ranged: bool) -> void:
-	if action_keys.size()<2:
-		return
-	var waiting: bool=ranged and remaining>0.0
-	for i in range(2):
-		var value: String="%.1fs"% (ceilf(remaining*10.0)/10.0) if waiting else action_key(ACTIONS[i])
-		if action_keys[i].text!=value:
-			action_keys[i].text=value
-		weapon_views[i].modulate=Color(0.66,0.66,0.72,0.85) if waiting else Color.WHITE
+	# No normal attack cells; never replace the numbered hotkey with a timer.
+	if is_instance_valid(technique_icon):
+		technique_icon.modulate=Color(0.66,0.66,0.72,0.85) if ranged and remaining>0.0 else Color.WHITE
 
 func update_meter(stamina: bool,current: float,maximum: float) -> void:
 	var label: Label=stamina_text if stamina else hp_text
@@ -427,7 +420,7 @@ func update_meter(stamina: bool,current: float,maximum: float) -> void:
 
 func update_dew(current: int,maximum: int) -> void:
 	if is_instance_valid(dew_text):
-		var value: String="%d / %d"%[current,maximum]
+		var value: String="Dew %d/%d"%[current,maximum]
 		if is_instance_valid(dew_icon):
 			dew_icon.modulate=Color.WHITE if current>0 else Color(0.48,0.42,0.44,0.65)
 		if dew_text.text!=value:
