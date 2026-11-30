@@ -106,6 +106,7 @@ func _verify() -> void:
     inv.free()
     _verify_reward_claims(template)
     _verify_full_pack(template)
+    _verify_bulk_storage(template)
     _verify_removal_and_socket(template)
     _verify_ground_transactions(template)
     _verify_ground_migration(template)
@@ -146,6 +147,27 @@ func _verify_reward_claims(template: GhostItemData) -> void:
     assert(restored.contents.size()==2 and restored.contents[1].cosmetic_uid==sample.cosmetic_uid)
     assert(restored.contents[1].all_stats()==sample.all_stats())
     restored.free()
+    bag.free()
+
+func _verify_bulk_storage(template: GhostItemData) -> void:
+    var bag: ClaimInventory=ClaimInventory.new()
+    var worn: GhostItemInstance=GhostItemGenerator.create(template,200990,"rare")
+    var loose: GhostItemInstance=GhostItemGenerator.create(template,200991,"rare")
+    var gem: GhostItemInstance=GhostItemGenerator.create(preload("res://items/moon_gem.tres"),200992,"normal")
+    bag.contents.assign([loose,worn,gem])
+    bag.grid_positions.assign([Vector2i(5,2),Vector2i(2,0),Vector2i(10,5)])
+    bag.equipment["sword"]=1
+    var before: Dictionary=bag._build_save_data()
+    assert(not bag.sort_backpack() and bag._build_save_data()==before)
+    var rejected: Dictionary=bag.store_all_backpack_v1(2)
+    assert(not rejected["ok"] and bag._build_save_data()==before and bag.writes==2)
+    bag.accept_write=true
+    var result: Dictionary=bag.store_all_backpack_v1(2)
+    assert(result["ok"] and result["moved"]==2 and bag.writes==3)
+    assert(bag.contents==[worn] and bag.get_equipped("sword")==worn)
+    assert(bag.vault.has(loose) and bag.vault.has(gem))
+    assert(bag.stash_position_v284(loose).y>=24 and bag.stash_position_v284(gem).y>=24)
+    assert(bag.store_all_backpack_v1()["moved"]==0 and bag.writes==3)
     bag.free()
 
 func _verify_full_pack(template: GhostItemData) -> void:

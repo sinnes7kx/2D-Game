@@ -529,10 +529,15 @@ func sort_backpack() -> bool:
 						break
 		if not found:
 			return false  # Leave the original layout unchanged if it cannot fit.
+	var previous: Array[Vector2i] = grid_positions.duplicate()
 	for i in range(contents.size()):
 		grid_positions[i] = placed[i]
+	if grid_positions == previous:
+		return true
+	if not _commit_inventory_edit():
+		grid_positions = previous
+		return false
 	contents_changed.emit()
-	save_game()
 	return true
 
 func _sort_position_clear(pos: Vector2i, size: Vector2i, placed: Dictionary) -> bool:
@@ -1256,6 +1261,46 @@ func deliver_relic_samples_v282(persist: bool = true, ids: Array[String] = RELIC
 		return result
 	contents_changed.emit()
 	return result
+
+# The town UI checks access. Commit all fitting transfers together.
+func store_all_backpack_v1(preferred_page: int = -1) -> Dictionary:
+	sync_stash_v284()
+	var previous_contents: Array[GhostItemInstance] = contents.duplicate()
+	var previous_grid: Array[Vector2i] = grid_positions.duplicate()
+	var previous_vault: Array[GhostItemInstance] = vault.duplicate()
+	var previous_stash: Dictionary = stash_positions_v284.duplicate()
+	var previous_equipment: Dictionary = equipment.duplicate()
+	var moved: int = 0
+	var blocked: int = 0
+	for index in range(contents.size()-1,-1,-1):
+		var item: GhostItemInstance = contents[index]
+		if item == null or item.definition == null or item.definition.item_class == "quest" or equipment.values().has(index):
+			continue
+		if vault.size()+unresolved_vault.size() >= VAULT_CAPACITY:
+			blocked+=1
+			continue
+		var pos: Vector2i = stash_open_v284(item,preferred_page) if preferred_page>=0 else Vector2i(-1,-1)
+		if pos.x<0:
+			pos=stash_open_v284(item)
+		if pos.x<0:
+			blocked+=1
+			continue
+		_remove_item_at(index)
+		vault.append(item)
+		stash_positions_v284[item]=pos
+		moved+=1
+	if moved==0:
+		return {"ok":true,"moved":0,"blocked":blocked}
+	if not _commit_inventory_edit():
+		contents=previous_contents
+		grid_positions=previous_grid
+		vault=previous_vault
+		stash_positions_v284=previous_stash
+		equipment=previous_equipment
+		return {"ok":false,"moved":0,"blocked":blocked}
+	contents_changed.emit()
+	equipment_changed.emit()
+	return {"ok":true,"moved":moved,"blocked":blocked}
 
 func vault_store(index: int, persist: bool = true) -> bool:
 	var item: GhostItemInstance = get_item(index)

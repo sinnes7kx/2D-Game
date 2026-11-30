@@ -1,6 +1,7 @@
 extends Control
 signal item_hovered(item: Variant,equipped: Variant)
 signal item_hover_cleared
+signal stash_page_changed(page: int)
 ## Two physical grids; the cursor reserves its source until a valid drop.
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const UI = preload("res://scripts/gothic_ui_v273.gd")
@@ -42,9 +43,21 @@ func cancel() -> void:
 	item_hover_cleared.emit()
 	queue_redraw()
 
+func set_stash_page(next_page: int) -> void:
+	if inventory==null:
+		return
+	var next: int = clampi(next_page,0,inventory.STASH_PAGES-1)
+	if next==stash_page:
+		return
+	stash_page=next
+	hovered=null
+	item_hover_cleared.emit()
+	stash_page_changed.emit(stash_page)
+	queue_redraw()
+
 func step_page(stash: bool,step: int) -> void:
 	if stash:
-		stash_page=clampi(stash_page+step,0,inventory.STASH_PAGES-1)
+		set_stash_page(stash_page+step)
 	else:
 		bag_page=0
 	queue_redraw()
@@ -141,7 +154,13 @@ func _gui_input(event: InputEvent) -> void:
 	if event.ctrl_pressed:
 		var to_stash: bool = not bool(z["stash"])
 		var pos: Vector2i = inventory.stash_open_v284(item,stash_page) if to_stash else inventory._first_open(item)
+		if to_stash and pos.x<0:
+			pos=inventory.stash_open_v284(item)
 		if pos.x>=0 and inventory.transfer_grid_v284(item,to_stash,pos):
+			if to_stash:
+				set_stash_page(floori(float(pos.y)/float(inventory.STASH_ROWS)))
+			hovered=null
+			item_hover_cleared.emit()
 			_say("Item transferred.")
 		else:
 			_say("No fitting space, equipped item or save unavailable.")

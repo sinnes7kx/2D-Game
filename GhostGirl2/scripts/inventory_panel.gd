@@ -254,7 +254,7 @@ func _sort_backpack() -> void:
 		_clear()
 		refresh()
 	else:
-		notice.text = "Cannot fit every item; original layout preserved"
+		notice.text = "Cannot organize or save; original layout preserved"
 
 # Resolve exact owned objects again whenever item indices may have shifted.
 static func index_for_identity(items: Array, item: GhostItemInstance) -> int:

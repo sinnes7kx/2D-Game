@@ -199,3 +199,5 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 | **v4.0** | **Cohesive RPG release, subject to all release gates** |
 
 The version ranges are flexible planning windows, not a feature count, fixed deadline or promise. Prioritize a small collection-safe playable vertical slice. Immediate order: complete the four open Lanternhaven event categories, then begin actual texture replacement, then the dedicated integration/reliability/UI phase. Animation work may overlap texture refinement where needed, but no cosmetic expansion bypasses P0 save/import/runtime blockers. Performance and refinement run throughout. The latest owner instruction hides iLvl for now, preserving its future ALT-only design. Maintain existing master-roadmap safeguards; never treat unchecked items as shipped.
+
+Single-page follow-up: town stash has a direct page picker, Ctrl-click fallback to another fitting page, and Store all for unequipped non-quest items (one atomic save, rollback on failure, no destruction). Backpack sort also rolls back on failed writes. Added synthetic regression assertions; engine execution remains pending.

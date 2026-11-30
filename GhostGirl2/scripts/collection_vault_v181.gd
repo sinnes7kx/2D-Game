@@ -31,6 +31,8 @@ var grid_mode: bool = false
 var grid_toggle: Button
 var grid_tools: HBoxContainer
 var grid_note: Label
+var stash_page_picker: SpinBox
+var store_all_button: Button
 var filter_row: HBoxContainer
 var advanced_row: HBoxContainer
 var action_row: HBoxContainer
@@ -164,9 +166,25 @@ func _ready() -> void:
 	layout.add_child(grid_tools)
 	physical_grid=preload("res://scripts/stash_grid_v284.gd").new()
 	layout.add_child(physical_grid)
-	_button(grid_tools,"◀ Stash",func(): physical_grid.call("step_page",true,-1))
-	_button(grid_tools,"Stash ▶",func(): physical_grid.call("step_page",true,1))
-	_button(grid_tools,"Close",hide)
+	_button(grid_tools,"‹",func(): physical_grid.call("step_page",true,-1))
+	stash_page_picker=SpinBox.new()
+	stash_page_picker.name="StashPagePicker"
+	stash_page_picker.min_value=1
+	stash_page_picker.max_value=32
+	stash_page_picker.step=1
+	stash_page_picker.value=1
+	stash_page_picker.custom_minimum_size.x=96.0
+	stash_page_picker.tooltip_text="Jump directly to a stash page"
+	grid_tools.add_child(stash_page_picker)
+	stash_page_picker.value_changed.connect(func(value: float): physical_grid.call("set_stash_page",int(value)-1))
+	physical_grid.connect("stash_page_changed",func(page: int): stash_page_picker.set_value_no_signal(page+1))
+	_button(grid_tools,"›",func(): physical_grid.call("step_page",true,1))
+	var spacer: Control=Control.new()
+	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grid_tools.add_child(spacer)
+	store_all_button=_button(grid_tools,"Store all",_store_all)
+	store_all_button.tooltip_text="Move unequipped non-quest items to stash; keep worn gear"
+	_button(grid_tools,"×",hide)
 	grid_note=Label.new()
 	grid_note.text="Click to pick/place · Ctrl-click transfer · right-click cancel"
 	layout.add_child(grid_note)
@@ -190,8 +208,26 @@ func _set_grid_mode(value: bool) -> void:
 	grid_toggle.text="Collection list" if grid_mode else "Item grids"
 	if grid_mode and inventory!=null:
 		physical_grid.call("setup",inventory,transfer_access)
+		stash_page_picker.max_value=inventory.STASH_PAGES
+		stash_page_picker.set_value_no_signal(int(physical_grid.get("stash_page"))+1)
 	elif inventory!=null:
 		refresh()
+
+func _store_all() -> void:
+	if inventory==null or not _can_transfer():
+		grid_note.text="Return to the town stash to transfer items."
+		return
+	physical_grid.call("cancel")
+	var result: Dictionary=inventory.store_all_backpack_v1(int(physical_grid.get("stash_page")))
+	if not bool(result.get("ok",false)):
+		grid_note.text="Save unavailable — all original items preserved."
+	elif int(result.get("moved",0))==0:
+		grid_note.text="No storage space for remaining items." if int(result.get("blocked",0))>0 else "Only equipped or quest items remain."
+	else:
+		grid_note.text="Stored %d item(s)." % int(result["moved"])
+		if int(result.get("blocked",0))>0:
+			grid_note.text+=" %d remain in backpack: no space." % int(result["blocked"])
+	refresh()
 
 func _button(parent: HBoxContainer, label_text: String, callback: Callable) -> Button:
 	var b: Button = Button.new()
