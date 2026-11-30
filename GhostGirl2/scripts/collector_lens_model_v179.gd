@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 		bow_body_glow.visible = is_instance_valid(bow_painted_mask) and bow_painted_mask.visible and item.weapon_style() == "bow" and not item.uses_forge_bow() and glow_enabled and FX_LEVEL.intensity > 0.0 and CHOICES_V216.bow_body_visible(item)
 		var mode: int = CHOICES_V216.bow_mode(item)
 		bow_body_glow.modulate.a = clampf(CHOICES_V216.opacity(item, 0.14) * (1.0 if mode == 3 else 0.8) * FX_LEVEL.intensity, 0.0, 1.0)
-	if is_visible_in_tree() and item != null and (glow_enabled or (is_modular() and (item.has_chrome() or int(look.get("surface_mode", 0)) >= 2))):
+	if is_visible_in_tree() and item != null and (glow_enabled or (is_modular() and (item.visual_chrome() or int(look.get("surface_mode", 0)) >= 2))):
 		elapsed += delta
 		queue_redraw()
 

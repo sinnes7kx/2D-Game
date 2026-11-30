@@ -200,6 +200,7 @@ func open_item(value: GhostItemInstance) -> void:
 	motion_button.disabled = false
 	palette_row.visible=OS.is_debug_build() and _owns_inspected() and value.get_slot()!="none"
 	palette_menu.select(0)
+	palette_menu.set_item_disabled(5,not value.supports_chrome_preview())
 	motion_button.set_pressed_no_signal(false)
 	options_menu.get_popup().set_item_checked(options_menu.get_popup().get_item_index(0), false)
 	model.set("glow_enabled", true)
@@ -236,7 +237,7 @@ func _install_palette_controls(layout: VBoxContainer) -> void:
 	reroll.pressed.connect(_reroll_palette)
 	palette_row.add_child(reroll)
 	palette_menu=OptionButton.new()
-	for name_text in ["Palette…","Six blue · Prismatic","Three blue / three violet","Clear preview","Custom six-color palette…"]:
+	for name_text in ["Palette…","Six blue · Prismatic","Three blue / three violet","Clear preview","Custom six-color palette…","Chrome · TEST ONLY"]:
 		palette_menu.add_item(name_text)
 	palette_menu.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	palette_menu.item_selected.connect(_palette_selected)
@@ -268,6 +269,10 @@ func _palette_selected(index: int) -> void:
 				palette_lab.connect("palette_applied",_refresh_palette)
 			palette_lab.call("open_editor",owned_inventory,inspected)
 			return
+		5:
+			if not inspected.set_debug_chrome_preview(true):
+				status.text="Chrome preview unavailable for this artwork"
+				return
 	_refresh_palette(inspected)
 
 func _refresh_palette(value: GhostItemInstance) -> void:
@@ -278,7 +283,7 @@ func _refresh_palette(value: GhostItemInstance) -> void:
 	# The model sees presentation_key change and updates all physical paths.
 	_refresh_info()
 	model.queue_redraw()
-	status.text="Temporary palette · original roll unchanged" if value.has_debug_palette_preview() else "Original palette restored"
+	status.text="Chrome preview · TEST ONLY · original roll unchanged" if value.has_debug_chrome_preview() else ("Temporary palette · original roll unchanged" if value.has_debug_palette_preview() else "Original appearance restored")
 
 func _reset_view() -> void:
 	angle = -0.35
