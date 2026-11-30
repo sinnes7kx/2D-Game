@@ -281,6 +281,7 @@ func _ready() -> void:
 	score.name="ContinuousScoreV315"
 	add_child(score)
 	player.world = self
+	player.add_to_group("town_resident_visitor_v318")
 	preload("res://scripts/direction_controller_v245.gd").install_controller()
 	reticle.player = player
 	ui.bind_inventory(inventory)
@@ -675,6 +676,8 @@ func _process(_delta: float) -> void:
 		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("v201_cave_blocker"):
 		ui.set_prompt("E  EXAMINE THE CRACKED BOULDER  ·  TRY YOUR TOOLS")
+	elif current_target.is_in_group("town_resident_v317"):
+		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("town_stash"):
 		ui.set_prompt("E  OPEN STASH")
 	elif current_target.is_in_group("moor_vigil_memory"):
@@ -799,6 +802,11 @@ func interact() -> void:
 		return
 	if target.is_in_group("v201_cave_blocker"):
 		ui.show_pickup(str(target.call("inspect_text")), Color("d6c6d8"))
+		return
+	if target.is_in_group("town_resident_v317"):
+		var remark: String = str(target.call("interact"))
+		if not remark.is_empty():
+			ui.show_pickup(remark, Color("e6ccac"))
 		return
 	if target.is_in_group("town_stash") and can_access_town_stash():
 		ui.call("open_town_stash")
