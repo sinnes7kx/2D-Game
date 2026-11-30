@@ -1,5 +1,6 @@
 @tool
 extends Node2D
+const RELIQUARY_ART: Texture2D = preload("res://assets/world/props/frost_reliquary_crystal.png")
 ## Editable Moonwake Crypt spell-discovery altar; unlock stored with inventory.
 @export var discovery_id: String = "v125_moonfall_unlocked"
 var learned: bool = false
@@ -21,9 +22,9 @@ func _draw() -> void:
     var pearl: Color = Color("c7dbf5")
     var glow: float = 0.5 + 0.5 * sin(clock * 1.7)
     draw_circle(Vector2(0, -30), 43.0 + glow * 5.0, Color(0.60, 0.70, 1.0, 0.025 if learned else 0.09))
-    draw_rect(Rect2(-37, -12, 74, 33), Color("282032"), true)
-    draw_rect(Rect2(-37, -12, 74, 33), Color("ab94aa"), false, 2.5)
-    draw_colored_polygon(PackedVector2Array([Vector2(-22,-49),Vector2(0,-79),Vector2(22,-49),Vector2(0,-19)]), Color(0.72,0.68,0.87,0.50 if learned else 0.9))
+    # Separate the crystal from the stone so discovery dims only the crystal.
+    draw_texture_rect_region(RELIQUARY_ART, Rect2(-44, -82, 88, 63), Rect2(0, 0, 176, 126), Color(1,1,1,0.56 if learned else 1.0))
+    draw_texture_rect_region(RELIQUARY_ART, Rect2(-44, -19, 88, 41), Rect2(0, 126, 176, 82))
     draw_arc(Vector2(0,-50), 29.0, clock*0.33, clock*0.33+TAU*0.85, 28, Color(pearl.r,pearl.g,pearl.b,0.20 if learned else 0.70), 1.7, true)
     if not learned:
         for i in range(6):
