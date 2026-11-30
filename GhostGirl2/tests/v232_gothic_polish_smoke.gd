@@ -137,6 +137,23 @@ func _verify() -> void:
     dial_source.value=0.0
     assert(is_zero_approx(dial_source.ratio))
     dial_source.free()
+    # The neutral/recovered ring pose must share the same source wrist as
+    # the weapon rig, including flip and sprite offset.
+    var carry_rules=preload("res://scripts/cardinal_paired_carry_v296.gd")
+    var ring_body: AnimatedSprite2D=AnimatedSprite2D.new()
+    var ring_frames: SpriteFrames=SpriteFrames.new()
+    ring_frames.add_animation("idle_front")
+    var ring_tile: Texture2D=load(carry_rules.source_path("idle_front",0)) as Texture2D
+    assert(ring_tile!=null)
+    ring_frames.add_frame("idle_front",ring_tile)
+    ring_body.sprite_frames=ring_frames
+    ring_body.animation="idle_front"
+    ring_body.offset=Vector2(3,-7)
+    var ring_anchor: Vector2=carry_rules.grip("idle_front",0,1)
+    assert(HEAD.ring_wrist_local(ring_body,"front").is_equal_approx(ring_anchor+ring_body.offset))
+    ring_body.flip_h=true
+    assert(HEAD.ring_wrist_local(ring_body,"front").is_equal_approx(Vector2(-ring_anchor.x,ring_anchor.y)+ring_body.offset))
+    ring_body.free()
     var equipment_scene: Node=preload("res://scenes/equipment_panel.tscn").instantiate()
     var slot_panel: Control=equipment_scene.get_node("Layout/EquipmentSlots")
     for slot in ["Wings","Dress","Companion","Trinket","Wand","Helm","Charm","Sword"]:

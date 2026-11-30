@@ -60,9 +60,8 @@ func _item_has_ambient_particles(item: GhostItemInstance) -> bool:
 
 func _rebuild_ambient_sources(feather: GhostItemInstance, amulet: GhostItemInstance, wand_item: GhostItemInstance) -> void:
 	ambient_particle_sources.clear()
-	var fabric: GhostItemInstance = inventory.get_equipped("dress") if inventory != null else null
-	if _item_has_ambient_particles(fabric):
-		ambient_particle_sources.append({"anchor": Vector2(0, 8), "radius": Vector2(18, 34), "color": _item_ambient_color(fabric), "palette": fabric.effect_dot_colors(), "category": fabric.special_effect_v303, "count": 4})
+	# Fabric has its own restrained seeded glints. Do not duplicate them
+	# with the generic floating ambient particle cluster.
 	if _item_has_ambient_particles(feather):
 		ambient_particle_sources.append({"anchor": Vector2(0, -76), "radius": Vector2(16, 10), "color": _item_ambient_color(feather), "palette": feather.effect_dot_colors(), "category": feather.special_effect_v303, "count": 3})
 	if _item_has_ambient_particles(amulet):
@@ -191,13 +190,10 @@ func refresh() -> void:
 		dress_glow_color = cloth_gradient[0]
 		dress_glow_color_b = cloth_gradient[-1]
 		dress_palette = cloth_gradient
-	# Signature 4 owns a constant halo. The old blinking drawn-body aura is
-	# skipped for this signature, while small firefly particles remain.
+	# Retain the legacy node for scene compatibility, but never render a
+	# dress as an overhead halo. Original fabric pixels remain untouched.
 	if mythic_dress_halo != null:
 		mythic_dress_halo.visible = false
-		if dress_signature == 4:
-			var halo_tint: Color = dress_glow_color.lerp(dress_glow_color_b, 0.52).lightened(0.31)
-			mythic_dress_halo.modulate = Color(halo_tint.r, halo_tint.g, halo_tint.b, 0.42)
 	var cloth_shader: ShaderMaterial = player_art.material as ShaderMaterial
 	if cloth_shader != null:
 		cloth_shader.set_shader_parameter("tint_strength", 0.0)
@@ -424,14 +420,19 @@ func _draw_dress_sparkles() -> void:
 	var seed_value: int=last_dress.visual_seed()
 	var count: int=10 if last_dress.has_special_effect() else 6
 	var variant: int=posmod(seed_value,3)
+	# The saved seed selects a sparse glint, cross-star or rolling shimmer.
+	# Avoid the old broad body aura; keep the existing small overlay budget.
 	for i in range(count):
 		var place: float=float(posmod(seed_value+7919*i,997))/997.0
 		var across: float=float(posmod(seed_value+104729*i,991))/990.0*2.0-1.0
 		var y: float=5.0+place*49.0
 		var width: float=lerpf(9.0,20.0,place)
-		var point: Vector2=Vector2(10.0+across*width,y)
+		var point: Vector2=Vector2(across*width,y)
 		var life: float=fposmod(aura_time*(0.25+float(i%3)*0.065)+float(posmod(seed_value+i*53,127))/127.0,1.0)
-		var gain: float=ETHEREAL_FX.alpha(pow(sin(life*PI),8.0 if variant==0 else 3.0)*0.80)
+		if variant==2:
+			life=fposmod(aura_time*0.36-place*0.52+float(posmod(seed_value,127))/127.0,1.0)
+		var exponent: float=10.0 if variant==0 else (5.0 if variant==1 else 2.5)
+		var gain: float=ETHEREAL_FX.alpha(pow(sin(life*PI),exponent)*0.76)
 		var ink: Color=GhostCosmeticRNGV152.sample_palette(dress_palette,place).lerp(Color.WHITE,0.65)
 		draw_circle(point,2.3,Color(ink.r,ink.g,ink.b,gain*0.15))
 		draw_circle(point,0.8,Color(ink.r,ink.g,ink.b,gain))

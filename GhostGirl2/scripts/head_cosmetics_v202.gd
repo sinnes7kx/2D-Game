@@ -103,27 +103,50 @@ func _draw() -> void:
             "v202_rose_horns":
                 _draw_horns(accent, face)
 
-# Follow the displayed wrist, never a fixed screen/ground offset. Hidden
-# wrists stay hidden; the ordinary hand marker is the legacy pose fallback.
+# Ring uses the same measured source wrists as physical weapon layers.
+# No guessing at a hidden hand, including the neutral recovery frame.
+static func ring_wrist_local(body: AnimatedSprite2D,face: String) -> Vector2:
+    if body==null:
+        return Vector2.INF
+    var diagonal=preload("res://scripts/ghost_diagonal_art_v247.gd")
+    var clip: String=str(body.animation)
+    if not diagonal.diagonal_name(clip).is_empty():
+        return diagonal.hand_local(body)
+    var melee=preload("res://scripts/cardinal_melee_frames_v298.gd")
+    var carry=preload("res://scripts/cardinal_paired_carry_v296.gd")
+    var sample: int=melee.sample_for(body,clip,body.frame)
+    var wrist: Vector2=Vector2.INF
+    var measured: bool=true
+    var hand_index: int=0 if face=="left" else 1
+    if sample>=0:
+        wrist=melee.sample_wrist(melee.face_for(clip),sample,hand_index)
+    elif sample==-1:
+        wrist=carry.grip(melee.idle_clip(clip,face),0,hand_index)
+    else:
+        var key: String=carry.source_key(clip)
+        var frame: Texture2D=body.sprite_frames.get_frame_texture(clip,body.frame) if body.sprite_frames!=null and body.sprite_frames.has_animation(clip) else null
+        # Verify the displayed source, not just its animation name.
+        if not key.is_empty() and frame!=null and frame.resource_path==carry.source_path(key,body.frame):
+            wrist=carry.grip(clip,body.frame,hand_index)
+        else:
+            measured=false
+    if measured:
+        if not wrist.is_finite():
+            return Vector2.INF
+        if body.flip_h:
+            wrist.x=-wrist.x
+        if body.flip_v:
+            wrist.y=-wrist.y
+        return wrist+body.offset
+    var actor: Node=body.get_parent()
+    var hand: Node2D=actor.get_node_or_null("Hand") as Node2D if actor!=null else null
+    return body.to_local(hand.global_position) if hand!=null else Vector2.INF
+
 func _draw_hand_ring(item: GhostItemInstance,face: String) -> void:
     var body: AnimatedSprite2D=_body_sprite()
     if body==null or not body.is_visible_in_tree():
         return
-    var diagonal=preload("res://scripts/ghost_diagonal_art_v247.gd")
-    var clip: String=str(body.animation)
-    var wrist: Vector2=diagonal.hand_local(body)
-    if wrist==Vector2.INF and not diagonal.diagonal_name(clip).is_empty():
-        return
-    if wrist==Vector2.INF:
-        var melee=preload("res://scripts/cardinal_melee_frames_v298.gd")
-        var sample: int=melee.sample_for(body,clip,body.frame)
-        if sample>=0:
-            wrist=melee.sample_wrist(melee.face_for(clip),sample,0 if face=="left" else 1)
-        elif sample==-2:
-            var actor: Node=body.get_parent()
-            var hand: Node2D=actor.get_node_or_null("Hand") as Node2D
-            if hand!=null:
-                wrist=body.to_local(hand.global_position)
+    var wrist: Vector2=ring_wrist_local(body,face)
     if not wrist.is_finite():
         return
     var at: Vector2=to_local(body.to_global(wrist))
