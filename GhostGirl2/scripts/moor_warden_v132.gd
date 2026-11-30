@@ -88,12 +88,17 @@ func _set_storm_rain(intensity: float) -> void:
         if rain != null:
             rain.set("intensity", intensity)
 
+const ELEMENTAL_BURN=preload("res://scripts/combat/elemental_burn.gd")
+var elemental_burn: RefCounted
+
 func _physics_process(delta: float) -> void:
     if Engine.is_editor_hint() or not awakened or defeated:
         return
     var root: Node = get_tree().current_scene
     if root != null and root.has_node("HUD") and root.get_node("HUD").call("is_menu_open"):
         velocity = Vector2.ZERO
+        return
+    if elemental_burn!=null and _advance_elemental_burn(delta):
         return
     flash_left = maxf(0.0, flash_left - delta)
     frost_left = maxf(0.0, frost_left - delta)
@@ -206,6 +211,28 @@ func offers_backstep_counter(player_position: Vector2) -> bool:
 
 func spell_aim_point() -> Vector2:
     return global_position + Vector2(0, -50)
+
+func apply_elemental_burn(total_damage: float) -> void:
+    if not awakened or defeated or health<=0.0 or is_queued_for_deletion():
+        return
+    if elemental_burn==null:
+        elemental_burn=ELEMENTAL_BURN.new()
+    elemental_burn.call("apply",total_damage*0.5)
+
+func _advance_elemental_burn(delta: float) -> bool:
+    if not awakened or defeated or health<=0.0 or is_queued_for_deletion():
+        elemental_burn=null
+        return true
+    var damage: float=elemental_burn.call("advance",delta)
+    if int(elemental_burn.get("ticks_left"))<=0:
+        elemental_burn=null
+    if damage<=0.0:
+        return false
+    health=maxf(0.0,health-damage)
+    if health<=0.0:
+        _defeat()
+        return true
+    return false
 
 func hit(amount: float, poise_multiplier: float = 1.0) -> void:
     if not awakened or defeated or Engine.is_editor_hint():

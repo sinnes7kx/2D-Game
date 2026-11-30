@@ -36,12 +36,17 @@ func _ready() -> void:
     if not Engine.is_editor_hint():
         add_to_group("enemies")
 
+const ELEMENTAL_BURN=preload("res://scripts/combat/elemental_burn.gd")
+var elemental_burn: RefCounted
+
 func _physics_process(delta: float) -> void:
     if Engine.is_editor_hint():
         return
     var root: Node = get_tree().current_scene
     if root != null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
         velocity = Vector2.ZERO
+        return
+    if elemental_burn!=null and _advance_elemental_burn(delta):
         return
     frost_slow_left = maxf(0.0, frost_slow_left - delta)
     if frost_slow_left <= 0.0:
@@ -144,6 +149,32 @@ func on_hook_yank(destination: Vector2, strength: float) -> void:
 func apply_frost_slow(seconds: float, speed_factor: float) -> void:
     frost_slow_left = maxf(frost_slow_left, seconds)
     frost_speed_factor = minf(frost_speed_factor, clampf(speed_factor, 0.35, 1.0))
+
+func apply_elemental_burn(total_damage: float) -> void:
+    if health<=0.0 or is_queued_for_deletion():
+        return
+    if elemental_burn==null:
+        elemental_burn=ELEMENTAL_BURN.new()
+    elemental_burn.call("apply",total_damage)
+
+func _advance_elemental_burn(delta: float) -> bool:
+    if health<=0.0 or is_queued_for_deletion():
+        elemental_burn=null
+        return true
+    var damage: float=elemental_burn.call("advance",delta)
+    if int(elemental_burn.get("ticks_left"))<=0:
+        elemental_burn=null
+    if damage<=0.0:
+        return false
+    health=maxf(0.0,health-damage)
+    if health<=0.0:
+        var game: Node=get_tree().current_scene
+        if game!=null and game.has_method("grant_enemy_loot"):
+            game.grant_enemy_loot(drop_data,randi(),drop_quality)
+        _spawn_death_burst()
+        queue_free()
+        return true
+    return false
 
 func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
     if Engine.is_editor_hint() or health <= 0.0:

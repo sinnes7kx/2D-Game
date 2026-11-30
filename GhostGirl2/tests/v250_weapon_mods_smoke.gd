@@ -58,6 +58,16 @@ func _initialize() -> void:
 	fixed_arrow.set("ignited_v272",true)
 	assert(not fixed_arrow.call("_fire_at_v272",Vector2.ZERO,Vector2.ONE))
 	fixed_arrow.free()
+	var burn=preload("res://scripts/combat/elemental_burn.gd").new()
+	burn.apply(10.0)
+	assert(burn.advance(0.5)==0.0)
+	burn.apply(4.0)
+	assert(burn.advance(0.5)==5.0) # refresh did not reset the cadence or stack
+	assert(burn.advance(1.0)==5.0)
+	assert(burn.advance(3.0)==0.0)
+	burn.apply(16.0)
+	assert(burn.advance(3.0)==16.0) # catch-up remains bounded to two ticks
+	assert(burn.advance(1.0)==0.0)
 	assert(innate.POWERS.size()==59)
 	var resources: Array[String] = []
 	_collect_equipment_paths_v274("res://items",resources)

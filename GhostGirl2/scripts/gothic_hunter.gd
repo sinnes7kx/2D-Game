@@ -91,6 +91,9 @@ func _ready() -> void:
 func can_leave_footprints() -> bool:
 	return state in [REST, PURSUE] and hook_yank_left <= 0.0 and velocity.length_squared() > 400.0
 
+const ELEMENTAL_BURN=preload("res://scripts/combat/elemental_burn.gd")
+var elemental_burn: RefCounted
+
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -100,6 +103,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var girl: CharacterBody2D = get_tree().get_first_node_in_group("ghost_girl_player") as CharacterBody2D
 	if girl == null:
+		return
+	if elemental_burn!=null and _advance_elemental_burn(delta):
 		return
 	frost_slow_left = maxf(0.0, frost_slow_left - delta)
 	if frost_slow_left <= 0.0:
@@ -435,6 +440,28 @@ func apply_frost_slow(seconds: float, speed_factor: float) -> void:
 	frost_slow_left = maxf(frost_slow_left, seconds)
 	var safe_factor: float = maxf(0.72 if is_elite else 0.40, speed_factor)
 	frost_speed_factor = minf(frost_speed_factor, clampf(safe_factor, 0.40, 1.0))
+
+func apply_elemental_burn(total_damage: float) -> void:
+	if hp<=0.0 or death_in_progress or is_queued_for_deletion():
+		return
+	if elemental_burn==null:
+		elemental_burn=ELEMENTAL_BURN.new()
+	elemental_burn.call("apply",total_damage*(0.5 if is_elite else 1.0))
+
+func _advance_elemental_burn(delta: float) -> bool:
+	if hp<=0.0 or death_in_progress or is_queued_for_deletion():
+		elemental_burn=null
+		return true
+	var damage: float=elemental_burn.call("advance",delta)
+	if int(elemental_burn.get("ticks_left"))<=0:
+		elemental_burn=null
+	if damage<=0.0:
+		return false
+	hp=maxf(0.0,hp-damage)
+	if hp<=0.0:
+		_begin_enemy_death()
+		return true
+	return false
 
 func hit(amount: float, poise_multiplier: float = 1.0) -> void:
 	if Engine.is_editor_hint() or hp <= 0.0:

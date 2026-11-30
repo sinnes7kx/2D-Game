@@ -141,6 +141,8 @@ func _physics_process(delta: float) -> void:
 			var material: String = ARROW_AUDIO.material_for(target, "flesh")
 			target.call("hit", ARCHERY_ENV.impact_power(damage,ignited_v272), UNIQUE_ELEMENTS.stagger_power(contact_stagger_v276(),fixed_element))
 			confirmed_contact_v276(target,point)
+			if fixed_element==1 and is_instance_valid(target) and not target.is_queued_for_deletion() and target.has_method("apply_elemental_burn"):
+				target.call("apply_elemental_burn", damage*0.10)
 			if ARCHERY_ENV.effective_element(element_index,ignited_v272) == 2 and target.has_method("apply_frost_slow") and is_instance_valid(target) and not target.is_queued_for_deletion():
 				target.call("apply_frost_slow", UNIQUE_ELEMENTS.cold_duration(fixed_element), UNIQUE_ELEMENTS.cold_factor(fixed_element))
 			_impact(point, material)

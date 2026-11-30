@@ -3,7 +3,7 @@ extends RefCounted
 ## elemental bow imprints, are unchanged. No extra save fields or RNG.
 const PROFILES: Dictionary = {
 	"winterthorn_bow": {"element":2,"name":"Cold","ink":"94def6","bonus":0.20,"poise":1.0,"slow_seconds":1.8,"slow_factor":0.68,"effect":"Chills enemies · Freezes susceptible objects"},
-	"cinder_yew_bow": {"element":1,"name":"Fire","ink":"f8a66e","bonus":0.20,"poise":1.0,"slow_seconds":0.0,"slow_factor":1.0,"effect":"Ignites flammable objects"},
+	"cinder_yew_bow": {"element":1,"name":"Fire","ink":"f8a66e","bonus":0.20,"poise":1.0,"slow_seconds":0.0,"slow_factor":1.0,"effect":"Burns for 10% shot damage over 2s · Ignites objects"},
 	"dawnlace_bow": {"element":3,"name":"Light","ink":"f8ecae","bonus":0.20,"poise":1.25,"slow_seconds":0.0,"slow_factor":1.0,"effect":"+25% stagger power · Reveals hidden objects"}
 }
 
