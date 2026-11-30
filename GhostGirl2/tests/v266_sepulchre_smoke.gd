@@ -12,6 +12,17 @@ class StubGame:
 	var ui: Node
 
 func _initialize() -> void:
+	var ember_script: Script=preload("res://scripts/lantern_shrine.gd")
+	var frost_script: Script=preload("res://scripts/moonfall_shrine.gd")
+	var ember: Node2D=ember_script.new()
+	var frost: Node2D=frost_script.new()
+	assert(ember_script.SHRINE_ART.get_size()==Vector2(144,144))
+	assert(frost_script.RELIQUARY_ART.get_size()==Vector2(176,208))
+	assert(ember.get("shrine_id")=="ash_shrine" and not bool(ember.get("activated")))
+	assert(frost.get("discovery_id")=="v125_moonfall_unlocked")
+	# Preserve the Node contract of restore_from_inventory.
+	ember.free()
+	frost.free()
 	# Presentation-only regressions: keep the original paintings, coordinates,
 	# relay sequence, collision radii, and the opt-in seal texture.
 	var gallery: Node2D = preload("res://scenes/rooms/crypt_gallery.tscn").instantiate()
