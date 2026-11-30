@@ -1098,6 +1098,11 @@ func _enter_room(next_room: String) -> bool:
 func _update_camera_limits() -> void:
 	var painted: Sprite2D = room_view.get_node("PaintedRoom") as Sprite2D
 	var dimensions: Vector2 = painted.texture.get_size() if painted.texture != null else Vector2(2389, 1792)
+	# Downsampled authored backdrops can declare their original world extent.
+	# Existing rooms without this metadata retain the original camera behavior.
+	var logical_size: Variant = painted.get_meta("logical_room_size", dimensions)
+	if logical_size is Vector2 and logical_size.x > 0.0 and logical_size.y > 0.0:
+		dimensions = logical_size
 	# Additional walkable art in the original room extends the camera limits.
 	var armory_wing: Node = room_view.get_node_or_null("ArmoryWingV172")
 	if armory_wing != null:

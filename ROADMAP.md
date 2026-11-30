@@ -55,6 +55,9 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Owner-approved material presets: level-up #FFEECB / #FFFFFF; healing #62B991 / #FFF7DB per screenshot, with exact Balanced/High inspector settings recorded in progression_fx.md. Keep one-shot progress and Low reductions; runtime review pending.
 
+### Later-region textured architecture (source implementation; runtime review pending)
+
+- Three distinct Sepulchre raster backgrounds and the existing Moonwake eastern armory now have original textured stone and individually authored inlays. Retain the crypt main painting and original wing logical size, collision and seam. Sanctum exhibition stands use a pointed-arch black-marble and blackened-bronze raster tabernacle while retaining read-only models, captions and collection state. Existing smoke assertions extended. No new full painterly room art or engine validation claimed. See [regional art direction](GhostGirl2/docs/regional_art_direction.md).
 ### Compact tooltip no-scroll recovery (owner-directed, source implementation)
 
 - Replace Range with the weapon family beside damage in the hover card; hide item level in hover (including ALT), preserve underlying reach and iLvl in Inspect. Suppress comparison Range deltas only in hover. Six rolled color dots remain intact. Disable scrollbars on both cards and fit their actual wrapped content, scaling the entire card only when it would exceed the viewport. Keep pinning and skill hover. Source assertions refreshed; in-engine layout and readability remain pending.

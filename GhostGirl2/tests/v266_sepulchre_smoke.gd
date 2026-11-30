@@ -25,6 +25,13 @@ func _initialize() -> void:
 	for d in range(1,4):
 		var packed: PackedScene = load("res://scenes/rooms/"+paths[d-1]+".tscn")
 		var chamber: Node2D = packed.instantiate() as Node2D
+		var art: Sprite2D = chamber.get_node("PaintedRoom") as Sprite2D
+		assert(art.texture.resource_path.ends_with(paths[d-1]+"_gothic.png"))
+		assert(art.texture.get_size() == Vector2(800,600))
+		assert(not art.centered and art.position == Vector2.ZERO and art.z_index == -50)
+		assert(art.texture.get_size()*art.scale == Vector2(1600,1200))
+		assert(art.get_meta("logical_room_size") == Vector2(1600,1200))
+		assert(chamber.get_node("SpawnPoints/Default").position == Vector2(800,990))
 		var altar: Node = chamber.get_node("Gameplay/SepulchreAltar")
 		assert(int(altar.get("depth"))==d)
 		assert(bool(altar.call("can_awaken_seal")))
