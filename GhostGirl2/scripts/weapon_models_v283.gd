@@ -1,5 +1,6 @@
 extends RefCounted
 const SEED_FX = preload("res://scripts/anomalous_steel_fx_v180.gd")
+const ART = preload("res://scripts/modular_weapon_art_v178.gd")
 const SEED_PARTICLES = preload("res://scripts/weapon_particle_paths_v244.gd")
 const DIAGONAL = preload("res://scripts/ghost_diagonal_art_v247.gd")
 const HAND = preload("res://scripts/dagger_thrust_v186.gd")
@@ -132,6 +133,8 @@ static func _draw_ironwood(canvas: Node2D,id: String,pigment: Color,surface: Col
 	var bevel: Color = Color("d0c8c0").lerp(pigment,0.24)
 	canvas.draw_line(Vector2(butt,0),Vector2(haft_end,0),Color("211d24"),5.8,true)
 	canvas.draw_line(Vector2(butt+1,0),Vector2(haft_end,0),wood,3.8,true)
+	ART.draw_shaft_material(canvas,Vector2(butt+1,0),Vector2(haft_end,0),3.8,ART.WOOD_ART)
+	ART.draw_shaft_material(canvas,Vector2(-11,0),Vector2(9,0),3.8,ART.LEATHER_ART)
 	canvas.draw_line(Vector2(butt+2,-1),Vector2(haft_end-4,-1),wood.lightened(0.28),0.7,true)
 	for j in range(7):
 		var x: float = -11.0+float(j)*3.2
@@ -149,6 +152,7 @@ static func _draw_ironwood(canvas: Node2D,id: String,pigment: Color,surface: Col
 		outline.append_array(outer)
 		outline.append(Vector2(end,0.0))
 		canvas.draw_colored_polygon(outline,steel.darkened(0.23))
+		ART.draw_head_material(canvas,outline,Vector2.RIGHT,look)
 		for j in range(outer.size()-1):
 			var a: Vector2 = outer[j]
 			var b: Vector2 = outer[j+1]

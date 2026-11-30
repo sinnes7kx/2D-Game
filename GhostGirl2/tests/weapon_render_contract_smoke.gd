@@ -6,9 +6,108 @@ const FX = preload("res://scripts/fx_intensity_v1924.gd")
 const ART = preload("res://scripts/modular_weapon_art_v178.gd")
 const WAND = preload("res://scripts/wand_anchors_v216.gd")
 const WAND_LIGHT=preload("res://scripts/animation/wand_held_light.gd")
+const HEAVY_MATERIAL=preload("res://scripts/heavy_weapon_art_v192.gd")
+const SCYTHE_MATERIAL=preload("res://scripts/scythe_art_v190.gd")
+const BLUNT_MATERIAL=preload("res://scripts/blunt_weapon_family_v203.gd")
+const AXE_MATERIAL=preload("res://scripts/weapon_models_v283.gd")
 
 func _initialize() -> void:
 	var profile: Dictionary = {"width_scale":1.0,"shape":0,"shoulder":1.0,"taper":1.0}
+	for texture in [ART.BRUSHED_ART,ART.DAMASCUS_ART,ART.LEATHER_ART,ART.WOOD_ART]:
+		assert(texture.get_size()==Vector2(192,64))
+	assert(ART.blade_material({"surface_mode":0})==ART.BRUSHED_ART)
+	assert(ART.blade_material({"surface_mode":1})==ART.DAMASCUS_ART)
+	assert(ART.blade_material({"surface_mode":6})==ART.BRUSHED_ART)
+	assert(ART.CHROME_ART.get_size()==Vector2(192,64))
+	var chrome_base: GhostItemData=load("res://items/vesper_arming_sword_v235.tres") as GhostItemData
+	var chrome_seed: int=-1
+	for seed in range(200000):
+		if GhostItemInstance.chrome_ticket("%s:%d"%[chrome_base.item_id,seed])==0:
+			chrome_seed=seed
+			break
+	assert(chrome_seed>=0)
+	var chrome_item: GhostItemInstance=GhostItemGenerator.create(chrome_base,chrome_seed,"rare")
+	assert(chrome_item.has_chrome())
+	var chrome_stats: Dictionary=chrome_item.all_stats()
+	var chrome_look: Dictionary=chrome_item.cosmetic_snapshot()
+	var chrome_profile: Dictionary=ART.weapon_profile(chrome_item.collector_appearance(),str(chrome_base.item_id))
+	assert(bool(chrome_profile.get("chrome",false)))
+	var chrome_key: String=chrome_item.presentation_key()
+	assert(chrome_item.all_stats()==chrome_stats and chrome_item.cosmetic_snapshot()==chrome_look)
+	var chrome_inv: Node=preload("res://scripts/inventory.gd").new()
+	var chrome_record: Dictionary=chrome_inv.call("_serialize_item",chrome_item,Vector2i.ZERO)
+	var chrome_restored: GhostItemInstance=chrome_inv.call("_deserialize_item",chrome_record)
+	assert(chrome_restored.has_chrome() and chrome_restored.all_stats()==chrome_stats)
+	chrome_record.erase("chrome_v1")
+	var chrome_legacy: GhostItemInstance=chrome_inv.call("_deserialize_item",chrome_record)
+	assert(not chrome_legacy.has_chrome() and chrome_legacy.all_stats()==chrome_stats)
+	chrome_item.chrome_v1=false
+	assert(chrome_item.presentation_key()!=chrome_key and chrome_item.all_stats()==chrome_stats)
+	chrome_item.chrome_v1=true
+	chrome_item.apply_appearance_snapshot(chrome_look)
+	assert(chrome_item.has_chrome() and chrome_item.all_stats()==chrome_stats)
+	chrome_inv.free()
+	var coords: PackedVector2Array=PackedVector2Array([Vector2.ZERO,Vector2.ONE])
+	assert(ART.chrome_uv(coords,0.0)!=ART.chrome_uv(coords,1.0))
+	for sample_phase in [0.0,1.0,2.0,100.0]:
+		for coord in ART.chrome_uv(coords,sample_phase):
+			assert(coord.x>=0.0 and coord.x<=1.0 and coord.y>=0.0 and coord.y<=1.0)
+	var material_origin: Vector2=Vector2(12,-7)
+	for shape in range(5):
+		for index in range(8):
+			var heading: Vector2=DIR.heading(index)
+			var tip: Vector2=material_origin+heading*60.0
+			var shape_profile: Dictionary={"shape":shape,"width_scale":1.0,"shoulder":1.0,"taper":1.0}
+			var left: PackedVector2Array=ART.edge_points(material_origin,tip,4.0,shape_profile,-1.0)
+			var right: PackedVector2Array=ART.edge_points(material_origin,tip,4.0,shape_profile,1.0)
+			for segment in range(3):
+				var patch: Dictionary=ART.material_patch(left,right,segment)
+				var points: PackedVector2Array=patch["points"]
+				var uv: PackedVector2Array=patch["uv"]
+				assert(points.size()==(3 if segment==2 else 4) and uv.size()==points.size())
+				assert(points[0]==left[segment] and points[1]==left[segment+1])
+				assert(points[-1]==right[segment])
+				for coord in uv:
+					assert(coord.x>=0.0 and coord.x<=1.0 and coord.y>=0.0 and coord.y<=1.0)
+			var shaft: Dictionary=ART.shaft_material_patch(material_origin,tip,4.0)
+			var corners: PackedVector2Array=shaft["points"]
+			assert(corners[0].lerp(corners[3],0.5).is_equal_approx(material_origin))
+			assert(corners[1].lerp(corners[2],0.5).is_equal_approx(tip))
+			assert(is_equal_approx(corners[0].distance_to(corners[3]),4.0))
+	assert(ART.material_patch(PackedVector2Array(),PackedVector2Array(),0).is_empty())
+	assert(ART.shaft_material_patch(Vector2.ZERO,Vector2.ZERO,4.0).is_empty())
+	for index in range(8):
+		var heading: Vector2=DIR.heading(index)
+		for scale_value in [0.8,1.0,1.2]:
+			var p: Dictionary={"heavy_head_span":scale_value,"heavy_head_flare":scale_value,"scythe_span":scale_value,"scythe_curve":0.7,"width_scale":scale_value}
+			var outlines: Array[PackedVector2Array]=[HEAVY_MATERIAL.halberd_outline(material_origin,heading,p,-1.0),HEAVY_MATERIAL.halberd_outline(material_origin,heading,p,1.0),HEAVY_MATERIAL.maul_outline(material_origin,heading,p,false),HEAVY_MATERIAL.maul_outline(material_origin,heading,p,true)]
+			for kind in ["mace","morningstar","flail"]:
+				outlines.append(BLUNT_MATERIAL.head_outline(material_origin,heading,kind))
+			for outline in outlines:
+				var uv: PackedVector2Array=ART.head_material_uv(outline,heading)
+				assert(uv.size()==outline.size())
+				for coord in uv:
+					assert(Rect2(0,0,1.001,1.001).has_point(coord))
+				var shifted: PackedVector2Array=outline.duplicate()
+				for i in range(shifted.size()):
+					shifted[i]+=Vector2(45,-25)
+				var shifted_uv: PackedVector2Array=ART.head_material_uv(shifted,heading)
+				for i in range(uv.size()):
+					assert(uv[i].is_equal_approx(shifted_uv[i]))
+			for side in [-1.0,1.0]:
+				var edges: Array[PackedVector2Array]=SCYTHE_MATERIAL.contours(material_origin,heading,p,side)
+				var patch: Dictionary=ART.crescent_material_patch(edges[0],edges[1])
+				var points: PackedVector2Array=patch["points"]
+				var uv: PackedVector2Array=patch["uv"]
+				assert(points.size()==25 and uv.size()==25)
+				assert(points[12]==edges[0][-1] and uv[12]==Vector2(1.0,0.5))
+				assert(points[0]==edges[0][0] and points[-1]==edges[1][0])
+				assert(not Geometry2D.triangulate_polygon(points).is_empty())
+	for id in ["briar_hatchet_v283","gravecleaver_axe_v283","gallows_greataxe_v283","rosehook_bearded_axe_v286","ossuary_poleaxe_v286"]:
+		var edge: PackedVector2Array=AXE_MATERIAL.axe_edge(id)
+		assert(edge.size()>=4 and ART.head_material_uv(edge,Vector2.RIGHT).size()==edge.size())
+	assert(ART.head_material_uv(PackedVector2Array(),Vector2.RIGHT).is_empty())
+	assert(ART.crescent_material_patch(PackedVector2Array(),PackedVector2Array()).is_empty())
 	var expected: Dictionary = {"blade":[10.0,4.2,0.0],"dagger":[16.2,3.2,0.0],"forge_dagger":[8.0,2.8,0.0],"dual_sword":[15.0,6.6,2.0],"dual_dagger":[12.0,3.1,0.0]}
 	for style in expected:
 		var preview: PackedVector2Array=RENDER.preview_span(style)

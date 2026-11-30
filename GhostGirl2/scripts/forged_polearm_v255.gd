@@ -13,6 +13,7 @@ static func draw_haft(canvas: Node2D, foot: Vector2, grip: Vector2, head: Vector
 	var shadow: Color = steel.darkened(0.58)
 	canvas.draw_line(foot,head,Color("221c22"),width+1.6,true)
 	canvas.draw_line(foot,head,wood,width,true)
+	ART.draw_shaft_material(canvas,foot,head,width,ART.WOOD_ART)
 	canvas.draw_line(foot-n*width*0.27,head-n*width*0.27,wood.lightened(0.30),0.72,true)
 	canvas.draw_line(foot+n*width*0.28,head+n*width*0.28,wood.darkened(0.42),0.85,true)
 	# Broken longitudinal grain, fixed to the shaft rather than animated.

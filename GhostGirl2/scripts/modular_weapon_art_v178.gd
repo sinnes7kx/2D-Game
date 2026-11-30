@@ -3,6 +3,113 @@ extends RefCounted
 ## be rendered by the inspection screen without a player or combat scene.
 const SURFACE = preload("res://scripts/living_metal_v187.gd")
 const LOOK = preload("res://scripts/collector_appearance_v177.gd")
+const BRUSHED_ART: Texture2D = preload("res://assets/equipment/materials/brushed_steel.png")
+const DAMASCUS_ART: Texture2D = preload("res://assets/equipment/materials/damascus_steel.png")
+const LEATHER_ART: Texture2D = preload("res://assets/equipment/materials/worn_leather.png")
+const WOOD_ART: Texture2D = preload("res://assets/equipment/materials/wood_grain.png")
+const CHROME_ART: Texture2D = preload("res://assets/equipment/materials/chrome_reflections.png")
+
+# Neutral raster relief, not a new roll. The existing surface family selects
+# the underlying steel treatment. All palette and silhouette inputs stay intact.
+static func blade_material(p: Dictionary) -> Texture2D:
+	return DAMASCUS_ART if int(p.get("surface_mode",0))==1 else BRUSHED_ART
+
+# UVs follow the same measured cross sections as the blade outline. They are
+# normalized texture coordinates, independent of world position and direction.
+# Split at the actual outline breakpoints, with a triangle at the tip.
+static func material_patch(left: PackedVector2Array, right: PackedVector2Array, segment: int) -> Dictionary:
+	if left.size()!=4 or right.size()!=4 or segment<0 or segment>2:
+		return {}
+	var cuts: Array[float]=[0.0,0.30,0.76,1.0]
+	var a: float=cuts[segment]
+	var b: float=cuts[segment+1]
+	if segment==2:
+		return {"points":PackedVector2Array([left[2],left[3],right[2]]),"uv":PackedVector2Array([Vector2(a,0),Vector2(b,0.5),Vector2(a,1)])}
+	return {"points":PackedVector2Array([left[segment],left[segment+1],right[segment+1],right[segment]]),"uv":PackedVector2Array([Vector2(a,0),Vector2(b,0),Vector2(b,1),Vector2(a,1)])}
+
+static func chrome_uv(uv: PackedVector2Array, phase: float) -> PackedVector2Array:
+	var shifted: PackedVector2Array=uv.duplicate()
+	var offset: float=0.15+0.15*sin(phase*1.25)
+	for i in range(shifted.size()):
+		shifted[i].x=clampf(shifted[i].x*0.70+offset,0.0,1.0)
+	return shifted
+
+static func draw_material_blade(canvas: Node2D, left: PackedVector2Array, right: PackedVector2Array, p: Dictionary, phase: float=0.0) -> void:
+	var chrome: bool=bool(p.get("chrome",false))
+	var art: Texture2D=CHROME_ART if chrome else blade_material(p)
+	# Keep rare animated pigment and prismatic color visibly dominant.
+	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
+	for segment in range(3):
+		var patch: Dictionary=material_patch(left,right,segment)
+		if not patch.is_empty():
+			var uv: PackedVector2Array=patch["uv"]
+			if chrome:
+				uv=chrome_uv(uv,phase)
+			canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,0.90 if chrome else strength)]),uv,art)
+
+static func shaft_material_patch(start: Vector2, end: Vector2, width: float, u0: float=0.0, u1: float=1.0) -> Dictionary:
+	if width<=0.0 or start.distance_squared_to(end)<0.001:
+		return {}
+	var n: Vector2=(end-start).normalized().orthogonal()*width*0.5
+	return {"points":PackedVector2Array([start-n,end-n,end+n,start+n]),"uv":PackedVector2Array([Vector2(u0,0),Vector2(u1,0),Vector2(u1,1),Vector2(u0,1)])}
+
+static func draw_shaft_material(canvas: Node2D, start: Vector2, end: Vector2, width: float, art: Texture2D, u0: float=0.0, u1: float=1.0) -> void:
+	var patch: Dictionary=shaft_material_patch(start,end,width,u0,u1)
+	if not patch.is_empty():
+		canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,0.68)]),patch["uv"],art)
+
+
+# Object-local planar projection for broad forged heads. UVs follow the
+# weapon axis, never the room, camera, or swing direction.
+static func head_material_uv(outline: PackedVector2Array, axis: Vector2) -> PackedVector2Array:
+	var uv: PackedVector2Array=PackedVector2Array()
+	if outline.size()<3 or axis.is_zero_approx():
+		return uv
+	var tangent: Vector2=axis.normalized()
+	var normal: Vector2=tangent.orthogonal()
+	var low: Vector2=Vector2(INF,INF)
+	var high: Vector2=Vector2(-INF,-INF)
+	for point in outline:
+		var local: Vector2=point-outline[0]
+		var projected: Vector2=Vector2(local.dot(tangent),local.dot(normal))
+		uv.append(projected)
+		low=low.min(projected)
+		high=high.max(projected)
+	var extent: Vector2=high-low
+	if extent.x<0.001 or extent.y<0.001:
+		return PackedVector2Array()
+	for i in range(uv.size()):
+		uv[i]=((uv[i]-low)/extent).clamp(Vector2.ZERO,Vector2.ONE)
+	return uv
+
+static func draw_head_material(canvas: Node2D, outline: PackedVector2Array, axis: Vector2, p: Dictionary) -> void:
+	var uv: PackedVector2Array=head_material_uv(outline,axis)
+	if uv.size()!=outline.size() or uv.is_empty():
+		return
+	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
+	canvas.draw_polygon(outline,PackedColorArray([Color(1,1,1,strength)]),uv,blade_material(p))
+
+# The crescent uses its exact paired contours. A single terminal vertex
+# avoids duplicate-tip triangulation and keeps longitudinal grain curved.
+static func crescent_material_patch(outer: PackedVector2Array, inner: PackedVector2Array) -> Dictionary:
+	if outer.size()<3 or outer.size()!=inner.size() or not outer[-1].is_equal_approx(inner[-1]):
+		return {}
+	var last: int=outer.size()-1
+	var points: PackedVector2Array=outer.duplicate()
+	var uv: PackedVector2Array=PackedVector2Array()
+	for i in range(outer.size()):
+		uv.append(Vector2(float(i)/float(last),0.5 if i==last else 0.0))
+	for i in range(last-1,-1,-1):
+		points.append(inner[i])
+		uv.append(Vector2(float(i)/float(last),1.0))
+	return {"points":points,"uv":uv}
+
+static func draw_crescent_material(canvas: Node2D, outer: PackedVector2Array, inner: PackedVector2Array, p: Dictionary) -> void:
+	var patch: Dictionary=crescent_material_patch(outer,inner)
+	if patch.is_empty():
+		return
+	var strength: float=0.36 if p.get("blade_palette",[]).size()>=2 else 0.62
+	canvas.draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,strength)]),patch["uv"],blade_material(p))
 
 static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 	if look.is_empty():
@@ -43,6 +150,7 @@ static func profile(look: Dictionary, hand: int = 0) -> Dictionary:
 		"etch_count": int(look.get("forge_etch_count", 3)),
 		"ornament_ink": GhostCosmeticRNGV152.sample_palette(look.get("forge_ornament_colors", accents), 0.35 + float(hand) * 0.30),
 		"material": tier, "finish": finish, "ornament": ornament,
+		"chrome": bool(look.get("chrome",false)),
 		"surface_mode": int(look.get("surface_mode", 0)),
 		"surface_phase": float(look.get("surface_phase", 0.0)),
 		"surface_speed": float(look.get("surface_speed", 0.5)),
@@ -97,6 +205,7 @@ static func draw_grip(canvas: Node2D, start: Vector2, end: Vector2, width: float
 	var count: int = int(p.get("wrap_count", 5))
 	canvas.draw_line(start, end, Color("211b29"), w + 1.6, true)
 	canvas.draw_line(start, end, tint, w, true)
+	draw_shaft_material(canvas,start,end,w,LEATHER_ART)
 	# Rounded leather/metal cross section, lit consistently along the grip.
 	canvas.draw_line(start - normal * w * 0.26, end - normal * w * 0.26, tint.lightened(0.20), maxf(0.55,w*0.19), true)
 	canvas.draw_line(start + normal * w * 0.28, end + normal * w * 0.28, tint.darkened(0.36), maxf(0.55,w*0.22), true)
@@ -155,6 +264,7 @@ static func draw_blade(canvas: Node2D, root: Vector2, tip: Vector2, width: float
 			elif l0.distance_squared_to(r0)<0.001:
 				face=PackedVector2Array([l0,l1,r1])
 			canvas.draw_colored_polygon(face,Color(ink.r,ink.g,ink.b,0.68))
+	draw_material_blade(canvas,left,right,p,time)
 	_draw_forged_bevels(canvas, left, right, p)
 	# Broken highlights read as worn, ground steel, not a neon outline.
 	for i in range(3):
@@ -336,4 +446,4 @@ static func apply_equipped_opacity(canvas: Node2D, body: AnimatedSprite2D) -> vo
 # Cached profiles are reused; no new rolls or per-frame hashing.
 static func surface_is_animated(owner: Node, body: AnimatedSprite2D, hand: int = 0) -> bool:
 	var p: Dictionary = equipped_profile(owner, body, hand)
-	return not p.is_empty() and SURFACE.animated(int(p.get("surface_mode", 0)))
+	return not p.is_empty() and (bool(p.get("chrome",false)) or SURFACE.animated(int(p.get("surface_mode", 0))))

@@ -38,6 +38,8 @@ var eye_palette_override: int = -1
 # v2.16: optional owner-chosen rendering preferences (-1 = seeded Natural).
 # Never replace cosmetic_uid, birth roll, item_seed or genuine rarity.
 var rainbow_skin: bool = false # Purchased cosmetic; independent of the seed and stats.
+# Immutable birth finish: absent legacy save key means no Chrome.
+var chrome_v1: bool = false
 var glow_level_override: int = -1
 var bow_glow_mode_override: int = -1
 var bow_projectile_style_override: int = -1
@@ -107,6 +109,26 @@ const QUALITY_COLORS = {
 
 func drop_effect_identity() -> String:
 	return "%s:%d" % [str(definition.item_id) if definition!=null else "",item_seed]
+
+# Initial eligibility is deliberately restricted to verified shared blade
+# renderers, not baked weapons, dresses, or other unsupported surfaces.
+func chrome_eligible() -> bool:
+	return get_slot()=="sword" and (uses_modular_single_sword() or uses_forge_dagger() or weapon_style() in ["dual_sword","dual_dagger","twinblade"])
+
+static func chrome_ticket(identity: String) -> int:
+	var bytes: PackedByteArray=("ghost-girl-chrome-v1:"+identity).sha256_buffer()
+	return (int(bytes[0])*16777216+int(bytes[1])*65536+int(bytes[2])*256+int(bytes[3]))%10000
+
+func initialize_chrome() -> void:
+	chrome_v1=chrome_eligible() and chrome_ticket(drop_effect_identity())==0
+
+func has_chrome() -> bool:
+	return chrome_v1 and chrome_eligible()
+
+func restore_chrome(saved: Dictionary) -> void:
+	# Loading a legacy item through the generator must never grant a new roll.
+	var value: Variant=saved.get("chrome_v1",false)
+	chrome_v1=value is bool and value==true and chrome_eligible() and chrome_ticket(drop_effect_identity())==0
 
 func initialize_special_effect() -> void:
 	effect_palette_code_v303=SPECIAL_ROLL.palette_code(drop_effect_identity())
@@ -599,7 +621,7 @@ func effect_description() -> String:
 func presentation_key() -> String:
 	return str([get_instance_id(), str(definition.item_id) if definition!=null else "", get_slot(), quality,
 		item_seed, cosmetic_seed, cosmetic_uid, gradient_version, origin_room, regional_rank,
-		special_effect_v303, effect_palette_code_v303, rare_visual_mod, rainbow_skin,
+		special_effect_v303, effect_palette_code_v303, rare_visual_mod, rainbow_skin, chrome_v1,
 		debug_palette_code, debug_border_tier, debug_visual_override, debug_mythic_variant, debug_collector_tier, debug_color_mode,
 		debug_glow_motif, debug_surface_mode, debug_forge_guard, debug_forge_grip,
 		palette_index, decoration_index, weapon_base_index, weapon_gradient_index,
@@ -667,6 +689,7 @@ func collector_appearance() -> Dictionary:
 	look["particle_tier"]=prestige_appearance_tier(int(look.get("particle_tier",0)))
 	look["glow_strength"]=1.0 # The shared effect scale owns the 70% rule.
 	look["blade_palette"]=glow_gradient_colors()
+	look["chrome"]=has_chrome()
 	return look
 
 # Only independently rolled collector-level cosmetics earn the tooltip star.

@@ -100,6 +100,7 @@ static func draw_bow(canvas: Node2D, points: PackedVector2Array, base: String, p
 				canvas.draw_line(limb[i], limb[i+1], Color(pigment.r, pigment.g, pigment.b, glow * 0.17), 10.0 if full_glow else 7.5, true)
 				canvas.draw_line(limb[i], limb[i+1], Color(pigment.r, pigment.g, pigment.b, glow * 0.36), 5.8, true)
 			canvas.draw_line(limb[i], limb[i + 1], tone.darkened(0.18), thickness, true)
+			ART.draw_shaft_material(canvas,limb[i],limb[i+1],thickness,ART.WOOD_ART,float(i)/float(limb.size()-1),float(i+1)/float(limb.size()-1))
 			canvas.draw_line(limb[i]-grain,limb[i+1]-grain,tone.lightened(0.18),0.72,true)
 			canvas.draw_line(limb[i]+grain,limb[i+1]+grain,tone.darkened(0.42),0.62,true)
 			if glow>0.0:
