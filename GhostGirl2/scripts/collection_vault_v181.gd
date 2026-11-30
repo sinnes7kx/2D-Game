@@ -12,6 +12,7 @@ var gallery_name: Label
 var gallery_palette: Control
 var gallery_frame: PanelContainer
 var gallery_caption: Label
+var icon_cache: Dictionary={}
 var inventory: Node
 var selected_item: GhostItemInstance
 var list: ItemList
@@ -317,7 +318,7 @@ func refresh() -> void:
 		if item.is_broken():
 			label_text+=" · Broken"
 		shown.append(item)
-		var index: int = list.add_item(label_text, item.definition.icon)
+		var index: int = list.add_item(label_text, _list_icon(item.definition.icon))
 		list.set_item_custom_fg_color(index, item.quality_color())
 	count_label.text = "BACKPACK  ·  %d treasures" % candidates.size() if source_view.selected==1 else "STASH  ·  %d / %d" % [inventory.vault.size()+inventory.unresolved_vault.size(),inventory.VAULT_CAPACITY]
 	count_label.text += "  ·  %d shown" % shown.size()
@@ -350,12 +351,24 @@ static func collection_summary(items: Array) -> Dictionary:
 			summary["favorites"]+=1
 	return summary
 
+# Reuse one padded atlas per base icon; refreshing large collections
+# must not allocate a new texture resource for every owned instance.
+func _list_icon(source: Texture2D) -> Texture2D:
+	if source==null:
+		return null
+	var id: int=source.get_instance_id()
+	if not icon_cache.has(id):
+		if icon_cache.size()>=256:
+			icon_cache.erase(icon_cache.keys()[0])
+		icon_cache[id]=CARD.fitted_icon(source)
+	return icon_cache[id] as Texture2D
+
 func _refresh_gallery(item: GhostItemInstance) -> void:
 	var present: bool=item!=null and item.definition!=null
 	gallery_name.text=item.display_name() if present else "Choose a treasure"
 	gallery_name.add_theme_color_override("font_color",item.quality_color() if present else Color("b6a7b3"))
 	gallery_frame.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),item.quality_color() if present else Color("73583f"),15))
-	gallery_art.texture=CARD.fitted_icon(item.definition.icon) if present else null
+	gallery_art.texture=_list_icon(item.definition.icon) if present else null
 	gallery_palette.call("bind",item if present else null)
 	gallery_caption.visible=present
 
@@ -379,7 +392,7 @@ func _update_buttons() -> void:
 	lock.disabled = not (stored or carried)
 	_refresh_gallery(selected_item if stored or carried else null)
 	if stored or carried:
-		details.text = "%s  ·  %s  ·  %s" % [selected_item.display_name(), FILTERS.collector_label(selected_item), "Stored safely" if stored else ("Equipped" if worn else "In backpack")]
+		details.text = "%s  ·  %s" % [FILTERS.collector_label(selected_item), "Stored safely" if stored else ("Equipped" if worn else "In backpack")]
 		favorite.text = "Unfavorite" if selected_item.collector_favorite else "Favorite"
 		lock.text = "Unlock" if selected_item.collector_locked else "Protect"
 		if stored and selected_item.exhibition_slot >= 0:
