@@ -678,7 +678,7 @@ func _clear() -> void:
 	if is_instance_valid(test_looks):
 		test_looks.hide()
 	if is_instance_valid(description):
-		description.text = "[font_size=15][color=#a99fae]HOVER for details  ·  ALT advanced  ·  CTRL compare  ·  CLICK to hold[/color][/font_size]"
+		description.text = ""
 	if is_instance_valid(inspect_button):
 		inspect_button.hide()
 	if is_instance_valid(equip_button):

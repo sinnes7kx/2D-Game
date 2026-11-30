@@ -215,7 +215,7 @@ horizontal_alignment = 1
 autowrap_mode = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.62, 0.56, 0.58, 1)
-text = "ALT details  ·  CTRL compare  ·  Right-click equip  ·  ESC cancel"
+text = ""
 
 [node name="DestroyConfirm" type="ConfirmationDialog" parent="."]
 title = "Destroy treasure?"
