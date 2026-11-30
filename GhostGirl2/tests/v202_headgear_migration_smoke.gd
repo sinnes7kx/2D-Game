@@ -7,6 +7,23 @@ func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
+    var head_art=preload("res://scripts/head_cosmetics_v202.gd")
+    for band_width in [12.0,20.0,28.0]:
+        var band: PackedVector2Array=PackedVector2Array()
+        for i in range(21):
+            var u: float=float(i)/20.0
+            band.append(Vector2(lerpf(-band_width,band_width,u),1.0-sin(u*PI)*4.0))
+        var patch: Dictionary=head_art.crown_material_patch(band,4.0)
+        var points: PackedVector2Array=patch["points"]
+        var uv: PackedVector2Array=patch["uv"]
+        assert(points.size()==42 and uv.size()==42)
+        assert(not Geometry2D.triangulate_polygon(points).is_empty())
+        for i in range(band.size()):
+            assert(points[i].lerp(points[41-i],0.5).is_equal_approx(band[i]))
+            assert(is_equal_approx(points[i].distance_to(points[41-i]),4.0))
+            assert(uv[i].is_equal_approx(Vector2(float(i)/20.0,0)))
+            assert(uv[41-i].is_equal_approx(Vector2(float(i)/20.0,1)))
+    assert(head_art.crown_material_patch(PackedVector2Array(),4.0).is_empty())
     var inv: Node = INV.new()
     var ids: Array[String] = ["v202_luminous_eyes", "v202_bandit_mask", "v202_crescent_halo", "v202_rose_horns", "v202_moonlit_tiara", "v202_starfall_diadem"]
     for i in range(ids.size()):

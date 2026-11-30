@@ -5,6 +5,7 @@ extends Node2D
 const WALK_V223 = preload("res://scripts/walk_inbetweens_v223.gd")
 const SWORD_V224 = preload("res://scripts/sword_attack_frames_v224.gd")
 const HORN_ANCHORS = preload("res://scripts/horn_anchors_v268.gd")
+const MATERIAL_ART = preload("res://scripts/modular_weapon_art_v178.gd")
 var horn_anchors = HORN_ANCHORS.new()
 var phase: float = 0.0
 var last_eye_pose_key: String = ""
@@ -205,6 +206,7 @@ func _draw_mask(color: Color, face: String) -> void:
     var left: Vector2 = Vector2(offset - w, -73.0)
     var right: Vector2 = Vector2(offset + w, -73.0)
     draw_line(left, right, Color("292431"), 11.0, true)
+    MATERIAL_ART.draw_shaft_material(self,left,right,9.0,MATERIAL_ART.LEATHER_ART)
     draw_line(left + Vector2(1.0, -4.0), right + Vector2(-1.0, -4.0), color.darkened(0.35), 2.3, true)
     for s in [-1.0, 1.0]:
         draw_arc(Vector2(offset + s * w * 0.45, -72.0), 5.2, -PI, 0.0, 14, Color("b8a4b9"), 1.6, true)
@@ -262,8 +264,27 @@ func _draw_horns(color: Color, face: String) -> void:
         draw_line(mid,tip,Color("3a253b"),9.0*size,true)
         draw_line(root,mid,color.darkened(0.35),7.2*size,true)
         draw_line(mid,tip,color.lightened(0.13),4.6*size,true)
+        MATERIAL_ART.draw_shaft_material(self,root,mid,7.2*size,MATERIAL_ART.BRUSHED_ART,0.0,0.55)
+        MATERIAL_ART.draw_shaft_material(self,mid,tip,4.6*size,MATERIAL_ART.BRUSHED_ART,0.55,1.0)
         draw_circle(root,4.8*size,Color("9e718a"))
     draw_set_transform_matrix(Transform2D.IDENTITY)
+
+# A single narrow ribbon follows the measured crown band, inside its
+# existing dark backing. No new head geometry or frame mask is inferred.
+static func crown_material_patch(band: PackedVector2Array, width: float) -> Dictionary:
+    if band.size()<2 or width<=0.0:
+        return {}
+    var points: PackedVector2Array=PackedVector2Array()
+    var uv: PackedVector2Array=PackedVector2Array()
+    var last: int=band.size()-1
+    var half: Vector2=Vector2(0,width*0.5)
+    for i in range(band.size()):
+        points.append(band[i]-half)
+        uv.append(Vector2(float(i)/float(last),0))
+    for i in range(last,-1,-1):
+        points.append(band[i]+half)
+        uv.append(Vector2(float(i)/float(last),1))
+    return {"points":points,"uv":uv}
 
 func _draw_crown(id: String, color: Color, face: String, horns: bool) -> void:
     if id not in ["v202_moonlit_tiara", "v202_starfall_diadem"]:
@@ -282,6 +303,9 @@ func _draw_crown(id: String, color: Color, face: String, horns: bool) -> void:
         var u: float = float(i)/20.0
         band.append(center+Vector2(lerpf(-base_width,base_width,u),1.0-sin(u*PI)*4.0))
     draw_polyline(band,Color("352b37"),5.8,true)
+    var patch: Dictionary=crown_material_patch(band,4.0)
+    if not patch.is_empty():
+        draw_polygon(patch["points"],PackedColorArray([Color(1,1,1,0.68)]),patch["uv"],MATERIAL_ART.BRUSHED_ART)
     draw_polyline(band,metal,2.0,true)
     if id == "v202_starfall_diadem":
         draw_line(left, center + Vector2(0, -18), metal, 2.1, true)
