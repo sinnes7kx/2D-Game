@@ -2,6 +2,7 @@ extends Node2D
 const RelicPaletteV139 = preload("res://scripts/procedural_relic_palette_v139.gd")
 const ARROW_AUDIO = preload("res://scripts/arrow_impact_audio_v233.gd")
 const ARCHERY_ENV = preload("res://scripts/archery_environment_v272.gd")
+const UNIQUE_ELEMENTS=preload("res://scripts/combat/unique_elements.gd")
 const EMBED = preload("res://scripts/embedded_arrow_v272.gd")
 var physical_archery: bool = true
 var ignited_v272: bool = false
@@ -25,6 +26,8 @@ var trail_style: int = 0
 var visual_variant: int = -1
 # v1.38 independent saved bow visual/puzzle rolls.
 var element_index: int = 0
+# Captured at launch from the genuine equipped unique, not its cosmetic roll.
+var fixed_element: int = -1
 var formation_index: int = 0
 var bow_glow_index: int = 0
 var bow_trail_index: int = 0
@@ -136,10 +139,10 @@ func _physics_process(delta: float) -> void:
 			hit_ids[target_id] = true
 			ignited_v272=_fire_at_v272(start,point)
 			var material: String = ARROW_AUDIO.material_for(target, "flesh")
-			target.call("hit", ARCHERY_ENV.impact_power(damage,ignited_v272), contact_stagger_v276())
+			target.call("hit", ARCHERY_ENV.impact_power(damage,ignited_v272), UNIQUE_ELEMENTS.stagger_power(contact_stagger_v276(),fixed_element))
 			confirmed_contact_v276(target,point)
 			if ARCHERY_ENV.effective_element(element_index,ignited_v272) == 2 and target.has_method("apply_frost_slow") and is_instance_valid(target) and not target.is_queued_for_deletion():
-				target.call("apply_frost_slow", 1.35, 0.78)
+				target.call("apply_frost_slow", UNIQUE_ELEMENTS.cold_duration(fixed_element), UNIQUE_ELEMENTS.cold_factor(fixed_element))
 			_impact(point, material)
 			if not returning and (not charged or hit_ids.size() >= 2):
 				if can_return:
@@ -421,4 +424,4 @@ func _draw_fire_v272() -> void:
 	draw_line(tip,tip-direction*12.0,Color(1.0,0.84,0.44,0.86),1.7,true)
 
 func _fire_at_v272(start: Vector2,end: Vector2) -> bool:
-	return ignited_v272 or (physical_archery and ARCHERY_ENV.crosses_fire(self,start,end))
+	return UNIQUE_ELEMENTS.can_collect_fire(fixed_element) and (ignited_v272 or (physical_archery and ARCHERY_ENV.crosses_fire(self,start,end)))

@@ -194,6 +194,11 @@ const CROSSBOW_LOOT_V236 = [
 	preload("res://items/vesper_latch_crossbow_v237.tres"),
 	preload("res://items/ossuary_arbalest_v237.tres")
 ]
+const ELEMENTAL_BOW_LOOT = [
+	preload("res://items/winterthorn_bow.tres"),
+	preload("res://items/cinder_yew_bow.tres"),
+	preload("res://items/dawnlace_bow.tres")
+]
 const BOW_LOOT_TABLE = [
 	preload("res://items/thornrose_bow.tres"),
 	preload("res://items/moonveil_bow.tres"),
@@ -339,6 +344,9 @@ func _roll_sword_drop(original: GhostItemData, seed_value: int) -> GhostItemData
 			return CROSSBOW_LOOT_V236[posmod(int(seed_value / 115), CROSSBOW_LOOT_V236.size())] as GhostItemData
 		if posmod(int(seed_value / 23), 7) == 0:
 			return preload("res://items/frostveil_bow_v277.tres")
+		# Independent new-base lane, keeping the crossbow and Frostveil lanes.
+		if posmod(int(seed_value / 23), 11) < 3:
+			return ELEMENTAL_BOW_LOOT[posmod(int(seed_value / 23), 11)] as GhostItemData
 		return BOW_LOOT_TABLE[posmod(int(seed_value / 23), BOW_LOOT_TABLE.size())] as GhostItemData
 	# New v2.03 blunt heads arrive in a small separate new-drop lane.
 	# Preserve the existing 1/7 sword table index mapping for old seeds.

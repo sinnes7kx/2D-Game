@@ -221,6 +221,10 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 			out.append("[center][color=%s][font_size=26]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]  ·  %s[/color][/font_size][/center]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,escape(category.to_upper())])
 		else:
 			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %s[/color][/font_size]" % [item.weapon_damage(), MUTED, escape(category.to_upper())])
+	var elemental: Dictionary=preload("res://scripts/combat/unique_elements.gd").profile(item)
+	if not elemental.is_empty():
+		out.append(_hover_center("[font_size=15][color=#%s]+%d%% %s damage[/color][/font_size]" % [elemental["ink"],roundi(float(elemental["bonus"])*100.0),escape(str(elemental["name"]))],hover_layout))
+		out.append(_hover_center("[font_size=13][color=#%s]%s[/color][/font_size]" % [elemental["ink"],escape(str(elemental["effect"]))],hover_layout))
 	if item.ethereal:
 		out.append("[font_size=13][color=#c1d8e4]ETHEREAL · %s[/color][/font_size]" % ("BROKEN" if item.is_broken() else "%d/%d durability" % [item.durability, item.max_durability]))
 		out.append(_label("Cannot be repaired · " + ("Display only" if item.is_broken() else "Enhanced power")))
@@ -274,7 +278,7 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	if slot == "dress" and item.is_ethereal_dress():
 		out.append("[color=#c1d8e4]Ethereal[/color]")
 	if inline_flavour:
-		var flavour: String = flavour_markup(item,advanced,hover_layout)
+		var flavour: String = flavour_markup(item,advanced or not elemental.is_empty(),hover_layout)
 		if not flavour.is_empty():
 			out.append(flavour)
 	if inline_palette:

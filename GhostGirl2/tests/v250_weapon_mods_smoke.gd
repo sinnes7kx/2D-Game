@@ -25,6 +25,39 @@ func _initialize() -> void:
 		assert(item.active_weapon_mod(true) == item.debug_weapon_mod)
 	assert(item.weapon_mod == genuine)
 	var innate = preload("res://scripts/unique_innate_v274.gd")
+	var elements=preload("res://scripts/combat/unique_elements.gd")
+	var markup=preload("res://scripts/item_rich_text.gd")
+	var bases: Array[String]=["winterthorn_bow","cinder_yew_bow","dawnlace_bow"]
+	var fixed_ids: Array[int]=[2,1,3]
+	var fixed_names: Array[String]=["Winter's Bite","The Widow's Pyre","Saint's Last Light"]
+	for i in range(bases.size()):
+		var definition: GhostItemData=load("res://items/"+bases[i]+".tres") as GhostItemData
+		assert(definition!=null)
+		for seed_value in [17,443,9183]:
+			var elemental_item: GhostItemInstance=GhostItemGenerator.create(definition,seed_value,"unique")
+			assert(elemental_item.display_name()==fixed_names[i])
+			assert(elemental_item.fixed_bow_element()==fixed_ids[i])
+			assert(int(elemental_item.bow_rolls()["element"])==fixed_ids[i])
+			var before_damage: float=elemental_item.weapon_damage()
+			var before_stats: Dictionary=elemental_item.all_stats()
+			elemental_item.apply_cosmetic_seed(seed_value+987)
+			assert(int(elemental_item.bow_rolls()["element"])==fixed_ids[i])
+			assert(elemental_item.weapon_damage()==before_damage and elemental_item.all_stats()==before_stats)
+			assert(markup.item_info(elemental_item,false).contains("+20%"))
+		assert(GhostItemGenerator.create(definition,55,"rare").fixed_bow_element()==-1)
+		assert(not elements.can_collect_fire(fixed_ids[i]))
+	assert(elements.can_collect_fire(-1))
+	assert(is_equal_approx(elements.impact_power(100.0,2),120.0))
+	assert(is_equal_approx(elements.impact_power(100.0,-1),100.0))
+	assert(is_equal_approx(elements.stagger_power(1.0,3),1.25))
+	assert(elements.cold_duration(2)==1.8 and elements.cold_factor(2)==0.68)
+	var winter: GhostItemInstance=GhostItemGenerator.create(load("res://items/winterthorn_bow.tres") as GhostItemData,444,"unique")
+	assert(markup.item_info(winter,false).contains("Cold as a Woman's Heart"))
+	var fixed_arrow: Node2D=preload("res://scripts/bow_arrow_v126.gd").new()
+	fixed_arrow.set("fixed_element",2)
+	fixed_arrow.set("ignited_v272",true)
+	assert(not fixed_arrow.call("_fire_at_v272",Vector2.ZERO,Vector2.ONE))
+	fixed_arrow.free()
 	assert(innate.POWERS.size()==59)
 	var resources: Array[String] = []
 	_collect_equipment_paths_v274("res://items",resources)
@@ -37,13 +70,14 @@ func _initialize() -> void:
 		var candidate: GhostItemInstance = GhostItemGenerator.create(template,27401,"unique")
 		var active_label: String = preload("res://scripts/unique_specials_v261.gd").label(candidate)
 		var passive_label: String = innate.label(candidate)
-		assert(not active_label.is_empty() or not passive_label.is_empty(),"Missing unique power: "+path)
-		assert(active_label.is_empty() or passive_label.is_empty(),"Double unique power: "+path)
-		var label: String = passive_label if active_label.is_empty() else active_label
+		var elemental_label: String = str(elements.profile(candidate).get("name",""))
+		var powers: int = int(not active_label.is_empty())+int(not passive_label.is_empty())+int(not elemental_label.is_empty())
+		assert(powers==1,"Missing or overlapping unique power: "+path)
+		var label: String = elemental_label if not elemental_label.is_empty() else (passive_label if active_label.is_empty() else active_label)
 		assert(not unique_names.has(label),"Duplicate unique power: "+label)
 		unique_names[label]=true
 		covered+=1
-	assert(covered==95)
+	assert(covered==98)
 	var passive_item: GhostItemInstance = GhostItemGenerator.create(preload("res://items/bloodrose_falchion.tres"),123456,"unique")
 	var fixed_bonus: Dictionary = innate.bonuses(passive_item)
 	assert(fixed_bonus.size()==2)

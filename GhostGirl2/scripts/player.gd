@@ -2202,6 +2202,10 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	# fletching and trail. None of these changes outgoing damage.
 	var bow_look: Dictionary = equipped.bow_rolls()
 	arrow.set("element_index", int(bow_look["element"]))
+	var fixed_element: int=equipped.fixed_bow_element()
+	arrow.set("fixed_element",fixed_element)
+	# Scale the single existing damage budget before volley splitting.
+	arrow.set("damage",preload("res://scripts/combat/unique_elements.gd").impact_power(float(arrow.get("damage")),fixed_element))
 	arrow.set("formation_index", int(bow_look["formation"]))
 	arrow.set("bow_glow_index", int(bow_look["glow"]))
 	arrow.set("bow_trail_index", int(bow_look["trail"]))
@@ -2234,7 +2238,7 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	var shots: Array[Node2D] = [arrow]
 	for i in range(1, count):
 		var extra: Node2D = BOW_ARROW_SCENE.instantiate() as Node2D
-		WEAPON_MODS_V250.copy_launch(arrow, extra, ["charged", "launched_in_air", "speed", "caster", "caster_rid", "bow_style", "ink", "accent", "fx_tier", "motif", "trail_style", "visual_variant", "element_index", "formation_index", "bow_glow_index", "bow_trail_index", "bow_detail_index", "projectile_style", "visual_glow_scale", "procedural_look", "full_palette", "glow_a", "glow_b", "glow_c"])
+		WEAPON_MODS_V250.copy_launch(arrow, extra, ["charged", "launched_in_air", "speed", "caster", "caster_rid", "bow_style", "ink", "accent", "fx_tier", "motif", "trail_style", "visual_variant", "element_index", "fixed_element", "formation_index", "bow_glow_index", "bow_trail_index", "bow_detail_index", "projectile_style", "visual_glow_scale", "procedural_look", "full_palette", "glow_a", "glow_b", "glow_c"])
 		shots.append(extra)
 	for i in range(shots.size()):
 		var shot: Node2D = shots[i]
