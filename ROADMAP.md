@@ -55,6 +55,14 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Owner-approved material presets: level-up #FFEECB / #FFFFFF; healing #62B991 / #FFF7DB per screenshot, with exact Balanced/High inspector settings recorded in progression_fx.md. Keep one-shot progress and Low reductions; runtime review pending.
 
+### Compact tooltip no-scroll recovery (owner-directed, source implementation)
+
+- Replace Range with the weapon family beside damage in the hover card; hide item level in hover (including ALT), preserve underlying reach and iLvl in Inspect. Suppress comparison Range deltas only in hover. Six rolled color dots remain intact. Disable scrollbars on both cards and fit their actual wrapped content, scaling the entire card only when it would exceed the viewport. Keep pinning and skill hover. Source assertions refreshed; in-engine layout and readability remain pending.
+
+- Extend the compact tooltip with a stable full-width 36px palette strip: each of the six unchanged dots has a 24px-wide hit cell and the entire row responds while ALT pins the card. Show minimal serif Prismatic only for genuine rarity, otherwise Palette, and exact hex on a swatch cell. No new permanent title or scroll region. Unique descriptions always visible on hover with a warmer serif italic font. Existing Inspect markup preserved. Authored source checks; F5 pending.
+
+- Replace flat compact socket rings with original shaded bronze rosette textures and a recessed dark or faceted blue inset. Both static 64×64 PNGs draw at 23px, preserving the 27px pitch and 30px padded hover target. Existing socket data and names unchanged. F5 visual review pending.
+- Socket contents now appear only on hover over a dedicated 30px-high padded socket row in the ALT-pinned compact card. Names never enter the compact body; repeated runes stay distinct, empty sockets are identified, and Inspect remains unchanged. Preserve socket/flavour/palette ordering and non-scrolling sizing. Source regression assertions added; runtime pending.
 ### Lanternhaven workstation raster pass (source implementation)
 
 - Replace the remaining ledger desk and relic display SVG placeholders with two original offline-rendered material-textured RGBA PNGs. Preserve all four workstation positions, resident paths, logical sizes, offsets and work-animation hooks; original SVGs retained. No gameplay or save changes. Existing registered smoke expanded; Godot import, F5 visual review and older-hardware tests pending. Further environmental artwork remains open.
