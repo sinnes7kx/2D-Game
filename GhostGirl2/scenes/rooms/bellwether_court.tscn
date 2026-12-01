@@ -369,3 +369,13 @@ strike_damage = 7.0
 loot_template = ExtResource("gem")
 loot_seed = 815321
 loot_quality = "random"
+
+[node name="From_sable_archive" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2790, 1530)
+
+[node name="sable_archive" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(3000, 1530)
+script = ExtResource("portal")
+destination = "sable_archive"
+interaction_name = "Enter the Sable Archive"
+opened = true

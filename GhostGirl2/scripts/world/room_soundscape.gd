@@ -20,6 +20,9 @@ var gain: float=0.0
 var using_fallback_score: bool=false
 
 static func bed_kind(key: String) -> String:
+	if key in ["ebon_aqueduct","vow_cistern"]:
+		return "flooded"
+	if key in ["drowned_rose_reliquary","weeping_brook","lily_pond","hollow_veil_moor"]:
 	if key in ["drowned_rose_reliquary","weeping_brook","lily_pond","hollow_veil_moor","willowfen_marsh"]:
 		return "flooded"
 	if key in ["westwood_road","moonthorn_woods","briar_hollow","garden","garden_bridge","garden_arbor","glasshouse","reliquary_path","starless_orchard"]:
