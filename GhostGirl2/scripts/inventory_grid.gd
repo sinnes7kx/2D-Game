@@ -169,7 +169,7 @@ func _refresh_prismatic_slots() -> void:
 			if item==null or item.visual_border_tier()!=2:
 				continue
 			var pos: Vector2i=inventory.get_position(index)
-			if floori(float(pos.y)/float(ROWS))!=page:
+			if pos.x<0 or pos.y<0 or floori(float(pos.y)/float(ROWS))!=page:
 				continue
 			var footprint: Vector2i=inventory.get_item_size(item)
 			var origin: Vector2=Vector2(pos.x,pos.y-page*ROWS)*CELL
@@ -268,7 +268,7 @@ func _draw() -> void:
 		return
 	for index in range(inventory.contents.size()):
 		var pos: Vector2i = inventory.get_position(index)
-		if int(floor(float(pos.y) / float(ROWS))) != page:
+		if pos.x<0 or pos.y<0 or int(floor(float(pos.y) / float(ROWS))) != page:
 			continue
 		var item: Variant = inventory.get_item(index)
 		var footprint: Vector2i = inventory.get_item_size(item)

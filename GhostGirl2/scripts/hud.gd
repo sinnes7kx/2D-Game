@@ -77,6 +77,8 @@ func _ready() -> void:
 	equipment_panel.connect("item_hovered", Callable(self, "_show_item_hover"))
 	equipment_panel.connect("item_hover_cleared", Callable(self, "_hide_item_hover"))
 	equipment_panel.connect("edit_eyes_requested", Callable(self, "_open_eye_editor"))
+	equipment_panel.connect("equipment_action_failed", func(message: String): show_pickup(message))
+	equipment_panel.connect("equipped_inspection_requested", _inspect_equipped_item)
 	inventory_panel.connect("cursor_pick_requested", Callable(self, "_take_cursor_item"))
 	inventory_panel.connect("cursor_place_requested", Callable(self, "_place_cursor_item"))
 	inventory_panel.connect("cursor_cancel_requested", Callable(self, "_cancel_cursor_item"))
@@ -393,7 +395,7 @@ func _process(delta: float) -> void:
 		cursor_item_index=inventory_data.contents.find(cursor_identity_v284)
 		inventory_panel.call("set_cursor_item",cursor_item_index)
 		var carried: Variant = inventory_data.get_item(cursor_item_index)
-		if carried == null:
+		if carried == null or not inventory_data.is_backpack_index(cursor_item_index):
 			_cancel_cursor_item()
 		else:
 			var mouse: Vector2 = get_viewport().get_mouse_position()
@@ -417,8 +419,17 @@ func _process(delta: float) -> void:
 func has_cursor_item() -> bool:
 	return cursor_item_index >= 0 or drop_click_guard > 0
 
+# Select the actual equipped object for socket/cosmetic details.
+func _inspect_equipped_item(item: GhostItemInstance) -> void:
+	if item == null:
+		return
+	if cursor_item_index >= 0:
+		_cancel_cursor_item()
+	inventory_panel.show()
+	inventory_panel.call("focus_item_for_inspection", item)
+
 func _take_cursor_item(index: int) -> void:
-	if inventory_data == null or cursor_item_index >= 0:
+	if inventory_data == null or cursor_item_index >= 0 or not inventory_data.is_backpack_index(index):
 		return
 	var item: Variant = inventory_data.get_item(index)
 	if item == null:

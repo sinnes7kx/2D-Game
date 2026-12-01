@@ -1584,3 +1584,7 @@ Use metrics to improve joy and trust, not to manipulate rarity odds or trigger c
 ### Weapon sweep and ground-loot art (source implementation; runtime review pending)
 
 - Combat and ground-loot presentation: short measured weapon-motion ribbons on ordinary melee swings (including paired weapons and long polearms), excluding ranged and dedicated special effects; no hitbox or animation changes. Floor drops render their actual definition artwork, sized by weapon family, with restrained glints and no automatic floating names; Alt-hover is optional. Exact drop instance, rarity, claims and saves unchanged. Uses existing art and rendered pose guides, not newly painted frames. Registered smoke fixture; Godot visual/runtime acceptance pending.
+
+### Equipment occupies its own slots (owner request)
+
+- Equipped items occupy only equipment slots, never backpack cells. Canonical item identities and save indices remain intact; worn records use (-1,-1) and older worn-grid records restore off-grid. Ctrl-click equips/unequips, ordinary equipment click selects item details; swaps reuse vacated space or reject atomically when the old gear cannot fit. Sorting, stash, cursor, pickups and recovery respect the new occupancy contract. No changes to item rolls, slot rules or save filename. Engine smoke authored, runtime unverified; older builds may re-pack worn records on downgrade.

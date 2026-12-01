@@ -65,6 +65,8 @@ const GRID_COLUMNS: int = 11
 const GRID_ROWS: int = 6
 const GRID_PAGES: int = 1
 const BACKPACK_LAYOUT_VERSION: int = 1
+# Worn objects remain in the canonical ownership array, but occupy no cells.
+const EQUIPPED_POSITION := Vector2i(-1, -1)
 ## Retained for old scene compatibility; the actual capacity is spatial.
 @export_range(6, 480, 1) var capacity: int = 480
 var last_add_failure: String = ""
@@ -122,14 +124,22 @@ func get_item_size(item: GhostItemInstance) -> Vector2i:
 		"trinket", "charm": return Vector2i.ONE
 		_: return Vector2i(2, 2)
 
+func is_equipped_index(index: int) -> bool:
+	return index >= 0 and equipment.values().has(index)
+
+func is_backpack_index(index: int) -> bool:
+	return index >= 0 and index < contents.size() and index < grid_positions.size() and not is_equipped_index(index) and grid_positions[index].x >= 0 and grid_positions[index].y >= 0
+
 func get_position(index: int) -> Vector2i:
-	return grid_positions[index] if index >= 0 and index < grid_positions.size() else Vector2i(-1, -1)
+	return grid_positions[index] if is_backpack_index(index) else EQUIPPED_POSITION
 
 func get_grid_index(page: int, x: int, y: int) -> int:
 	if page < 0 or page >= GRID_PAGES or x < 0 or x >= GRID_COLUMNS or y < 0 or y >= GRID_ROWS:
 		return -1
 	var absolute_y: int = page * GRID_ROWS + y
 	for i in range(contents.size()):
+		if not is_backpack_index(i):
+			continue
 		var pos: Vector2i = get_position(i)
 		var size: Vector2i = get_item_size(contents[i])
 		if pos.x <= x and x < pos.x + size.x and pos.y <= absolute_y and absolute_y < pos.y + size.y:
@@ -144,7 +154,7 @@ func _fits(item: GhostItemInstance, place: Vector2i, ignore_index: int = -1) -> 
 	if place.y < page * GRID_ROWS or place.y + size.y > (page + 1) * GRID_ROWS:
 		return false
 	for i in range(contents.size()):
-		if i == ignore_index:
+		if i == ignore_index or not is_backpack_index(i):
 			continue
 		var other: Vector2i = get_position(i)
 		var other_size: Vector2i = get_item_size(contents[i])
@@ -279,54 +289,93 @@ func get_equipped(slot: String) -> GhostItemInstance:
 	return get_item(equipped_index(slot))
 
 func equip_at(index: int) -> bool:
+	last_add_failure = ""
 	var item: GhostItemInstance = get_item(index)
 	if item == null or item.is_broken() or item.get_slot() == "none" or not equipment.has(item.get_slot()):
 		return false
-	var before: Dictionary=equipment.duplicate()
-	# A sword and wand share the active hand; equipping either holsters the other.
-	if item.get_slot() == "sword":
-		equipment["wand"] = -1
-	elif item.get_slot() == "wand":
-		equipment["sword"] = -1
-	equipment[item.get_slot()] = index
+	if equipped_index(item.get_slot()) == index:
+		return true
+	if not is_backpack_index(index):
+		return false
+	var before: Dictionary = equipment.duplicate()
+	var positions_before: Array[Vector2i] = grid_positions.duplicate()
+	var origin: Vector2i = grid_positions[index]
+	var displaced: Array[int] = []
+	var slot: String = item.get_slot()
+	var affected: Array[String] = [slot]
+	if slot == "sword":
+		affected.append("wand")
+	elif slot == "wand":
+		affected.append("sword")
+	for key in affected:
+		var old: int = equipped_index(key)
+		if old >= 0 and old != index and not displaced.has(old):
+			displaced.append(old)
+		equipment[key] = -1
+	equipment[slot] = index
+	grid_positions[index] = EQUIPPED_POSITION
+	for old in displaced:
+		grid_positions[old] = EQUIPPED_POSITION
+	for old in displaced:
+		var previous: GhostItemInstance = get_item(old)
+		if previous == null:
+			continue
+		var place: Vector2i = origin if _fits(previous, origin, old) else _first_open(previous)
+		if place.x < 0:
+			equipment = before
+			grid_positions = positions_before
+			last_add_failure = "NO ROOM FOR UNEQUIPPED ITEM · FREE BACKPACK SPACE"
+			return false
+		grid_positions[old] = place
 	if not _commit_inventory_edit():
-		equipment=before
+		equipment = before
+		grid_positions = positions_before
+		last_add_failure = "SAVE UNAVAILABLE · EQUIPMENT UNCHANGED"
 		return false
 	equipment_changed.emit()
 	contents_changed.emit()
 	return true
 
-# Shared Ctrl-click toggle. Both inventory surfaces use the same save-safe
-# equipment transaction; a rejected write never reports success.
 func toggle_equipped_at(index: int) -> bool:
-	var item: GhostItemInstance=get_item(index)
-	if item==null or not equipment.has(item.get_slot()):
+	var item: GhostItemInstance = get_item(index)
+	if item == null or not equipment.has(item.get_slot()):
 		return false
-	if equipped_index(item.get_slot())==index:
-		unequip(item.get_slot())
-		return equipped_index(item.get_slot())!=index
+	if equipped_index(item.get_slot()) == index:
+		return unequip(item.get_slot())
 	return equip_at(index)
 
-func unequip(slot: String) -> void:
-	if equipment.has(slot) and equipped_index(slot) >= 0:
-		var previous: int=equipped_index(slot)
-		equipment[slot] = -1
-		if not _commit_inventory_edit():
-			equipment[slot]=previous
-			return
-		equipment_changed.emit()
-		contents_changed.emit()
+func unequip(slot: String) -> bool:
+	last_add_failure = ""
+	var index: int = equipped_index(slot)
+	var item: GhostItemInstance = get_item(index)
+	if item == null:
+		return false
+	var place: Vector2i = _first_open(item)
+	if place.x < 0:
+		last_add_failure = "NO ROOM TO UNEQUIP · FREE BACKPACK SPACE"
+		return false
+	var original: Vector2i = grid_positions[index]
+	equipment[slot] = -1
+	grid_positions[index] = place
+	if not _commit_inventory_edit():
+		equipment[slot] = index
+		grid_positions[index] = original
+		last_add_failure = "SAVE UNAVAILABLE · EQUIPMENT UNCHANGED"
+		return false
+	equipment_changed.emit()
+	contents_changed.emit()
+	return true
 
 # Reserve the held item in its original slot until an atomic move commits.
 # Single-item swaps exchange footprints; multi-item overlap is never destructive.
 func placement_v284(index: int, page: int, col: int, row: int) -> Dictionary:
 	var item: GhostItemInstance = get_item(index)
 	var pos: Vector2i = Vector2i(col,page*GRID_ROWS+row)
-	if item==null or page<0 or page>=GRID_PAGES or row<0 or row>=GRID_ROWS or not _grid_bounds_v284(item,pos,GRID_COLUMNS,GRID_ROWS,GRID_PAGES):
+	if item==null or not is_backpack_index(index) or page<0 or page>=GRID_PAGES or row<0 or row>=GRID_ROWS or not _grid_bounds_v284(item,pos,GRID_COLUMNS,GRID_ROWS,GRID_PAGES):
 		return {"ok":false}
 	var hits: Array[int] = []
 	for i in range(contents.size()):
-		if i!=index and _overlap_v284(item,pos,contents[i],grid_positions[i]):
+		if i!=index and is_backpack_index(i) and _overlap_v284(item,pos,contents[i],grid_positions[i]):
 			hits.append(i)
 	if hits.is_empty():
 		return {"ok":true,"swap":-1}
@@ -337,7 +386,7 @@ func placement_v284(index: int, page: int, col: int, row: int) -> Dictionary:
 	if not _grid_bounds_v284(contents[other],origin,GRID_COLUMNS,GRID_ROWS,GRID_PAGES) or _overlap_v284(item,pos,contents[other],origin):
 		return {"ok":false}
 	for i in range(contents.size()):
-		if i!=index and i!=other and _overlap_v284(contents[other],origin,contents[i],grid_positions[i]):
+		if i!=index and i!=other and is_backpack_index(i) and _overlap_v284(contents[other],origin,contents[i],grid_positions[i]):
 			return {"ok":false}
 	return {"ok":true,"swap":other}
 
@@ -503,14 +552,17 @@ func transfer_grid_v284(item: GhostItemInstance,to_stash: bool,pos: Vector2i,per
 
 func move_item_at(index: int, page: int, col: int, row: int) -> bool:
 	var item: GhostItemInstance = get_item(index)
-	if item == null or page < 0 or page >= GRID_PAGES:
+	if item == null or not is_backpack_index(index) or page < 0 or page >= GRID_PAGES:
 		return false
 	var pos: Vector2i = Vector2i(col, page * GRID_ROWS + row)
 	if not _fits(item, pos, index):
 		return false
+	var previous: Vector2i = grid_positions[index]
 	grid_positions[index] = pos
+	if not _commit_inventory_edit():
+		grid_positions[index] = previous
+		return false
 	contents_changed.emit()
-	save_game()
 	return true
 
 # Compact items into the earliest fitting cells without changing their indices.
@@ -519,7 +571,8 @@ func move_item_at(index: int, page: int, col: int, row: int) -> bool:
 func sort_backpack() -> bool:
 	var ordered: Array[int] = []
 	for i in range(contents.size()):
-		ordered.append(i)
+		if is_backpack_index(i):
+			ordered.append(i)
 	# Large items first, stable item-index tie breaker: deterministic layout.
 	ordered.sort_custom(func(a: int, b: int) -> bool:
 		var size_a: Vector2i = get_item_size(contents[a])
@@ -547,7 +600,7 @@ func sort_backpack() -> bool:
 		if not found:
 			return false  # Leave the original layout unchanged if it cannot fit.
 	var previous: Array[Vector2i] = grid_positions.duplicate()
-	for i in range(contents.size()):
+	for i in ordered:
 		grid_positions[i] = placed[i]
 	if grid_positions == previous:
 		return true
@@ -645,7 +698,7 @@ func _commit_removal(index: int,socket_target: GhostItemInstance=null,ground_rec
 	var item: GhostItemInstance=get_item(index)
 	if item==null:
 		return null
-	var pos: Vector2i=get_position(index)
+	var pos: Vector2i=grid_positions[index]
 	var previous_equipment: Dictionary=equipment.duplicate()
 	if socket_target!=null:
 		socket_target.socketed.append({
@@ -977,6 +1030,8 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	rainbow_balance = clampi(int(data.get("rainbow_balance", 0)), 0, 1000000)
 	contents.clear()
 	grid_positions.clear()
+	for slot in equipment.keys():
+		equipment[slot] = -1
 	unresolved_backpack.clear()
 	var restored_indices: Dictionary = {}
 	var saved_items: Array = data.get("items", [])
@@ -1002,6 +1057,14 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 		var item: GhostItemInstance = _deserialize_item(saved)
 		if item != null:
 			item.exhibition_slot = -1
+			var slot: String = item.get_slot()
+			var worn: bool = equipment.has(slot) and int(saved_equipment.get(slot,-1)) == saved_index and not item.is_broken()
+			if worn:
+				restored_indices[saved_index] = contents.size()
+				equipment[slot] = contents.size()
+				contents.append(item)
+				grid_positions.append(EQUIPPED_POSITION)
+				continue
 			if migrate_legacy and not equipped_indices.has(saved_index) and item.definition.item_class!="quest":
 				deferred_stash.append({"item":item,"record":saved})
 				continue
@@ -1060,14 +1123,6 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	collected_pickups.clear()
 	for key in (data.get("collected", {}) as Dictionary).keys():
 		collected_pickups[str(key)] = true
-	var equipped_saved: Dictionary = data.get("equipment", {})
-	for slot in equipment.keys():
-		equipment[slot] = -1
-		var saved_idx: int = int(equipped_saved.get(slot, -1))
-		var idx: int = int(restored_indices.get(saved_idx, -1))
-		var chosen: GhostItemInstance = get_item(idx)
-		if chosen != null and not chosen.is_broken() and chosen.get_slot() == str(slot):
-			equipment[slot] = idx
 	contents_changed.emit()
 	equipment_changed.emit()
 	return true
@@ -1445,9 +1500,17 @@ func wear_ethereal(item: GhostItemInstance, persist: bool = true) -> bool:
 	var broke: bool = item.wear_once()
 	if broke:
 		var index: int = contents.find(item)
-		for slot in equipment.keys():
-			if equipped_index(str(slot)) == index:
-				equipment[slot] = -1
+		if is_equipped_index(index):
+			var place: Vector2i = _first_open(item)
+			if place.x >= 0:
+				for slot in equipment.keys():
+					if equipped_index(str(slot)) == index:
+						equipment[slot] = -1
+				grid_positions[index] = place
+			else:
+				# Keep the exact broken relic in the existing recovery stream.
+				unresolved_backpack.append(_serialize_item(item, EQUIPPED_POSITION))
+				_remove_item_at(index)
 		equipment_changed.emit()
 	contents_changed.emit()
 	if persist:

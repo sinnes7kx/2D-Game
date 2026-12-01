@@ -331,7 +331,7 @@ func _on_activate_item(index: int) -> void:
 	var item: Variant = inventory.get_item(index)
 	if item != null and item.get_slot() != "none":
 		if not inventory.toggle_equipped_at(index):
-			notice.text="Equipment change unavailable; item preserved."
+			notice.text=inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "Equipment change unavailable; item preserved."
 		refresh()
 
 func _on_move_item(index: int, page: int, col: int, row: int) -> void:
@@ -378,7 +378,7 @@ func _show_details(index: int) -> void:
 		socket_button.text = "SELECT GEM OR RUNE" if pending_gear_index < 0 else "CHOOSE A GEM / RUNE"
 	destroy_button.visible = true
 	$Layout/Actions/DropSelected.visible = true
-	$Layout/Actions/DropSelected.disabled = not inventory.can_drop(index)
+	$Layout/Actions/DropSelected.disabled = not inventory.can_drop(index) or inventory.is_equipped_index(index)
 	destroy_button.disabled = not inventory.can_destroy(index)
 	destroy_button.tooltip_text = "Protected item" if item.collector_locked else ("Unequip first; quest items cannot be destroyed" if destroy_button.disabled else "Permanently destroy selected item")
 
@@ -623,8 +623,11 @@ func _restore_selected_seed(option_index: int) -> void:
 
 func _equip() -> void:
 	_resolve_selection()
-	if selected_index >= 0 and inventory.equip_at(selected_index):
-		refresh()
+	if selected_index >= 0:
+		if inventory.equip_at(selected_index):
+			refresh()
+		else:
+			notice.text = inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "Equipment change unavailable."
 
 func _select_socket() -> void:
 	_resolve_selection()
