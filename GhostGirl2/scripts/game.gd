@@ -423,7 +423,7 @@ func _bind_room() -> void:
 	var river: Node = room_view.get_node_or_null("Gameplay/CreativeRiver")
 	if river != null:
 		river.call("bind_inventory", inventory)
-		river.notice.connect(func(message: String): ui.show_pickup(message, Color("dfc8b3")))
+		river.connect("notice", func(message: String): ui.show_pickup(message, Color("dfc8b3")))
 	var light_feedback: Node=get_node_or_null("LightVignette")
 	if is_instance_valid(light_feedback):
 		light_feedback.call("clear")

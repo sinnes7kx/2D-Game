@@ -34,7 +34,25 @@ func _verify() -> void:
 	assert(not river.call("unsafe_landing",Vector2(1180,900)))
 	assert(not river.call("unsafe_landing",Vector2(1292,900)))
 	var actor: CharacterBody2D = CharacterBody2D.new()
+	actor.collision_layer = 0
+	actor.collision_mask = 2 | 64
+	var feet: CollisionShape2D = CollisionShape2D.new()
+	var hull: CapsuleShape2D = CapsuleShape2D.new()
+	hull.radius = 15.0
+	hull.height = 36.0
+	feet.shape = hull
+	feet.position = Vector2(0,-14)
+	actor.add_child(feet)
 	root.add_child(actor)
+	actor.global_position = Vector2(1180,900)
+	await physics_frame
+	# A physical movement query against the real room geometry, with the
+	# same feet and collision bits as Ghost Girl's river traversal.
+	var stopped: KinematicCollision2D = actor.move_and_collide(Vector2(124,0),true)
+	assert(stopped != null)
+	actor.collision_mask = 2
+	assert(actor.move_and_collide(Vector2(124,0),true) == null)
+	actor.collision_mask = 2 | 64
 	actor.global_position = Vector2(1236,900)
 	river.call("finish_airborne",actor,Vector2(1180,900))
 	assert(actor.global_position == Vector2(1180,900))
@@ -58,6 +76,12 @@ func _verify() -> void:
 	assert(river.call("unsafe_landing",Vector2(1236,830)))
 	await process_frame
 	assert((river.get_node("CrossingBarrier/Shape") as CollisionShape2D).disabled)
+	actor.global_position = Vector2(1180,900)
+	await physics_frame
+	assert(actor.move_and_collide(Vector2(124,0),true) == null)
+	actor.global_position = Vector2(1180,810)
+	await physics_frame
+	assert(actor.move_and_collide(Vector2(124,0),true) != null)
 	room.free()
 	room = packed.instantiate() as Node2D
 	root.add_child(room)
@@ -67,6 +91,17 @@ func _verify() -> void:
 	inv.flags.clear()
 	river.call("bind_inventory",inv)
 	var tree: StaticBody2D = river.get_node("BridgeTree") as StaticBody2D
+	tree.set("fall_direction",Vector2.DOWN)
+	tree.set("landing_length",250.0)
+	river.call("_tree_landed",tree)
+	assert(not inv.has_collected(RIVER.TREE_KEY))
+	tree.set("fall_direction",Vector2.RIGHT)
+	tree.set("landing_length",250.0)
+	inv.writable = false
+	river.call("_tree_landed",tree)
+	assert(not inv.has_collected(RIVER.TREE_KEY))
+	await process_frame
+	inv.writable = true
 	tree.set("fall_direction",Vector2.RIGHT)
 	tree.set("landing_length",250.0)
 	river.call("_tree_landed",tree)
@@ -76,6 +111,15 @@ func _verify() -> void:
 	await process_frame
 	assert((river.get_node("CrossingBarrier/Shape") as CollisionShape2D).disabled)
 	assert(tree.collision_layer==0)
+	room.free()
+	room = packed.instantiate() as Node2D
+	root.add_child(room)
+	river = room.get_node("Gameplay/CreativeRiver") as Node2D
+	river.call("bind_inventory",inv)
+	assert(str(river.get("method"))=="tree")
+	await process_frame
+	assert((river.get_node("CrossingBarrier/Shape") as CollisionShape2D).disabled)
+	assert(bool(river.get_node("BridgeTree").get("broken")))
 	room.free()
 	actor.free()
 	inv.free()

@@ -60,7 +60,8 @@ func _tree_landed(fallen: StaticBody2D) -> void:
 	if not method.is_empty():
 		return
 	var start: Vector2 = to_local(fallen.global_position)
-	var finish: Vector2 = to_local(fallen.global_position + Vector2(fallen.get("fall_direction")) * float(fallen.get("landing_length")))
+	var direction: Vector2 = fallen.get("fall_direction")
+	var finish: Vector2 = to_local(fallen.global_position + direction * float(fallen.get("landing_length")))
 	if not spans_banks(start, finish):
 		notice.emit("The trunk fell short of the far bank. Another way remains.")
 		return
@@ -135,7 +136,7 @@ func finish_airborne(actor: CharacterBody2D, origin: Vector2) -> void:
 		return
 	var a: Vector2 = to_local(origin)
 	var b: Vector2 = to_local(actor.global_position)
-	if (a.x <= WEST - FOOT_MARGIN and b.x >= EAST + FOOT_MARGIN) or (a.x >= EAST + FOOT_MARGIN and b.x <= WEST - FOOT_MARGIN):
+	if (a.x < WEST and b.x >= EAST + FOOT_MARGIN) or (a.x > EAST and b.x <= WEST - FOOT_MARGIN):
 		if not _has(AIR_KEY) and _commit(AIR_KEY):
 			notice.emit("INGENUITY · CROSSING BY AIR")
 
