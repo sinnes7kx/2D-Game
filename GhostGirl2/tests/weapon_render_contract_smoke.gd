@@ -237,6 +237,9 @@ func _initialize() -> void:
 	var stats: Dictionary=bow.all_stats()
 	var initial: float=FX.intensity
 	FX.set_intensity(1.0)
+	# Explicit synthetic effects: old manual settings no longer grant light.
+	bow.special_effect_v303=1
+	wand.special_effect_v303=1
 	bow.glow_level_override=5
 	for mode in [-1,0,1,2,3]:
 		bow.bow_glow_mode_override=mode
@@ -249,13 +252,25 @@ func _initialize() -> void:
 		RENDER.bow_light(bow)
 		assert(bow.cosmetic_snapshot()==snapshot and bow.all_stats()==stats)
 	bow.glow_level_override=0
-	assert(RENDER.bow_light(bow)==Vector3.ZERO)
+	assert(is_equal_approx(RENDER.bow_light(bow).x,0.70))
 	bow.glow_level_override=5
 	FX.set_intensity(0.0)
 	assert(RENDER.bow_light(bow)==Vector3.ZERO)
 	FX.set_intensity(1.0)
 	bow.glow_level_override=0
+	assert(is_equal_approx(RENDER.melee_model_glow(bow),0.70))
+	FX.set_intensity(0.5)
+	assert(is_equal_approx(RENDER.melee_model_glow(bow),0.70))
+	FX.set_intensity(0.0)
 	assert(RENDER.melee_model_glow(bow)==0.0)
+	FX.set_intensity(1.0)
+	assert(RENDER.melee_model_glow(bow,false)==0.0)
+	var ordinary_model: GhostItemInstance=GhostItemGenerator.create(load("res://items/briar_hatchet_v283.tres") as GhostItemData,192301,"rare")
+	ordinary_model.special_effect_v303=0
+	ordinary_model.glow_level_override=7
+	assert(RENDER.melee_model_glow(ordinary_model)==0.0)
+	ordinary_model.special_effect_v303=1
+	assert(is_equal_approx(RENDER.melee_model_glow(ordinary_model),0.70))
 	var light_node: Node2D=WAND_LIGHT.new()
 	root.add_child(light_node)
 	wand.glow_level_override=4
@@ -282,7 +297,13 @@ func _initialize() -> void:
 	wand.debug_forge_guard=-1
 	wand.glow_level_override=0
 	light_node.call("set_pose",wand,visible,false,0.1)
+	assert(light_node.visible)
+	FX.set_intensity(0.0)
+	light_node.call("set_pose",wand,visible,false,0.1)
 	assert(not light_node.visible)
+	FX.set_intensity(1.0)
+	light_node.call("set_pose",wand,visible,false,0.1)
+	assert(light_node.visible)
 	light_node.free()
 	# Live Lens follows same-instance appearance edits without a clock reset.
 	var lens: Node2D=preload("res://scripts/collector_lens_model_v179.gd").new()

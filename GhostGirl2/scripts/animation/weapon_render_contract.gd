@@ -221,7 +221,9 @@ static func light_redraw(owner: Node,body: AnimatedSprite2D) -> bool:
 	return enabled or previous
 
 static func melee_model_glow(item: GhostItemInstance,enabled: bool=true) -> float:
-	return effect_scale(item,enabled)*FX.intensity*0.80
+	# The model edge/particle helpers already apply FX.edge_alpha. Pass the
+	# unattenuated seed scale to avoid multiplying session intensity twice.
+	return effect_scale(item,enabled) if FX.intensity>0.0 else 0.0
 
 # All three physical tines use the same head and handle geometry in both views.
 static func polearm_heads(span: PackedVector2Array,trident: bool) -> Array:
@@ -268,7 +270,8 @@ static func draw_wand_head(canvas: Node2D,span: PackedVector2Array,colors: Array
 	var pulse: float=0.90+0.10*sin(phase*3.1)
 	for i in range(3):
 		canvas.draw_circle(head,7.0-float(i)*2.1,Color(ink.r,ink.g,ink.b,FX.edge_alpha(canvas,(0.045+float(i)*0.065)*scale*pulse)))
-	canvas.draw_circle(head,1.2,Color(ink.r,ink.g,ink.b,FX.edge_alpha(canvas,0.52*scale)))
+	var core: Color=LIGHT.edge_core_color(ink,look)
+	canvas.draw_circle(head,1.2,Color(core.r,core.g,core.b,FX.edge_alpha(canvas,maxf(0.52,LIGHT.edge_core_opacity(look))*scale)))
 	if int(look.get("special_effect",0))>0:
 		# Both equipped and inspected wands use the same actual shaft and head.
 		LIGHT.draw_edge(canvas,PackedVector2Array([span[0].lerp(head,0.35),head]),colors,look,phase,scale)

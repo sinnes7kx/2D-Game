@@ -60,7 +60,7 @@ func _ready() -> void:
 	glow_material.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
 	material = glow_material
 	set_meta("v1924_fx_scaled", true)
-	self_modulate.a = FX_LEVEL.alpha(GENTLE.EFFECT_ALPHA) # Effects only; keep opaque metal readable.
+	self_modulate.a = 0.0 # No bound weapon yet; the FX-only layer gets one scale.
 	show()
 	set_process(true)
 	if FileAccess.file_exists(MANIFEST_PATH):
@@ -126,8 +126,7 @@ func refresh() -> void:
 		last_signature = item.visual_signature()
 		last_fx_key = _fx_key(item)
 		collector_look = item.collector_appearance()
-		# Every equipped weapon gets baseline illumination, regardless of
-		# quality or whether it rolled a named prestige motif.
+		# Compute the presentation; the shared effect gate controls illumination.
 		style_index = GhostWeaponFXLibrary.prestige_variant(item.visual_seed(), item.quality)
 		visual_signature_level = 4 if item.is_prismatic() or (item.rainbow_skin and not item.has_special_effect()) or (OS.is_debug_build() and item.debug_visual_override==4) else 0
 		rarity_tier = GhostWeaponFXLibrary.tier(item.quality)
@@ -418,9 +417,16 @@ func _fallback_tip(grip: Vector2, face: String, distance: float) -> Vector2:
 		"back": return grip + Vector2(10, -distance)
 		_: return grip + Vector2(distance * 0.45, -distance * 0.9)
 
+static func layer_opacity(value: GhostItemInstance) -> float:
+	# The shared 70% seed gate is the only layer-level opacity. Per-stroke
+	# envelopes still shape the light; do not multiply by legacy 48/72/80% caps.
+	return FX_LEVEL.alpha(CHOICES_V216.effect_scale(value))
+
+static func fallback_visible(value: GhostItemInstance, shared_core: bool) -> bool:
+	return value != null and CHOICES_V216.effect_scale(value) > 0.0 and FX_LEVEL.intensity > 0.0 and not shared_core and value.weapon_style() not in ["dual_sword", "dual_dagger", "twinblade"] and (value.weapon_style() != "bow" or CHOICES_V216.bow_body_visible(value))
+
 func _process(delta: float) -> void:
-	# A little more edge presence on the small world-scale paired swords only.
-	self_modulate.a = FX_LEVEL.alpha((0.80 if item != null and item.weapon_style() == "bow" else (0.72 if item != null and item.weapon_style() == "dual_sword" else GENTLE.EFFECT_ALPHA)) * CHOICES_V216.effect_scale(item))
+	self_modulate.a = layer_opacity(item)
 	elapsed += delta
 	if inventory == null and player != null:
 		# Self-heal when an older game.gd forgot to call bind_inventory().
@@ -439,6 +445,8 @@ func _process(delta: float) -> void:
 	elif item != null and (last_fx_key != _fx_key(item)):
 		refresh()
 	_sync_transform_parent()
+	# Apply immediately after refresh rather than one frame after an equip swap.
+	self_modulate.a = layer_opacity(item)
 	# Redraw once when a visible effect disappears. Off must not keep
 	# rebuilding an empty canvas, and restoring glow takes effect immediately.
 	var visible_fx: bool = item != null and CHOICES_V216.effect_scale(item) > 0.0 and FX_LEVEL.intensity > 0.0
@@ -478,7 +486,7 @@ func _draw() -> void:
 		# The shared physical light owns genuine drop effects; do not stack
 		# the old rarity motifs and floating signature over the same wand.
 		var held_light: Node2D = body.get_node_or_null("WandHeldLight") as Node2D
-		if item.has_special_effect() and is_instance_valid(held_light) and held_light.visible:
+		if is_instance_valid(held_light) and held_light.visible:
 			return
 	if item.weapon_style() == "blade" and not (visible_clip.begins_with("sword_") or visible_clip.begins_with("attack_sword_")):
 		return
@@ -516,12 +524,10 @@ func _draw() -> void:
 		intensity *= 0.91 + 0.09 * sin(elapsed * float(collector_look.get("glow_speed", 0.8)) * TAU)
 		if style not in ["dual_sword", "dual_dagger"] and not RENDER.owns_straight_core(body,item,animation):
 			_draw_v177_collector_finish(grip, tip, style, intensity)
-	# Explicit owner-selected glow always produces a small visible metal/glass
-	# highlight even if this weapon lacks an authored prestige animation.
-	# Paired/twin blades and heavy rigs retain their own precise edge paths.
-	var seeded_special: bool = item.has_special_effect()
+	# All eligible seeded, purchased and debug effects use the same fallback.
+	# Saved legacy glow overrides are inert; shared and paired rigs own their paths.
 	var shared_core: bool = RENDER.owns_straight_core(body,item,animation)
-	if not shared_core and (item.glow_level_override > 0 or (item.glow_level_override < 0 and seeded_special)) and style not in ["dual_sword", "dual_dagger", "twinblade"]:
+	if fallback_visible(item, shared_core):
 		_draw_v216_visible_fallback(grip, tip, intensity)
 	if shared_core and style in ["dual_sword", "dual_dagger"]:
 		return # Both visible blades use the same path renderer as inspection.

@@ -35,17 +35,22 @@ func refresh() -> void:
 	accent_color = GhostWeaponFXLibrary.color(int(rolls["accent"]))
 	motif = int(rolls["motif"])
 	trail_style = int(rolls["trail"])
-	enabled = (wand.has_special_effect() or wand.rainbow_skin or wand.glow_level_override > 0) and CHOICES_V216.effect_scale(wand) > 0.0
+	enabled = CHOICES_V216.effect_scale(wand) > 0.0 and FX_LEVEL.intensity > 0.0
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if not enabled:
-		return
-	visual_time += delta
-	queue_redraw()
+	# Re-evaluate the exact equipped instance: debug/purchased appearance can
+	# change without an equipment swap. Clear once when the gate closes.
+	var wand: GhostItemInstance = inventory.get_equipped("wand") if inventory != null else null
+	var next_enabled: bool = CHOICES_V216.effect_scale(wand) > 0.0 and FX_LEVEL.intensity > 0.0
+	if next_enabled or enabled:
+		queue_redraw()
+	enabled = next_enabled
+	if enabled:
+		visual_time += delta
 
 func _draw() -> void:
-	if not enabled or inventory == null:
+	if not enabled or inventory == null or FX_LEVEL.intensity <= 0.0:
 		return
 	# If a melee weapon is out, let that blade own the visual silhouette.
 	var carrying: GhostItemInstance = inventory.get_equipped("sword")
@@ -70,17 +75,5 @@ func _draw() -> void:
 	var base: Vector2 = to_local(body.to_global(points[0]))
 	var tip: Vector2 = to_local(body.to_global(points[1]))
 	var wand: GhostItemInstance = inventory.get_equipped("wand")
-	if wand!=null and wand.has_special_effect():
+	if CHOICES_V216.effect_scale(wand) > 0.0:
 		RENDER.draw_wand_head(self,PackedVector2Array([base,tip]),wand.glow_gradient_colors(),wand.collector_appearance(),visual_time,RENDER.effect_scale(wand))
-		return
-	var direction: Vector2 = (tip - base).normalized()
-	var pulse: float = 0.5 + 0.5 * sin(visual_time * (1.2 + float(trail_style) * 0.12))
-	var color: Color = effect_color.lerp(accent_color, pulse)
-	var scale: float = CHOICES_V216.effect_scale(inventory.get_equipped("wand")) * FX_LEVEL.intensity
-	color.a = (0.09 + 0.05 * pulse) * scale
-	draw_line(base, tip, color, 3.0, true)
-	color.a = (0.20 + 0.04 * pulse) * scale
-	draw_line(base.lerp(tip, 0.25), tip, color, 1.0, true)
-	var glint: Vector2 = base.lerp(tip, 0.18 + 0.66 * fposmod(visual_time * 0.16 + float(motif) * 0.13, 1.0))
-	var across: Vector2 = Vector2(-direction.y, direction.x) * 1.4
-	draw_line(glint - across, glint + across, Color(accent_color.r, accent_color.g, accent_color.b, 0.20), 1.0, true)

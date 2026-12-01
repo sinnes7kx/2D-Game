@@ -2,6 +2,9 @@ extends SceneTree
 ## v2.16 local Godot smoke. Synthetic objects only; user:// is never written.
 const INV = preload("res://scripts/inventory.gd")
 const CHOICES = preload("res://scripts/visual_choices_v216.gd")
+const PRESTIGE = preload("res://scripts/weapon_prestige_fx.gd")
+const FX = preload("res://scripts/fx_intensity_v1924.gd")
+const EDGE = preload("res://scripts/anomalous_steel_fx_v180.gd")
 const AURA = preload("res://scripts/scythe_glow_layer_v211.gd")
 const WAND = preload("res://scripts/wand_anchors_v216.gd")
 const PANEL = preload("res://scenes/inventory_panel.tscn")
@@ -42,6 +45,39 @@ func _verify() -> void:
 			assert(not sample.has_special_effect())
 			sample.set_debug_palette_preview("")
 			assert(CHOICES.effect_scale(sample)==0.0)
+	# Explicit fixtures: old choices must not dim a genuine eligible effect,
+	# and normal items must not gain one. Check the same shared edge used by
+	# held weapons and the inspection model.
+	var old_intensity: float = FX.intensity
+	FX.set_intensity(1.0)
+	assert(PRESTIGE.layer_opacity(null) == 0.0)
+	for style in ["blade", "dagger", "dual_dagger", "spear", "maul", "axe", "rapier", "halberd", "twinblade", "dual_sword", "bow", "crossbow", "scythe", "wand"]:
+		var definition: GhostItemData = GhostItemData.new()
+		definition.item_id = "glow_regression_" + style
+		definition.equip_slot = "wand" if style == "wand" else "sword"
+		definition.weapon_style = style
+		var candidate: GhostItemInstance = GhostItemGenerator.create(definition, 216099, "rare")
+		candidate.special_effect_v303 = 0
+		candidate.glow_level_override = 7
+		assert(PRESTIGE.layer_opacity(candidate) == 0.0 and not PRESTIGE.fallback_visible(candidate, false))
+		candidate.special_effect_v303 = 1
+		var saved_palette: Array[Color] = candidate.glow_gradient_colors()
+		var saved_stats: Dictionary = candidate.all_stats()
+		for legacy in [-1, 0, 7]:
+			candidate.glow_level_override = legacy
+			assert(is_equal_approx(PRESTIGE.layer_opacity(candidate), 0.70))
+			assert(not PRESTIGE.fallback_visible(candidate, true))
+			assert(PRESTIGE.fallback_visible(candidate, false) == (style not in ["dual_sword", "dual_dagger", "twinblade"]))
+		assert(candidate.glow_gradient_colors() == saved_palette and candidate.all_stats() == saved_stats)
+		if style == "bow":
+			candidate.bow_glow_mode_override = 0
+			assert(not PRESTIGE.fallback_visible(candidate, false))
+		FX.set_intensity(0.0)
+		assert(PRESTIGE.layer_opacity(candidate) == 0.0 and not PRESTIGE.fallback_visible(candidate, false))
+		FX.set_intensity(1.0)
+	assert(EDGE.edge_core_opacity({"special_effect": 1}) > EDGE.edge_core_opacity({}))
+	assert(EDGE.edge_core_color(Color("16151b"), {"special_effect": 1}).v > EDGE.edge_core_color(Color("16151b"), {}).v)
+	FX.set_intensity(old_intensity)
 	var original_stats: Dictionary = bow.all_stats()
 	var original_seed: int = bow.item_seed
 	var original_uid: String = bow.cosmetic_uid
