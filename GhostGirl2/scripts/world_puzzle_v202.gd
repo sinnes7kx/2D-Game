@@ -6,6 +6,8 @@ extends Node2D
 @export_enum("root_knot", "bell_stone") var puzzle_kind: String = "root_knot"
 @export var discovery_id: String = "v202_world_puzzle"
 @export var reward_chest_path: NodePath
+## Optional real passage controlled by the same persisted solution.
+@export var gate_path: NodePath
 @export var puzzle_art: Texture2D
 @export_range(25.0, 100.0, 1.0) var trigger_radius: float = 55.0
 var inventory: Node = null
@@ -34,7 +36,11 @@ func _sync_groups() -> void:
 			remove_from_group(group)
 		else:
 			add_to_group(group)
-	var chest: Node2D = get_node_or_null(reward_chest_path) as Node2D
+	if not gate_path.is_empty():
+		var gate: Node = get_node_or_null(gate_path)
+		if gate != null and gate.has_method("set_open"):
+			gate.call("set_open", resolved)
+	var chest: Node2D = get_node_or_null(reward_chest_path) as Node2D if not reward_chest_path.is_empty() else null
 	if chest != null:
 		chest.visible = resolved
 		if resolved and not bool(chest.get("opened")):

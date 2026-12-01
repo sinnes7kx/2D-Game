@@ -65,28 +65,9 @@ func _draw() -> void:
 	if not visible or body == null or profile.is_empty():
 		return
 	var name_now: String = str(body.animation)
-	var idle: bool = GENTLE.modular_idle(name_now)
-	var diagonal: bool = not preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(name_now).is_empty()
-	var index: int = 0 if idle and not diagonal else body.frame
-	var points: PackedVector2Array = SCYTHE.span(name_now, index, guides) if style == "scythe" else HEAVY.span(name_now, index, guides)
-	if CLEAN_CARRY.applies(body,name_now):
-		var length: float = SCYTHE.REAPER_SPAN if style=="scythe" else (82.0 if style=="halberd" else 70.0)
-		points=CLEAN_CARRY.single_span(name_now,body.frame,length,true)
-	var melee = preload("res://scripts/cardinal_melee_frames_v298.gd")
-	if melee.applies(body,name_now):
-		var length: float = SCYTHE.REAPER_SPAN if style=="scythe" else (82.0 if style=="halberd" else 70.0)
-		points=melee.single_span(body,name_now,body.frame,points,length,true)
+	var points: PackedVector2Array = rendered_span()
 	if points.size()!=2 and is_instance_valid(scythe_glow):
 		scythe_glow.call("clear_pose")
-	if idle:
-		points = GENTLE.smooth(body, name_now, points)
-	elif diagonal:
-		var fraction: float = GENTLE.attack_fraction(body,name_now,body.frame)
-		if fraction>0.0:
-			var upcoming: PackedVector2Array = SCYTHE.span(name_now,body.frame+1,guides) if style=="scythe" else HEAVY.span(name_now,body.frame+1,guides)
-			points=GENTLE.subframe_span(points,upcoming,fraction)
-	points=RENDER.heavy_two_hand_span(body,name_now,body.frame,points)
-	points = RENDER.guard_span(body, points)
 	if points.size() == 2:
 		var side: float = -1.0 if name_now.ends_with("_left") else 1.0
 		var world: Node = player.get("world") as Node
@@ -100,3 +81,30 @@ func _draw() -> void:
 				scythe_glow.call("set_pose", equipped, points[0], points[1], profile, side)
 		else:
 			HEAVY.draw_heavy(self, points[0], points[1], profile, look, colors, phase, style, ashglass, side, show_light, active_item_id,glow_scale)
+
+# Shared with visual-only weapon trails.
+func rendered_span() -> PackedVector2Array:
+	if not visible or body == null:
+		return PackedVector2Array()
+	var name_now: String = str(body.animation)
+	var idle: bool = GENTLE.modular_idle(name_now)
+	var diagonal: bool = not preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(name_now).is_empty()
+	var index: int = 0 if idle and not diagonal else body.frame
+	var points: PackedVector2Array = SCYTHE.span(name_now, index, guides) if style == "scythe" else HEAVY.span(name_now, index, guides)
+	if CLEAN_CARRY.applies(body,name_now):
+		var length: float = SCYTHE.REAPER_SPAN if style=="scythe" else (82.0 if style=="halberd" else 70.0)
+		points=CLEAN_CARRY.single_span(name_now,body.frame,length,true)
+	var melee = preload("res://scripts/cardinal_melee_frames_v298.gd")
+	if melee.applies(body,name_now):
+		var length: float = SCYTHE.REAPER_SPAN if style=="scythe" else (82.0 if style=="halberd" else 70.0)
+		points=melee.single_span(body,name_now,body.frame,points,length,true)
+	if idle:
+		points = GENTLE.smooth(body, name_now, points)
+	elif diagonal:
+		var fraction: float = GENTLE.attack_fraction(body,name_now,body.frame)
+		if fraction>0.0:
+			var upcoming: PackedVector2Array = SCYTHE.span(name_now,body.frame+1,guides) if style=="scythe" else HEAVY.span(name_now,body.frame+1,guides)
+			points=GENTLE.subframe_span(points,upcoming,fraction)
+	points=RENDER.heavy_two_hand_span(body,name_now,body.frame,points)
+	points = RENDER.guard_span(body, points)
+	return points

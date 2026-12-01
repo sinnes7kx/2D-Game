@@ -22,8 +22,12 @@ var near_player: bool = false
 var dropped_instance: GhostItemInstance = null
 var persistent_drop_id: String = ""
 var discovery_title: String = ""
+var floor_icon: Texture2D
+var floor_extent: float = 48.0
+var floor_angle: float = 0.0
 
 func _ready() -> void:
+    _prepare_floor_art()
     if not Engine.is_editor_hint():
         var sample: GhostItemInstance = dropped_instance
         if sample == null and item_data != null:
@@ -61,6 +65,42 @@ func _ready() -> void:
         add_to_group("interactable")
         add_to_group("world_loot")
 
+# The definition owns the actual art, including optional painted replacements.
+# No extra generation or changes to the exact dropped instance.
+static func art_extent(data: GhostItemData) -> float:
+    if data == null:
+        return 36.0
+    if data.equip_slot == "wand":
+        return 68.0
+    if data.equip_slot == "sword":
+        match data.weapon_style:
+            "scythe", "halberd", "spear", "maul", "twinblade": return 104.0
+            "blade", "rapier", "dual_sword", "axe": return 84.0
+            "bow", "crossbow": return 82.0
+            _: return 55.0
+    if data.equip_slot in ["dress", "wings"]:
+        return 64.0
+    return 40.0
+
+func _prepare_floor_art() -> void:
+    var data: GhostItemData = dropped_instance.definition if dropped_instance != null else item_data
+    floor_extent = art_extent(data)
+    floor_icon = data.icon if data != null else null
+    if floor_icon != null:
+        # Transparent icon bounds keep long thin weapons readable. One-time
+        # CPU crop only; if an imported texture cannot expose pixels, use it intact.
+        var pixels: Image = floor_icon.get_image()
+        if pixels != null and not pixels.is_empty() and not pixels.is_compressed():
+            var bounds: Rect2i = pixels.get_used_rect()
+            if bounds.has_area() and bounds.size != pixels.get_size():
+                var cropped: AtlasTexture = AtlasTexture.new()
+                cropped.atlas = floor_icon
+                cropped.region = Rect2(bounds)
+                floor_icon = cropped
+    floor_angle = deg_to_rad(float(posmod(loot_seed, 23) - 11))
+    if data != null and data.equip_slot in ["sword", "wand"]:
+        floor_angle += deg_to_rad(-38.0)
+
 func _process(delta: float) -> void:
     time_counter += delta
     if not Engine.is_editor_hint():
@@ -69,81 +109,50 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func _draw() -> void:
-    var flicker: float = 0.60 + sin(time_counter * 2.7) * 0.10
-    draw_circle(Vector2(0, -12), 25.0, Color(aura.r, aura.g, aura.b, 0.12 * flicker))
-    draw_line(Vector2(0, -9), Vector2(0, -68), Color(aura.r, aura.g, aura.b, 0.20 * flicker), 8.0, true)
-    draw_circle(Vector2(0, -9), 8.0, aura)
-    draw_arc(Vector2(0, -9), 13, 0, TAU, 24, Color(aura.r, aura.g, aura.b, flicker), 2.2, true)
-    if spectral_tier >= 0:
-        var count: int = 3 + spectral_tier * 2
-        var radius: float = 13.0 + float(spectral_trail) * 1.7
+    var flicker: float = 0.80 + sin(time_counter * 1.8) * 0.14
+    var center: Vector2 = Vector2(0,-9)
+    # A small contact shadow rather than a floating icon, beacon or label.
+    draw_set_transform(Vector2(0,1),0.0,Vector2(1.0,0.36))
+    draw_circle(Vector2.ZERO, floor_extent * 0.39, Color(0.06,0.045,0.08,0.30))
+    draw_circle(Vector2.ZERO, floor_extent * 0.29, Color(0.04,0.035,0.05,0.28))
+    draw_set_transform(Vector2.ZERO)
+    if floor_icon != null:
+        var natural: Vector2 = floor_icon.get_size()
+        var size: Vector2 = natural * (floor_extent / maxf(1.0,maxf(natural.x,natural.y)))
+        draw_set_transform(center,floor_angle,Vector2(1.0,0.76))
+        draw_texture_rect(floor_icon,Rect2(-size*0.5+Vector2(2,4),size),false,Color(0.10,0.07,0.12,0.45))
+        draw_texture_rect(floor_icon,Rect2(-size*0.5,size),false,Color(0.96,0.94,1.0))
+        draw_set_transform(Vector2.ZERO)
+    else:
+        # Only missing assets get a tiny fallback glint.
+        draw_colored_polygon(PackedVector2Array([center+Vector2(0,-6),center+Vector2(5,0),center+Vector2(0,6),center+Vector2(-5,0)]),aura)
+    var fx: float = preload("res://scripts/fx_intensity_v1924.gd").intensity
+    if fx > 0.0:
+        # Keep exceptional cosmetics visible, but at the object's edge.
+        var count: int = 0 if spectral_tier < 1 else (2 if spectral_tier < 3 else 4)
+        if rare_signature >= 0:
+            count = maxi(count,3)
         for i in range(count):
-            var theta: float = time_counter * (0.45 + float(spectral_trail) * 0.13) + float(i) * TAU / float(count)
-            var location: Vector2 = Vector2.from_angle(theta) * radius + Vector2(0, -12)
-            var tint: Color = spectral_color if i % 2 == 0 else spectral_accent
-            var opacity: float = (0.16 + 0.20 * sin(time_counter * 2.5 + float(i))) * (0.45 + 0.1 * float(spectral_tier))
-            var ink: Color = Color(tint.r, tint.g, tint.b, maxf(0.06, opacity))
-            if spectral_motif % 3 == 0:
-                draw_circle(location, 1.9 + float(i % 2), ink)
-            elif spectral_motif % 3 == 1:
-                draw_line(location - Vector2(2, 0), location + Vector2(2, 0), ink, 1.2, true)
-                draw_line(location - Vector2(0, 2), location + Vector2(0, 2), ink, 1.2, true)
-            else:
-                draw_arc(location, 2.5, 0.0, PI * 1.7, 9, ink, 1.2, true)
-        if spectral_tier >= 2:
-            draw_arc(Vector2(0, -10), 20.0 + sin(time_counter * 2.0) * 2.0, 0.0, TAU, 32, Color(spectral_accent.r, spectral_accent.g, spectral_accent.b, 0.22 + flicker * 0.12), 1.5, true)
-    if rare_signature >= 0:
-        # Six collectible-looking projections, reserved for rare prestige rolls.
-        # These are animated linework only: no additional loot, light nodes,
-        # damaging projectiles or collision objects.
-        var center: Vector2 = Vector2(0, -15)
-        var phase: float = time_counter * (0.52 + 0.08 * float(rare_signature))
-        var primary: Color = Color(spectral_color.r, spectral_color.g, spectral_color.b, 0.54)
-        var secondary: Color = Color(spectral_accent.r, spectral_accent.g, spectral_accent.b, 0.48)
-        match rare_signature:
-            0: # Double lunar wreath.
-                draw_arc(center, 35.0, phase, phase + PI * 1.38, 40, primary, 2.0, true)
-                draw_arc(center, 27.0, -phase, -phase + PI * 1.30, 38, secondary, 1.5, true)
-            1: # Petal carousel.
-                for j in range(9):
-                    var a: float = phase + float(j) * TAU / 9.0
-                    var v: Vector2 = Vector2.from_angle(a) * (32.0 + 4.0 * sin(phase * 2.0 + float(j)))
-                    draw_circle(center + v, 2.8, primary if j % 2 == 0 else secondary)
-            2: # Frost-lace spires.
-                for j in range(6):
-                    var a: float = phase * 0.45 + float(j) * TAU / 6.0
-                    var v: Vector2 = Vector2.from_angle(a) * 31.0
-                    draw_line(center + v * 0.60, center + v * 1.34, primary, 1.5, true)
-                    draw_circle(center + v * 1.34, 2.2, secondary)
-            3: # Prismatic cross-star.
-                for j in range(4):
-                    var a: float = phase + float(j) * PI * 0.5
-                    var v: Vector2 = Vector2.from_angle(a) * (29.0 + 6.0 * sin(phase * 1.7))
-                    draw_line(center, center + v, secondary, 1.3, true)
-                    draw_circle(center + v, 2.6, primary)
-            4: # Thorned constellation.
-                var vertices: PackedVector2Array = PackedVector2Array()
-                for j in range(7):
-                    vertices.append(center + Vector2.from_angle(phase * 0.35 + float(j) * TAU / 7.0) * 35.0)
-                vertices.append(vertices[0])
-                draw_polyline(vertices, secondary, 1.4, true)
-                for point in vertices:
-                    draw_circle(point, 2.0, primary)
-            _: # Eclipse halo.
-                draw_arc(center, 36.0, phase, phase + PI * 1.70, 40, secondary, 2.6, true)
-                draw_arc(center + Vector2(6, -5), 28.0, -phase * 0.68, -phase * 0.68 + PI * 1.25, 36, primary, 1.8, true)
-    if not discovery_title.is_empty():
-        var phase: float = time_counter * 0.48
-        var ink: Color = spectral_color.lerp(spectral_accent, 0.5 + 0.5 * sin(phase))
-        ink.a = 0.48
-        draw_arc(Vector2(0,-16), 43.0, phase, phase + PI * 1.28, 40, ink, 1.6, true)
-        for i in range(4):
-            var p: Vector2 = Vector2(0,-16) + Vector2.from_angle(phase + float(i) * TAU / 4.0) * 43.0
-            draw_line(p - Vector2(3,0), p + Vector2(3,0), ink, 1.1, true)
-            draw_line(p - Vector2(0,3), p + Vector2(0,3), ink, 1.1, true)
-        if near_player:
-            draw_string(ThemeDB.fallback_font, Vector2(-140,-103), discovery_title, HORIZONTAL_ALIGNMENT_CENTER, 280.0, 11, Color("d5c0eb"))
-    if near_player and not Engine.is_editor_hint():
-        draw_string(ThemeDB.fallback_font, Vector2(-112, -83), display_title, HORIZONTAL_ALIGNMENT_CENTER, 224.0, 13, Color(aura.r, aura.g, aura.b, 0.82))
-        if spectral_tier >= 2:
-            draw_string(ThemeDB.fallback_font, Vector2(-112, -66), spectral_label, HORIZONTAL_ALIGNMENT_CENTER, 224.0, 10, spectral_accent)
+            var theta: float = time_counter*0.40 + float(i)*TAU/float(count)
+            var p: Vector2 = center + Vector2(cos(theta)*floor_extent*0.31,sin(theta)*floor_extent*0.13)
+            var tint: Color = spectral_color if i%2==0 else spectral_accent
+            tint.a = 0.34*flicker*minf(1.0,fx)
+            draw_circle(p,1.3,tint)
+        var glint: Color = aura
+        glint.a = 0.34*flicker*minf(1.0,fx)
+        draw_line(center+Vector2(-2,3),center+Vector2(2,3),glint,1.1,true)
+    # No automatic overhead name. Optional deliberate inspection with Alt,
+    # only while close and actually hovering this object.
+    if near_player and not Engine.is_editor_hint() and Input.is_physical_key_pressed(KEY_ALT) and get_local_mouse_position().distance_to(center)<maxf(25.0,floor_extent*0.5):
+        var label: String = display_title.capitalize()
+        var width: float = minf(240.0,ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x+12.0)
+        draw_style_box(_inspection_style(),Rect2(-width*0.5,-floor_extent*0.42-30.0,width,17.0))
+        draw_string(ThemeDB.fallback_font,Vector2(-width*0.5+4.0,-floor_extent*0.42-18.0),label,HORIZONTAL_ALIGNMENT_CENTER,width-8.0,10,aura)
+
+var inspection_style: StyleBoxFlat
+func _inspection_style() -> StyleBoxFlat:
+    if inspection_style == null:
+        inspection_style = StyleBoxFlat.new()
+        inspection_style.bg_color = Color(0.10,0.08,0.13,0.88)
+        inspection_style.set_corner_radius_all(3)
+    return inspection_style

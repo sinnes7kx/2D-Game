@@ -20,7 +20,7 @@ func set_open(value: bool) -> void:
 		shape.set_deferred("disabled", open)
 	# The switch is a real treasure mechanism, not merely a decorative light.
 	# Any linked optional chest is interactable only when the seal is released.
-	var chest: Node = get_node_or_null(chest_path)
+	var chest: Node = get_node_or_null(chest_path) if not chest_path.is_empty() else null
 	if chest != null and not Engine.is_editor_hint():
 		if open and not bool(chest.get("opened")):
 			chest.add_to_group("interactable")

@@ -34,6 +34,8 @@ const ROOMS = {
 	"moonthorn_woods": "res://scenes/rooms/moonthorn_woods.tscn",
 	"weeping_brook": "res://scenes/rooms/weeping_brook.tscn",
 	"briar_hollow": "res://scenes/rooms/briar_hollow.tscn",
+	"briarbound_sanctuary": "res://scenes/rooms/briarbound_sanctuary.tscn",
+	"silent_sacristy": "res://scenes/rooms/silent_sacristy.tscn",
 	"reliquary_path": "res://scenes/rooms/reliquary_path.tscn",
 	"blackbrick_court": "res://scenes/rooms/blackbrick_court.tscn",
 	"ashen_causeway": "res://scenes/rooms/ashen_causeway.tscn",
@@ -261,6 +263,8 @@ const ROOM_TITLES = {
 	"moonthorn_woods": "MOONTHORN WOODS",
 	"weeping_brook": "WEEPING BROOK",
 	"briar_hollow": "BRIAR HOLLOW CROSSROADS",
+	"briarbound_sanctuary": "BRIARBOUND SANCTUARY",
+	"silent_sacristy": "THE SILENT SACRISTY",
 	"reliquary_path": "FORGOTTEN RELIQUARY PATH",
 	"blackbrick_court": "BLACKBRICK COURT",
 	"ashen_causeway": "ASHEN CAUSEWAY",
@@ -638,6 +642,7 @@ func _bind_room() -> void:
 			node.call("restore_secret", inventory)
 	for node in room_view.get_node("Gameplay/Carryables").get_children():
 		weights[node.name] = node
+		node.set_meta("creative_weight_room", room_view.get_node("Gameplay").get_instance_id())
 	for node in room_view.get_node("Gameplay/Memories").get_children():
 		memories[node.name] = node
 	beam = room_view.get_node_or_null("Gameplay/Effects/LightPath") as Node2D
@@ -757,7 +762,7 @@ func _process(_delta: float) -> void:
 	elif current_target.is_in_group("v132_relic_attunement"):
 		ui.set_prompt("E  ATTUNE EQUIPPED RARE RELIC")
 	elif current_target.is_in_group("world_loot"):
-		ui.set_prompt("E  COLLECT " + str(current_target.get("display_title")))
+		ui.set_prompt("E  COLLECT")
 	elif current_target.is_in_group("v127_spell_reliquary"):
 		ui.set_prompt("E  READ RELIC INSCRIPTION")
 	elif current_target.is_in_group("moonfall_shrine"):
