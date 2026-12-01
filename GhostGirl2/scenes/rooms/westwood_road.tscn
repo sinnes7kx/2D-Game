@@ -344,3 +344,13 @@ script = ExtResource("portal")
 destination = "willowfen_marsh"
 interaction_name = "Descend to Willowfen Marsh"
 opened = true
+
+[node name="From_alderfall_brook" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1420, 690)
+
+[node name="alderfall_brook" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1420, 500)
+script = ExtResource("portal")
+destination = "alderfall_brook"
+interaction_name = "Follow the alder path to the brook"
+opened = true

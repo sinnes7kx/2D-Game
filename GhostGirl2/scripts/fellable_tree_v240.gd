@@ -18,6 +18,7 @@ var landing_length: float = 175.0
 var tether_preview: bool = false
 var preview_direction: Vector2 = Vector2.LEFT
 var preview_length: float = 175.0
+signal fall_landed(tree: StaticBody2D)
 const IMPACT_TIME: float = 0.72
 const IMPACT_RADIUS: float = 38.0
 
@@ -104,6 +105,7 @@ func _physics_process(delta: float) -> void:
 				probe.exclude = [get_rid()]
 				if closest.is_equal_approx(point) or get_world_2d().direct_space_state.intersect_ray(probe).is_empty():
 					candidate.call("hit", 28.0, 0.85)
+		fall_landed.emit(self)
 	queue_redraw()
 
 func _draw() -> void:

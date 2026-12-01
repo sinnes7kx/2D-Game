@@ -51,6 +51,7 @@ quick_tests=(
   v238_bow_dagger_forge_smoke.gd
   v242_hearth_road_smoke.gd
   living_woodland_smoke.gd
+  creative_river_smoke.gd
   quiet_world_detail_smoke.gd
   veiled_gardens_smoke.gd
   exploration_breakables_smoke.gd

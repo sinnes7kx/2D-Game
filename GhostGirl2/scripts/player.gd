@@ -208,6 +208,10 @@ var relic_spin_hits_v288: Dictionary = {}
 var relic_cooldowns_v288: Dictionary = {}
 const SERAPH_V292 = preload("res://scripts/seraph_descent_v292.gd")
 var seraph_item_v292: GhostItemInstance
+# Only the authored creative river uses this additional collision layer.
+const CREATIVE_RIVER_MASK: int = 64
+var creative_river_air: Node2D
+var creative_river_origin: Vector2 = Vector2.ZERO
 var seraph_age_v292: float = 0.0
 var seraph_axis_v292: Vector2 = Vector2.DOWN
 var seraph_hits_v292: int = 0
@@ -1648,6 +1652,8 @@ func _begin_seraph_v292(item: GhostItemInstance) -> void:
 	if attack_time_left>0.0 or jump_time_left>0.0 or dodge_time_left>0.0 or thrown_weapon_busy_v273() or rose_hook.is_pulling_player() or hook_gesture_left>0.0 or is_throwing:
 		return
 	seraph_item_v292=item
+	creative_river_air=get_tree().get_first_node_in_group("creative_river_crossing") as Node2D
+	creative_river_origin=global_position
 	seraph_age_v292=0.0
 	seraph_hits_v292=0
 	seraph_axis_v292=_combat_aim_direction().normalized()
@@ -1673,6 +1679,9 @@ func _begin_seraph_v292(item: GhostItemInstance) -> void:
 func _clear_seraph_v292() -> void:
 	if seraph_item_v292==null:
 		return
+	if is_instance_valid(creative_river_air) and creative_river_air.is_inside_tree():
+		creative_river_air.call("finish_airborne", self, creative_river_origin)
+	creative_river_air=null
 	seraph_item_v292=null
 	seraph_hits_v292=0
 	seraph_age_v292=0.0
@@ -1691,9 +1700,14 @@ func _advance_seraph_v292(delta: float) -> void:
 	var before: float = seraph_age_v292
 	seraph_age_v292=minf(SERAPH_V292.DURATION,before+delta)
 	stamina_recovery_left=STAMINA_RECOVERY_WAIT
-	# A physical movement skill: keep all solid collision masks enabled.
+	# The genuine airborne skill can pass this authored river surface, never masonry.
+	# Restore the normal mask immediately after each real movement step.
 	velocity=seraph_axis_v292*SERAPH_V292.speed_at(seraph_age_v292)
+	var original_mask: int=collision_mask
+	if is_instance_valid(creative_river_air) and creative_river_air.is_inside_tree():
+		collision_mask &= ~CREATIVE_RIVER_MASK
 	move_and_slide()
+	collision_mask=original_mask
 	if before<SERAPH_V292.TURN and seraph_age_v292>=SERAPH_V292.TURN:
 		_play_action_frames(AIR_V203.air_name("attack_seraph_scythe_heavy_"+facing_name),SERAPH_V292.DURATION-SERAPH_V292.TURN)
 	if seraph_hits_v292==0 and seraph_age_v292>=SERAPH_V292.RISE_HIT:
