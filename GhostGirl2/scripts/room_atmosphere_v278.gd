@@ -68,6 +68,12 @@ static func detail_strength(key: String,quality: int,amount: float) -> float:
 static func profile(key: String) -> Dictionary:
 	if key in ["lanternhaven_east_house","lanternhaven_east_loft","lanternhaven_east_cellar"]:
 		return {"ink":Color("a58e93"),"far":0.0,"near":0.0,"drift":0.0}
+	if key=="willowfen_marsh":
+		return {"ink":Color("738e91"),"far":0.095,"near":0.035,"drift":3.8}
+	if key=="hollow_bell_abbey":
+		return {"ink":Color("9b8998"),"far":0.055,"near":0.018,"drift":2.2}
+	if key=="starless_orchard":
+		return {"ink":Color("81778d"),"far":0.075,"near":0.026,"drift":2.9}
 	if key=="drowned_rose_reliquary":
 		return {"ink":Color("858ba7"),"far":0.095,"near":0.035,"drift":3.2}
 	if key=="hollow_veil_moor":

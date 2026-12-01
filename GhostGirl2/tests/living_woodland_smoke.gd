@@ -42,5 +42,36 @@ func _verify() -> void:
         assert(animal.position.x>400.0 and animal.position.x<2550.0)
         assert(animal.position.y>700.0 and animal.position.y<950.0)
     road.free()
+    # Deterministic behavior tests, with no dependency on real player input.
+    for kind in ["crow", "hare", "fox", "moth"]:
+        var animal: Node2D = CRITTER.new()
+        animal.set("species", kind)
+        animal.set("wander_radius", 32.0)
+        animal.set("wander_speed", 1.0)
+        root.add_child(animal)
+        animal.set_process(false)
+        animal.call("advance_behavior", 0.1, 0.0, Vector2.RIGHT)
+        assert(animal.get("behavior") == "flee")
+        assert(animal.position.x > 0.0)
+        for i in range(50):
+            animal.call("advance_behavior", 0.1, 0.0, Vector2.RIGHT)
+            assert(animal.position.length() <= 32.001)
+        if kind == "crow":
+            assert(float(animal.get("flight")) > 0.95)
+        animal.call("advance_behavior", 0.1, CRITTER.alert_radius(kind) + 10.0, Vector2.RIGHT)
+        assert(animal.get("behavior") == "flee")
+        for i in range(100):
+            animal.call("advance_behavior", 0.1, INF, Vector2.ZERO)
+        assert(animal.get("behavior") != "flee")
+        assert(animal.position.length() <= 32.001)
+        assert(is_zero_approx(float(animal.get("flight"))))
+        animal.set("behavior", "rest")
+        animal.set("behavior_left", 4.0)
+        var at: Vector2 = animal.position
+        animal.call("advance_behavior", 0.1, INF, Vector2.ZERO)
+        assert(animal.position.is_equal_approx(at))
+        animal.free()
+    assert(CRITTER.pace("hare", "flee") > CRITTER.pace("hare", "roam"))
+    assert(CRITTER.pace("fox", "forage") < CRITTER.pace("fox", "roam"))
     print("PASS: bounded Westwood wildlife, raster atlas contract and sparse bird audio")
     quit(0)

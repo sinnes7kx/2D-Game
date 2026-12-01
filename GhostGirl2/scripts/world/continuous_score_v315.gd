@@ -21,7 +21,7 @@ static func is_town(key: String) -> bool:
 static func track_for(key: String) -> String:
 	if is_town(key):
 		return "town"
-	if key in ["hollow_veil_moor","moonthorn_woods","briar_hollow"]:
+	if key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","willowfen_marsh","starless_orchard"]:
 		return "woods"
 	return "exploration"
 

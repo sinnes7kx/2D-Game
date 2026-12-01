@@ -4,6 +4,8 @@ const FRAMES = preload("res://scripts/town_resident_frames_v319.gd")
 const RESIDENT_ART = preload("res://scripts/town_resident_v317.gd")
 const MARKET = preload("res://scripts/town_market_v323.gd")
 const ENCOUNTERS = preload("res://scripts/town_encounter_library_v324.gd")
+const WORK = preload("res://scripts/town_workstation_v321.gd")
+const SOCIAL = preload("res://scripts/town_encounter_director_v324.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -18,7 +20,14 @@ func _verify() -> void:
 		_fail("Traveling stock must have independent claims and seeds")
 		return
 	var travelers: Node = town.get_node("Gameplay/TravelingVisitors")
+	var traveler_art: Dictionary = {}
 	for npc in travelers.get_children():
+		var front: Texture2D = npc.get_node("Art").texture
+		for texture in [front, npc.get("side_art"), npc.get("back_art")]:
+			if texture == null or texture.get_size() != Vector2(128, 144) or traveler_art.has(texture.resource_path) or not texture.resource_path.ends_with("_visitor.svg"):
+				_fail("Traveler needs unique directional art")
+				return
+			traveler_art[texture.resource_path] = true
 		npc.set_physics_process(false)
 		if npc.is_in_group("interactable") or npc.collision_layer != 0:
 			_fail("Arriving traveler could be interacted with or block the road")
@@ -248,6 +257,10 @@ func _verify() -> void:
 		_fail("Encounter lock or work pause")
 		return
 	var before_event: Vector2 = left.position
+	director.call("_physics_process", 0.5)
+	if left.get("social_pose") == Vector2.ZERO or right.get("social_pose") == Vector2.ZERO:
+		_fail("Conversation must visibly animate both actors")
+		return
 	for i in range(10):
 		await physics_frame
 	if left.position.distance_to(before_event) > 0.01:
@@ -261,6 +274,12 @@ func _verify() -> void:
 		return
 	if director.get("recent_events").get("Edrin:Mirelle", []) != ["hearth_story"] or director.get("bonds").has("Edrin:Mirelle"):
 		_fail("Interrupted chatter must remember the line without changing the relationship")
+		return
+	if left.get("social_pose") != Vector2.ZERO or right.get("social_pose") != Vector2.ZERO:
+		_fail("Interrupted conversation left a social gesture active")
+		return
+	if SOCIAL.gesture_pose("argument", true, 0.5, 1.0).x <= SOCIAL.gesture_pose("gift", true, 0.5, 1.0).x or not SOCIAL.gesture_pose("gift", true, 0.0, 1.0).is_zero_approx():
+		_fail("Social gesture timing or distinctness")
 		return
 	left.set("conversation_left", 0.0)
 	director.set("global_cooldown_left", 0.0)
@@ -337,6 +356,31 @@ func _verify() -> void:
 	if gift.is_empty() or str(gift.get("prop", "")) != "tea" or not ENCOUNTERS.select(event_rng, "Yselle", "Vesper", "tea_for_friend").is_empty():
 		_fail("Gift selection or pair filtering")
 		return
+	# Work motion is purely visual and must clear when interaction takes over.
+	for kind in ["forge", "ledger", "fletcher", "relic"]:
+		var pose: Vector2 = WORK.activity_pose(kind, 0.17)
+		if absf(pose.x) > 0.06 or absf(pose.y) > 2.3 or pose.is_zero_approx():
+			_fail("Missing or excessive workstation gesture")
+			return
+	var worker: Node2D = residents.get_node("Mirelle")
+	worker.set_physics_process(false)
+	worker.position = worker.get("home")
+	worker.set("last_stop", 0)
+	worker.set("dwell_left", 5.0)
+	worker.set("moving", false)
+	worker.set("visitor_near", false)
+	worker.set("conversation_left", 0.0)
+	var worker_at: Vector2 = worker.position
+	worker.call("set_work_pose", 0, Vector2(0.02, 1.0))
+	worker.call("_animate", 0.1)
+	if worker.get("work_pose") != Vector2(0.02, 1.0) or worker.position != worker_at:
+		_fail("Work pose must not move collision origin")
+		return
+	worker.call("interact")
+	worker.call("_animate", 0.1)
+	if worker.get("work_pose") != Vector2.ZERO:
+		_fail("Interaction failed to clear work gesture")
+		return
 	var fountain: Node2D = town.get_node("Gameplay/Effects/FountainPhenomenonV325")
 	fountain.set_process(false)
 	if not bool(fountain.call("begin_event")) or bool(fountain.call("begin_event")) or fountain.is_in_group("interactable"):
@@ -346,6 +390,22 @@ func _verify() -> void:
 	if float(fountain.get("active_left")) != 0.0 or float(fountain.get("wait_left")) < 100.0:
 		_fail("Fountain event cleanup")
 		return
+	for mode in ["violet_lights", "silver_ripples", "ember_moths"]:
+		if not bool(fountain.call("begin_event", mode)) or fountain.get("mode") != mode or bool(fountain.call("begin_event", mode)):
+			_fail("Phenomenon mode or non-reentrancy")
+			return
+		fountain.call("_process", 14.0)
+		if fountain.get("mode") != "" or float(fountain.get("active_left")) != 0.0:
+			_fail("Phenomenon cleanup")
+			return
+	if bool(fountain.call("begin_event", "invalid")):
+		_fail("Unknown phenomenon accepted")
+		return
+	var last_mode: String = str(fountain.get("previous_mode"))
+	if not bool(fountain.call("begin_event")) or fountain.get("mode") == last_mode:
+		_fail("Automatic phenomenon repeated")
+		return
+	fountain.call("_process", 14.0)
 	var ash: Node2D = cats.get_node("Ash")
 	ash.set_physics_process(false)
 	var cat_guest: Node2D = Node2D.new()
