@@ -50,6 +50,7 @@ quick_tests=(
   v237_crossbow_forge_smoke.gd
   v238_bow_dagger_forge_smoke.gd
   v242_hearth_road_smoke.gd
+  exploration_breakables_smoke.gd
   v245_eight_direction_smoke.gd
   v247_diagonal_art_smoke.gd
   v250_weapon_mods_smoke.gd

@@ -29,6 +29,14 @@
 [ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer.png" id="coffer_art"]
 [ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="coffer_open_art"]
 
+[ext_resource type="Script" path="res://scripts/breakable_container_v241.gd" id="exploration_prop"]
+
+[sub_resource type="CircleShape2D" id="exploration_prop_shape"]
+radius = 24.0
+
+[sub_resource type="CircleShape2D" id="fragile_prop_shape"]
+radius = 15.0
+
 [sub_resource type="RectangleShape2D" id="col0"]
 size = Vector2(3072, 140)
 
@@ -351,3 +359,126 @@ chest_id = "v202_briar_bellstone_reward_claimed"
 loot_data = ExtResource("item_briar_wand")
 loot_seed = 202180
 guaranteed_quality = "rare"
+
+[node name="BreakableContainers" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Prop0" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1170, 1450)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "crate"
+durability = 8.0
+prop_seed = 3407
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop0"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop1" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1240, 1450)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "barrel"
+durability = 8.0
+prop_seed = 3408
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop1"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop2" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(600, 530)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "rubble"
+durability = 14.0
+prop_seed = 3409
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop2"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop3" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(670, 570)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "crate"
+durability = 8.0
+prop_seed = 3410
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop3"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop4" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(2510, 700)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "rubble"
+durability = 14.0
+prop_seed = 3411
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop4"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop5" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(2580, 700)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "barrel"
+durability = 8.0
+prop_seed = 3412
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop5"]
+shape = SubResource("exploration_prop_shape")
+
+[node name="Prop6" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1170, 1530)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "urn"
+durability = 5.0
+prop_seed = 3429
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop6"]
+shape = SubResource("fragile_prop_shape")
+
+[node name="Prop7" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(1240, 1530)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "bottle"
+durability = 2.0
+prop_seed = 3430
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop7"]
+shape = SubResource("fragile_prop_shape")
+
+[node name="Prop8" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(660, 510)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "urn"
+durability = 5.0
+prop_seed = 3431
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop8"]
+shape = SubResource("fragile_prop_shape")
+
+[node name="Prop9" type="StaticBody2D" parent="Gameplay/BreakableContainers"]
+position = Vector2(730, 570)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("exploration_prop")
+kind = "bottle"
+durability = 2.0
+prop_seed = 3432
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop9"]
+shape = SubResource("fragile_prop_shape")

@@ -30,6 +30,7 @@ func _verify() -> void:
         quit(1)
         return
     _verify_east_house(town)
+    _verify_home_interactions()
     for path in ["Gameplay/OathTree/Roots", "Gameplay/HearthBenchWest/SeatCollision", "Gameplay/HearthBenchEast/SeatCollision"]:
         if not town.get_node_or_null(path) is CollisionShape2D:
             push_error("Plaza landmark collision missing: " + path)
@@ -149,4 +150,41 @@ func _verify_east_house(town: Node2D) -> void:
             assert(neighbor.has_node("Portals/" + key))
             assert(neighbor.has_node("SpawnPoints/From_" + key))
             neighbor.free()
+        interior.free()
+
+func _verify_home_interactions() -> void:
+    var counts: Dictionary = {"lanternhaven_east_house": 3, "lanternhaven_east_loft": 3, "lanternhaven_east_cellar": 2}
+    for key in counts:
+        var interior: Node2D = HOUSE_ROOMS[key].instantiate()
+        root.add_child(interior)
+        var anchors: Node = interior.get_node("Gameplay/HomeInteractions")
+        var boundary: CollisionPolygon2D = interior.get_node("Collisions/Walls/Boundary")
+        assert(anchors.get_child_count() == counts[key])
+        for anchor in anchors.get_children():
+            assert(anchor.is_in_group("home_interaction") and anchor.is_in_group("interactable"))
+            assert(str(anchor.call("prompt_text")).begins_with("E  "))
+            assert(Geometry2D.is_point_in_polygon(anchor.position, boundary.polygon))
+            for decor in boundary.get_parent().get_children():
+                if decor != boundary:
+                    assert(not Geometry2D.is_point_in_polygon(anchor.position, decor.polygon))
+        if key == "lanternhaven_east_house":
+            var hearth: Node2D = anchors.get_node("Hearth")
+            var fireplace: Node2D = interior.get_node("Fireplace")
+            assert(fireplace.visible and fireplace.is_in_group("arrow_fire_source_v272"))
+            assert(hearth.call("prompt_text") == "E  DAMPEN FIRE")
+            hearth.call("interact")
+            assert(not fireplace.visible and not fireplace.is_in_group("arrow_fire_source_v272"))
+            assert(hearth.call("prompt_text") == "E  LIGHT FIRE")
+            hearth.call("interact")
+            assert(fireplace.visible and fireplace.is_in_group("arrow_fire_source_v272"))
+        elif key == "lanternhaven_east_loft":
+            assert(anchors.get_node("Bed").get("action") == "rest")
+        else:
+            var stash: Node2D = interior.get_node("Gameplay/Stashes/PantryStorage")
+            assert(stash.is_in_group("town_stash") and stash.is_in_group("interactable"))
+            assert(not stash.get("show_chest"))
+            assert(Geometry2D.is_point_in_polygon(stash.position, boundary.polygon))
+            for decor in boundary.get_parent().get_children():
+                if decor != boundary:
+                    assert(not Geometry2D.is_point_in_polygon(stash.position, decor.polygon))
         interior.free()
