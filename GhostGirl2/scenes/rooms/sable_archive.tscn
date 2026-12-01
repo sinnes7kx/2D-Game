@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet_detail"]
 [ext_resource type="Texture2D" path="res://assets/world/sable_archive_layout.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/world_critter_v202.gd" id="critter"]
@@ -320,3 +321,20 @@ script = ExtResource("motes")
 mote_count = 18
 intensity = 0.28
 z_index = 10
+
+[node name="QuietDetails" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="QuietDetail0" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1330, 1220)
+script = ExtResource("quiet_detail")
+kind = "book"
+detail_title = "A forgotten letter"
+remark = "The ink has faded. Only the words 'until we meet again' remain."
+
+[node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(2020, 1440)
+script = ExtResource("quiet_detail")
+kind = "book"
+detail_title = "An unfinished melody"
+remark = "A few musical notes survive at the edge of a blank page."

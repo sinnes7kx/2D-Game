@@ -1,5 +1,6 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet_detail"]
 [ext_resource type="Script" path="res://scripts/collectible_item.gd" id="treasure_script"]
 [ext_resource type="Resource" path="res://items/rosewing_mantle.tres" id="item_0"]
 [ext_resource type="Texture2D" path="res://assets/ui/treasure_wings.png" id="icon_0"]
@@ -297,3 +298,20 @@ position = Vector2(1740, 725)
 
 [node name="Bloom03" type="Marker2D" parent="AtmosphereV292"]
 position = Vector2(1050, 1220)
+
+[node name="QuietDetails" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="QuietDetail0" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(520, 1490)
+script = ExtResource("quiet_detail")
+kind = "flowers"
+detail_title = "The last roses"
+remark = "Their scent is faint, like a garden remembered in a dream."
+
+[node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1730, 1520)
+script = ExtResource("quiet_detail")
+kind = "bench"
+detail_title = "An empty bench"
+remark = "Someone once waited here. The stone is still warm."

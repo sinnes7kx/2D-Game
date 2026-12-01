@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet_detail"]
 [ext_resource type="Texture2D" path="res://assets/world/ironroot_catacombs_layout.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/world_critter_v202.gd" id="critter"]
@@ -334,3 +335,20 @@ script = ExtResource("motes")
 mote_count = 18
 intensity = 0.28
 z_index = 10
+
+[node name="QuietDetails" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="QuietDetail0" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1130, 1440)
+script = ExtResource("quiet_detail")
+kind = "candle"
+detail_title = "A remembrance"
+remark = "The tiny flame reveals a name worn almost smooth."
+
+[node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1710, 1600)
+script = ExtResource("quiet_detail")
+kind = "flowers"
+detail_title = "A pale offering"
+remark = "A single rose rests where someone was loved."
