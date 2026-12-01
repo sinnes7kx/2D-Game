@@ -320,3 +320,12 @@ script = ExtResource("quiet_detail")
 kind = "flowers"
 detail_title = "Moonlit blossoms"
 remark = "A pale flower bends toward the water, though there is no wind."
+[node name="From_moonlace_terrace" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2630, 850)
+
+[node name="moonlace_terrace" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(2840, 850)
+script = ExtResource("portal")
+destination = "moonlace_terrace"
+interaction_name = "Follow the path to Moonlace Terrace"
+opened = true

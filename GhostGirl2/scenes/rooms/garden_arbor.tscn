@@ -315,3 +315,12 @@ script = ExtResource("quiet_detail")
 kind = "bench"
 detail_title = "An empty bench"
 remark = "Someone once waited here. The stone is still warm."
+[node name="From_veiled_rose_gardens" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(650, 1500)
+
+[node name="veiled_rose_gardens" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(430, 1500)
+script = ExtResource("portal")
+destination = "veiled_rose_gardens"
+interaction_name = "Explore the Veiled Rose Gardens"
+opened = true
