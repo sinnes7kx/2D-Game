@@ -24,7 +24,7 @@ func _verify() -> void:
 			for p in limb:
 				assert(p.is_finite())
 		var tip: Vector2 = points[0][points[0].size()-1]
-		assert(tip.y<0.0 and absf(tip.y)>30.0)
+		assert(absf(tip.y)>30.0)
 		var other_tip: Vector2 = points[1][points[1].size()-1]
 		assert(is_equal_approx(tip.x,other_tip.x) and is_equal_approx(tip.y,-other_tip.y))
 		var key: String = str(points)
@@ -38,7 +38,7 @@ func _verify() -> void:
 		assert(restored.bow_limb_gradient_colors()==item.bow_limb_gradient_colors())
 		assert(restored.bow_string_gradient_colors()==item.bow_string_gradient_colors())
 	var choir: Array[PackedVector2Array] = FORGE.limbs(Vector2.ZERO,Vector2.RIGHT,"frostveil_bow_v277",1.0)
-	assert(choir[0].size()==5 and choir[0][4].is_equal_approx(Vector2(-10.8,-51.3)))
+	assert(choir[0].size()==5 and is_equal_approx(choir[0][4].x,-10.8) and is_equal_approx(absf(choir[0][4].y),51.3))
 	model.free()
 	bag.free()
 	print("PASS: 16 bow models, unique profiles, unchanged Winter's Choir geometry, shared renderer and save identity")

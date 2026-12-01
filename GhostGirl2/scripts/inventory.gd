@@ -1497,6 +1497,11 @@ func set_exhibition(item: GhostItemInstance, slot: int, persist: bool = true) ->
 func wear_ethereal(item: GhostItemInstance, persist: bool = true) -> bool:
 	if item == null or not contents.has(item) or not item.ethereal or item.is_broken():
 		return false
+	var previous_durability: int = item.durability
+	var previous_contents: Array[GhostItemInstance] = contents.duplicate()
+	var previous_positions: Array[Vector2i] = grid_positions.duplicate()
+	var previous_equipment: Dictionary = equipment.duplicate()
+	var previous_recovery: Array[Dictionary] = unresolved_backpack.duplicate(true)
 	var broke: bool = item.wear_once()
 	if broke:
 		var index: int = contents.find(item)
@@ -1511,10 +1516,16 @@ func wear_ethereal(item: GhostItemInstance, persist: bool = true) -> bool:
 				# Keep the exact broken relic in the existing recovery stream.
 				unresolved_backpack.append(_serialize_item(item, EQUIPPED_POSITION))
 				_remove_item_at(index)
+	if persist and not _commit_inventory_edit():
+		item.durability = previous_durability
+		contents = previous_contents
+		grid_positions = previous_positions
+		equipment = previous_equipment
+		unresolved_backpack = previous_recovery
+		return false
+	if broke:
 		equipment_changed.emit()
 	contents_changed.emit()
-	if persist:
-		save_game()
 	return broke
 
 # Roll a natural weapon once, before showing it on the ground. No inventory mutation.

@@ -56,16 +56,32 @@ func _verify() -> void:
 	var full: FixtureInventory = FixtureInventory.new()
 	var heavy: GhostItemInstance = _put(full,REAPER,51203,Vector2i(0,0))
 	assert(full.equip_at(0))
-	var filler: GhostItemData = GhostItemData.new()
-	filler.inventory_width=1
-	filler.inventory_height=1
-	filler.item_id="test_filler"
+	var filler: GhostItemData = preload("res://items/moon_gem.tres")
+	assert(full.get_item_size(GhostItemGenerator.create(filler,51210,"normal"))==Vector2i.ONE)
 	for y in range(full.GRID_ROWS):
 		for x in range(full.GRID_COLUMNS):
 			_put(full,filler,60000+y*full.GRID_COLUMNS+x,Vector2i(x,y))
 	assert(not full.unequip("sword"))
 	assert(full.get_equipped("sword")==heavy)
 	assert(full.get_position(0)==Vector2i(-1,-1))
+	var full_reload: FixtureInventory = FixtureInventory.new()
+	assert(full_reload._restore_save_data(full._build_save_data()))
+	assert(full_reload.contents.size()==67 and full_reload.unresolved_backpack.is_empty())
+	assert(full_reload.get_equipped("sword").cosmetic_uid==heavy.cosmetic_uid)
+	assert(not full_reload.unequip("sword"))
+	full_reload.free()
+	heavy.ethereal=true
+	heavy.max_durability=1
+	heavy.durability=1
+	full.allow_write=false
+	assert(not full.wear_ethereal(heavy) and heavy.durability==1)
+	assert(full.get_equipped("sword")==heavy and full.unresolved_backpack.is_empty())
+	full.allow_write=true
+	assert(full.wear_ethereal(heavy))
+	assert(full.get_equipped("sword")==null and full.contents.size()==66)
+	assert(full.unresolved_backpack.size()==1)
+	assert(full.unresolved_backpack[0]["cosmetic_uid"]==heavy.cosmetic_uid)
+	assert(full.unresolved_backpack[0]["durability"]==0)
 	var swap: FixtureInventory = FixtureInventory.new()
 	var original: GhostItemInstance = _put(swap,REAPER,51204,Vector2i(0,0))
 	assert(swap.equip_at(0))
