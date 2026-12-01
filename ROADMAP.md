@@ -4,15 +4,41 @@
 >
 > **This is the canonical product-priority document for the repository.** See [AGENTS.md](AGENTS.md) for instructions to coding agents.
 
-_Last updated: 2026-11-30 · Godot 4 · living design and delivery plan, not a claim of completion or a release-date promise._
+_Last updated: 2026-12-01 · Godot 4 · living design and delivery plan, not a claim of completion or a release-date promise._
 
 ## Owner-approved 4.0 development direction (2026-11-30; revised priorities)
 
 The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains the detailed approved development plan. It supplements this canonical master roadmap and retains the collection-first north star, save integrity, seeded rarity, approachable PvE, showcasing, secure future trading and optional competitive track. It does not erase historical plans or declare pending source/asset work complete.
 
-**Latest owner-directed sequence: finish existing UI → genuine textured environmental/HUD/item artwork → walkable town-house interiors → subsequent RPG milestones.**
+**Latest owner-directed sequence (2026-12-01): actual explorable areas and meaningful activities first, with melancholic artistic ambience as a permanent requirement and continuous P0 safeguards.** The previous UI/texture/housing-first sequence below is historical where it conflicts with this instruction. Collection-first product goals remain unchanged.
+
+### Permanent atmosphere and curiosity principles (owner confirmed)
+
+- Music with emotion: original, memorable slow piano notes and melodies, delicate strings, distant bells, gentle transitions and meaningful silence. Avoid incessant busy music. Preserve independent music/ambience controls and regional musical identity.
+- Environmental storytelling: forgotten letters, abandoned belongings, candles, memorials and traces of previous lives. Keep observations short, understated and optional.
+- Reward curiosity: E should respond naturally to interesting nearby objects even when no prompt or quest marker is present. Use forgiving close-range selection, preserve priority of normal doors/loot/NPCs, and keep hidden interactions local and unobstructed. Some discoveries offer only a beautiful moment, not XP or equipment.
+- Living scenery: wind, rain, ripples/reflections, moving foliage, drifting petals, wildlife and selective lighting; avoid excessive particles, noise, screen clutter or blocked combat readability.
+- Rare memorable moments: occasional supernatural events and unexpected discoveries, not guaranteed spectacles every visit. Keep presentation RNG separate from loot, prevent event spam and clean up on leaving rooms.
+- Artistic consistency: original painterly gothic environments, melancholic dark-fairytale atmosphere, restrained UI and effects, approved Ghost Girl appearance preserved. Original SVG layouts are a first pass, not finished painted art. Keep distinct compositions, editor-editable geometry and low-spec performance.
+
+### Immediate content-first development queue (owner-directed)
+
+**Priority now: actual areas and things to do in them.** Atmosphere is an enduring design requirement, not a separate polish-only milestone that delays playable exploration. Bundle interconnected work into substantial region updates with fewer PRs.
+
+1. Complete coherent regional routes: larger genuinely walkable outdoor areas, distinct indoor dungeons, branches, landmarks, optional secret chambers, shortcuts and reciprocal exits. Existing routes and saves remain intact.
+2. Populate both existing and new regions with meaningful activities: exploration puzzles, object pulling/rose-hook traversal, environmental switches, breakables, multi-solution secrets, rare encounters, and short optional tasks with tangible outcomes. Use the existing systems where possible; create new mechanics when they add actual play.
+3. Give locations a purpose: accessible farming circuits, region-specific encounter/loot opportunities, save-safe one-time treasure, rest points, optional lore and rewards worth discovering. Keep seeded rarity honest, avoid guaranteed inflation, and never require high-skill combat for everyday collecting.
+4. Add distinctive optional mini-dungeons, minibosses and bosses with readable counterplay, alternate approaches and replayable activities. Maintain peaceful spaces and opportunities to enjoy the scenery; don't fill every room with enemies.
+5. Connect revisits to meaningful discovery: shortcuts opened, optional clues, rare variants, rotating events and repeatable challenges. Separate one-time rewards from repeatable sources; preserve rollback and existing item identity.
+6. Apply atmosphere and art within each region milestone; prioritize genuinely playable routes, activities and original assets over isolated NPC/UI/cosmetic tweaks. Fix blocking runtime/import/save issues immediately; defer nonblocking UI, character/combo, XP/talent and housing-only expansion until content milestones warrant them.
+
+**Region acceptance:** each substantial update should demonstrate reachable new or enriched space, at least one meaningful activity beyond crossing a room, a clear reason to explore/revisit, distinct art direction, accessible exits and preserved saves. Report actual assets, registered tests, runtime/visual/audio acceptance and remaining limitations separately. Do not equate source/geometry checks with a playable release. No fixed area count, release date or balance values are implied.
+
+**Current integration checkpoint (2026-12-01):** #253 Western Expansion and #254 Eastern Depths are merged (seven added room scenes; runtime/painted-art acceptance still open). #255 Veiled Rose District (four further rooms) and #256 Quiet Melodies & Environmental Discovery (three synthesized piano tracks, twenty unmarked interactions) are open drafts, not shipped. Integrate and verify them before claiming their content is available; preserve their independent changes when reconciling shared roadmap/source edits.
 
 **Housing showcase revision (latest owner decision):** retire the standalone collection vault/showcase screen; player-owned houses will eventually provide personal display rooms, furniture and item showcases. Physical town stash is ordinary storage, not a showcase destination. Keep legacy vault save records, existing display assignments, favorites, locks, unresolved items and transfer safety. Current public displays remain inspectable only. No housing or global ownership system is implemented. Historical collection-vault plans below are superseded where they conflict with this direction. P0 save, import and runtime safeguards remain continuous release gates, not deferred bugs. The detailed roadmap distinguishes source-present and verified work.
+
+The historical version-window table is retained for planning context; the content-first queue above controls immediate work and may bring exploration forward ahead of the old windows.
 
 | Target | Primary focus |
 | --- | --- |
@@ -398,7 +424,7 @@ The active Godot project is **`GhostGirl2/`**, not the repository root. File nam
 | **M5 · Competitive mastery (P2–P3)** | Optional Bloodborne-style challenges and verified top lists | Deep endgame for skilled players | Fair rules, legitimate runs, separate ranking categories |
 | **M6 · Living world (P3)** | More original areas, unique sources, encounters, long-term seasons | Expands item stories sustainably | No economy breakage or save regressions |
 
-Order is directional. A small polished slice may combine adjacent stages. **Do not skip M0**, and do not announce tradeable online scarcity until M4's authentication and ownership rules exist.
+Order is directional. A small polished slice may combine adjacent stages. The owner-directed current implementation focus is M3/M6 exploration and repeatable activities, with atmosphere built in, while preserving all collector safeguards and product goals. **Do not skip M0**, and do not announce tradeable online scarcity until M4's authentication and ownership rules exist.
 
 ---
 

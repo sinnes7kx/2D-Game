@@ -1,6 +1,6 @@
 # Ghost Girl — Road to 4.0
 
-**Owner-approved development direction · 2026-11-30**
+**Owner-approved development direction · updated 2026-12-01**
 
 This is the official forward-looking RPG expansion plan linked from the canonical [Master Development Roadmap](../../ROADMAP.md). It supplements, rather than replaces, the collection-first mission, prior milestones, item identity rules and release gates. Follow [AGENTS.md](../../AGENTS.md) and existing architecture documentation before implementation.
 
@@ -14,7 +14,31 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 
 ## Immediate delivery order — owner revision
 
-**Finish the existing UI first; then replace remaining flat environmental, HUD and item artwork with genuinely detailed textured raster assets; then expand walkable town-house interiors.** This is the latest owner-directed sequence, superseding the earlier texture-first ordering. Keep asset integration, save safety, import/runtime reliability and performance continuous; fix blocking failures immediately. Retain the merged town and twinblade work, but defer new combo prototypes, character sprites, XP and talent expansion until these visual/UI priorities are satisfied.
+**Build actual explorable areas and meaningful things to do next.** The owner confirmed the atmosphere and curiosity principles and shifted implementation priority away from isolated UI, NPC and cosmetic polish. This supersedes the earlier UI/texture/housing-first sequence as the immediate delivery order. Keep P0 save/import/runtime reliability, collection identity, asset integration and performance continuous; fix blockers immediately. Nonblocking refinements, new combo prototypes, XP/talents and housing-only work remain planned but are not the current focus.
+
+### Permanent atmosphere and curiosity principles (owner confirmed)
+
+- Music with emotion: original, memorable slow piano notes and melodies, delicate strings, distant bells, gentle transitions and meaningful silence. Avoid incessant busy music. Preserve independent music/ambience controls and regional musical identity.
+- Environmental storytelling: forgotten letters, abandoned belongings, candles, memorials and traces of previous lives. Keep observations short, understated and optional.
+- Reward curiosity: E should respond naturally to interesting nearby objects even when no prompt or quest marker is present. Use forgiving close-range selection, preserve priority of normal doors/loot/NPCs, and keep hidden interactions local and unobstructed. Some discoveries offer only a beautiful moment, not XP or equipment.
+- Living scenery: wind, rain, ripples/reflections, moving foliage, drifting petals, wildlife and selective lighting; avoid excessive particles, noise, screen clutter or blocked combat readability.
+- Rare memorable moments: occasional supernatural events and unexpected discoveries, not guaranteed spectacles every visit. Keep presentation RNG separate from loot, prevent event spam and clean up on leaving rooms.
+- Artistic consistency: original painterly gothic environments, melancholic dark-fairytale atmosphere, restrained UI and effects, approved Ghost Girl appearance preserved. Original SVG layouts are a first pass, not finished painted art. Keep distinct compositions, editor-editable geometry and low-spec performance.
+
+### Immediate content-first development queue (owner-directed)
+
+**Priority now: actual areas and things to do in them.** Atmosphere is an enduring design requirement, not a separate polish-only milestone that delays playable exploration. Bundle interconnected work into substantial region updates with fewer PRs.
+
+1. Complete coherent regional routes: larger genuinely walkable outdoor areas, distinct indoor dungeons, branches, landmarks, optional secret chambers, shortcuts and reciprocal exits. Existing routes and saves remain intact.
+2. Populate both existing and new regions with meaningful activities: exploration puzzles, object pulling/rose-hook traversal, environmental switches, breakables, multi-solution secrets, rare encounters, and short optional tasks with tangible outcomes. Use the existing systems where possible; create new mechanics when they add actual play.
+3. Give locations a purpose: accessible farming circuits, region-specific encounter/loot opportunities, save-safe one-time treasure, rest points, optional lore and rewards worth discovering. Keep seeded rarity honest, avoid guaranteed inflation, and never require high-skill combat for everyday collecting.
+4. Add distinctive optional mini-dungeons, minibosses and bosses with readable counterplay, alternate approaches and replayable activities. Maintain peaceful spaces and opportunities to enjoy the scenery; don't fill every room with enemies.
+5. Connect revisits to meaningful discovery: shortcuts opened, optional clues, rare variants, rotating events and repeatable challenges. Separate one-time rewards from repeatable sources; preserve rollback and existing item identity.
+6. Apply atmosphere and art within each region milestone; prioritize genuinely playable routes, activities and original assets over isolated NPC/UI/cosmetic tweaks. Fix blocking runtime/import/save issues immediately; defer nonblocking UI, character/combo, XP/talent and housing-only expansion until content milestones warrant them.
+
+**Region acceptance:** each substantial update should demonstrate reachable new or enriched space, at least one meaningful activity beyond crossing a room, a clear reason to explore/revisit, distinct art direction, accessible exits and preserved saves. Report actual assets, registered tests, runtime/visual/audio acceptance and remaining limitations separately. Do not equate source/geometry checks with a playable release. No fixed area count, release date or balance values are implied.
+
+**Current integration checkpoint (2026-12-01):** #253 Western Expansion and #254 Eastern Depths are merged (seven added room scenes; runtime/painted-art acceptance still open). #255 Veiled Rose District (four further rooms) and #256 Quiet Melodies & Environmental Discovery (three synthesized piano tracks, twenty unmarked interactions) are open drafts, not shipped. Integrate and verify them before claiming their content is available; preserve their independent changes when reconciling shared roadmap/source edits.
 
 ### Existing town milestone — retain and verify during foundation work
 
@@ -32,9 +56,9 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 - [ ] Finish the four open event categories in small, testable increments; exercise arrival/departure, repeat prevention, player interruption, room changes, and NPC path clearance.
 - [ ] Preserve earlier four event categories and the existing merchant/collection safeguards; do not mark a feature finished from a source commit alone.
 - [ ] Scale NPC art slightly smaller relative to Ghost Girl so the residents feel naturally proportioned to her. Verify feet anchors, y-sort, interactions and collision independently of visual scale; no arbitrary changes to player size.
-- [ ] After UI completion, continue the real-texture replacement milestone. Prioritize visible Lanternhaven props, furnishings and placeholder artwork, followed by HUD/item textures and the town interior kit; deliver actual artwork in the repository.
+- [ ] Retain the real-texture replacement milestone and integrate original painterly artwork with each region expansion. Remaining Lanternhaven props, furnishings, HUD/item textures and the town interior kit remain planned; nonblocking work must not displace the current content-first queue.
 
-The numbered domain sections below retain their established identifiers for cross-reference; the updated release table at the end controls implementation order.
+The numbered domain sections below retain their established identifiers for cross-reference; the latest content-first queue above controls immediate implementation order. The version table at the end retains historical planning windows.
 
 ## 01 — Foundation and technical cleanup (continuous P0 safeguards)
 
@@ -48,7 +72,7 @@ The numbered domain sections below retain their established identifiers for cros
 - [ ] Expand automated regression coverage, isolated fixtures, local headless smoke/preflight and F5 acceptance tests; follow existing manual CI budget policy.
 - [ ] Keep integration branches based on current main; verify PR base, head, asset availability and merge status.
 
-## 02 — Visual overhaul and real textures (after UI completion)
+## 02 — Visual overhaul and real textures (ongoing within region milestones)
 
 - Owner art reference: use the detailed Lanternhaven amber streetlamp and dark gothic architecture/prop atlas as the visual quality and palette targets. Earlier bright pastel pink furniture/garden sheets are silhouette and prop-list references only, not the active palette. Prefer weathered dark wood, grey/violet stone, blackened iron, muted roses and selective warm candlelight. Do not equate programmatic shapes exported to PNG with finished painterly assets. Preserve existing approved art; replace remaining placeholders using genuinely detailed, original raster artwork with clean alpha, separated lighting where suitable, and measured anchors.
 - [ ] Audit HUD frames, skill icons, resource jewels, slot art, item and ground-loot icons against the same material direction. Keep dynamic meters, text, seeded weapon geometry, palette masks, glows and interaction state live rather than baking those into static art.
@@ -245,6 +269,6 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 | v3.96–3.99 | More original sound variety, performance profiling, refinement and full release acceptance |
 | **v4.0** | **Cohesive RPG release, subject to all release gates** |
 
-The version ranges are flexible planning windows, not a feature count, fixed deadline or promise. Prioritize a small collection-safe playable vertical slice. Immediate order: finish UI, then continue genuinely detailed environmental/HUD/item artwork, then add walkable town interiors. Defer further combo and new character-sprite work, XP and talent systems until these priorities are met. No visual expansion bypasses P0 save/import/runtime blockers. Performance and refinement run throughout. The latest owner instruction hides iLvl for now, preserving its future ALT-only design. Maintain existing master-roadmap safeguards; never treat unchecked items as shipped.
+The version ranges are flexible planning windows, not a feature count, fixed deadline or promise. Prioritize a small collection-safe playable vertical slice. Immediate order: build meaningful explorable regions, dungeons and activities, integrating original painterly art and the permanent atmosphere/curiosity principles. The prior UI-first order and version windows above are historical where they conflict. Defer nonblocking UI-only, combo, character-sprite, XP, talent and housing-only work until it supports the content-first queue. No visual expansion bypasses P0 save/import/runtime blockers. Performance and refinement run throughout. The latest owner instruction hides iLvl for now, preserving its future ALT-only design. Maintain existing master-roadmap safeguards; never treat unchecked items as shipped.
 
 Single-page follow-up: town stash has a direct page picker, Ctrl-click fallback to another fitting page, and Store all for unequipped non-quest items (one atomic save, rollback on failure, no destruction). Backpack sort also rolls back on failed writes. Added synthetic regression assertions; engine execution remains pending.
