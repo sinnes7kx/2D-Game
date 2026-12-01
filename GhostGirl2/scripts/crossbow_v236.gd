@@ -107,9 +107,13 @@ static func construction(profile: Dictionary, base: String) -> Dictionary:
 	var stocks: Array[float] = [18.0, 18.0, 15.0, 22.0]
 	return {"style": style, "width": widths[style] * clampf(float(profile.get("width_scale", 1.0)), 0.85, 1.15), "stock": stocks[style], "ornament": posmod(int(profile.get("ornament", 0)), 4), "wraps": clampi(int(profile.get("wrap_count", 4)), 3, 6), "sweep": [5.0, 7.0, 2.0, 4.0][style]}
 
+static func model_glow(look: Dictionary, glow_scale: float) -> float:
+	# Model strokes and the shared edge helper own their final alpha.
+	return maxf(0.0,glow_scale) if not look.is_empty() and FX_LEVEL.intensity>0.0 else 0.0
+
 static func draw_weapon(canvas: Node2D, grip: Vector2, tip: Vector2, profile: Dictionary, loaded: bool, base: String, cocking: float = 0.0, look: Dictionary = {}, colors: Array[Color] = [], phase: float = 0.0, glow_scale: float = 1.0) -> void:
 	var pigment: Color = profile.get("metal",Color.WHITE)
-	var glow: float = FX_LEVEL.intensity*0.80*glow_scale if not look.is_empty() else 0.0
+	var glow: float = model_glow(look,glow_scale)
 	if preload("res://scripts/weapon_models_v283.gd").draw_crossbow(canvas,base,grip,tip,loaded,cocking,pigment,glow,colors,look,phase):
 		return
 	var scale: float = weapon_scale(base)
@@ -183,7 +187,7 @@ static func _draw_local(canvas: Node2D, grip: Vector2, tip: Vector2, profile: Di
 	canvas.draw_polyline(cord,Color("282329"),1.4,true)
 	canvas.draw_polyline(cord,Color("bdb2be"),0.72,true)
 	if not look.is_empty() and not colors.is_empty() and FX_LEVEL.intensity > 0.0 and glow_scale>0.0:
-		FX.draw_edge(canvas, limbs, colors, look, phase, 0.85*glow_scale)
+		FX.draw_edge(canvas, limbs, colors, look, phase, glow_scale)
 		FX.draw_edge(canvas,cord,colors,look,phase,0.45*glow_scale,false)
 		FX.draw_edge(canvas,PackedVector2Array([grip+axis*5.0-n*1.05,tip-n*1.05]),colors,look,phase,0.55*glow_scale,false)
 		preload("res://scripts/weapon_particle_paths_v244.gd").draw_pattern(canvas, mount, n, Vector2(width + 4.0, 9.0), colors, look, phase,glow_scale)
