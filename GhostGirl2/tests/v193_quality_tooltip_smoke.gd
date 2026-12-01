@@ -1,6 +1,6 @@
 extends SceneTree
 const POPUP = preload("res://scenes/item_compare_popup.tscn")
-const ITEM = preload("res://scripts/item_rich_text.gd")
+const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 
 func _initialize() -> void:
     call_deferred("_verify")
@@ -17,9 +17,14 @@ func _verify() -> void:
     var template: GhostItemData = load("res://items/rosemirror_twinblade_v170.tres") as GhostItemData
     var item: GhostItemInstance = GhostItemGenerator.create(template, 193001, "set")
     node.call("display_item", item, null, true)
-    var frame: StyleBoxFlat = node.get_node("Columns/Current").get_theme_stylebox("panel") as StyleBoxFlat
-    if frame == null or not frame.border_color.is_equal_approx(item.quality_color()):
-        _fail("Border does not match quality color")
+    var frame: StyleBoxTexture = node.get_node("Columns/Current").get_theme_stylebox("panel") as StyleBoxTexture
+    var expected_metal: Color = Color("7c6347").lerp(item.quality_color(), 0.55)
+    var expected_frame: StyleBoxTexture = MATERIAL.panel_style(Color("100d12"), expected_metal, 12)
+    if frame == null or frame.texture != expected_frame.texture or not frame.modulate_color.is_equal_approx(expected_frame.modulate_color):
+        _fail("Painted frame does not use the quality tint")
+        return
+    if not title.get_theme_color("font_color").is_equal_approx(item.quality_color()):
+        _fail("Title does not match quality color")
         return
     if body.text.contains("—  ADVANCED  —"):
         _fail("Advanced header is still present")

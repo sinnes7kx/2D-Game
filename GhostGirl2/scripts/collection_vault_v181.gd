@@ -81,12 +81,8 @@ func _ready() -> void:
 	trim.top_level=true
 	trim.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	panel.add_child(trim)
-	var sync_trim: Callable = func() -> void:
-		trim.global_position=panel.global_position
-		trim.size=panel.size
-		trim.scale=panel.scale
-	panel.item_rect_changed.connect(sync_trim)
-	sync_trim.call_deferred()
+	panel.item_rect_changed.connect(_sync_storage_trim)
+	_sync_storage_trim.call_deferred()
 	var title: Label = Label.new()
 	header_title = title
 	title.text = "❦  THE COLLECTION VAULT"
@@ -280,10 +276,14 @@ func _fit_storage() -> void:
 	var fit: Dictionary=INPUT.centered_panel(get_viewport_rect().size,natural)
 	storage_panel.scale=Vector2.ONE*float(fit["scale"])
 	storage_panel.position=fit["position"]
-	if is_instance_valid(storage_trim):
-		storage_trim.global_position=storage_panel.global_position
-		storage_trim.size=storage_panel.size
-		storage_trim.scale=storage_panel.scale
+	_sync_storage_trim()
+
+func _sync_storage_trim() -> void:
+	if not is_instance_valid(storage_panel) or not is_instance_valid(storage_trim):
+		return
+	storage_trim.global_position=storage_panel.global_position
+	storage_trim.size=storage_panel.size
+	storage_trim.scale=storage_panel.scale
 
 func _set_grid_mode(value: bool) -> void:
 	grid_mode=(value or (town_storage_only and _unplaced_items().is_empty())) and _can_transfer()
