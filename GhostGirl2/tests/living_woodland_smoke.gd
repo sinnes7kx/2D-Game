@@ -10,6 +10,19 @@ func _verify() -> void:
     assert(CRITTER.valid_art_size(Vector2(512,288)))
     assert(not CRITTER.valid_art_size(Vector2(512,192)))
     assert(CRITTER.art_region(2,5)==Rect2(128,192,128,96))
+    assert(CRITTER.SHARED_ART.get_size()==Vector2(96,144))
+    var pose_image: Image=CRITTER.SHARED_ART.get_image()
+    var regions: Array[Rect2]=[]
+    for kind in ["crow","hare","fox","moth"]:
+        regions.append(CRITTER.painted_region(kind))
+    regions.append(CRITTER.painted_region("crow",true))
+    for pose in regions:
+        assert(pose.size==Vector2(48,48))
+        var crop: Image=pose_image.get_region(Rect2i(pose))
+        assert(crop.get_used_rect().has_area())
+        assert(crop.get_pixel(0,0).a<0.1)
+    assert(CRITTER.painted_region("crow")!=CRITTER.painted_region("crow",true))
+    assert(not CRITTER.painted_region("missing").has_area())
     assert(is_zero_approx(CRITTER.flight_height(0.0)))
     assert(is_equal_approx(CRITTER.flight_height(1.0),62.0))
     assert(CRITTER.flight_height(0.5)>0.0)
