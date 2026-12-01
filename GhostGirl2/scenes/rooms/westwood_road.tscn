@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://items/briar_wand.tres" id="loot"]
 [ext_resource type="Script" path="res://scripts/breakable_container_v241.gd" id="v241_prop"]
 
+[ext_resource type="Script" path="res://scripts/world_critter_v202.gd" id="road_critter"]
 [ext_resource type="Script" path="res://scripts/wilderness_ambience.gd" id="v242_motes"]
 [ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="v242_light"]
 [ext_resource type="Script" path="res://scripts/world/ground_footprints.gd" id="footprints"]
@@ -306,3 +307,30 @@ light_seed = 254
 position = Vector2(0, 8)
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("road_lantern")
+
+[node name="V202Wildlife" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="RoadCrowWest" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(900, 775)
+script = ExtResource("road_critter")
+species = "crow"
+wander_radius = 32.0
+
+[node name="RoadHare" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(1375, 850)
+script = ExtResource("road_critter")
+species = "hare"
+wander_radius = 28.0
+
+[node name="RoadCrowEast" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(2410, 780)
+script = ExtResource("road_critter")
+species = "crow"
+wander_radius = 30.0
+
+[node name="RoadFox" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(1865, 790)
+script = ExtResource("road_critter")
+species = "fox"
+wander_radius = 32.0

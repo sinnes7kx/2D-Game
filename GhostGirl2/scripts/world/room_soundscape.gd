@@ -7,6 +7,7 @@ const ROOT: String="res://assets/audio/ambience/"
 const FALLBACK_SCORE: String="res://assets/audio/lanterns_after_rain_v314.wav"
 const WOODLAND_BED=preload("res://assets/audio/wind_in_the_blackwood.wav")
 const WOODLAND_CUE=preload("res://assets/audio/blackwood_distant_branches.wav")
+const BIRD_CUE=preload("res://assets/audio/distant_gothic_bird_call.wav")
 var room_key: String=""
 var landmarks: Node2D
 var listener_actor: Node2D
@@ -70,7 +71,12 @@ func _has_scene_score() -> bool:
 	return false
 
 static func woodland_cue_allowed(key: String) -> bool:
-	return key in ["hollow_veil_moor","moonthorn_woods","briar_hollow"]
+	return key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","westwood_road","weeping_brook","lanternhaven"]
+
+static func cue_stream(key: String,index: int) -> AudioStream:
+	if key in ["lanternhaven","weeping_brook"] or posmod(index,3)==1:
+		return BIRD_CUE
+	return WOODLAND_CUE
 
 # No shared random stream: this never affects combat, loot or cosmetic RNG.
 static func cue_interval(key: String,index: int) -> float:
@@ -135,10 +141,11 @@ func _update_woodland_cue(delta: float,target: float,volume: float) -> void:
 	if target<=0.0 or not is_instance_valid(listener_actor):
 		woodland_cue.stop()
 		return
-	woodland_cue.volume_db=-4.0+volume
+	woodland_cue.volume_db=(-10.0 if woodland_cue.stream==BIRD_CUE else -4.0)+volume
 	cue_left=maxf(0.0,cue_left-maxf(delta,0.0))
 	if cue_left>0.0 or woodland_cue.playing:
 		return
+	woodland_cue.stream=cue_stream(room_key,cue_index)
 	woodland_cue.global_position=listener_actor.global_position+cue_offset(room_key,cue_index)
 	woodland_cue.pitch_scale=0.93+float(posmod(cue_index*7,15))*0.01
 	woodland_cue.play()

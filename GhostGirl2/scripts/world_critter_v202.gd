@@ -2,6 +2,11 @@
 extends Node2D
 ## Small, original gothic overworld wildlife: no loot, collisions or save writes.
 ## Editor-placed homes keep critters from spawning in walls or on the player.
+const PERF=preload("res://scripts/performance_profiles_v230.gd")
+# Optional original raster sheets: four 128x96 frames, rows idle/move/flight.
+# Absent or malformed art retains the existing fallback, never hides wildlife.
+const ART_DIR: String="res://assets/world/wildlife/"
+const CELL: Vector2i=Vector2i(128,96)
 @export_enum("moth", "hare", "crow", "fox") var species: String = "moth"
 @export_range(12.0, 110.0, 2.0) var wander_radius: float = 46.0
 @export_range(0.2, 1.8, 0.1) var wander_speed: float = 0.65
@@ -11,24 +16,51 @@ var offset: Vector2 = Vector2.ZERO
 var facing: float = 1.0
 var phase: float = 0.0
 var flee: float = 0.0
+var flight: float=0.0
+var art: Texture2D
+var elapsed: float=0.0
+var visitor: Node2D
 
 func _ready() -> void:
 	home = position
 	phase = float(posmod(name.hash(), 997)) / 997.0 * TAU
 	z_index = 6
+	var path: String=ART_DIR+species+".png"
+	if ResourceLoader.exists(path,"Texture2D"):
+		var candidate: Texture2D=load(path) as Texture2D
+		if candidate!=null and valid_art_size(candidate.get_size()):
+			art=candidate
 	set_process(true)
 
+static func valid_art_size(size: Vector2) -> bool:
+	return size==Vector2(512,288)
+
+static func flight_height(value: float) -> float:
+	return 62.0*smoothstep(0.0,1.0,clampf(value,0.0,1.0))
+
+static func art_region(row: int,frame: int) -> Rect2:
+	return Rect2(posmod(frame,4)*CELL.x,clampi(row,0,2)*CELL.y,CELL.x,CELL.y)
+
 func _process(delta: float) -> void:
+	elapsed+=delta
+	if not PERF.due(elapsed,PERF.ambient_hz()):
+		return
+	delta=elapsed
+	elapsed=0.0
 	time_alive += delta
 	if Engine.is_editor_hint():
 		queue_redraw()
 		return
-	var player: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
-	var nearby: bool = player != null and player.global_position.distance_to(global_position) < 115.0
+	if not is_instance_valid(visitor):
+		visitor=get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
+	var player: Node2D=visitor
+	var nearby: bool = is_instance_valid(player) and player.global_position.distance_to(global_position) < 115.0
+	if species=="crow":
+		flight=move_toward(flight,1.0 if nearby else 0.0,delta*(2.2 if nearby else 0.55))
 	flee = move_toward(flee, 1.0 if nearby else 0.0, delta * (1.8 if nearby else 0.65))
 	var t: float = time_alive * wander_speed + phase
 	var target: Vector2 = Vector2(sin(t * 0.84) * wander_radius, cos(t * 0.57) * wander_radius * 0.43)
-	if nearby and player != null:
+	if nearby and is_instance_valid(player):
 		target += (global_position - player.global_position).normalized() * flee * minf(35.0, wander_radius * 0.65)
 	target = target.limit_length(wander_radius)
 	offset = offset.lerp(target, minf(1.0, delta * 1.6))
@@ -40,6 +72,17 @@ func _draw() -> void:
 	var drift: float = sin(time_alive * 2.0 + phase)
 	var ink: Color = Color("483f4b")
 	var highlight: Color = Color("bbacc0")
+	var lift: float=flight_height(flight) if species=="crow" else (12.0 if species=="moth" else 0.0)
+	if art!=null:
+		var moving: bool=flee>0.15 or offset.length_squared()>4.0
+		var row: int=2 if species=="crow" and flight>0.12 else (1 if moving or species=="moth" else 0)
+		var frame: int=floori(time_alive*(8.0 if row>0 else 2.0))
+		var width: float=48.0 if species=="fox" else (30.0 if species=="moth" else 36.0)
+		var height: float=width*0.75
+		draw_set_transform(Vector2(0,-lift),0.0,Vector2(facing,1.0))
+		draw_texture_rect_region(art,Rect2(-width*0.5,-height,width,height),art_region(row,frame))
+		draw_set_transform(Vector2.ZERO)
+		return
 	match species:
 		"moth":
 			var flap: float = 1.0 + 0.25 * sin(time_alive * 11.0 + phase)
@@ -55,11 +98,16 @@ func _draw() -> void:
 			draw_circle(Vector2(13 * facing, -7), 1.6, highlight)
 			draw_circle(Vector2(-13 * facing, 2), 4.6, Color("a698aa"))
 		"crow":
-			_draw_critter_ellipse(Vector2(0, 0), Vector2(16, 8), Color("36333f"))
-			draw_circle(Vector2(12 * facing, -7), 7.0, Color("393543"))
-			draw_colored_polygon(PackedVector2Array([Vector2(14 * facing, -8), Vector2(27 * facing, -5), Vector2(14 * facing, -3)]), Color("b59b84"))
-			draw_line(Vector2(-10 * facing, -3), Vector2(-21 * facing, -12), Color("5b5364"), 3.0, true)
-			draw_circle(Vector2(13 * facing, -8), 1.3, Color("d3c1d9"))
+			# Retain the legacy silhouette until its original raster sheet is installed.
+			if flight>0.12:
+				var wing: float=8.0+7.0*sin(time_alive*15.0)
+				var c: Color=Color("4e4656")
+				draw_colored_polygon(PackedVector2Array([Vector2(-4,-lift),Vector2(-17,-lift-wing),Vector2(4,-lift-3),Vector2(17,-lift-wing)]),c)
+			_draw_critter_ellipse(Vector2(0,-lift),Vector2(16,8),Color("36333f"))
+			draw_circle(Vector2(12*facing,-7-lift),7.0,Color("393543"))
+			draw_colored_polygon(PackedVector2Array([Vector2(14*facing,-8-lift),Vector2(27*facing,-5-lift),Vector2(14*facing,-3-lift)]),Color("b59b84"))
+			draw_line(Vector2(-10*facing,-3-lift),Vector2(-21*facing,-12-lift),Color("5b5364"),3.0,true)
+			draw_circle(Vector2(13*facing,-8-lift),1.3,Color("d3c1d9"))
 		"fox":
 			_draw_critter_ellipse(Vector2(0, 0), Vector2(22, 8), Color("76545f"))
 			draw_circle(Vector2(15 * facing, -10), 9.0, Color("8e6974"))
