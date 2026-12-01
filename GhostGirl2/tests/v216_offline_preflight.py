@@ -80,16 +80,18 @@ def main() -> int:
         "DebugVisualLayersV216", "func _switch_debug_layers(",
         "if not inventory.save_game():",
         "item.set(field, old_value)",
+        'if key not in ["bow_body","projectile"] or item.weapon_style() != "bow":',
     ), ("RadioButton.new()",))
     errors += verify("scripts/visual_choices_v216.gd", (
         "static func projectile_style(", "ghostgirl-v216-arrow-decoration:",
         "static func effect_scale(", "static func bow_mode(",
+        "return -1 # Deprecated saved choice: render the genuine seed.",
         "return 0.70 if item.has_special_effect()",
     ))
     errors += verify("scripts/scythe_glow_layer_v211.gd", (
-        "if item.glow_level_override >= 0:",
-        "return CHOICES.normalized_glow_level(item.glow_level_override)",
-    ))
+        "return 7 if CHOICES.effect_scale(item)>0.0 else 0",
+        "return 0.70 if level_index>0 else 0.0",
+    ), ("if item.glow_level_override >= 0:", "return CHOICES.normalized_glow_level(item.glow_level_override)"))
     errors += verify("scripts/weapon_prestige_fx.gd", (
         "CHOICES_V216.effect_scale(item)",
         "_draw_full_bow_aura(", "CHOICES_V216.bow_string_visible(item)",
@@ -99,10 +101,10 @@ def main() -> int:
         "WAND_ANCHORS_V216.rendered_span(body, face)",
     ))
     errors += verify("scripts/collector_lens_v179.gd", (
-        "func bind_inventory(value: Node)", "owned_inventory.save_game()",
-        "inspected.glow_level_override = previous",
-        "scythe_glow_choices.select(glow_choice_index(value.glow_level_override))",
-    ))
+        "func bind_inventory(value: Node)", "func _owns_inspected() -> bool:",
+        'model.set("glow_enabled", true)', "SCYTHE_GLOW.rolled_level(value)",
+    ), ("inspected.glow_level_override = previous",
+        "scythe_glow_choices.select(glow_choice_index(value.glow_level_override))"))
     errors += verify("scripts/collector_lens_model_v179.gd", (
         '"BowGlowLayerV216"', "CHOICES_V216.bow_body_visible(item)",
         "FX_LEVEL.intensity > 0.0", "1.0 if mode == 3 else 0.8",
@@ -155,7 +157,8 @@ def main() -> int:
         "WAND_ANCHORS_V216.rendered_span(", "to_local(body.to_global(points[0]))",
     ))
     errors += verify("scripts/game.gd", (
-        "bolt.global_position = WAND_ANCHORS_V216.world_tip(player)",
+        "var launch_position: Vector2=WAND_ANCHORS_V216.world_tip(player)",
+        "bolt.position=to_local(launch_position)",
     ))
     errors += verify("tests/v216_editable_fx_bow_wand_smoke.gd", (
         "inv.save_block_reason =", "CHOICES.projectile_style(", "WAND.target_grip(",
