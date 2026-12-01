@@ -1,5 +1,9 @@
 extends CharacterBody2D
 const PAINTED_V319 = preload("res://scripts/town_resident_frames_v319.gd")
+const COMPACT_PATH: String = "res://assets/world/residents/lanternhaven_poses.webp"
+const COMPACT_CELL: Vector2 = Vector2(48, 54)
+const COMPACT_SCALE: float = 128.0 / 48.0
+const COMPACT_NAMES: Array[String] = ["Mirelle", "Edrin", "Yselle", "Vesper"]
 ## Small, editor-authored loops. No pathfinder, new save state, or services.
 @export var resident_name: String = ""
 @export var occupation: String = ""
@@ -31,6 +35,7 @@ var front_art: Texture2D
 var art_clock: float = 0.0
 var moving: bool = false
 var painted_sprite: AnimatedSprite2D
+var compact_sprite: Sprite2D
 var facing_key: String = "front"
 var last_stop: int = 0
 var blocked_attempts: int = 0
@@ -51,6 +56,8 @@ func _ready() -> void:
 	_set_stop_gaze(0)
 	social_partner = get_node_or_null(social_partner_path) as Node2D
 	_install_painted_art()
+	if not is_instance_valid(painted_sprite):
+		_install_compact_art()
 	if one_visit:
 		remove_from_group("interactable")
 		hide()
@@ -58,7 +65,7 @@ func _ready() -> void:
 func _install_painted_art() -> void:
 	var frames: SpriteFrames = PAINTED_V319.load_frames(resident_name)
 	if frames == null:
-		# Optional art pack: keep v318 visible if it has not been installed.
+		# Optional full art pack: try compact raster poses next.
 		return
 	painted_sprite = AnimatedSprite2D.new()
 	painted_sprite.name = "PaintedArtV319"
@@ -69,6 +76,49 @@ func _install_painted_art() -> void:
 	_scale_art(painted_sprite)
 	art.hide()
 	_sync_painted_art()
+
+# A lightweight directional pose experiment, not a full walking atlas.
+# Unknown residents and missing/malformed resources retain the original SVG.
+static func compact_region(label: String, direction: String) -> Rect2:
+	var column: int = COMPACT_NAMES.find(label)
+	if column < 0:
+		return Rect2()
+	var row: int = 0
+	match direction:
+		"front": row = 0
+		"back": row = 1
+		"left", "right": row = 2
+		_: return Rect2()
+	return Rect2(Vector2(column, row) * COMPACT_CELL, COMPACT_CELL)
+
+func _install_compact_art() -> void:
+	if not compact_region(resident_name, facing_key).has_area() or not ResourceLoader.exists(COMPACT_PATH, "Texture2D"):
+		return
+	var atlas: Texture2D = load(COMPACT_PATH) as Texture2D
+	if atlas == null or atlas.get_size() != Vector2(192, 162):
+		return
+	compact_sprite = Sprite2D.new()
+	compact_sprite.name = "CompactResidentArt"
+	compact_sprite.texture = atlas
+	compact_sprite.region_enabled = true
+	compact_sprite.region_filter_clip_enabled = true
+	compact_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	compact_sprite.offset = art.offset / COMPACT_SCALE
+	compact_sprite.centered = art.centered
+	compact_sprite.modulate = art.modulate
+	add_child(compact_sprite)
+	_sync_compact_art()
+	art.hide()
+
+func _sync_compact_art() -> void:
+	if not is_instance_valid(compact_sprite):
+		return
+	compact_sprite.region_rect = compact_region(resident_name, facing_key)
+	compact_sprite.flip_h = art.flip_h
+	# Preserve the original footprint, y-sort origin and gentle existing motion.
+	compact_sprite.position = art.position
+	compact_sprite.scale = art.scale * COMPACT_SCALE
+	compact_sprite.rotation = art.rotation
 
 func _scale_art(sprite: Node2D) -> void:
 	sprite.scale = Vector2.ONE * visual_scale
@@ -216,6 +266,7 @@ func _face(direction: Vector2) -> void:
 		art.texture = back_art if direction.y < 0.0 and back_art != null else front_art
 		art.flip_h = false
 		facing_key = "back" if direction.y < 0.0 else "front"
+	_sync_compact_art()
 
 func _animate(delta: float) -> void:
 	if is_instance_valid(painted_sprite):
@@ -229,6 +280,7 @@ func _animate(delta: float) -> void:
 		sway = sin(art_clock * 8.5) * 0.018
 	art.scale.y = lerpf(art.scale.y, visual_scale * stretch, minf(delta * 12.0, 1.0))
 	art.rotation = lerpf(art.rotation, sway, minf(delta * 12.0, 1.0))
+	_sync_compact_art()
 
 func can_ambient_encounter() -> bool:
 	return is_inside_tree() and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner)

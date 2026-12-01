@@ -1,6 +1,7 @@
 extends SceneTree
 const TOWN = preload("res://scenes/rooms/lanternhaven.tscn")
 const FRAMES = preload("res://scripts/town_resident_frames_v319.gd")
+const RESIDENT_ART = preload("res://scripts/town_resident_v317.gd")
 const MARKET = preload("res://scripts/town_market_v323.gd")
 const ENCOUNTERS = preload("res://scripts/town_encounter_library_v324.gd")
 
@@ -52,6 +53,21 @@ func _verify() -> void:
 	var names: Array[String] = []
 	var textures: Array[String] = []
 	var painted_count: int = 0
+	var compact_count: int = 0
+	var compact_atlas: Texture2D = load(RESIDENT_ART.COMPACT_PATH) as Texture2D
+	if compact_atlas == null or compact_atlas.get_size() != Vector2(192, 162):
+		_fail("Missing compact resident raster atlas")
+		return
+	var compact_image: Image = compact_atlas.get_image()
+	for label in RESIDENT_ART.COMPACT_NAMES:
+		for direction in ["front", "back", "right"]:
+			var crop: Image = compact_image.get_region(Rect2i(RESIDENT_ART.compact_region(label, direction)))
+			if crop.get_size() != Vector2i(48, 54) or not crop.get_used_rect().has_area() or crop.get_pixel(0, 0).a > 0.1:
+				_fail("Invalid compact resident pose: " + label + " " + direction)
+				return
+	if RESIDENT_ART.compact_region("Sable", "front").has_area() or RESIDENT_ART.compact_region("Mirelle", "unknown").has_area():
+		_fail("Unexpected compact pose mapping")
+		return
 	# Check the frame contract even if the optional art pack is not installed.
 	var mock: ImageTexture = ImageTexture.create_from_image(Image.create(512, 864, false, Image.FORMAT_RGBA8))
 	var mock_frames: SpriteFrames = FRAMES.build(mock)
@@ -119,9 +135,22 @@ func _verify() -> void:
 			if painted.animation != &"idle_front" or painted.flip_h:
 				_fail("Painted idle transition")
 				return
-		elif painted != null or not art.visible:
-			_fail("Missing atlas fallback")
-			return
+		else:
+			var compact: Sprite2D = npc.get_node_or_null("CompactResidentArt") as Sprite2D
+			if painted != null or compact == null or art.visible or not compact.visible or compact.texture != compact_atlas:
+				_fail("Compact resident art not active")
+				return
+			compact_count += 1
+			for direction in [Vector2.DOWN, Vector2.UP, Vector2.RIGHT, Vector2.LEFT]:
+				npc.call("_face", direction)
+				if compact.region_rect != RESIDENT_ART.compact_region(label, str(npc.get("facing_key"))) or compact.flip_h != (direction == Vector2.LEFT):
+					_fail("Compact resident facing")
+					return
+			npc.call("_face", Vector2.DOWN)
+			npc.call("_animate", 0.1)
+			if not compact.scale.is_equal_approx(art.scale * RESIDENT_ART.COMPACT_SCALE) or not is_equal_approx(compact.rotation, art.rotation) or not compact.position.is_equal_approx(art.position):
+				_fail("Compact resident footprint or movement")
+				return
 		names.append(label)
 		textures.append(art.texture.resource_path)
 		var prompt: String = str(npc.call("prompt_text"))
@@ -308,6 +337,9 @@ func _verify() -> void:
 	if ash.position.distance_to(cat_origin) > 0.6 or bool(ash.get("attention_returning")):
 		_fail("Cat did not return to its original path")
 		return
+	if painted_count + compact_count != 4:
+		_fail("All four residents need raster art")
+		return
 	if OS.get_environment("GHOSTGIRL_REQUIRE_PAINTED_NPCS") == "1" and painted_count != 4:
 		_fail("Painted release requires all four real NPC atlases")
 		return
@@ -315,7 +347,7 @@ func _verify() -> void:
 	if not get_nodes_in_group("town_resident_v317").is_empty() or not get_nodes_in_group("town_cat_v322").is_empty():
 		_fail("Resident group leaked after leaving town")
 		return
-	print("v3.25 PASS: route, interaction, frame contract; painted atlases installed: %d/4" % painted_count)
+	print("v3.25 PASS: route, interaction, frame contract; full painted atlases: %d/4; compact raster poses: %d/4" % [painted_count, compact_count])
 	quit(0)
 
 func _fail(message: String) -> void:
