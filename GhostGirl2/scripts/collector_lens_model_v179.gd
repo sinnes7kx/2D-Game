@@ -300,8 +300,8 @@ func _actual_bow_preview() -> bool:
 	var limb_ink: Array[Color] = item.bow_limb_gradient_colors()
 	bow_body_glow.modulate = limb_ink[1]
 	var mode: int = CHOICES_V216.bow_mode(item)
-	bow_body_glow.modulate.a = CHOICES_V216.opacity(item, 0.14) * (1.0 if mode == 3 else 0.8)
-	bow_body_glow.visible = CHOICES_V216.bow_body_visible(item) and glow_enabled
+	bow_body_glow.modulate.a = clampf(CHOICES_V216.opacity(item, 0.14) * (1.0 if mode == 3 else 0.8) * FX_LEVEL.intensity, 0.0, 1.0)
+	bow_body_glow.visible = CHOICES_V216.bow_body_visible(item) and glow_enabled and FX_LEVEL.intensity > 0.0
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	PAINTED_SURFACE.configure(mat, look, Vector2(256, 220), true, PAINTED_SURFACE.bow_pigment(item, look))
 	bow_painted_mask.material = mat

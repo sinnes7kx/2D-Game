@@ -1,5 +1,6 @@
 extends RefCounted
 const SEED_FX = preload("res://scripts/anomalous_steel_fx_v180.gd")
+const FX_LEVEL = preload("res://scripts/fx_intensity_v1924.gd")
 const ART = preload("res://scripts/modular_weapon_art_v178.gd")
 const SEED_PARTICLES = preload("res://scripts/weapon_particle_paths_v244.gd")
 const DIAGONAL = preload("res://scripts/ghost_diagonal_art_v247.gd")
@@ -274,7 +275,7 @@ static func draw_crossbow(canvas: Node2D, id: String, grip: Vector2, tip: Vector
 		canvas.draw_line(Vector2(notch,0),Vector2(37,0),Color("e2d5ce"),1.35,true)
 		canvas.draw_line(Vector2(34,-1.8),Vector2(37,0),Color("e2d5ce"),1.2,true)
 	if glow>0.0:
-		var ink: Color = Color(pigment.r,pigment.g,pigment.b,clampf(glow,0.0,1.0)*0.35)
+		var ink: Color = Color(pigment.r,pigment.g,pigment.b,FX_LEVEL.edge_alpha(canvas,clampf(glow,0.0,1.0)*0.35))
 		var limbs: PackedVector2Array = PackedVector2Array([Vector2(x,-w),Vector2(25,-w*0.45),Vector2(21,0),Vector2(25,w*0.45),Vector2(x,w)])
 		if colors.is_empty() or look.is_empty():
 			canvas.draw_polyline(limbs,ink,1.4,true)
