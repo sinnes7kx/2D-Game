@@ -17,6 +17,7 @@ const ROOMS = {
 	"lanternhaven_east_loft": "res://scenes/rooms/lanternhaven_east_loft.tscn",
 	"lanternhaven_east_cellar": "res://scenes/rooms/lanternhaven_east_cellar.tscn",
 	"westwood_road": "res://scenes/rooms/westwood_road.tscn",
+	"alderfall_brook": "res://scenes/rooms/alderfall_brook.tscn",
 	"willowfen_marsh": "res://scenes/rooms/willowfen_marsh.tscn",
 	"hollow_bell_abbey": "res://scenes/rooms/hollow_bell_abbey.tscn",
 	"starless_orchard": "res://scenes/rooms/starless_orchard.tscn",
@@ -239,6 +240,7 @@ const ROOM_TITLES = {
 	"lanternhaven_east_loft": "HOME · BEDROOM",
 	"lanternhaven_east_cellar": "HOME · CELLAR",
 	"westwood_road": "WESTWOOD ROAD · THE HOLLOW PINES",
+	"alderfall_brook": "ALDERFALL BROOK · THE MISSING CROSSING",
 	"willowfen_marsh": "WILLOWFEN MARSH",
 	"hollow_bell_abbey": "HOLLOW BELL ABBEY",
 	"starless_orchard": "STARLESS ORCHARD",
@@ -418,6 +420,10 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	var river: Node = room_view.get_node_or_null("Gameplay/CreativeRiver")
+	if river != null:
+		river.call("bind_inventory", inventory)
+		river.notice.connect(func(message: String): ui.show_pickup(message, Color("dfc8b3")))
 	var light_feedback: Node=get_node_or_null("LightVignette")
 	if is_instance_valid(light_feedback):
 		light_feedback.call("clear")
@@ -716,6 +722,8 @@ func _process(_delta: float) -> void:
 		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("sepulchre_v266"):
 		ui.set_prompt(str(current_target.call("prompt_text")))
+	elif current_target.is_in_group("creative_river_interaction"):
+		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("v202_world_puzzle"):
 		ui.set_prompt("E  EXAMINE THE MYSTERIOUS OBJECT")
 	elif current_target.is_in_group("v202_archery_range"):
@@ -831,6 +839,11 @@ func _choose_target():
 func interact() -> void:
 	var target = _choose_target()
 	if target == null:
+		return
+	if target.is_in_group("creative_river_interaction"):
+		var reply: String = str(target.call("interact"))
+		if not reply.is_empty():
+			ui.call("show_town_remark", str(target.get("display_title")), reply)
 		return
 	if target.is_in_group("arena_challenge_v279"):
 		var reply: String = str(target.call("interact"))

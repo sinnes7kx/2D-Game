@@ -146,6 +146,7 @@ target_lock={
 2d_physics/layer_2="World"
 2d_physics/layer_3="Movable objects"
 2d_physics/layer_4="Hook traversal gaps"
+2d_physics/layer_7="Creative river surfaces"
 2d_physics/layer_32="jumpable"
 
 [physics]

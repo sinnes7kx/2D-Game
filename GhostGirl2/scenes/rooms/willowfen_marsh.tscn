@@ -244,3 +244,13 @@ mote_count = 20
 intensity = 0.30
 z_index = 10
 style = "brook"
+
+[node name="From_alderfall_brook" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2720, 890)
+
+[node name="alderfall_brook" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(2920, 890)
+script = ExtResource("portal")
+destination = "alderfall_brook"
+interaction_name = "Follow the path to Alderfall Brook"
+opened = true
