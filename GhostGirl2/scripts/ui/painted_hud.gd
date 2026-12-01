@@ -29,6 +29,7 @@ var tab_buttons: Array[Button]=[]
 var action_strip: PanelContainer
 var map_frame: PanelContainer
 var active_tab: int=0 # backpack first
+var layout_compact: bool=false
 var layout_busy: bool=false
 var room_bound: bool=false
 
@@ -284,6 +285,7 @@ func setup(controller: CanvasLayer) -> void:
 	for i in range(2):
 		var button: Button=Button.new()
 		button.text="Backpack" if i==0 else "Equipment"
+		button.tooltip_text="Switch inventory page · Ctrl+Tab"
 		button.toggle_mode=true
 		button.focus_mode=Control.FOCUS_NONE
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -320,6 +322,18 @@ func setup(controller: CanvasLayer) -> void:
 			call_deferred("layout_inventory"))
 	hud.get_viewport().size_changed.connect(func(): call_deferred("layout_inventory"))
 	call_deferred("layout_inventory")
+
+func can_cycle_inventory_tab() -> bool:
+	return is_instance_valid(tabs) and tabs.visible and layout_compact
+
+func cycle_inventory_tab() -> void:
+	if can_cycle_inventory_tab():
+		_select_tab(1-active_tab)
+
+# Only a transition which hides a previously visible panel invalidates its
+# pointer/focus context. Resizing within the same mode is not a cancellation.
+static func hides_inventory_panel(backpack_visible: bool,equipment_visible: bool,compact: bool,tab: int) -> bool:
+	return compact and ((backpack_visible and tab==1) or (equipment_visible and tab==0))
 
 func _select_tab(index: int) -> void:
 	if active_tab!=index:
@@ -362,6 +376,16 @@ func layout_inventory(opening: bool=false) -> void:
 		inv.size=right_size
 	var fit: Dictionary=inventory_layout(dims,left_size,right_size,active_tab)
 	var compact: bool=bool(fit["compact"])
+	if opened and hides_inventory_panel(inv.visible,eq.visible,compact,active_tab):
+		# Retire hover/held references before hiding a panel on viewport resize.
+		# Cancel only the cursor reservation, never a stored item.
+		hud.call("_cancel_cursor_item")
+		hud.call("dismiss_item_hover")
+		var focus: Control=hud.get_viewport().gui_get_focus_owner()
+		var hidden: Control=eq if active_tab==0 else inv
+		if is_instance_valid(focus) and (focus==hidden or hidden.is_ancestor_of(focus)):
+			focus.release_focus()
+	layout_compact=compact
 	tabs.visible=opened and compact
 	action_strip.visible=not opened
 	if opened:

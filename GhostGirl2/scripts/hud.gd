@@ -1,5 +1,6 @@
 extends CanvasLayer
 const UI_SKIN = preload("res://scripts/ui/painted_hud.gd")
+const INPUT_POLICY = preload("res://scripts/ui/input_policy.gd")
 var painted_hud: Node
 var held_fade: Tween
 var palette_lab_banner: Label
@@ -505,7 +506,7 @@ func _build_controls_window() -> void:
 		["COMBAT", [["Mouse1","Light attack"],["Mouse2","Heavy attack / hold charge where supported"],["F / Mouse4 / P / Mouse3","Parry · time incoming melee contact"],["1 / Shift + Mouse2","Equipped unique skill · hold/release where supported"],["WASD + held charge","Backpedal or strafe at 45% walking speed"],["Space during grounded charge","Cancel supported charge into dodge"],["Mouse1 / Mouse2 (wand)","Normal / strong weapon shot"],["4 / N","Heal"]]],
 		["COMBOS", [["Mouse1 × 3","Light chain"],["Mouse1 × 2 → Mouse2","Heavy finisher"],["Backstep → Mouse2","Lunge in follow-up window"],["Successful parry → Attack","Counter window"],["Jump → Mouse2","Aerial attack"]]],
 		["EXPLORATION", [["E","Interact / collect"],["2 / Q","Rose-hook pull"],["3 / R","Rose-hook traverse"],["5","Reserved skill slot"],["G / T","Drop / throw object"]]],
-		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["P / Shift + Mouse2 (inventory)","Collector Lens"],["Ctrl + Mouse1","Equip / unequip"],["Shift + Mouse1 (stash)","Quick transfer"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
+		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["Ctrl + Tab","Switch compact inventory page"],["P / Shift + Mouse2 (inventory)","Collector Lens"],["Ctrl + Mouse1","Equip / unequip"],["Shift + Mouse1 (stash)","Quick transfer"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
 		["PRESENTATION", [["Shift + F2","FPS display"],["Shift + F3","Graphics profile"],["Shift + F4","Hair and dress motion"],["Shift + F5 / F6","Atmosphere / gothic filter"],["F8 / F9","Camera shake / impact sound"]]]
 	]
 	if OS.is_debug_build():
@@ -531,6 +532,10 @@ func _build_controls_window() -> void:
 			line.add_child(description)
 		rows.add_child(HSeparator.new())
 	controls_window.hide()
+
+func _typing_in_ui() -> bool:
+	var focus: Control=get_viewport().gui_get_focus_owner()
+	return is_instance_valid(focus) and (focus is LineEdit or focus is TextEdit)
 
 func _input(event: InputEvent) -> void:
 	# The native modal owns Escape/Enter; don't open competing HUD panels.
@@ -567,6 +572,13 @@ func _input(event: InputEvent) -> void:
 				collection_vault.hide()
 			get_viewport().set_input_as_handled()
 		return
+	var typing: bool=_typing_in_ui()
+	if INPUT_POLICY.text_owns_key(event,typing):
+		return # Let the focused editor receive P/B/I/Tab rather than inspect/close.
+	if is_instance_valid(painted_hud) and INPUT_POLICY.inventory_tab_shortcut(event,bool(painted_hud.call("can_cycle_inventory_tab")),typing):
+		painted_hud.call("cycle_inventory_tab")
+		get_viewport().set_input_as_handled()
+		return
 	if is_menu_open():
 		var inspect: bool = false
 		if event is InputEventMouseButton:
@@ -602,6 +614,12 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if INPUT_POLICY.text_owns_key(event,_typing_in_ui()):
+		get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible:
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(controls_window) and controls_window.visible:
 		get_viewport().set_input_as_handled()
 		return

@@ -11,3 +11,11 @@ static func world_paused(ui: Node) -> bool:
 
 static func allows_walk(equipment_open: bool, modal: bool, cursor_item: bool, typing: bool) -> bool:
 	return equipment_open and not modal and not cursor_item and not typing
+
+# Text editing must own printable keys before inventory/global shortcuts.
+# Escape remains available to the existing cancel/close path.
+static func text_owns_key(event: InputEvent,typing: bool) -> bool:
+	return typing and event is InputEventKey and event.keycode!=KEY_ESCAPE
+
+static func inventory_tab_shortcut(event: InputEvent,compact_open: bool,typing: bool) -> bool:
+	return compact_open and not typing and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_TAB and event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed
