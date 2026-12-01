@@ -4,6 +4,11 @@ extends Node2D
 ## Pull the linked real crate with Q or carry it with E and drop it with G.
 ## The coffer and collision gate unlock only once the crate rests on the plate.
 @export var crate_path: NodePath
+## Opt-in systemic plates accept any settled room-owned carryable.
+@export var accept_any_weight: bool = false
+@export var settle_seconds: float = 0.35
+var occupied_seconds: float = 0.0
+var retry_left: float = 0.0
 @export var gate_path: NodePath
 @export var discovery_id: String = ""
 @export_range(25.0, 90.0, 1.0) var trigger_radius: float = 48.0
@@ -27,25 +32,62 @@ func _apply_gate() -> void:
 	if gate != null and gate.has_method("set_open"):
 		gate.call("set_open", activated)
 
-func _physics_process(_delta: float) -> void:
+# The weight is determined from actual physical state, never an item name.
+func weight_is_valid(crate: RigidBody2D) -> bool:
+	if not is_instance_valid(crate) or crate.is_queued_for_deletion() or bool(crate.get("held")):
+		return false
+	if not crate.is_in_group("carryable") or float(crate.get("z_height")) >= 13.0:
+		return false
+	if crate.global_position.distance_to(global_position) > trigger_radius:
+		return false
+	if accept_any_weight and (crate.linear_velocity.length() > 25.0 or absf(float(crate.get("z_velocity"))) > 20.0):
+		return false
+	return true
+
+func _has_weight() -> bool:
+	if not accept_any_weight:
+		return weight_is_valid(get_node_or_null(crate_path) as RigidBody2D)
+	var gameplay: Node = get_parent().get_parent()
+	for item in get_tree().get_nodes_in_group("carryable"):
+		if item is RigidBody2D and gameplay.is_ancestor_of(item) and weight_is_valid(item):
+			return true
+	return false
+
+func _record_activation() -> bool:
+	if discovery_id.is_empty():
+		return true
+	if not is_instance_valid(save_inventory):
+		return false
+	if save_inventory.has_method("commit_discovery"):
+		return bool(save_inventory.call("commit_discovery", discovery_id))
+	# Existing fixture/legacy inventory contract, with rollback.
+	var flags: Dictionary = save_inventory.get("collected_pickups")
+	var existed: bool = flags.has(discovery_id)
+	flags[discovery_id] = true
+	if bool(save_inventory.call("save_game")):
+		return true
+	if not existed:
+		flags.erase(discovery_id)
+	return false
+
+func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or activated:
 		return
-	var crate: RigidBody2D = get_node_or_null(crate_path) as RigidBody2D
-	occupied = false
-	if crate != null and not bool(crate.get("held")):
-		var z_height: float = float(crate.get("z_height"))
-		occupied = z_height < 13.0 and crate.global_position.distance_to(global_position) <= trigger_radius
-	if occupied:
-		activated = true
-		_apply_gate()
-		if save_inventory != null and not discovery_id.is_empty():
-			var records: Dictionary = save_inventory.get("collected_pickups") as Dictionary
-			records[discovery_id] = true
-			save_inventory.call("save_game")
-		var main: Node = get_tree().current_scene
-		if main != null and main.has_node("HUD"):
-			main.get_node("HUD").call("show_pickup", "THE WEIGHT AWAKENS A ROSE SEAL")
-		queue_redraw()
+	retry_left = maxf(0.0, retry_left - delta)
+	occupied = _has_weight()
+	occupied_seconds = occupied_seconds + delta if occupied else 0.0
+	if not occupied or retry_left > 0.0 or (accept_any_weight and occupied_seconds < settle_seconds):
+		return
+	if not _record_activation():
+		retry_left = 1.0
+		occupied_seconds = 0.0
+		return
+	activated = true
+	_apply_gate()
+	var main: Node = get_tree().current_scene
+	if main != null and main.has_node("HUD"):
+		main.get_node("HUD").call("show_pickup", "INGENUITY · THE WEIGHT AWAKENS A ROSE SEAL" if accept_any_weight else "THE WEIGHT AWAKENS A ROSE SEAL")
+	queue_redraw()
 
 func _process(delta: float) -> void:
 	glow_time += delta

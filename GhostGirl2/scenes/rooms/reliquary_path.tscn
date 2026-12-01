@@ -385,3 +385,13 @@ prop_seed = 3436
 
 [node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop9"]
 shape = SubResource("fragile_prop_shape")
+
+[node name="From_silent_sacristy" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(880, 480)
+
+[node name="silent_sacristy" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(880, 280)
+script = ExtResource("portal")
+destination = "silent_sacristy"
+interaction_name = "Descend into the Silent Sacristy"
+opened = true

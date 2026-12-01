@@ -482,3 +482,13 @@ prop_seed = 3432
 
 [node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop9"]
 shape = SubResource("fragile_prop_shape")
+
+[node name="From_briarbound_sanctuary" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1100, 530)
+
+[node name="briarbound_sanctuary" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1100, 330)
+script = ExtResource("portal")
+destination = "briarbound_sanctuary"
+interaction_name = "Explore Briarbound Sanctuary"
+opened = true

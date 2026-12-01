@@ -11,7 +11,7 @@ const BIRD_CUE=preload("res://assets/audio/distant_gothic_bird_call.wav")
 const WATER_CUE=preload("res://assets/audio/quiet_water_ripple.wav")
 const DISTANT_CHIME=preload("res://assets/audio/quiet_rose_chime.wav")
 const DAMP_ROOMS: Array[String] = ["ebon_aqueduct","vow_cistern","willowfen_marsh","silverglass_conservatory","moonlace_terrace","alderfall_brook"]
-const RUIN_ROOMS: Array[String] = ["hollow_bell_abbey","ironroot_catacombs","sable_archive","ashglass_vault","bellwether_court","thornwake_cemetery"]
+const RUIN_ROOMS: Array[String] = ["hollow_bell_abbey","ironroot_catacombs","sable_archive","ashglass_vault","bellwether_court","thornwake_cemetery","briarbound_sanctuary","silent_sacristy"]
 var room_key: String=""
 var landmarks: Node2D
 var listener_actor: Node2D
@@ -32,7 +32,7 @@ static func bed_kind(key: String) -> String:
 		return "flooded"
 	if key in ["drowned_rose_reliquary","weeping_brook","lily_pond","hollow_veil_moor","willowfen_marsh","silverglass_conservatory","moonlace_terrace","alderfall_brook"]:
 		return "flooded"
-	if key in ["westwood_road","moonthorn_woods","briar_hollow","garden","garden_bridge","garden_arbor","glasshouse","reliquary_path","starless_orchard"]:
+	if key in ["westwood_road","moonthorn_woods","briar_hollow","garden","garden_bridge","garden_arbor","glasshouse","reliquary_path","starless_orchard","briarbound_sanctuary"]:
 		return "woods"
 	if key=="lanternhaven":
 		return "haven"

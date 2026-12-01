@@ -104,6 +104,10 @@ The historical version-window table is retained for planning context; the conten
 - Keep the status cluster and transient pickup/carry text separate from the center action strip, with a narrow-width lift. Move the optional Vigil status into the freed top-left space. No new asset transfer or claim of completed environmental texture work; the jewel geometry is a lightweight UI-only drawing, reusing existing portrait art and trim.
 - Extend the existing registered v232 smoke fixture with ratio, depletion and responsive layout checks. Source changes only; Godot import, headless and interactive F5, readability, narrow-window and older-hardware review remain outstanding.
 
+### Briarbound Sanctuary and Silent Sacristy (source implementation; runtime review pending)
+
+- Briarbound Sanctuary and Silent Sacristy: two connected optional areas with three distinct physical entrances to the inner sanctuary. Any settled room-local carryable can activate the weighted gate; a cracked arch uses existing actual thrown impacts, frost/force combinations and hook; the side root mechanism supports fire, frost/hook and other existing root solutions. Each opening persists through existing discovery flags and opens real collision; all three converge on the same courtyard/coffer, with a second sacristy coffer, seven regular wraiths, two shrines and five wildlife placements. Existing direct route retained. Original SVG layout art, not final painterly raster. Registered geometry/collision/rollback fixture authored; Godot import and F5 pending.
+
 ### Alderfall Brook — creative crossing (source implementation; runtime review pending)
 
 - Alderfall Brook: first systemic river-crossing source slice (see [implementation and acceptance notes](GhostGirl2/docs/ALDERFALL_BROOK.md)). Optional Westwood–Willowfen route with directional tree felling, a rope/carpenter task and existing Seraph Descent movement, one ordinary coffer and reciprocal exits. Existing discovery flags persist permanent bridges; no new item/save schema. Original layout SVG and small vector props are preliminary art. Registered collision, rollback and restoration fixture; Godot import/F5 unverified.
