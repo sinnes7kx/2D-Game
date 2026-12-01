@@ -24,11 +24,19 @@ var flight: float=0.0
 var art: Texture2D
 var elapsed: float=0.0
 var visitor: Node2D
+# Presentation state is local to this room and never touches loot RNG.
+var behavior: String = "rest"
+var behavior_left: float = 0.0
+var cycle_index: int = 0
+var actual_speed: float = 0.0
+var escape_direction: Vector2 = Vector2.RIGHT
+var threat_left: float = 0.0
 
 func _ready() -> void:
 	home = position
 	phase = float(posmod(name.hash(), 997)) / 997.0 * TAU
 	z_index = 6
+	behavior_left = 1.0 + phase * 0.5
 	var path: String=ART_DIR+species+".png"
 	if ResourceLoader.exists(path,"Texture2D"):
 		var candidate: Texture2D=load(path) as Texture2D
@@ -65,31 +73,84 @@ func _process(delta: float) -> void:
 		return
 	if not is_instance_valid(visitor):
 		visitor=get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
-	var player: Node2D=visitor
-	var nearby: bool = is_instance_valid(player) and player.global_position.distance_to(global_position) < 115.0
-	if species=="crow":
-		flight=move_toward(flight,1.0 if nearby else 0.0,delta*(2.2 if nearby else 0.55))
-	flee = move_toward(flee, 1.0 if nearby else 0.0, delta * (1.8 if nearby else 0.65))
-	var t: float = time_alive * wander_speed + phase
-	var target: Vector2 = Vector2(sin(t * 0.84) * wander_radius, cos(t * 0.57) * wander_radius * 0.43)
-	if nearby and is_instance_valid(player):
-		target += (global_position - player.global_position).normalized() * flee * minf(35.0, wander_radius * 0.65)
-	target = target.limit_length(wander_radius)
-	var prior: Vector2=offset
-	offset = offset.lerp(target, minf(1.0, delta * 1.6))
-	position = home + offset
-	var motion: Vector2=offset-prior
-	if absf(motion.x)>0.025:
-		facing=signf(motion.x)
+	var distance: float = INF
+	var away: Vector2 = Vector2.ZERO
+	if is_instance_valid(visitor):
+		var difference: Vector2 = global_position - visitor.global_position
+		distance = difference.length()
+		away = difference.normalized()
+	advance_behavior(delta, distance, away)
 	queue_redraw()
+
+static func alert_radius(kind: String) -> float:
+	match kind:
+		"hare": return 125.0
+		"crow": return 115.0
+		"fox": return 92.0
+		_: return 48.0
+
+static func pace(kind: String, mode: String) -> float:
+	var normal: float = 23.0 if kind == "fox" else (30.0 if kind == "moth" else 19.0)
+	return normal * (2.8 if mode == "flee" else (0.32 if mode == "forage" else 1.0))
+
+func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
+	var radius: float = alert_radius(species)
+	# Hysteresis prevents repeated takeoff/landing at the edge of detection.
+	var threatened: bool = distance < radius or (threat_left > 0.0 and distance < radius + 24.0)
+	if threatened:
+		threat_left = 1.4
+		if away.length_squared() > 0.001:
+			escape_direction = away.normalized()
+		behavior = "flee"
+	else:
+		threat_left = maxf(0.0, threat_left - delta)
+		if behavior == "flee" and threat_left <= 0.0:
+			behavior = "return"
+			behavior_left = 0.0
+		elif behavior != "flee" and behavior != "return":
+			behavior_left -= delta
+			if behavior_left <= 0.0:
+				cycle_index = (cycle_index + 1) % 3
+				behavior = ["rest", "roam", "forage"][cycle_index]
+				behavior_left = [3.1, 5.4, 2.8][cycle_index] + phase * 0.18
+	var escaping: bool = behavior == "flee"
+	flee = move_toward(flee, 1.0 if escaping else 0.0, delta * (2.0 if escaping else 0.8))
+	if species == "crow":
+		flight = move_toward(flight, 1.0 if escaping else 0.0, delta * (2.2 if escaping else 0.55))
+	var target: Vector2 = offset
+	var t: float = time_alive * wander_speed + phase
+	match behavior:
+		"flee":
+			target = escape_direction * wander_radius
+		"return":
+			target = Vector2.ZERO
+			if offset.length() <= 1.0 and flight <= 0.01:
+				behavior = "rest"
+				cycle_index = 0
+				behavior_left = 2.6
+		"roam":
+			target = Vector2(sin(t * 0.84) * wander_radius, cos(t * 0.57) * wander_radius * 0.43)
+		"forage":
+			# Short, slow exploratory steps, not collectible resources.
+			target = Vector2(sin(t * 0.38) * wander_radius * 0.7, cos(t * 0.46) * wander_radius * 0.35)
+	target = target.limit_length(wander_radius)
+	var prior: Vector2 = offset
+	offset = offset.move_toward(target, pace(species, behavior) * wander_speed * delta).limit_length(wander_radius)
+	position = home + offset
+	var motion: Vector2 = offset - prior
+	actual_speed = motion.length() / maxf(delta, 0.00001)
+	if absf(motion.x) > 0.025:
+		facing = signf(motion.x)
 
 func _draw() -> void:
 	var drift: float = sin(time_alive * 2.0 + phase)
 	var ink: Color = Color("483f4b")
 	var highlight: Color = Color("bbacc0")
 	var lift: float=flight_height(flight) if species=="crow" else (12.0 if species=="moth" else 0.0)
+	if lift > 1.0:
+		_draw_critter_ellipse(Vector2(0, 1), Vector2(12, 4), Color(0.08, 0.06, 0.10, 0.25 - minf(lift / 400.0, 0.15)))
 	if art!=null:
-		var moving: bool=flee>0.15 or offset.length_squared()>4.0
+		var moving: bool=actual_speed>1.5
 		var row: int=2 if species=="crow" and flight>0.12 else (1 if moving or species=="moth" else 0)
 		var frame: int=floori(time_alive*(8.0 if row>0 else 2.0))
 		var width: float=48.0 if species=="fox" else (30.0 if species=="moth" else 36.0)
@@ -155,8 +216,12 @@ func _draw_painted_pose(lift: float) -> bool:
 	elif flying:
 		bob=2.0*sin(time_alive*5.0+phase)
 		tilt=0.045*sin(time_alive*4.0+phase)
-	elif species=="hare" and flee>0.15:
-		bob=-2.5*absf(sin(time_alive*7.0))
+	elif species=="hare" and actual_speed>1.5:
+		bob=-minf(4.0,actual_speed*0.12)*absf(sin(time_alive*7.0))
+	elif behavior=="forage" and species!="moth":
+		tilt=0.045*sin(time_alive*3.1)
+	elif behavior=="rest" and species!="moth":
+		bob=0.5*sin(time_alive*1.8+phase)
 	draw_set_transform(Vector2(0,-lift+bob),tilt,Vector2(facing*squash,1.0))
 	draw_texture_rect_region(SHARED_ART,Rect2(-size*0.5,-size,size,size),region)
 	draw_set_transform(Vector2.ZERO)

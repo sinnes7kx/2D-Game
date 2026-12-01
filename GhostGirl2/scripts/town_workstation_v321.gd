@@ -33,11 +33,15 @@ func _process(delta: float) -> void:
 		pending = 0.0
 		queue_redraw()
 	if not active:
+		if is_instance_valid(resident) and resident.has_method("set_work_pose"):
+			resident.call("set_work_pose", work_stop, Vector2.ZERO)
 		if smith_audio != null and smith_audio.playing:
 			smith_audio.stop()
 		return
 	var previous_clock: float = clock
 	clock += delta
+	if resident.has_method("set_work_pose"):
+		resident.call("set_work_pose", work_stop, activity_pose(kind, clock))
 	if smith_audio != null:
 		_update_smith_audio(previous_clock)
 	pending += delta
@@ -45,6 +49,25 @@ func _process(delta: float) -> void:
 	if PERF.due(pending, hz):
 		pending = PERF.remainder(pending, hz)
 		queue_redraw()
+
+# Rotation (radians), vertical offset (pixels). Align the forge strike with
+# the existing audio/spark beat; the other work cues stay gentle and distinct.
+static func activity_pose(activity: String, seconds: float) -> Vector2:
+	match activity:
+		"forge":
+			var beat: float = fposmod(seconds, FORGE_INTERVAL)
+			var anticipation: float = smoothstep(2.0, 2.48, beat)
+			var strike: float = maxf(0.0, 1.0 - beat / 0.38)
+			return Vector2(0.055 * strike - 0.035 * anticipation, 2.2 * strike - 1.4 * anticipation)
+		"ledger":
+			var turn: float = fposmod(seconds, 4.0)
+			var bend: float = sin(turn / 0.52 * PI) if turn < 0.52 else 0.0
+			return Vector2(0.018 * bend, 1.2 * bend)
+		"fletcher":
+			return Vector2(0.017 * sin(seconds * 2.5), 0.7 * absf(sin(seconds * 2.5)))
+		"relic":
+			return Vector2(0.012 * sin(seconds * 1.9), 0.8 * sin(seconds * 1.9))
+	return Vector2.ZERO
 
 func _update_smith_audio(previous_clock: float) -> void:
 	var gain: float = AMBIENCE.audio_strength()
