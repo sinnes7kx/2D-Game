@@ -297,3 +297,13 @@ position = Vector2(1740, 725)
 
 [node name="Bloom03" type="Marker2D" parent="AtmosphereV292"]
 position = Vector2(1050, 1220)
+
+[node name="From_veiled_rose_gardens" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(650, 1500)
+
+[node name="veiled_rose_gardens" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(430, 1500)
+script = ExtResource("portal")
+destination = "veiled_rose_gardens"
+interaction_name = "Explore the Veiled Rose Gardens"
+opened = true
