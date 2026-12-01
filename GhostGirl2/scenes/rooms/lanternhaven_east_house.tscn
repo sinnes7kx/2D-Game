@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/world/interiors/lanternhaven_east_house.webp" id="painting"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home_interaction"]
 [ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="fire"]
 
 [node name="EastHouse" type="Node2D"]
@@ -59,7 +60,7 @@ polygon = PackedVector2Array(34, 371, 97, 404, 105, 509, 74, 681, 28, 694)
 [node name="lanternhaven" type="Node2D" parent="Portals"]
 position = Vector2(600, 722)
 script = ExtResource("portal")
-interaction_name = "Leave the East House"
+interaction_name = "Leave home"
 destination = "lanternhaven"
 opened = true
 draw_portal_effect = false
@@ -95,3 +96,27 @@ light_seed = 419
 [node name="Carryables" type="Node2D" parent="Gameplay"]
 
 [node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="Hearth" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(312, 345)
+script = ExtResource("home_interaction")
+action = "hearth"
+prompt = "Tend the fire"
+description = ""
+fireplace_path = NodePath("../../../Fireplace")
+
+[node name="ReadingChair" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(280, 480)
+script = ExtResource("home_interaction")
+action = "inspect"
+prompt = "Examine reading nook"
+description = "A quiet corner for the books you bring home."
+
+[node name="DiningTable" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(967, 500)
+script = ExtResource("home_interaction")
+action = "inspect"
+prompt = "Examine dining table"
+description = "A place to return to when the roads grow cold."

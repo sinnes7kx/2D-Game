@@ -252,7 +252,7 @@ y_sort_enabled = true
 [node name="lanternhaven_east_house" type="Node2D" parent="Portals"]
 position = Vector2(2875, 847)
 script = ExtResource("2_portal")
-interaction_name = "Enter the East House"
+interaction_name = "Enter your home"
 destination = "lanternhaven_east_house"
 opened = true
 draw_portal_effect = false

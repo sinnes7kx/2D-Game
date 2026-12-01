@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/world/interiors/lanternhaven_east_loft.webp" id="painting"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home_interaction"]
 
 [node name="EastLoft" type="Node2D"]
 y_sort_enabled = true
@@ -60,3 +61,26 @@ draw_portal_effect = false
 [node name="Carryables" type="Node2D" parent="Gameplay"]
 
 [node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="Bed" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(400, 415)
+script = ExtResource("home_interaction")
+action = "rest"
+prompt = "Rest in bed"
+description = ""
+
+[node name="WritingDesk" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(900, 411)
+script = ExtResource("home_interaction")
+action = "inspect"
+prompt = "Read journal"
+description = "There are still roads to explore and treasures to discover."
+
+[node name="MoonlitWindow" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(600, 345)
+script = ExtResource("home_interaction")
+action = "inspect"
+prompt = "Look out the window"
+description = "Lanternhaven sleeps beneath the moon."

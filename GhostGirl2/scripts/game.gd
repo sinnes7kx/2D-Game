@@ -228,9 +228,9 @@ const ROOM_TITLES = {
 	"sepulchre_thorn": "DEPTH 2 · THE THORN RELIQUARY",
 	"sepulchre_crownless": "DEPTH 3 · THE CROWNLESS SEPULCHRE",
 	"lanternhaven": "LANTERNHAVEN · SAFE HAVEN",
-	"lanternhaven_east_house": "LANTERNHAVEN · EAST HOUSE",
-	"lanternhaven_east_loft": "EAST HOUSE · LOFT",
-	"lanternhaven_east_cellar": "EAST HOUSE · CELLAR",
+	"lanternhaven_east_house": "LANTERNHAVEN · HOME",
+	"lanternhaven_east_loft": "HOME · BEDROOM",
+	"lanternhaven_east_cellar": "HOME · CELLAR",
 	"westwood_road": "WESTWOOD ROAD · THE HOLLOW PINES",
 	"moonwake_crypt": "MOONWAKE CRYPT",
 	"hollow_veil_moor": "HOLLOW VEIL MOOR",
@@ -710,6 +710,8 @@ func _process(_delta: float) -> void:
 		ui.set_prompt("E  EXAMINE THE CRACKED BOULDER  ·  TRY YOUR TOOLS")
 	elif current_target.is_in_group("town_resident_v317"):
 		ui.set_prompt(str(current_target.call("prompt_text")))
+	elif current_target.is_in_group("home_interaction"):
+		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("town_stash"):
 		ui.set_prompt("E  OPEN STASH")
 	elif current_target.is_in_group("moor_vigil_memory"):
@@ -852,6 +854,14 @@ func interact() -> void:
 		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect")))
 		if not remark.is_empty():
 			ui.call("show_town_remark",str(target.get("resident_name")),remark)
+		return
+	if target.is_in_group("home_interaction"):
+		if not room in ["lanternhaven_east_house", "lanternhaven_east_loft", "lanternhaven_east_cellar"] or not room_view.is_ancestor_of(target):
+			return
+		if str(target.get("action")) == "rest":
+			_rest_at_home()
+		else:
+			ui.show_pickup(str(target.call("interact")), Color("e6ccac"))
 		return
 	if target.is_in_group("town_stash") and can_access_town_stash():
 		ui.call("open_town_stash")
@@ -1479,6 +1489,22 @@ func _spawn_saved_ground_records() -> void:
 
 # Resting is free and resets nearby enemies, mirroring deliberate checkpoint
 # preparation in a forgiving prototype. Inventory and socket rolls are untouched.
+# A safe home rest is deliberately not a checkpoint or a room reload.
+# Never touch ground drops, item data, or the world save from this interaction.
+func _rest_at_home() -> void:
+	if room != "lanternhaven_east_loft" or player.health <= 0.0:
+		return
+	player.health = player.maximum_health()
+	player.stamina = player.MAX_STAMINA
+	player.dew_charges = player.MAX_DEW
+	player.rally_pool = 0.0
+	player.rally_time_left = 0.0
+	player.healing_time_left = 0.0
+	ui.set_health(player.health, player.maximum_health())
+	ui.set_stamina(player.stamina, player.MAX_STAMINA)
+	ui.set_dew(player.dew_charges, player.MAX_DEW)
+	ui.show_pickup("RESTED AT HOME", Color("e6ccac"))
+
 func _activate_shrine(shrine: Node2D) -> void:
 	last_shrine_room = room
 	last_shrine_point = shrine.global_position
@@ -1608,9 +1634,9 @@ func _announce_discovery(item: GhostItemInstance, ordinary: String, natural: boo
 	chime.finished.connect(chime.queue_free)
 	chime.play()
 
-# The chest owns no item data: all operations use the existing inventory vault.
+# The home pantry and town chest are access points to the same ordinary stash.
 func can_access_town_stash() -> bool:
-	if room != "lanternhaven" or not is_instance_valid(room_view) or not is_instance_valid(player):
+	if not room in ["lanternhaven", "lanternhaven_east_cellar"] or not is_instance_valid(room_view) or not is_instance_valid(player):
 		return false
 	var entries: Node = room_view.get_node_or_null("Gameplay/Stashes")
 	if entries == null:
