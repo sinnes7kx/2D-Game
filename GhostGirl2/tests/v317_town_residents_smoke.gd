@@ -230,6 +230,9 @@ func _verify() -> void:
 	if left.get("ambient_partner") != null or right.get("ambient_partner") != null or not (director.get("current_event") as Dictionary).is_empty():
 		_fail("Encounter failed to release both participants")
 		return
+	if director.get("recent_events").get("Edrin:Mirelle", []) != ["hearth_story"] or director.get("bonds").has("Edrin:Mirelle"):
+		_fail("Interrupted chatter must remember the line without changing the relationship")
+		return
 	left.set("conversation_left", 0.0)
 	director.set("global_cooldown_left", 0.0)
 	if bool(director.call("try_begin", left, right, "hearth_story")):
@@ -258,11 +261,41 @@ func _verify() -> void:
 	if bool(director.call("try_begin", left, right, "first_lantern")) or director.get_node("FirstLanternLight").enabled:
 		_fail("Celebration repeated or left lighting active")
 		return
+	# Explicit scripted scenes still work despite recent history; automatic
+	# selection must avoid both recent IDs, locked bonds and celebrations.
+	if director.get("recent_events").get("Edrin:Mirelle", []) != ["first_lantern", "tea_for_friend"]:
+		_fail("Pair history must contain only the last two starts")
+		return
+	event_rng.seed = 47219
+	var history: Array = ["passing_hello", "quiet_nod"]
+	var all_ids: Array = []
+	for event in ENCOUNTERS.EVENTS:
+		all_ids.append(str(event["id"]))
+	for i in range(128):
+		var chosen: Dictionary = ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "", 0, history)
+		if chosen.is_empty() or history.has(str(chosen["id"])) or float(chosen["weight"]) <= 0.0 or int(chosen.get("minimum_bond", -3)) > 0 or int(chosen.get("maximum_bond", 3)) < 0:
+			_fail("Random chatter selected a recent, locked, or special event")
+			return
+	var exhausted: Dictionary = ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "", 0, all_ids)
+	if exhausted.is_empty() or float(exhausted["weight"]) <= 0.0 or int(exhausted.get("minimum_bond", -3)) > 0 or int(exhausted.get("maximum_bond", 3)) < 0:
+		_fail("Exhausted history must still yield eligible chatter")
+		return
+	if ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "tea_for_friend", 0, ["tea_for_friend"]).is_empty() or not ENCOUNTERS.select(event_rng, "Yselle", "Edrin", "returned_file", 0).is_empty() or ENCOUNTERS.select(event_rng, "Yselle", "Edrin", "returned_file", -1).is_empty():
+		_fail("Explicit request or reconciliation threshold")
+		return
+	if ENCOUNTERS.next_bond(-3, "reconciliation") != -2 or ENCOUNTERS.next_bond(-1, "reconciliation") != 0 or ENCOUNTERS.next_bond(0, "reconciliation") != 0 or ENCOUNTERS.next_bond(2, "reconciliation") != 2 or ENCOUNTERS.next_bond(3, "gift") != 3 or ENCOUNTERS.next_bond(-3, "argument") != -3:
+		_fail("Bounded relationship reconciliation")
+		return
 	var argument: Dictionary = ENCOUNTERS.select(event_rng, "Edrin", "Yselle", "forge_dispute")
 	if argument.is_empty() or str(argument["kind"]) != "argument" or not ENCOUNTERS.select(event_rng, "Mirelle", "Edrin", "forge_dispute").is_empty():
 		_fail("Character-specific event selection")
 		return
+	var event_ids: Dictionary = {}
 	for event in ENCOUNTERS.EVENTS:
+		if event_ids.has(str(event["id"])):
+			_fail("Duplicate ambient event ID")
+			return
+		event_ids[str(event["id"])] = true
 		var lines: Array = event["lines"]
 		if lines.size() < 2:
 			_fail("Event needs alternating lines")
