@@ -448,7 +448,8 @@ func _cancel_cursor_item() -> void:
 func _place_cursor_item(page: int, col: int, row: int) -> void:
 	if cursor_item_index < 0 or inventory_data == null:
 		return
-	var item: Variant = inventory_data.get_item(cursor_item_index)
+	cursor_item_index=inventory_data.contents.find(cursor_identity_v284)
+	var item: Variant = inventory_data.get_item(cursor_item_index) if cursor_item_index>=0 else null
 	if item == null:
 		_cancel_cursor_item()
 		return
@@ -462,8 +463,11 @@ func _drop_selected_item(index: int) -> void:
 	if inventory_data == null or index < 0:
 		return
 	# Do not silently drop a different item from the one being carried.
-	if cursor_item_index >= 0 and cursor_item_index != index:
-		index = cursor_item_index
+	if cursor_item_index >= 0:
+		index=inventory_data.contents.find(cursor_identity_v284)
+		if index<0:
+			_cancel_cursor_item()
+			return
 	if get_parent().call("drop_inventory_item", index):
 		drop_click_guard = 2
 		_cancel_cursor_item()
@@ -506,7 +510,7 @@ func _build_controls_window() -> void:
 		["COMBAT", [["Mouse1","Light attack"],["Mouse2","Heavy attack / hold charge where supported"],["F / Mouse4 / P / Mouse3","Parry · time incoming melee contact"],["1 / Shift + Mouse2","Equipped unique skill · hold/release where supported"],["WASD + held charge","Backpedal or strafe at 45% walking speed"],["Space during grounded charge","Cancel supported charge into dodge"],["Mouse1 / Mouse2 (wand)","Normal / strong weapon shot"],["4 / N","Heal"]]],
 		["COMBOS", [["Mouse1 × 3","Light chain"],["Mouse1 × 2 → Mouse2","Heavy finisher"],["Backstep → Mouse2","Lunge in follow-up window"],["Successful parry → Attack","Counter window"],["Jump → Mouse2","Aerial attack"]]],
 		["EXPLORATION", [["E","Interact / collect"],["2 / Q","Rose-hook pull"],["3 / R","Rose-hook traverse"],["5","Reserved skill slot"],["G / T","Drop / throw object"]]],
-		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["Ctrl + Tab","Switch compact inventory page"],["P / Shift + Mouse2 (inventory)","Collector Lens"],["Ctrl + Mouse1","Equip / unequip"],["Shift + Mouse1 (stash)","Quick transfer"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
+		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["Ctrl + Tab","Switch compact inventory page"],["Ctrl + G / Navigate","Focus backpack; arrows / D-pad, confirm to pick or place"],["P / Shift + Mouse2 (inventory)","Collector Lens"],["Ctrl + Mouse1","Equip / unequip"],["Shift + Mouse1 (stash)","Quick transfer"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
 		["PRESENTATION", [["Shift + F2","FPS display"],["Shift + F3","Graphics profile"],["Shift + F4","Hair and dress motion"],["Shift + F5 / F6","Atmosphere / gothic filter"],["F8 / F9","Camera shake / impact sound"]]]
 	]
 	if OS.is_debug_build():
@@ -575,6 +579,10 @@ func _input(event: InputEvent) -> void:
 	var typing: bool=_typing_in_ui()
 	if INPUT_POLICY.text_owns_key(event,typing):
 		return # Let the focused editor receive P/B/I/Tab rather than inspect/close.
+	if inventory_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.ctrl_pressed and event.physical_keycode==KEY_G:
+		inventory_panel.call("focus_backpack_grid")
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(painted_hud) and INPUT_POLICY.inventory_tab_shortcut(event,bool(painted_hud.call("can_cycle_inventory_tab")),typing):
 		painted_hud.call("cycle_inventory_tab")
 		get_viewport().set_input_as_handled()
@@ -861,7 +869,7 @@ func allows_inventory_walk() -> bool:
 	if is_instance_valid(lab) and lab.visible:
 		return false
 	var focus: Control=get_viewport().gui_get_focus_owner()
-	return preload("res://scripts/ui/input_policy.gd").allows_walk(true,false,has_cursor_item(),focus is LineEdit or focus is TextEdit)
+	return INPUT_POLICY.allows_walk(true,false,has_cursor_item(),focus is LineEdit or focus is TextEdit or bool(inventory_panel.call("backpack_grid_focused")))
 
 func is_gameplay_paused() -> bool:
 	return is_menu_open() and not allows_inventory_walk()

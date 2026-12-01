@@ -71,6 +71,11 @@ func _ready() -> void:
 	slots.connect("item_activated", Callable(self, "_on_activate_item"))
 	slots.connect("item_hovered", Callable(self, "_on_slot_hovered"))
 	$Layout/Header/SortBackpack.pressed.connect(_sort_backpack)
+	var nav: Button=Button.new()
+	nav.text="Navigate"
+	nav.tooltip_text="Focus backpack · arrows / D-pad, Enter / confirm, Esc / cancel"
+	$Layout/Header.add_child(nav)
+	nav.pressed.connect(focus_backpack_grid)
 	equip_button.pressed.connect(_equip)
 	inspect_button.pressed.connect(_inspect_selected)
 	socket_button.pressed.connect(_select_socket)
@@ -135,6 +140,13 @@ func install_auxiliary_controls(debug_host: VBoxContainer, lens_host: VBoxContai
 			if is_instance_valid(control):
 				control.reparent(debug_host,false)
 	inspect_host.hide()
+
+func focus_backpack_grid() -> void:
+	if is_visible_in_tree() and is_instance_valid(slots):
+		slots.grab_focus()
+
+func backpack_grid_focused() -> bool:
+	return is_visible_in_tree() and is_instance_valid(slots) and slots.has_focus()
 
 func focus_item_for_inspection(item: GhostItemInstance) -> void:
 	if not is_instance_valid(inspect_host) or inventory==null:

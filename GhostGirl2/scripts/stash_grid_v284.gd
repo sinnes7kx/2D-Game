@@ -4,6 +4,7 @@ signal item_hover_cleared
 signal stash_page_changed(page: int)
 signal finder_changed(matches: int, pages: int)
 const FINDER = preload("res://scripts/v208_vault_filters.gd")
+const INPUT = preload("res://scripts/ui/input_policy.gd")
 ## Two physical grids; the cursor reserves its source until a valid drop.
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const UI = preload("res://scripts/gothic_ui_v273.gd")
@@ -24,11 +25,18 @@ var tabs: Label
 var finder_query: String = ""
 var finder_items: Dictionary = {}
 var finder_pages: Array[int] = []
+var key_stash: bool=true
+var key_cell: Vector2i=Vector2i.ZERO
 
 func _ready() -> void:
 	custom_minimum_size=Vector2(950,510)
 	mouse_filter=Control.MOUSE_FILTER_STOP
+	focus_mode=Control.FOCUS_ALL
+	focus_entered.connect(_update_key_target)
+	focus_exited.connect(func(): queue_redraw())
 	mouse_exited.connect(func():
+		if has_focus():
+			return
 		mouse=Vector2(-100,-100)
 		hovered=null
 		item_hover_cleared.emit()
@@ -141,10 +149,53 @@ func _say(message: String) -> void:
 	if note!=null:
 		note.text=message
 
+func _update_key_target() -> void:
+	if inventory==null:
+		return
+	mouse=(STASH_ORIGIN if key_stash else BAG_ORIGIN)+(Vector2(key_cell)+Vector2(0.5,0.5))*CELL
+	var z: Dictionary=_zone(mouse)
+	hovered=_item(z) if held==null and not z.is_empty() else null
+	if hovered==null:
+		item_hover_cleared.emit()
+	else:
+		item_hovered.emit(hovered,inventory.get_equipped(hovered.get_slot()))
+	queue_redraw()
+
+func navigate_grid(step: Vector2i) -> void:
+	var next: Vector2i=key_cell+step
+	if key_stash and next.x>=12:
+		key_stash=false
+		next.x=0
+	elif not key_stash and next.x<0:
+		key_stash=true
+		next.x=11
+	key_cell=INPUT.clamp_cell(next,12 if key_stash else 11,12 if key_stash else 6)
+	_update_key_target()
+
 func _gui_input(event: InputEvent) -> void:
 	if inventory==null:
 		return
+	if has_focus() and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		var step: Vector2i=INPUT.grid_direction(event)
+		if step!=Vector2i.ZERO:
+			navigate_grid(step)
+			accept_event()
+			return
+		if event.is_action_pressed("ui_accept"):
+			activate_zone(_zone(mouse),event is InputEventKey and event.ctrl_pressed,event is InputEventKey and event.shift_pressed)
+			_update_key_target()
+			accept_event()
+			return
+		if event.is_action_pressed("ui_cancel"):
+			if held!=null:
+				cancel()
+			else:
+				release_focus()
+			accept_event()
+			return
 	if event is InputEventMouseMotion:
+		if has_focus():
+			release_focus()
 		mouse=event.position
 		var zone: Dictionary = _zone(mouse)
 		var next: GhostItemInstance = _item(zone) if held==null and not zone.is_empty() else null
@@ -173,6 +224,13 @@ func _gui_input(event: InputEvent) -> void:
 	if z.is_empty():
 		return
 	accept_event()
+	if has_focus():
+		release_focus()
+	activate_zone(z,event.ctrl_pressed,event.shift_pressed)
+
+func activate_zone(z: Dictionary,equip_modifier: bool=false,transfer_modifier: bool=false) -> void:
+	if z.is_empty() or inventory==null:
+		return
 	if not allowed():
 		_say("Return to the town stash.")
 		return
@@ -197,7 +255,7 @@ func _gui_input(event: InputEvent) -> void:
 	var item: GhostItemInstance = _item(z)
 	if item==null:
 		return
-	if event.ctrl_pressed:
+	if equip_modifier:
 		if bool(z["stash"]):
 			_say("Move this item to the backpack before equipping.")
 		elif item.get_slot()=="none":
@@ -208,7 +266,7 @@ func _gui_input(event: InputEvent) -> void:
 			item_hover_cleared.emit()
 		else:
 			_say("Equipment change unavailable; item preserved.")
-	elif event.shift_pressed:
+	elif transfer_modifier:
 		var to_stash: bool = not bool(z["stash"])
 		var pos: Vector2i = inventory.stash_open_v284(item,stash_page) if to_stash else inventory._first_open(item)
 		if to_stash and pos.x<0:
@@ -258,6 +316,9 @@ func _draw() -> void:
 				draw_rect(rect.grow(1.0),Color("e1c38f"),false,2.0)
 			if not stash and inventory.equipment.values().has(i):
 				draw_string(font,rect.position+Vector2(3,12),"E",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("cbe4bd"))
+	if has_focus() and held==null:
+		var key_origin: Vector2=STASH_ORIGIN if key_stash else BAG_ORIGIN
+		draw_rect(Rect2(key_origin+Vector2(key_cell)*CELL,Vector2.ONE*CELL).grow(-2.0),Color("e1c38f"),false,2.0)
 	if held!=null:
 		var zone: Dictionary = _zone(mouse)
 		if not zone.is_empty():
