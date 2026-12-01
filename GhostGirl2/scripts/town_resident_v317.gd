@@ -36,6 +36,9 @@ var art_clock: float = 0.0
 var moving: bool = false
 var painted_sprite: AnimatedSprite2D
 var compact_sprite: Sprite2D
+var work_pose: Vector2 = Vector2.ZERO
+var social_pose: Vector2 = Vector2.ZERO
+var work_stop_index: int = -1
 var facing_key: String = "front"
 var last_stop: int = 0
 var blocked_attempts: int = 0
@@ -134,6 +137,8 @@ func _sync_painted_art() -> void:
 		painted_sprite.play(desired)
 	# Gentle resident-specific cadence; frame art is not stretched.
 	painted_sprite.speed_scale = clampf(walking_speed / 24.0, 0.75, 1.25) if moving else clampf(2.0 / maxf(idle_seconds, 0.1), 0.7, 1.3)
+	painted_sprite.position.y = 14.0 * (1.0 - visual_scale) + work_pose.y + social_pose.y
+	painted_sprite.rotation = work_pose.x + social_pose.x
 
 func _physics_process(delta: float) -> void:
 	conversation_left = maxf(0.0, conversation_left - delta)
@@ -268,7 +273,20 @@ func _face(direction: Vector2) -> void:
 		facing_key = "back" if direction.y < 0.0 else "front"
 	_sync_compact_art()
 
+# Small whole-body activity gestures, shared by all art paths. The actual
+# feet collision, route position and saved data never move with the gesture.
+func set_work_pose(index: int, pose: Vector2) -> void:
+	work_stop_index = index
+	work_pose = pose if is_working_at_stop(index) else Vector2.ZERO
+
+func set_social_pose(pose: Vector2) -> void:
+	social_pose = pose if is_instance_valid(ambient_partner) and not visitor_near and conversation_left <= 0.0 else Vector2.ZERO
+
 func _animate(delta: float) -> void:
+	if not is_instance_valid(ambient_partner) or visitor_near or conversation_left > 0.0:
+		social_pose = Vector2.ZERO
+	if not is_working_at_stop(work_stop_index):
+		work_pose = Vector2.ZERO
 	if is_instance_valid(painted_sprite):
 		_sync_painted_art()
 		return
@@ -279,7 +297,8 @@ func _animate(delta: float) -> void:
 		stretch = 1.0 + 0.019 * absf(sin(art_clock * 8.5))
 		sway = sin(art_clock * 8.5) * 0.018
 	art.scale.y = lerpf(art.scale.y, visual_scale * stretch, minf(delta * 12.0, 1.0))
-	art.rotation = lerpf(art.rotation, sway, minf(delta * 12.0, 1.0))
+	art.rotation = lerpf(art.rotation, sway + work_pose.x + social_pose.x, minf(delta * 12.0, 1.0))
+	art.position.y = 14.0 * (1.0 - visual_scale) + work_pose.y + social_pose.y
 	_sync_compact_art()
 
 func can_ambient_encounter() -> bool:
@@ -288,11 +307,13 @@ func can_ambient_encounter() -> bool:
 func begin_ambient_encounter(partner: Node2D) -> void:
 	ambient_partner = partner
 	moving = false
+	work_pose = Vector2.ZERO
 	_face_visitor(partner.global_position - global_position)
 	_sync_painted_art()
 
 func end_ambient_encounter() -> void:
 	ambient_partner = null
+	social_pose = Vector2.ZERO
 	restore_gaze = true
 
 func is_social_resting() -> bool:

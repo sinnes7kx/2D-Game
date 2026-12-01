@@ -174,6 +174,34 @@ func _remember_event(key: String, id: String) -> void:
 		history.resize(RECENT_LIMIT)
 	recent_events[key] = history
 
+# Whole-body nods and leans, not authored hand or facial animation frames.
+static func gesture_pose(kind: String, speaking: bool, progress: float, toward_x: float) -> Vector2:
+	var pulse: float = sin(clampf(progress, 0.0, 1.0) * PI)
+	var direction: float = signf(toward_x)
+	if not speaking:
+		return Vector2(direction * 0.012 * pulse, 0.6 * pulse)
+	match kind:
+		"argument", "rivalry":
+			return Vector2(direction * 0.045 * pulse, -1.2 * pulse)
+		"gift", "help":
+			return Vector2(direction * 0.032 * pulse, 1.4 * pulse)
+		"reconciliation":
+			return Vector2(direction * 0.020 * pulse, 1.7 * pulse)
+		"celebration":
+			return Vector2(direction * 0.018 * pulse, -1.8 * pulse)
+		_:
+			return Vector2(direction * 0.018 * pulse, 0.8 * pulse)
+
+func _update_gestures() -> void:
+	var beat: Array = current_event["lines"][line_index]
+	var speaker: int = int(beat[0])
+	var progress: float = 1.0 - line_left / maxf(float(beat[2]), 0.01)
+	for index in range(2):
+		var actor: Node2D = participants[index]
+		var partner: Node2D = participants[1 - index]
+		if is_instance_valid(actor) and is_instance_valid(partner) and actor.has_method("set_social_pose"):
+			actor.call("set_social_pose", gesture_pose(str(current_event["kind"]), index == speaker, progress, partner.global_position.x - actor.global_position.x))
+
 func _start_line() -> void:
 	var lines: Array = current_event["lines"]
 	var beat: Array = lines[line_index]
@@ -184,6 +212,7 @@ func _start_line() -> void:
 	caption.text = str(beat[1])
 	caption.add_theme_color_override("font_color", Color("e9b9a2") if str(current_event["kind"]) == "argument" else Color("e6d5bd"))
 	caption.reset_size()
+	_update_gestures()
 	_update_caption()
 
 func _update_caption() -> void:
@@ -221,6 +250,7 @@ func _tick_encounter(delta: float) -> void:
 			return
 		_start_line()
 	else:
+		_update_gestures()
 		_update_caption()
 
 func finish_encounter(completed: bool = false) -> void:
