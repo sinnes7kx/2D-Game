@@ -49,6 +49,9 @@ func _verify() -> void:
 	# Any of the three real crates can count, but not while held or airborne.
 	var crate: RigidBody2D = room.get_node("Gameplay/Carryables/OfferingCrate")
 	crate.freeze = true
+	crate.set_meta("creative_weight_room", room.get_node("Gameplay").get_instance_id())
+	# Gameplay drops reparent the carried object to the game root.
+	crate.reparent(root,true)
 	crate.global_position = plate.global_position
 	crate.set("held",true)
 	assert(not plate.call("weight_is_valid",crate))
@@ -82,6 +85,7 @@ func _verify() -> void:
 		actor.global_position = Vector2(x,1370)
 		await physics_frame
 		assert(actor.move_and_collide(Vector2(0,-410),true) == null)
+	crate.free()
 	room.free()
 	room = packed.instantiate() as Node2D
 	root.add_child(room)

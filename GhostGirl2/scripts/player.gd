@@ -310,6 +310,9 @@ func _ready() -> void:
 	var blade_tips: Node2D = TIP_EXTENSION_V198.new() as Node2D
 	blade_tips.name = "WeaponTipExtensionV198"
 	body_art.add_child(blade_tips)
+	var sweep: Node2D = preload("res://scripts/animation/weapon_sweep_trail.gd").new()
+	sweep.name = "WeaponSweepTrail"
+	body_art.add_child(sweep)
 	if equipment_preview_only:
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		collision_layer = 0

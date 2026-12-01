@@ -53,6 +53,7 @@ quick_tests=(
   living_woodland_smoke.gd
   creative_river_smoke.gd
   sanctuary_creativity_smoke.gd
+  attack_and_floor_art_smoke.gd
   quiet_world_detail_smoke.gd
   veiled_gardens_smoke.gd
   exploration_breakables_smoke.gd

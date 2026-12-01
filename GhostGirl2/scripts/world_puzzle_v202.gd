@@ -40,7 +40,7 @@ func _sync_groups() -> void:
 		var gate: Node = get_node_or_null(gate_path)
 		if gate != null and gate.has_method("set_open"):
 			gate.call("set_open", resolved)
-	var chest: Node2D = get_node_or_null(reward_chest_path) as Node2D
+	var chest: Node2D = get_node_or_null(reward_chest_path) as Node2D if not reward_chest_path.is_empty() else null
 	if chest != null:
 		chest.visible = resolved
 		if resolved and not bool(chest.get("opened")):

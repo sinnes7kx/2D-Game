@@ -23,6 +23,8 @@ func _ready() -> void:
 
 func restore_secret(inventory: Node) -> void:
 	save_inventory = inventory
+	occupied_seconds = 0.0
+	retry_left = 0.0
 	if inventory != null and not discovery_id.is_empty():
 		activated = bool(inventory.call("has_collected", discovery_id))
 	_apply_gate()
@@ -49,7 +51,7 @@ func _has_weight() -> bool:
 		return weight_is_valid(get_node_or_null(crate_path) as RigidBody2D)
 	var gameplay: Node = get_parent().get_parent()
 	for item in get_tree().get_nodes_in_group("carryable"):
-		if item is RigidBody2D and gameplay.is_ancestor_of(item) and weight_is_valid(item):
+		if item is RigidBody2D and (gameplay.is_ancestor_of(item) or int(item.get_meta("creative_weight_room",0)) == gameplay.get_instance_id()) and weight_is_valid(item):
 			return true
 	return false
 
