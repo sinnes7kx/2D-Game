@@ -2,6 +2,8 @@ extends Control
 signal item_hovered(item: Variant,equipped: Variant)
 signal item_hover_cleared
 signal stash_page_changed(page: int)
+signal finder_changed(matches: int, pages: int)
+const FINDER = preload("res://scripts/v208_vault_filters.gd")
 ## Two physical grids; the cursor reserves its source until a valid drop.
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const UI = preload("res://scripts/gothic_ui_v273.gd")
@@ -19,6 +21,9 @@ var hovered: GhostItemInstance
 var mouse: Vector2 = Vector2(-100,-100)
 var note: Label
 var tabs: Label
+var finder_query: String = ""
+var finder_items: Dictionary = {}
+var finder_pages: Array[int] = []
 
 func _ready() -> void:
 	custom_minimum_size=Vector2(950,510)
@@ -30,10 +35,50 @@ func _ready() -> void:
 		queue_redraw())
 
 func setup(source: Node,gate: Callable) -> void:
+	if is_instance_valid(inventory) and inventory.contents_changed.is_connected(_refresh_finder):
+		inventory.contents_changed.disconnect(_refresh_finder)
 	inventory=source
 	access=gate
 	inventory.sync_stash_v284()
+	inventory.contents_changed.connect(_refresh_finder)
 	cancel()
+	_refresh_finder()
+
+func set_finder_query(value: String) -> void:
+	finder_query=value.strip_edges()
+	_refresh_finder()
+
+func _refresh_finder() -> void:
+	finder_items.clear()
+	finder_pages.clear()
+	if is_instance_valid(inventory) and not finder_query.is_empty() and allowed():
+		# Search the existing owned records, not a copied collection or a new store.
+		for item in FINDER.filtered(inventory.vault,"all","all",0,false,finder_query):
+			var pos: Vector2i=inventory.stash_position_v284(item)
+			if pos.x<0 or pos.y<0:
+				continue # Unplaced records still use the existing recovery UI.
+			var page: int=floori(float(pos.y)/float(inventory.STASH_ROWS))
+			if page>=inventory.STASH_PAGES:
+				continue
+			finder_items[item]=true
+			if not finder_pages.has(page):
+				finder_pages.append(page)
+		finder_pages.sort()
+	finder_changed.emit(finder_items.size(),finder_pages.size())
+	queue_redraw()
+
+func jump_to_match() -> void:
+	if not allowed() or held!=null:
+		return
+	_refresh_finder()
+	if finder_pages.is_empty():
+		return
+	# Cycle physical pages without moving a single item.
+	for page in finder_pages:
+		if page>stash_page:
+			set_stash_page(page)
+			return
+	set_stash_page(finder_pages[0])
 
 func allowed() -> bool:
 	return access.is_valid() and bool(access.call())
@@ -209,6 +254,8 @@ func _draw() -> void:
 				continue
 			var rect: Rect2 = Rect2(origin+Vector2(pos.x,posmod(pos.y,rows))*CELL+Vector2.ONE*ITEM_GUTTER,Vector2(inventory.get_item_size(item))*CELL-Vector2.ONE*ITEM_GUTTER*2.0)
 			_draw_item(item,rect)
+			if stash and finder_items.has(item):
+				draw_rect(rect.grow(1.0),Color("e1c38f"),false,2.0)
 			if not stash and inventory.equipment.values().has(i):
 				draw_string(font,rect.position+Vector2(3,12),"E",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("cbe4bd"))
 	if held!=null:

@@ -945,10 +945,9 @@ func show_town_remark(speaker: String,remark: String) -> void:
 		town_remark=preload("res://scripts/ui/town_remark.gd").new()
 		town_remark.name="TownRemark"
 		$Overlay.add_child(town_remark)
-		town_remark.anchor_left=0.25
-		town_remark.anchor_right=0.75
 		town_remark.offset_top=85
 		town_remark.offset_bottom=85
+	town_remark.call("fit_width",get_viewport().get_visible_rect().size.x)
 	town_remark.call("present",speaker,remark)
 
 func close_town_remark() -> void:
@@ -964,7 +963,8 @@ func open_vesper_market_v323(day: int, definition: GhostItemData, balance: int, 
 	close_town_remark()
 	dismiss_item_hover()
 	vesper_dialog_v323.call("configure",day,definition,balance,sold,traveling)
-	vesper_dialog_v323.popup_centered(Vector2i(530,390))
+	var market_size: Vector2i=vesper_dialog_v323.call("prepare_viewport",get_viewport().get_visible_rect().size)
+	vesper_dialog_v323.popup_centered(market_size)
 	vesper_dialog_v323.get_cancel_button().grab_focus()
 
 func _confirm_vesper_market_v323() -> void:

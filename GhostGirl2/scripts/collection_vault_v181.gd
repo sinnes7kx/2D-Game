@@ -48,6 +48,9 @@ var grid_tools: HBoxContainer
 var grid_note: Label
 var stash_page_picker: SpinBox
 var store_all_button: Button
+var stash_finder: LineEdit
+var stash_match_count: Label
+var stash_find_next: Button
 var filter_row: HBoxContainer
 var advanced_row: HBoxContainer
 var action_row: HBoxContainer
@@ -228,6 +231,22 @@ func _ready() -> void:
 	var spacer: Control=Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	grid_tools.add_child(spacer)
+	stash_finder=LineEdit.new()
+	stash_finder.name="PhysicalStashFinder"
+	stash_finder.placeholder_text="Find equipment…"
+	stash_finder.custom_minimum_size.x=180.0
+	stash_finder.tooltip_text="Search owned equipment by name, family, quality or genuine collector traits"
+	grid_tools.add_child(stash_finder)
+	stash_finder.text_changed.connect(func(value: String): physical_grid.call("set_finder_query",value))
+	stash_finder.text_submitted.connect(func(_value: String): physical_grid.call("jump_to_match"))
+	stash_match_count=Label.new()
+	stash_match_count.add_theme_font_size_override("font_size",12)
+	grid_tools.add_child(stash_match_count)
+	stash_find_next=_button(grid_tools,"Find next",func(): physical_grid.call("jump_to_match"))
+	stash_find_next.disabled=true
+	physical_grid.connect("finder_changed",func(matches: int,pages: int):
+		stash_match_count.text=("%d / %d pages" % [matches,pages]) if not stash_finder.text.strip_edges().is_empty() else ""
+		stash_find_next.disabled=matches==0)
 	store_all_button=_button(grid_tools,"Store all",_store_all)
 	store_all_button.tooltip_text="Move unequipped non-quest items to stash; keep worn gear"
 	_button(grid_tools,"×",hide)
@@ -236,7 +255,10 @@ func _ready() -> void:
 	layout.add_child(grid_note)
 	physical_grid.set("note",grid_note)
 	visibility_changed.connect(func():
-		if not visible: physical_grid.call("cancel"))
+		if not visible:
+			physical_grid.call("cancel")
+			stash_finder.clear()
+			physical_grid.call("set_finder_query",""))
 	_set_grid_mode(false)
 	hide()
 
@@ -341,7 +363,7 @@ func refresh() -> void:
 		return
 	if grid_mode:
 		inventory.sync_stash_v284()
-		physical_grid.queue_redraw()
+		physical_grid.call("_refresh_finder")
 		return
 	list.clear()
 	shown.clear()
