@@ -5,6 +5,7 @@ const RESIDENT_ART = preload("res://scripts/town_resident_v317.gd")
 const MARKET = preload("res://scripts/town_market_v323.gd")
 const ENCOUNTERS = preload("res://scripts/town_encounter_library_v324.gd")
 const WORK = preload("res://scripts/town_workstation_v321.gd")
+const SOCIAL = preload("res://scripts/town_encounter_director_v324.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
@@ -256,6 +257,10 @@ func _verify() -> void:
 		_fail("Encounter lock or work pause")
 		return
 	var before_event: Vector2 = left.position
+	director.call("_physics_process", 0.5)
+	if left.get("social_pose") == Vector2.ZERO or right.get("social_pose") == Vector2.ZERO:
+		_fail("Conversation must visibly animate both actors")
+		return
 	for i in range(10):
 		await physics_frame
 	if left.position.distance_to(before_event) > 0.01:
@@ -269,6 +274,12 @@ func _verify() -> void:
 		return
 	if director.get("recent_events").get("Edrin:Mirelle", []) != ["hearth_story"] or director.get("bonds").has("Edrin:Mirelle"):
 		_fail("Interrupted chatter must remember the line without changing the relationship")
+		return
+	if left.get("social_pose") != Vector2.ZERO or right.get("social_pose") != Vector2.ZERO:
+		_fail("Interrupted conversation left a social gesture active")
+		return
+	if SOCIAL.gesture_pose("argument", true, 0.5, 1.0).x <= SOCIAL.gesture_pose("gift", true, 0.5, 1.0).x or not SOCIAL.gesture_pose("gift", true, 0.0, 1.0).is_zero_approx():
+		_fail("Social gesture timing or distinctness")
 		return
 	left.set("conversation_left", 0.0)
 	director.set("global_cooldown_left", 0.0)
