@@ -599,3 +599,13 @@ prop_seed = 3428
 
 [node name="Shape" type="CollisionShape2D" parent="Gameplay/BreakableContainers/Prop9"]
 shape = SubResource("fragile_prop_shape")
+
+[node name="From_starless_orchard" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2600, 1510)
+
+[node name="starless_orchard" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(2790, 1510)
+script = ExtResource("portal")
+destination = "starless_orchard"
+interaction_name = "Explore the Starless Orchard"
+opened = true

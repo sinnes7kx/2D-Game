@@ -68,6 +68,12 @@ static func detail_strength(key: String,quality: int,amount: float) -> float:
 static func profile(key: String) -> Dictionary:
 	if key in ["lanternhaven_east_house","lanternhaven_east_loft","lanternhaven_east_cellar"]:
 		return {"ink":Color("a58e93"),"far":0.0,"near":0.0,"drift":0.0}
+	if key=="willowfen_marsh":
+		return {"ink":Color("738e91"),"far":0.095,"near":0.035,"drift":3.8}
+	if key=="hollow_bell_abbey":
+		return {"ink":Color("9b8998"),"far":0.055,"near":0.018,"drift":2.2}
+	if key=="starless_orchard":
+		return {"ink":Color("81778d"),"far":0.075,"near":0.026,"drift":2.9}
 	if key=="drowned_rose_reliquary":
 		return {"ink":Color("858ba7"),"far":0.095,"near":0.035,"drift":3.2}
 	if key=="hollow_veil_moor":
@@ -84,6 +90,14 @@ static func profile(key: String) -> Dictionary:
 		return {"ink":Color("a58e93"),"far":0.052,"near":0.014,"drift":1.9}
 	if key in ["westwood_road","moonthorn_woods"]:
 		return {"ink":Color("8393a8"),"far":0.098,"near":0.028,"drift":4.3}
+	if key=="ebon_aqueduct":
+		return {"ink":Color("778c9c"),"far":0.09,"near":0.032,"drift":3.0}
+	if key=="ironroot_catacombs":
+		return {"ink":Color("938292"),"far":0.065,"near":0.018,"drift":2.1}
+	if key=="sable_archive":
+		return {"ink":Color("a18b90"),"far":0.048,"near":0.012,"drift":1.8}
+	if key=="vow_cistern":
+		return {"ink":Color("728894"),"far":0.095,"near":0.028,"drift":2.8}
 	if key=="candle_reliquary":
 		return {"ink":Color("9b8995"),"far":0.040,"near":0.015,"drift":2.0}
 	if key in WARM_ROOMS:

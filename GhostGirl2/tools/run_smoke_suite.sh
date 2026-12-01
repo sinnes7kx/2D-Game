@@ -60,6 +60,7 @@ quick_tests=(
   v252_anomalous_wisp_smoke.gd
   v266_sepulchre_smoke.gd
   drowned_rose_reliquary_smoke.gd
+  eastern_depths_smoke.gd
 )
 full_tests=(
   v174_animation_smoke.gd

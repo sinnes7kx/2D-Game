@@ -1,0 +1,263 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/ebon_aqueduct_layout.svg" id="bg"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/world_critter_v202.gd" id="critter"]
+[ext_resource type="PackedScene" path="res://scenes/rose_wraith.tscn" id="wraith"]
+[ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="hunter"]
+[ext_resource type="Resource" path="res://items/moon_gem.tres" id="enemy_loot"]
+[ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
+[ext_resource type="Resource" path="res://items/ashbound_wand.tres" id="cache_loot"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer.png" id="coffer"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="coffer_open"]
+[ext_resource type="Script" path="res://scripts/lantern_shrine.gd" id="shrine"]
+[ext_resource type="Script" path="res://scripts/moor_story_slab_v134.gd" id="lore"]
+[ext_resource type="Script" path="res://scripts/wilderness_ambience.gd" id="motes"]
+
+[sub_resource type="RectangleShape2D" id="shape_0"]
+size = Vector2(3600, 160)
+
+[sub_resource type="RectangleShape2D" id="shape_1"]
+size = Vector2(3600, 160)
+
+[sub_resource type="RectangleShape2D" id="shape_2"]
+size = Vector2(160, 2080)
+
+[sub_resource type="RectangleShape2D" id="shape_3"]
+size = Vector2(160, 2080)
+
+[sub_resource type="RectangleShape2D" id="shape_4"]
+size = Vector2(890, 380)
+
+[sub_resource type="RectangleShape2D" id="shape_5"]
+size = Vector2(1240, 380)
+
+[sub_resource type="RectangleShape2D" id="shape_6"]
+size = Vector2(890, 380)
+
+[sub_resource type="RectangleShape2D" id="shape_7"]
+size = Vector2(1240, 380)
+
+[node name="EbonAqueduct" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+texture = ExtResource("bg")
+centered = false
+scale = Vector2(2, 2)
+z_index = -50
+metadata/logical_room_size = Vector2(3600, 2400)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(470, 1200)
+
+[node name="From_ashglass_vault" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(470, 1200)
+
+[node name="From_ironroot_catacombs" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(3130, 1200)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+
+[node name="Barrier0" type="StaticBody2D" parent="Collisions"]
+position = Vector2(1800, 80)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Barrier0"]
+shape = SubResource("shape_0")
+
+[node name="Barrier1" type="StaticBody2D" parent="Collisions"]
+position = Vector2(1800, 2320)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Barrier1"]
+shape = SubResource("shape_1")
+
+[node name="Barrier2" type="StaticBody2D" parent="Collisions"]
+position = Vector2(80, 1200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Barrier2"]
+shape = SubResource("shape_2")
+
+[node name="Barrier3" type="StaticBody2D" parent="Collisions"]
+position = Vector2(3520, 1200)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Barrier3"]
+shape = SubResource("shape_3")
+
+[node name="Barrier4" type="StaticBody2D" parent="Collisions"]
+position = Vector2(955, 600)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Barrier4"]
+shape = SubResource("shape_4")
+
+[node name="Barrier5" type="StaticBody2D" parent="Collisions"]
+position = Vector2(2420, 600)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Barrier5"]
+shape = SubResource("shape_5")
+
+[node name="Barrier6" type="StaticBody2D" parent="Collisions"]
+position = Vector2(955, 1800)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Barrier6"]
+shape = SubResource("shape_6")
+
+[node name="Barrier7" type="StaticBody2D" parent="Collisions"]
+position = Vector2(2420, 1800)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Collisions/Barrier7"]
+shape = SubResource("shape_7")
+
+[node name="Gameplay" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Portals" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Effects" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Enemies" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="V202Wildlife" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="TreasureChests" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="RestShrines" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="StorySlabs" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="ashglass_vault" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(260, 1200)
+script = ExtResource("portal")
+destination = "ashglass_vault"
+interaction_name = "Return to Ashglass Vault"
+opened = true
+
+[node name="ironroot_catacombs" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(3340, 1200)
+script = ExtResource("portal")
+destination = "ironroot_catacombs"
+interaction_name = "Enter Ironroot Catacombs"
+opened = true
+
+[node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+position = Vector2(1050, 1120)
+max_health = 32.0
+drop_data = ExtResource("enemy_loot")
+drop_seed = 412400
+drop_quality = "random"
+
+[node name="Encounter1" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+position = Vector2(1750, 930)
+max_health = 32.0
+drop_data = ExtResource("enemy_loot")
+drop_seed = 412401
+drop_quality = "random"
+
+[node name="Encounter2" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+position = Vector2(2350, 1230)
+max_health = 32.0
+drop_data = ExtResource("enemy_loot")
+drop_seed = 412402
+drop_quality = "random"
+
+[node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("hunter")]
+position = Vector2(2780, 1440)
+archetype = "mourner"
+maximum_health = 48.0
+move_speed = 82.0
+notice_range = 420.0
+windup_duration = 0.88
+strike_damage = 9.0
+loot_template = ExtResource("enemy_loot")
+loot_seed = 412403
+loot_quality = "random"
+
+[node name="Encounter4" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+position = Vector2(1620, 2100)
+max_health = 32.0
+drop_data = ExtResource("enemy_loot")
+drop_seed = 412404
+drop_quality = "random"
+
+[node name="Wildlife0" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(1530, 940)
+script = ExtResource("critter")
+species = "crow"
+wander_radius = 24.0
+
+[node name="Wildlife1" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(660, 1340)
+script = ExtResource("critter")
+species = "moth"
+wander_radius = 24.0
+
+[node name="Wildlife2" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(3000, 950)
+script = ExtResource("critter")
+species = "moth"
+wander_radius = 24.0
+
+[node name="Coffer" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
+position = Vector2(3240, 2050)
+chest_id = "ebon_aqueduct_coffer"
+loot_data = ExtResource("cache_loot")
+loot_seed = 412480
+guaranteed_quality = "random"
+closed_art = ExtResource("coffer")
+opened_art = ExtResource("coffer_open")
+
+[node name="Ember" type="Node2D" parent="Gameplay/RestShrines"]
+position = Vector2(610, 1090)
+script = ExtResource("shrine")
+shrine_id = "ebon_aqueduct_ember"
+
+[node name="Inscription" type="Node2D" parent="Gameplay/StorySlabs"]
+position = Vector2(1540, 315)
+script = ExtResource("lore")
+slab_title = "THE BLACK WATER"
+inscription = "The old channels fed every bell tower. Now the water carries the echoes of bells that no longer hang."
+
+[node name="AmbientMotes" type="Node2D" parent="Gameplay/Effects"]
+script = ExtResource("motes")
+mote_count = 18
+intensity = 0.28
+z_index = 10
+style = "brook"

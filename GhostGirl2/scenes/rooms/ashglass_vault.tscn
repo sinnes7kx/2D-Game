@@ -304,3 +304,13 @@ strike_damage = 7.0
 loot_template = ExtResource("gem")
 loot_seed = 815221
 loot_quality = "random"
+
+[node name="From_ebon_aqueduct" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(630, 1460)
+
+[node name="ebon_aqueduct" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(420, 1460)
+script = ExtResource("portal")
+destination = "ebon_aqueduct"
+interaction_name = "Descend into the Ebon Aqueduct"
+opened = true

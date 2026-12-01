@@ -49,6 +49,13 @@
 [ext_resource type="Script" path="res://scripts/town_encounter_director_v324.gd" id="v324_encounters"]
 [ext_resource type="Script" uid="uid://b846d6h8mgukc" path="res://scripts/town_fountain_phenomenon_v325.gd" id="v325_fountain"]
 
+[ext_resource type="Texture2D" path="res://assets/world/residents/sable_front_visitor.svg" id="visitor_sable_front"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/sable_side_visitor.svg" id="visitor_sable_side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/sable_back_visitor.svg" id="visitor_sable_back"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/rook_front_visitor.svg" id="visitor_rook_front"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/rook_side_visitor.svg" id="visitor_rook_side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/rook_back_visitor.svg" id="visitor_rook_back"]
+
 [sub_resource type="RectangleShape2D" id="WestWallShape"]
 size = Vector2(160, 2400)
 
@@ -830,6 +837,8 @@ collision_mask = 2
 motion_mode = 1
 script = ExtResource("v317_resident")
 resident_name = "Sable"
+side_art = ExtResource("visitor_sable_side")
+back_art = ExtResource("visitor_sable_back")
 occupation = "Traveling merchant"
 one_visit = true
 offers_stock = true
@@ -840,9 +849,8 @@ stop_seconds = PackedFloat32Array(0, 85, 0)
 stop_directions = PackedStringArray("right", "front", "left")
 
 [node name="Art" type="Sprite2D" parent="Gameplay/TravelingVisitors/Sable"]
-texture = ExtResource("v317_vesper")
+texture = ExtResource("visitor_sable_front")
 offset = Vector2(0, -58)
-modulate = Color(0.74, 0.88, 0.91, 1)
 
 [node name="Feet" type="CollisionShape2D" parent="Gameplay/TravelingVisitors/Sable"]
 position = Vector2(0, -8)
@@ -855,6 +863,8 @@ collision_mask = 2
 motion_mode = 1
 script = ExtResource("v317_resident")
 resident_name = "Rook"
+side_art = ExtResource("visitor_rook_side")
+back_art = ExtResource("visitor_rook_back")
 occupation = "Stranger from the woods"
 one_visit = true
 discovery_key = "lanternhaven_rook_bellstone_clue"
@@ -866,9 +876,8 @@ stop_seconds = PackedFloat32Array(0, 65, 0)
 stop_directions = PackedStringArray("right", "front", "left")
 
 [node name="Art" type="Sprite2D" parent="Gameplay/TravelingVisitors/Rook"]
-texture = ExtResource("v317_edrin")
+texture = ExtResource("visitor_rook_front")
 offset = Vector2(0, -58)
-modulate = Color(0.83, 0.77, 0.91, 1)
 
 [node name="Feet" type="CollisionShape2D" parent="Gameplay/TravelingVisitors/Rook"]
 position = Vector2(0, -8)
