@@ -334,3 +334,13 @@ position = Vector2(1865, 790)
 script = ExtResource("road_critter")
 species = "fox"
 wander_radius = 32.0
+
+[node name="From_willowfen_marsh" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1850, 990)
+
+[node name="willowfen_marsh" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1850, 1120)
+script = ExtResource("portal")
+destination = "willowfen_marsh"
+interaction_name = "Descend to Willowfen Marsh"
+opened = true

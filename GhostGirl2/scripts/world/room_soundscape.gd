@@ -20,9 +20,9 @@ var gain: float=0.0
 var using_fallback_score: bool=false
 
 static func bed_kind(key: String) -> String:
-	if key in ["drowned_rose_reliquary","weeping_brook","lily_pond","hollow_veil_moor"]:
+	if key in ["drowned_rose_reliquary","weeping_brook","lily_pond","hollow_veil_moor","willowfen_marsh"]:
 		return "flooded"
-	if key in ["westwood_road","moonthorn_woods","briar_hollow","garden","garden_bridge","garden_arbor","glasshouse","reliquary_path"]:
+	if key in ["westwood_road","moonthorn_woods","briar_hollow","garden","garden_bridge","garden_arbor","glasshouse","reliquary_path","starless_orchard"]:
 		return "woods"
 	if key=="lanternhaven":
 		return "haven"
@@ -56,7 +56,7 @@ static func fallback_score() -> AudioStreamWAV:
 	return owned
 
 static func woodland_bed(key: String) -> AudioStreamWAV:
-	if key not in ["westwood_road","hollow_veil_moor","moonthorn_woods","briar_hollow"]:
+	if key not in ["westwood_road","hollow_veil_moor","moonthorn_woods","briar_hollow","willowfen_marsh","starless_orchard"]:
 		return null
 	var stream: AudioStreamWAV=WOODLAND_BED.duplicate() as AudioStreamWAV
 	stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
@@ -71,7 +71,7 @@ func _has_scene_score() -> bool:
 	return false
 
 static func woodland_cue_allowed(key: String) -> bool:
-	return key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","westwood_road","weeping_brook","lanternhaven"]
+	return key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","westwood_road","weeping_brook","lanternhaven","willowfen_marsh","starless_orchard"]
 
 static func cue_stream(key: String,index: int) -> AudioStream:
 	if key in ["lanternhaven","weeping_brook"] or posmod(index,3)==1:
