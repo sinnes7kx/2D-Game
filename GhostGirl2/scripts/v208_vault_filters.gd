@@ -13,9 +13,7 @@ static func collector_label(item: GhostItemInstance) -> String:
 		return ""
 	var labels: Array[String]=[]
 	if item.is_prismatic():
-		labels.append("Prismatic · "+item.special_effect_name())
-	elif item.has_special_effect():
-		labels.append("Special effect · "+item.special_effect_name())
+		labels.append(item.special_effect_name())
 	if item.has_chrome():
 		labels.append("Chrome")
 	return "Ordinary appearance" if labels.is_empty() else " · ".join(labels)
