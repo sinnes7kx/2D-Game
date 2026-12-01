@@ -30,13 +30,13 @@ func _ready() -> void:
     lifetime = 1.50 if effect_kind in ["wood", "stone", "crate", "slam"] else (0.48 if effect_kind=="brace" else (0.65 if effect_kind in ["poise","metal"] else 0.88))
     var rng: RandomNumberGenerator = RandomNumberGenerator.new()
     rng.seed = maxi(1, absi(seed_value) + absi(roundi(global_position.x * 13.0)) * 31 + absi(roundi(global_position.y * 7.0)) * 47)
-    var debris_count: int = 0 if effect_kind=="brace" else mini(20, roundi((10.0 if effect_kind in ["stone", "wood", "crate"] else 7.0) * intensity))
+    var debris_count: int = 0 if effect_kind=="brace" else mini(20, roundi((10.0 if effect_kind in ["stone", "wood", "crate", "ceramic", "glass"] else 7.0) * intensity))
     var low: bool = PERF.profile==PERF.Profile.LOW
     for i in range(particle_budget(debris_count,low)):
         var spread: Vector2 = Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 0.3)).normalized()
         var biased: Vector2 = spread + direction.normalized() * (0.24 if direction.length_squared() > 0.01 else 0.0)
         fragments.append({"origin": Vector2(rng.randf_range(-9.0, 9.0), rng.randf_range(-9.0, 9.0)), "speed": biased * rng.randf_range(55.0, 145.0) * intensity, "size": rng.randf_range(2.2, 5.5) * minf(intensity, 1.45), "rotation": rng.randf_range(-3.0, 3.0), "delay": rng.randf_range(0.0, 0.09), "life": rng.randf_range(0.42, 0.78)})
-    var smoke_count: int = 1 if effect_kind in ["poise","metal","brace"] else (2 if effect_kind in ["hurt", "flesh"] else (5 if effect_kind in ["wood", "stone", "crate", "slam"] else 3))
+    var smoke_count: int = 1 if effect_kind in ["poise","metal","brace","glass"] else (2 if effect_kind in ["hurt", "flesh"] else (5 if effect_kind in ["wood", "stone", "crate", "slam"] else 3))
     for i in range(particle_budget(smoke_count,low)):
         clouds.append({"origin": Vector2(rng.randf_range(-15.0, 15.0), rng.randf_range(-8.0, 8.0)), "rise": Vector2(rng.randf_range(-21.0, 21.0), rng.randf_range(-24.0, -12.0)), "size": rng.randf_range(12.0, 22.0) * intensity, "delay": rng.randf_range(0.0, 0.17)})
     for i in range(particle_budget(0 if effect_kind=="brace" else 6,low)):
@@ -60,6 +60,10 @@ func _draw() -> void:
         particle_color = Color("b1a5b5")
     if effect_kind=="metal":
         particle_color=Color("c4b8a2")
+    if effect_kind == "ceramic":
+        particle_color = Color("b18b6f")
+    elif effect_kind == "glass":
+        particle_color = Color("9fc9bd")
     if effect_kind == "poise":
         particle_color = Color("d9c0e3")
     var smoke_tint: Color = Color("80727c") if wood else (Color("9b94a5") if not blood else Color("77444f"))
@@ -102,6 +106,8 @@ func _draw() -> void:
             flow=flow.normalized()
             draw_line(at-flow*sz*1.6,at,c,sz*0.68,true)
             draw_circle(at,sz*0.43,c)
+        elif effect_kind in ["glass", "ceramic"]:
+            draw_colored_polygon(PackedVector2Array([at + axis * sz * 1.2, at + ortho * sz * 0.62, at - axis * sz * 0.8]), c)
         else:
             draw_colored_polygon(PackedVector2Array([at + axis * sz, at + ortho * sz * 0.42, at - axis * sz * 0.8, at - ortho * sz * 0.5]), c)
         if not blood:

@@ -372,7 +372,35 @@ static func nearer_contact(origin: Vector2,current: Vector2,candidate: Vector2) 
     var b: float=origin.distance_squared_to(current)
     return a<b or (a==b and (candidate.x<current.x or (candidate.x==current.x and candidate.y<current.y)))
 
+static func _render_shatter(kind: String) -> AudioStreamWAV:
+    # Deterministic short foley; cached by the existing capped audio system.
+    var glass: bool = kind == "glass_shatter"
+    var frames: int = int(RATE * (0.32 if glass else 0.23))
+    var data := PackedByteArray()
+    data.resize(frames * 2)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 7832 if glass else 7833
+    var prev: float = 0.0
+    for i in range(frames):
+        var t: float = float(i) / float(RATE)
+        var noise: float = rng.randf_range(-1.0, 1.0)
+        var edge: float = noise - prev
+        prev = noise
+        var hz: float = 2400.0 if glass else 520.0
+        var ring: float = sin(TAU * hz * t) + 0.37 * sin(TAU * hz * 1.71 * t)
+        var scatter: float = exp(-absf(t - 0.045) * 90.0) + 0.5 * exp(-absf(t - 0.105) * 110.0)
+        var value: float = edge * (0.30 if glass else 0.22) * exp(-35.0 * t) + ring * 0.17 * exp(-(18.0 if glass else 45.0) * t) + noise * scatter * 0.12
+        value *= minf(1.0, t * 1200.0) * minf(1.0, float(frames - i) / 160.0)
+        data.encode_s16(i * 2, clampi(roundi(value * 26000.0), -32768, 32767))
+    var wav := AudioStreamWAV.new()
+    wav.format = AudioStreamWAV.FORMAT_16_BITS
+    wav.mix_rate = RATE
+    wav.data = data
+    return wav
+
 static func _render(kind: String) -> AudioStreamWAV:
+    if kind in ["ceramic_shatter", "glass_shatter"]:
+        return _render_shatter(kind)
     if kind == "level_up":
         return preload("res://assets/audio/level_up_bell.wav")
     if kind == "healing_glass":
