@@ -52,6 +52,46 @@ func _verify() -> void:
                 _fail("Ambient critter has enemy AI/collision or new loot")
                 return
         room.free()
+    # New optional region loop, with reciprocal exits and distinct art.
+    var route: Array[String] = ["westwood_road", "willowfen_marsh", "hollow_bell_abbey", "starless_orchard", "moonthorn_woods"]
+    var views: Dictionary = {}
+    var art_paths: Dictionary = {}
+    var cache_ids: Dictionary = {}
+    for id in route:
+        var packed: PackedScene = load("res://scenes/rooms/" + id + ".tscn") as PackedScene
+        assert(packed != null)
+        var view: Node2D = packed.instantiate() as Node2D
+        views[id] = view
+        var painting: Sprite2D = view.get_node("PaintedRoom") as Sprite2D
+        assert(painting.texture != null and not art_paths.has(painting.texture.resource_path))
+        art_paths[painting.texture.resource_path] = true
+        if id in ["willowfen_marsh", "hollow_bell_abbey", "starless_orchard"]:
+            var size: Vector2 = painting.get_meta("logical_room_size")
+            assert(size.x >= 3000.0 and size.y >= 2200.0)
+            assert(Vector2(painting.texture.get_size()) * painting.scale == size)
+            assert(view.get_node("Collisions").get_child_count() >= 8)
+            assert(view.get_node("Gameplay/Enemies").get_child_count() in [3, 4, 5])
+            assert(view.get_node("Gameplay/V202Wildlife").get_child_count() >= 3)
+            assert(view.get_node("Gameplay/RestShrines").get_child_count() == 1)
+            assert(view.get_node("Gameplay/StorySlabs").get_child_count() == 1)
+            var coffer: Node = view.get_node("Gameplay/TreasureChests/HiddenCoffer")
+            assert(coffer.get("loot_data") != null and coffer.get("guaranteed_quality") == "random")
+            assert(not cache_ids.has(coffer.get("chest_id")))
+            cache_ids[coffer.get("chest_id")] = true
+    for i in range(route.size() - 1):
+        for edge in [[route[i], route[i + 1]], [route[i + 1], route[i]]]:
+            var source: Node2D = views[edge[0]]
+            var destination: Node2D = views[edge[1]]
+            var gate: Node = source.get_node("Gameplay/Portals/" + str(edge[1]))
+            assert(gate.get("destination") == edge[1] and bool(gate.get("opened")))
+            var arrival: Marker2D = destination.get_node("SpawnPoints/From_" + str(edge[0])) as Marker2D
+            assert(arrival != null)
+            var return_gate: Node2D = destination.get_node("Gameplay/Portals/" + str(edge[0])) as Node2D
+            assert(arrival.position.distance_to(return_gate.position) >= 120.0)
+    assert(views["westwood_road"].has_node("Gameplay/Portals/moonthorn_woods"))
+    assert(views["moonthorn_woods"].has_node("Gameplay/Portals/westwood_road"))
+    for view in views.values():
+        view.free()
     var inventory: WorldInventory = WorldInventory.new()
     root.add_child(inventory)
     for scene in [WOODS, HOLLOW]:
