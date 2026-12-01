@@ -7,6 +7,10 @@ const PERF=preload("res://scripts/performance_profiles_v230.gd")
 # Absent or malformed art retains the existing fallback, never hides wildlife.
 const ART_DIR: String="res://assets/world/wildlife/"
 const CELL: Vector2i=Vector2i(128,96)
+# Five original game-scale raster poses; full directional animation atlases
+# still take precedence when installed. One shared texture for all critters.
+const SHARED_ART=preload("res://assets/world/wildlife/woodland_poses.webp")
+const POSE_CELL: int=48
 @export_enum("moth", "hare", "crow", "fox") var species: String = "moth"
 @export_range(12.0, 110.0, 2.0) var wander_radius: float = 46.0
 @export_range(0.2, 1.8, 0.1) var wander_speed: float = 0.65
@@ -41,6 +45,14 @@ static func flight_height(value: float) -> float:
 static func art_region(row: int,frame: int) -> Rect2:
 	return Rect2(posmod(frame,4)*CELL.x,clampi(row,0,2)*CELL.y,CELL.x,CELL.y)
 
+static func painted_region(kind: String,airborne: bool=false) -> Rect2:
+	match kind:
+		"crow": return Rect2(POSE_CELL if airborne else 0,0,POSE_CELL,POSE_CELL)
+		"hare": return Rect2(0,POSE_CELL,POSE_CELL,POSE_CELL)
+		"fox": return Rect2(POSE_CELL,POSE_CELL,POSE_CELL,POSE_CELL)
+		"moth": return Rect2(0,POSE_CELL*2,POSE_CELL,POSE_CELL)
+		_: return Rect2()
+
 func _process(delta: float) -> void:
 	elapsed+=delta
 	if not PERF.due(elapsed,PERF.ambient_hz()):
@@ -63,9 +75,12 @@ func _process(delta: float) -> void:
 	if nearby and is_instance_valid(player):
 		target += (global_position - player.global_position).normalized() * flee * minf(35.0, wander_radius * 0.65)
 	target = target.limit_length(wander_radius)
+	var prior: Vector2=offset
 	offset = offset.lerp(target, minf(1.0, delta * 1.6))
 	position = home + offset
-	facing = signf(cos(t * 0.84)) if absf(cos(t * 0.84)) > 0.04 else facing
+	var motion: Vector2=offset-prior
+	if absf(motion.x)>0.025:
+		facing=signf(motion.x)
 	queue_redraw()
 
 func _draw() -> void:
@@ -82,6 +97,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2(0,-lift),0.0,Vector2(facing,1.0))
 		draw_texture_rect_region(art,Rect2(-width*0.5,-height,width,height),art_region(row,frame))
 		draw_set_transform(Vector2.ZERO)
+		return
+	if _draw_painted_pose(lift):
 		return
 	match species:
 		"moth":
@@ -120,3 +137,27 @@ func _draw_critter_ellipse(center: Vector2, size: Vector2, ink: Color) -> void:
 	draw_set_transform(center, 0.0, size / Vector2(10.0, 10.0))
 	draw_circle(Vector2.ZERO, 10.0, ink)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Shared pose art, not a bespoke walk cycle. Motion remains presentation-only.
+# Small airborne/ground separation keeps the existing world origin stable.
+func _draw_painted_pose(lift: float) -> bool:
+	var flying: bool=species=="crow" and flight>0.12
+	var region: Rect2=painted_region(species,flying)
+	if not region.has_area() or SHARED_ART.get_size()!=Vector2(96,144):
+		return false
+	var size: float=54.0 if species=="fox" else (46.0 if flying else (32.0 if species=="moth" else 38.0))
+	var bob: float=0.0
+	var tilt: float=0.0
+	var squash: float=1.0
+	if species=="moth":
+		bob=2.0*sin(time_alive*3.0+phase)
+		squash=0.84+0.16*sin(time_alive*11.0+phase)
+	elif flying:
+		bob=2.0*sin(time_alive*5.0+phase)
+		tilt=0.045*sin(time_alive*4.0+phase)
+	elif species=="hare" and flee>0.15:
+		bob=-2.5*absf(sin(time_alive*7.0))
+	draw_set_transform(Vector2(0,-lift+bob),tilt,Vector2(facing*squash,1.0))
+	draw_texture_rect_region(SHARED_ART,Rect2(-size*0.5,-size,size,size),region)
+	draw_set_transform(Vector2.ZERO)
+	return true
