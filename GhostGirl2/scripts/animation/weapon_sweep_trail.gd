@@ -9,6 +9,7 @@ const MAX_SAMPLES: int = 6
 var body: AnimatedSprite2D
 var actor: Node
 var clip_key: String = ""
+var previous_progress: float = -1.0
 var paths: Array = [[],[]]
 var shade: Color = Color("d5cedf")
 
@@ -27,6 +28,7 @@ func _clear() -> void:
         paths = [[],[]]
         queue_redraw()
     clip_key = ""
+    previous_progress = -1.0
 
 func _spans(style: String, clip: String) -> Array:
     if style in ["dual_sword","dual_dagger"]:
@@ -64,6 +66,9 @@ func _process(delta: float) -> void:
     # Restrict to the active sweep, not the pose's anticipation or recovery.
     var frame_count: int = body.sprite_frames.get_frame_count(clip)
     var progress: float = (float(body.frame)+body.frame_progress)/maxf(1.0,float(frame_count))
+    if previous_progress >= 0.0 and progress + 0.05 < previous_progress:
+        paths = [[],[]]
+    previous_progress = progress
     var cutting: bool = progress>=0.21 and progress<=0.82
     var spans: Array = _spans(style,clip) if cutting else []
     # Seed-derived restrained tint, including ordinary weapons.
@@ -114,5 +119,10 @@ func _draw() -> void:
             var bv: Vector2 = to_local(b["tip"])
             var ai: Vector2 = to_local(a["inner"])
             var bi: Vector2 = to_local(b["inner"])
-            draw_polygon(PackedVector2Array([ai,av,bv,bi]),PackedColorArray([Color(soft.r,soft.g,soft.b,0.0),soft,edge,Color(soft.r,soft.g,soft.b,0.0)]))
+            var transparent: Color = Color(soft.r,soft.g,soft.b,0.0)
+            # Two explicit triangles avoid invalid crossed quads at fast turns.
+            if absf((av-ai).cross(bv-ai))>0.01:
+                draw_polygon(PackedVector2Array([ai,av,bv]),PackedColorArray([transparent,soft,edge]))
+            if absf((bv-ai).cross(bi-ai))>0.01:
+                draw_polygon(PackedVector2Array([ai,bv,bi]),PackedColorArray([transparent,edge,transparent]))
             draw_line(av,bv,edge,1.7,true)

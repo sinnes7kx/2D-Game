@@ -59,7 +59,14 @@ func _verify() -> void:
 	crate.set("z_height",50.0)
 	assert(not plate.call("weight_is_valid",crate))
 	crate.set("z_height",0.0)
+	crate.linear_velocity = Vector2(70,0)
+	assert(not plate.call("weight_is_valid",crate))
+	crate.linear_velocity = Vector2.ZERO
 	assert(plate.call("weight_is_valid",crate))
+	crate.set_meta("creative_weight_room",0)
+	assert(not plate.call("_has_weight"))
+	crate.set_meta("creative_weight_room",room.get_node("Gameplay").get_instance_id())
+	assert(plate.call("_has_weight"))
 	inv.writable = false
 	plate.call("_physics_process",0.4)
 	assert(not bool(gate.get("open")) and not inv.has_collected("briarbound_weight_door"))

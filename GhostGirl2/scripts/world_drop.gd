@@ -90,7 +90,7 @@ func _prepare_floor_art() -> void:
         # Transparent icon bounds keep long thin weapons readable. One-time
         # CPU crop only; if an imported texture cannot expose pixels, use it intact.
         var pixels: Image = floor_icon.get_image()
-        if pixels != null and not pixels.is_empty():
+        if pixels != null and not pixels.is_empty() and not pixels.is_compressed():
             var bounds: Rect2i = pixels.get_used_rect()
             if bounds.has_area() and bounds.size != pixels.get_size():
                 var cropped: AtlasTexture = AtlasTexture.new()
