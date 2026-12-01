@@ -39,3 +39,14 @@ static func centered_panel(screen: Vector2,natural: Vector2) -> Dictionary:
 	var available: Vector2=(screen-Vector2(24,24)).max(Vector2.ONE)
 	var fit: float=minf(1.0,minf(available.x/maxf(1.0,natural.x),available.y/maxf(1.0,natural.y)))
 	return {"scale":fit,"position":(screen-natural*fit)*0.5}
+
+static func window_open(window: Window) -> bool:
+	return is_instance_valid(window) and window.visible
+
+# An inspect gesture is read-only and never uses an unrelated stale selection.
+static func inspect_gesture(event: InputEvent,typing: bool) -> bool:
+	if typing:
+		return false
+	if event is InputEventKey:
+		return event.pressed and not event.echo and event.physical_keycode==KEY_P and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed
+	return event is InputEventMouseButton and event.pressed and event.shift_pressed and event.button_index==MOUSE_BUTTON_RIGHT

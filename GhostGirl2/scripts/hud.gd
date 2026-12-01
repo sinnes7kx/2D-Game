@@ -510,7 +510,7 @@ func _build_controls_window() -> void:
 		["COMBAT", [["Mouse1","Light attack"],["Mouse2","Heavy attack / hold charge where supported"],["F / Mouse4 / P / Mouse3","Parry · time incoming melee contact"],["1 / Shift + Mouse2","Equipped unique skill · hold/release where supported"],["WASD + held charge","Backpedal or strafe at 45% walking speed"],["Space during grounded charge","Cancel supported charge into dodge"],["Mouse1 / Mouse2 (wand)","Normal / strong weapon shot"],["4 / N","Heal"]]],
 		["COMBOS", [["Mouse1 × 3","Light chain"],["Mouse1 × 2 → Mouse2","Heavy finisher"],["Backstep → Mouse2","Lunge in follow-up window"],["Successful parry → Attack","Counter window"],["Jump → Mouse2","Aerial attack"]]],
 		["EXPLORATION", [["E","Interact / collect"],["2 / Q","Rose-hook pull"],["3 / R","Rose-hook traverse"],["5","Reserved skill slot"],["G / T","Drop / throw object"]]],
-		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["Ctrl + Tab","Switch compact inventory page"],["Ctrl + G / Navigate","Focus backpack; arrows / D-pad, confirm to pick or place"],["P / Shift + Mouse2 (inventory)","Collector Lens"],["Ctrl + Mouse1","Equip / unequip"],["Shift + Mouse1 (stash)","Quick transfer"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
+		["INVENTORY & CODEX", [["B / I / Tab","Inventory and equipment"],["Ctrl + Tab","Switch compact inventory page"],["Ctrl + G / Navigate","Focus backpack; arrows / D-pad, confirm to pick or place"],["P / Shift + Mouse2 (inventory or stash)","Collector Lens"],["Ctrl + Mouse1","Equip / unequip"],["Shift + Mouse1 (stash)","Quick transfer"],["Ctrl / Alt (hover)","Compare / advanced details"],["Bottom-left icons","Menu · Effects · Codex · Reliquary"]]],
 		["PRESENTATION", [["Shift + F2","FPS display"],["Shift + F3","Graphics profile"],["Shift + F4","Hair and dress motion"],["Shift + F5 / F6","Atmosphere / gothic filter"],["F8 / F9","Camera shake / impact sound"]]]
 	]
 	if OS.is_debug_build():
@@ -541,9 +541,12 @@ func _typing_in_ui() -> bool:
 	var focus: Control=get_viewport().gui_get_focus_owner()
 	return is_instance_valid(focus) and (focus is LineEdit or focus is TextEdit)
 
+func _native_modal_open() -> bool:
+	return INPUT_POLICY.window_open(vesper_dialog_v323) or INPUT_POLICY.window_open(debug_admin) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal")))
+
 func _input(event: InputEvent) -> void:
-	# The native modal owns Escape/Enter; don't open competing HUD panels.
-	if is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible:
+	# A native inventory/market dialog owns Escape/Enter and all pointer input.
+	if INPUT_POLICY.window_open(vesper_dialog_v323) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal"))):
 		return
 	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F10:
 		_toggle_debug_admin()
@@ -569,6 +572,13 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(collection_vault) and collection_vault.visible:
+		var grid: Control=collection_vault.get("physical_grid")
+		if bool(collection_vault.get("grid_mode")) and INPUT_POLICY.inspect_gesture(event,_typing_in_ui()) and grid.get("held")==null:
+			var candidate: GhostItemInstance=grid.call("inspection_target") as GhostItemInstance
+			if candidate!=null:
+				_open_collector_lens(candidate)
+				get_viewport().set_input_as_handled()
+				return
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 			if bool(collection_vault.get("grid_mode")) and collection_vault.get("physical_grid").get("held")!=null:
 				collection_vault.get("physical_grid").call("cancel")
@@ -588,13 +598,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if is_menu_open():
-		var inspect: bool = false
-		if event is InputEventMouseButton:
-			inspect = event.pressed and event.shift_pressed and event.button_index == MOUSE_BUTTON_RIGHT
-		elif event is InputEventKey:
-			inspect = event.pressed and not event.echo and event.physical_keycode == KEY_P
-		if inspect:
-			var candidate: GhostItemInstance = hovered_item as GhostItemInstance
+		var inspect: bool=INPUT_POLICY.inspect_gesture(event,typing)
+		# Right-click always cancels a held reservation before inspecting.
+		if inspect and not (event is InputEventMouseButton and cursor_item_index>=0):
+			var candidate: GhostItemInstance = cursor_identity_v284 if cursor_item_index>=0 else hovered_item as GhostItemInstance
 			if candidate == null or candidate.definition == null:
 				candidate = inventory_panel.call("selected_item_for_inspection") as GhostItemInstance
 			if candidate != null:
@@ -625,7 +632,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if INPUT_POLICY.text_owns_key(event,_typing_in_ui()):
 		get_viewport().set_input_as_handled()
 		return
-	if is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible:
+	if _native_modal_open():
 		get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(controls_window) and controls_window.visible:
@@ -691,7 +698,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_toggle_room_map()
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode == KEY_TAB or event.physical_keycode in [KEY_I, KEY_B]:
+		if (event.keycode == KEY_TAB or event.physical_keycode in [KEY_I, KEY_B]) and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
 			# A single Diablo-like view contains equipment and backpack together.
 			var opening: bool = not (inventory_panel.visible or equipment_panel.visible)
 			if opening:
@@ -857,9 +864,7 @@ func set_health(current: float, maximum: float) -> void:
 # Equipment and backpack are nonmodal for walking only. Modal inspectors,
 # settings, vault, text fields and the debug laboratory retain their locks.
 func allows_inventory_walk() -> bool:
-	if is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible:
-		return false
-	if is_instance_valid(debug_admin) and debug_admin.visible:
+	if _native_modal_open():
 		return false
 	if not (inventory_panel.visible or equipment_panel.visible):
 		return false
@@ -875,8 +880,7 @@ func is_gameplay_paused() -> bool:
 	return is_menu_open() and not allows_inventory_walk()
 
 func is_menu_open() -> bool:
-	var lab: Window=inventory_panel.get("spawn_lab") as Window if is_instance_valid(inventory_panel) else null
-	if is_instance_valid(lab) and lab.visible:
+	if _native_modal_open():
 		return true
 	return (is_instance_valid(vesper_dialog_v323) and vesper_dialog_v323.visible) or (is_instance_valid(painted_hud) and bool(painted_hud.call("map_is_open"))) or (is_instance_valid(debug_admin) and debug_admin.visible) or (is_instance_valid(controls_window) and controls_window.visible) or (is_instance_valid(codex_panel) and codex_panel.visible) or inventory_panel.visible or equipment_panel.visible or (is_instance_valid(collector_lens) and collector_lens.visible) or (is_instance_valid(collection_vault) and collection_vault.visible)
 

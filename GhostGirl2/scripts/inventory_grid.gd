@@ -155,6 +155,8 @@ func set_cursor_item(index: int) -> void:
 		return
 	cursor_index = index
 	_refresh_prismatic_slots()
+	if has_focus():
+		_focus_cell(key_cell)
 	queue_redraw()
 
 func _refresh_prismatic_slots() -> void:

@@ -120,6 +120,8 @@ full_tests=(
   v292_seraph_garden_smoke.gd
   v294_seraph_seed_diagonal_smoke.gd
 )
+# UI acceptance subset of the registered suites, not a second registry.
+ui_tests=(
 # The UI gate selects existing registered tests, not a third registration list.
 # It runs focused synthetic/isolated fixtures and does not launch a normal save.
 ui_selection=(
@@ -127,6 +129,15 @@ ui_selection=(
   v1922_collection_recovery_smoke.gd
   v200_collection_transfer_integrity_smoke.gd
   v208_vault_filters_smoke.gd
+  v232_gothic_polish_smoke.gd
+  v284_inventory_grid_smoke.gd
+  v196_compact_tooltip_smoke.gd
+  v193_quality_tooltip_smoke.gd
+  v1924_live_preview_smoke.gd
+  town_and_inventory_presentation_smoke.gd
+  town_market_ui_smoke.gd
+  weapon_render_contract_smoke.gd
+)
   v1924_live_preview_smoke.gd
   v196_compact_tooltip_smoke.gd
   v284_inventory_grid_smoke.gd
@@ -207,6 +218,12 @@ if [[ "$mode" == full ]]; then
     "$GODOT" --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
   done
   quick_tests+=("${full_tests[@]}")
+fi
+if [[ "$mode" == ui ]]; then
+  for script in hud inventory_panel inventory_grid stash_grid_v284 collection_vault_v181 item_compare_popup ui/tooltip_palette_strip ui/painted_hud ui/town_market_dialog ui/town_remark; do
+    "$GODOT" --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
+  done
+  quick_tests=("${ui_tests[@]}")
 fi
 for test in "${quick_tests[@]}"; do
   echo "TEST: $test"

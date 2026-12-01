@@ -33,7 +33,10 @@ func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	focus_mode=Control.FOCUS_ALL
 	focus_entered.connect(_update_key_target)
-	focus_exited.connect(func(): queue_redraw())
+	focus_exited.connect(func():
+		hovered=null
+		item_hover_cleared.emit()
+		queue_redraw())
 	mouse_exited.connect(func():
 		if has_focus():
 			return
@@ -107,6 +110,8 @@ func set_stash_page(next_page: int) -> void:
 	hovered=null
 	item_hover_cleared.emit()
 	stash_page_changed.emit(stash_page)
+	if has_focus():
+		_update_key_target()
 	queue_redraw()
 
 func step_page(stash: bool,step: int) -> void:
@@ -133,8 +138,16 @@ func _item(zone: Dictionary) -> GhostItemInstance:
 		return inventory.stash_at_v284(zone["page"],zone["cell"].x,zone["cell"].y)
 	return inventory.get_item(inventory.get_grid_index(zone["page"],zone["cell"].x,zone["cell"].y))
 
+func owns_reference(item: GhostItemInstance,from_stash: bool) -> bool:
+	return is_instance_valid(inventory) and item!=null and (inventory.vault.has(item) if from_stash else inventory.contents.has(item))
+
+func inspection_target() -> GhostItemInstance:
+	if not allowed() or held!=null or hovered==null:
+		return null
+	return hovered if owns_reference(hovered,true) or owns_reference(hovered,false) else null
+
 func _valid(zone: Dictionary) -> bool:
-	if held==null or zone.is_empty() or not allowed():
+	if not owns_reference(held,held_stash) or zone.is_empty() or not allowed():
 		return false
 	var stash: bool = zone["stash"]
 	if stash:
@@ -235,6 +248,10 @@ func activate_zone(z: Dictionary,equip_modifier: bool=false,transfer_modifier: b
 		_say("Return to the town stash.")
 		return
 	if held!=null:
+		if not owns_reference(held,held_stash):
+			cancel()
+			_say("Item no longer in its original storage; selection cleared.")
+			return
 		if not _valid(z):
 			_say("Item will not fit here.")
 			return

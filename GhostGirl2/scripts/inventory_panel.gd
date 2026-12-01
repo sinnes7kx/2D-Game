@@ -126,6 +126,9 @@ func _ready() -> void:
 	$Layout/Subheading.hide()
 	confirmation.confirmed.connect(_confirm_delete)
 	confirmation.canceled.connect(_cancel_delete)
+	confirmation.close_requested.connect(_cancel_delete)
+	confirmation.exclusive=true
+	confirmation.transient=true
 	_clear()
 
 # Reuse the original controls and signals rather than creating duplicate
@@ -631,6 +634,9 @@ func _select_socket() -> void:
 	pending_gear_index = selected_index
 	notice.text = "Click a gem or rune on any backpack page to fill one socket"
 
+func has_native_modal() -> bool:
+	return (is_instance_valid(confirmation) and confirmation.visible) or (is_instance_valid(spawn_lab) and spawn_lab.visible)
+
 func _request_delete() -> void:
 	_resolve_selection()
 	if inventory == null or not inventory.can_destroy(selected_index):
@@ -639,9 +645,11 @@ func _request_delete() -> void:
 	var item: Variant = inventory.get_item(selected_index)
 	if item == null:
 		return
+	cursor_cancel_requested.emit()
 	pending_delete_item = item
 	confirmation.dialog_text = "Permanently destroy %s? This cannot be undone." % item.display_name()
 	confirmation.popup_centered()
+	confirmation.get_cancel_button().grab_focus()
 
 func _cancel_delete() -> void:
 	pending_delete_item = null

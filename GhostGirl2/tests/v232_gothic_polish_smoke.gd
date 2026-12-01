@@ -121,6 +121,19 @@ func _verify() -> void:
         var bounds: Rect2=Rect2(storage["position"],natural*float(storage["scale"]))
         assert(Rect2(Vector2.ZERO,dims).encloses(bounds))
         assert(float(storage["scale"])<=1.0)
+    var inspect_key: InputEventKey=InputEventKey.new()
+    inspect_key.physical_keycode=KEY_P
+    inspect_key.pressed=true
+    assert(policy.inspect_gesture(inspect_key,false))
+    assert(not policy.inspect_gesture(inspect_key,true))
+    inspect_key.ctrl_pressed=true
+    assert(not policy.inspect_gesture(inspect_key,false))
+    var inspect_mouse: InputEventMouseButton=InputEventMouseButton.new()
+    inspect_mouse.pressed=true
+    inspect_mouse.shift_pressed=true
+    inspect_mouse.button_index=MOUSE_BUTTON_RIGHT
+    assert(policy.inspect_gesture(inspect_mouse,false))
+    assert(not policy.window_open(null))
     var previous: Rect2=Rect2()
     for i in range(5):
         var cell: Rect2=HUD_SKIN.action_cell(i)
