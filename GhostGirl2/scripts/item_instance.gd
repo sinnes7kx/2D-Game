@@ -496,9 +496,10 @@ func glow_gradient_colors() -> Array[Color]:
 # Bow limbs and bowstring have *different* independent three-stop gradients.
 # Saving/restoring the cosmetic UID reproduces both without new schema fields.
 # A single base-to-art mapping for player, physical bow, FX and inspection.
-# New material variants reuse the exact calibrated painted bow geometry.
+# All longbows use the hand-anchored Winter’s Choir-style physical renderer.
+# Retain the original art helpers/resources for compatibility, not active overlays.
 func uses_forge_bow() -> bool:
-	return definition != null and str(definition.item_id) in ["mourning_yew_bow_v238", "vesper_recurve_bow_v238", "frostveil_bow_v277"]
+	return definition != null and definition.equip_slot == "sword" and definition.weapon_style == "bow"
 
 func uses_forge_dagger() -> bool:
 	return definition != null and str(definition.item_id) in ["cinderveil_dirk_v238", "reliquary_knife_v238", "silkglass_dirk_v276"]

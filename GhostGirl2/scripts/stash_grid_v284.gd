@@ -139,7 +139,7 @@ func _item(zone: Dictionary) -> GhostItemInstance:
 	return inventory.get_item(inventory.get_grid_index(zone["page"],zone["cell"].x,zone["cell"].y))
 
 func owns_reference(item: GhostItemInstance,from_stash: bool) -> bool:
-	return is_instance_valid(inventory) and item!=null and (inventory.vault.has(item) if from_stash else inventory.contents.has(item))
+	return is_instance_valid(inventory) and item!=null and (inventory.vault.has(item) if from_stash else inventory.is_backpack_index(inventory.contents.find(item)))
 
 func inspection_target() -> GhostItemInstance:
 	if not allowed() or held!=null or hovered==null:

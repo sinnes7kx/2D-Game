@@ -64,7 +64,53 @@ static func bow_span(body: AnimatedSprite2D, name: String, face: String, frame: 
 	points=preload("res://scripts/cardinal_ranged_frames_v302.gd").retarget(body,name,frame,points,0 if face=="left" else 1,HAND.direction(face),32.0)
 	return AIM.aimed_span(body, points, heading) if name.begins_with("attack_") else points
 
+# Preserve the three established forge models byte-for-byte in geometry and art.
+const ESTABLISHED_BOWS: Array[String] = ["mourning_yew_bow_v238","vesper_recurve_bow_v238","frostveil_bow_v277"]
+
+# Variations on Frostveil/Winter's Choir: half-length, upper sweep, recurved tip.
+# Stable by base identity, independent of collectible palette and stat seeds.
+static func choir_variant(base: String) -> Vector3:
+	match base:
+		"thornrose_bow": return Vector3(49.0,17.4,8.0)
+		"moonveil_bow": return Vector3(52.0,16.0,9.0)
+		"blackthorn_bow_v234": return Vector3(51.0,18.3,10.5)
+		"reliquary_silver_bow_v234": return Vector3(48.0,15.2,6.8)
+		"winterthorn_bow": return Vector3(50.0,17.0,8.8)
+		"cinder_yew_bow": return Vector3(53.0,19.5,12.0)
+		"dawnlace_bow": return Vector3(49.0,14.4,6.0)
+		"v132_lament_moonbow": return Vector3(53.0,17.8,9.4)
+		"v135_rafterfall_moonbow": return Vector3(54.0,20.0,11.8)
+		"v136_mourning_girder_bow": return Vector3(54.0,19.0,12.8)
+		"v137_choral_moonbow": return Vector3(52.0,15.6,7.4)
+		"v138_sunlace_longbow": return Vector3(55.0,16.3,8.0)
+		"v202_fletcher_moonflight_bow": return Vector3(47.0,15.4,7.6)
+		_: return Vector3(50.0,16.2,8.4)
+
+static func choir_limbs(grip: Vector2, axis: Vector2, base: String, width_scale: float) -> Array[PackedVector2Array]:
+	var n: Vector2 = axis.orthogonal()
+	var variant: Vector3 = choir_variant(base)
+	var half: float = variant.x * clampf(width_scale,0.9,1.1)
+	var result: Array[PackedVector2Array] = []
+	for side in [-1.0,1.0]:
+		var a: Vector2 = n*side
+		# Reference: Frostveil's clean, narrow recurve with continuous polished limbs.
+		var knots: PackedVector2Array = PackedVector2Array([
+			grip,grip+a*half*0.26+axis*2.7,
+			grip+a*half*0.58-axis*6.75,
+			grip+a*half*0.84-axis*variant.y,
+			grip+a*half-axis*variant.z])
+		var curve: PackedVector2Array = PackedVector2Array([knots[0]])
+		for i in range(knots.size()-1):
+			var before: Vector2 = knots[maxi(0,i-1)]
+			var after: Vector2 = knots[mini(knots.size()-1,i+2)]
+			curve.append(knots[i].cubic_interpolate(knots[i+1],before,after,0.5))
+			curve.append(knots[i+1])
+		result.append(curve)
+	return result
+
 static func limbs(grip: Vector2, axis: Vector2, base: String, width_scale: float) -> Array[PackedVector2Array]:
+	if base not in ESTABLISHED_BOWS:
+		return choir_limbs(grip,axis,base,width_scale)
 	var n: Vector2 = axis.orthogonal()
 	var recurve: bool = base in ["vesper_recurve_bow_v238","frostveil_bow_v277"]
 	var half: float = (38.0 if base=="frostveil_bow_v277" else (33.0 if recurve else 43.0)) * clampf(width_scale, 0.9, 1.1)
@@ -96,7 +142,7 @@ static func draw_bow(canvas: Node2D, points: PackedVector2Array, base: String, p
 			var u: float = float(i) / float(limb.size() - 2)
 			var pigment: Color = GhostCosmeticRNGV152.sample_palette(limb_colors, u)
 			var tone: Color = pigment.lerp(steel, 0.16)
-			var thickness: float = lerpf(3.9,1.65,u)
+			var thickness: float = lerpf(3.9,1.65,u) if base in ESTABLISHED_BOWS else lerpf(4.5,1.55,u)
 			var grain: Vector2 = axis * thickness * 0.26
 			if glow > 0.0:
 				canvas.draw_line(limb[i], limb[i+1], Color(pigment.r, pigment.g, pigment.b, FX_LEVEL.edge_alpha(canvas,glow * 0.17)), 10.0 if full_glow else 7.5, true)
@@ -114,16 +160,24 @@ static func draw_bow(canvas: Node2D, points: PackedVector2Array, base: String, p
 		var horn: Color = trim.lerp(steel,0.54)
 		canvas.draw_line(limb[limb.size()-2].lerp(tip,0.54),tip,horn.darkened(0.42),2.5,true)
 		canvas.draw_line(limb[limb.size()-2].lerp(tip,0.60),tip,horn,1.45,true)
-		var at: Vector2 = limb[1].lerp(limb[2], 0.5)
+		var at: Vector2 = limb[1].lerp(limb[2], 0.5) if base in ESTABLISHED_BOWS else limb[2].lerp(limb[3],0.5)
 		for i in range(3):
 			var band: Vector2 = at+n*(float(i)-1.0)*1.8
 			canvas.draw_line(band-axis*1.6,band+axis*1.6,trim.darkened(0.40),1.25,true)
 			canvas.draw_line(band-axis*1.35,band+axis*1.35,trim.lerp(steel,0.60),0.52,true)
+		if base not in ESTABLISHED_BOWS:
+			# Slim inlaid leaf / thorn at each shoulder, entirely attached to the limb.
+			var anchor: Vector2 = limb[4]
+			var tangent: Vector2 = (limb[5]-limb[3]).normalized()
+			var edge: Vector2 = tangent.orthogonal()
+			var leaf: PackedVector2Array = PackedVector2Array([anchor-tangent*6.0,anchor+edge*2.7,anchor+tangent*7.0,anchor-edge*2.0])
+			canvas.draw_colored_polygon(leaf,trim.darkened(0.35))
+			canvas.draw_line(anchor-tangent*4.5,anchor+tangent*5.0,trim.lerp(steel,0.45),0.8,true)
 		if glow > 0.0 and not look.is_empty():
 			preload("res://scripts/anomalous_steel_fx_v180.gd").draw_edge(canvas,limb,limb_colors,look,phase,glow)
 	var notch: Vector2 = grip - axis * lerpf(12.0, 34.0, clampf(draw_amount, 0.0, 1.0))
 	var string: Color = GhostCosmeticRNGV152.sample_palette(string_colors, 0.5)
-	var cord: PackedVector2Array = PackedVector2Array([build[0][4],notch,build[1][4]])
+	var cord: PackedVector2Array = PackedVector2Array([build[0][build[0].size()-1],notch,build[1][build[1].size()-1]])
 	if string_glow>0.0:
 		canvas.draw_polyline(cord,Color(string.r,string.g,string.b,FX_LEVEL.edge_alpha(canvas,string_glow*0.20)),5.0,true)
 	canvas.draw_polyline(cord,Color("28232b"),1.35,true)

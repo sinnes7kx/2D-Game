@@ -1588,3 +1588,7 @@ Use metrics to improve joy and trust, not to manipulate rarity odds or trigger c
 ### Equipment occupies its own slots (owner request)
 
 - Equipped items occupy only equipment slots, never backpack cells. Canonical item identities and save indices remain intact; worn records use (-1,-1) and older worn-grid records restore off-grid. Ctrl-click equips/unequips, ordinary equipment click selects item details; swaps reuse vacated space or reject atomically when the old gear cannot fit. Sorting, stash, cursor, pickups and recovery respect the new occupancy contract. No changes to item rolls, slot rules or save filename. Engine smoke authored, runtime unverified; older builds may re-pack worn records on downgrade.
+
+### Winter's Choir-inspired bow model overhaul (owner request)
+
+- Legacy longbow model overhaul: use Winter's Choir (Frostveil Bow) as the established visual base. All longbows now use the same hand-anchored procedural forge renderer in gameplay and the Collector Lens, with refined interpolated recurve curves, individually authored proportions, laminated material and fine shoulder ornament for older bases. Frostveil, Mourning Yew and Vesper Recurve retain existing geometry. Existing bow palettes, string colors, glow modes, special effects, seeds, stats and gameplay rules remain; legacy atlases retained but inactive. Original inventory icons are unchanged. Registered geometry and renderer contract checks; live frame/art acceptance pending.

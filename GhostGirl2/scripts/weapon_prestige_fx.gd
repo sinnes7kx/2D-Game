@@ -155,7 +155,7 @@ func _sync_transform_parent() -> void:
 		return
 	var mask: AnimatedSprite2D = _bow_mask_node()
 	var target: Node2D = body
-	if item != null and item.weapon_style() == "bow":
+	if item != null and item.weapon_style() == "bow" and not item.uses_forge_bow():
 		var carry: AnimatedSprite2D = body.get_node_or_null("BowCarryV166") as AnimatedSprite2D
 		# Never parent weapon FX beneath an invisible color mask.
 		if mask != null and mask.visible:
