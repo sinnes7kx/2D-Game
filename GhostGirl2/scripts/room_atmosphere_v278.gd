@@ -106,6 +106,14 @@ static func profile(key: String) -> Dictionary:
 		return {"ink":Color("a68b8d"),"far":0.066,"near":0.029,"drift":3.0}
 	if key in ["garden","garden_bridge","garden_arbor","glasshouse"]:
 		return {"ink":Color("a7a5bc"),"far":0.055,"near":0.021,"drift":3.0}
+	if key=="veiled_rose_gardens":
+		return {"ink":Color("a499aa"),"far":0.040,"near":0.012,"drift":1.8}
+	if key=="silverglass_conservatory":
+		return {"ink":Color("87aaa9"),"far":0.072,"near":0.023,"drift":2.5}
+	if key=="thornwake_cemetery":
+		return {"ink":Color("8a8097"),"far":0.085,"near":0.028,"drift":2.8}
+	if key=="moonlace_terrace":
+		return {"ink":Color("9d92b7"),"far":0.060,"near":0.016,"drift":2.0}
 	if key=="observatory":
 		return {"ink":Color("7e83b5"),"far":0.082,"near":0.034,"drift":2.5}
 	return {"ink":Color("85809c"),"far":0.085,"near":0.036,"drift":4.5}

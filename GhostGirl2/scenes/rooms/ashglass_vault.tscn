@@ -1,5 +1,6 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet_detail"]
 [ext_resource type="Texture2D" path="res://assets/world/ashglass_vault.png" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/hook_anchor.gd" id="anchor"]
@@ -314,3 +315,20 @@ script = ExtResource("portal")
 destination = "ebon_aqueduct"
 interaction_name = "Descend into the Ebon Aqueduct"
 opened = true
+
+[node name="QuietDetails" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="QuietDetail0" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(510, 1170)
+script = ExtResource("quiet_detail")
+kind = "book"
+detail_title = "An ash-stained letter"
+remark = "The seal is broken, but the signature remains unreadable."
+
+[node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(3010, 1510)
+script = ExtResource("quiet_detail")
+kind = "bell"
+detail_title = "A silver fragment"
+remark = "It makes a quiet, surprisingly clear note when touched."

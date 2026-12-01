@@ -27,6 +27,10 @@ const ROOMS = {
 	"crypt_gallery": "res://scenes/rooms/crypt_gallery.tscn",
 	"garden_bridge": "res://scenes/rooms/garden_bridge.tscn",
 	"garden_arbor": "res://scenes/rooms/garden_arbor.tscn",
+	"veiled_rose_gardens": "res://scenes/rooms/veiled_rose_gardens.tscn",
+	"silverglass_conservatory": "res://scenes/rooms/silverglass_conservatory.tscn",
+	"thornwake_cemetery": "res://scenes/rooms/thornwake_cemetery.tscn",
+	"moonlace_terrace": "res://scenes/rooms/moonlace_terrace.tscn",
 	"moonthorn_woods": "res://scenes/rooms/moonthorn_woods.tscn",
 	"weeping_brook": "res://scenes/rooms/weeping_brook.tscn",
 	"briar_hollow": "res://scenes/rooms/briar_hollow.tscn",
@@ -250,6 +254,10 @@ const ROOM_TITLES = {
 	"crypt_gallery": "THE MEMORIAL GALLERY",
 	"garden_bridge": "THE BROKEN ROSE BRIDGE",
 	"garden_arbor": "THE ROSE ARBOR",
+	"veiled_rose_gardens": "THE VEILED ROSE GARDENS",
+	"silverglass_conservatory": "SILVERGLASS CONSERVATORY",
+	"thornwake_cemetery": "THORNWAKE CEMETERY",
+	"moonlace_terrace": "THE MOONLACE TERRACE",
 	"moonthorn_woods": "MOONTHORN WOODS",
 	"weeping_brook": "WEEPING BROOK",
 	"briar_hollow": "BRIAR HOLLOW CROSSROADS",
@@ -423,7 +431,9 @@ func _bind_room() -> void:
 	var river: Node = room_view.get_node_or_null("Gameplay/CreativeRiver")
 	if river != null:
 		river.call("bind_inventory", inventory)
-		river.connect("notice", func(message: String): ui.show_pickup(message, Color("dfc8b3")))
+		var callback: Callable = _on_creative_river_notice
+		if not river.is_connected("notice", callback):
+			river.connect("notice", callback)
 	var light_feedback: Node=get_node_or_null("LightVignette")
 	if is_instance_valid(light_feedback):
 		light_feedback.call("clear")
@@ -713,7 +723,7 @@ func _has_weight(plate: Node2D, candidates: Array) -> bool:
 func _process(_delta: float) -> void:
 	_tick_room_warm(_delta)
 	current_target = _choose_target()
-	if current_target == null:
+	if current_target == null or current_target.is_in_group("quiet_world_detail"):
 		var switch_hint: String = _rose_switch_hint()
 		if switch_hint.is_empty() and player.carrying == null:
 			switch_hint = _rose_weight_hint()
@@ -814,31 +824,56 @@ func _rose_weight_hint() -> String:
 			return "Q  PULL OBJECT  ·  E  LIFT  ·  G  DROP ON ROSE"
 	return ""
 
+# Normal interactions keep priority; unmarked details are only the fallback.
+# Close-range E is forgiving even when the actor is standing directly on a prop.
 func _choose_target():
 	var best: Node2D = null
 	var distance_best: float = INF
+	var quiet_best: Node2D = null
+	var quiet_distance: float = INF
 	for item in get_tree().get_nodes_in_group("interactable"):
-		if not is_instance_valid(item) or item.is_queued_for_deletion():
-			continue
-		if not item is Node2D:
-			continue
-		if item.is_in_group("carryable") and bool(item.get("held")):
+		if not is_instance_valid(item) or item.is_queued_for_deletion() or not item is Node2D:
 			continue
 		var spatial: Node2D = item as Node2D
+		if not spatial.is_visible_in_tree() or (item.is_in_group("carryable") and bool(item.get("held"))):
+			continue
 		var delta_to: Vector2 = spatial.global_position - player.global_position
 		var distance: float = delta_to.length()
-		if distance > 115.0 or distance < 0.1:
+		var forward: float = 1.0 if distance < 0.1 else delta_to.normalized().dot(player.facing)
+		if spatial.is_in_group("quiet_world_detail"):
+			if not room_view.is_ancestor_of(spatial) or not preload("res://scripts/world/quiet_world_detail.gd").reachable(distance, forward):
+				continue
+			if distance >= quiet_distance:
+				continue
+			if distance > 0.1:
+				var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(player.global_position, spatial.global_position)
+				query.collision_mask = 2
+				query.exclude = [player.get_rid()]
+				if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+					continue
+			quiet_best = spatial
+			quiet_distance = distance
 			continue
-		if delta_to.normalized().dot(player.facing) < (0.0 if distance < 46.0 else 0.32):
+		if distance > 115.0 or (distance > 54.0 and forward < 0.32):
 			continue
-		if distance < distance_best:
-			distance_best = distance
+		# Favor the object in front when two normal interactables overlap.
+		var rank: float = distance + (16.0 if forward < 0.0 else 0.0)
+		if rank < distance_best:
+			distance_best = rank
 			best = spatial
-	return best
+	return best if best != null else quiet_best
+
+func _on_creative_river_notice(message: String) -> void:
+	ui.show_pickup(message, Color("dfc8b3"))
 
 func interact() -> void:
 	var target = _choose_target()
 	if target == null:
+		return
+	if target.is_in_group("quiet_world_detail"):
+		var observation: String = str(target.call("interact"))
+		if not observation.is_empty():
+			ui.call("show_town_remark", str(target.get("detail_title")), observation)
 		return
 	if target.is_in_group("creative_river_interaction"):
 		var reply: String = str(target.call("interact"))
@@ -1122,6 +1157,7 @@ func _enter_room(next_room: String) -> bool:
 	var instantiated: int=Time.get_ticks_usec()
 	ui.call("close_town_stash")
 	ui.call("close_vesper_market_v323")
+	ui.call("close_town_remark")
 	var previous_room: String = room
 	if player.carrying != null:
 		var held_item = player.carrying

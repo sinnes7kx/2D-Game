@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet_detail"]
 [ext_resource type="Texture2D" path="res://assets/world/ebon_aqueduct_layout.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/world_critter_v202.gd" id="critter"]
@@ -261,3 +262,20 @@ mote_count = 18
 intensity = 0.28
 z_index = 10
 style = "brook"
+
+[node name="QuietDetails" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="QuietDetail0" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1080, 880)
+script = ExtResource("quiet_detail")
+kind = "water"
+detail_title = "A still channel"
+remark = "One drop falls into the dark, and the ripples seem to last forever."
+
+[node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(2660, 980)
+script = ExtResource("quiet_detail")
+kind = "candle"
+detail_title = "A ferryman's lantern"
+remark = "A little warmth returns to the abandoned channel."
