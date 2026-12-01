@@ -95,6 +95,32 @@ func _verify() -> void:
             for cursor in [false,true]:
                 for typing in [false,true]:
                     assert(policy.allows_walk(gear_open,modal,cursor,typing)==(gear_open and not modal and not cursor and not typing))
+    var tab_key: InputEventKey=InputEventKey.new()
+    tab_key.keycode=KEY_TAB
+    tab_key.pressed=true
+    tab_key.ctrl_pressed=true
+    assert(policy.inventory_tab_shortcut(tab_key,true,false))
+    assert(not policy.inventory_tab_shortcut(tab_key,false,false))
+    assert(not policy.inventory_tab_shortcut(tab_key,true,true))
+    assert(policy.text_owns_key(tab_key,true) and not policy.text_owns_key(tab_key,false))
+    tab_key.echo=true
+    assert(not policy.inventory_tab_shortcut(tab_key,true,false))
+    tab_key.echo=false
+    tab_key.keycode=KEY_P
+    assert(policy.text_owns_key(tab_key,true) and not policy.inventory_tab_shortcut(tab_key,true,false))
+    tab_key.keycode=KEY_ESCAPE
+    assert(not policy.text_owns_key(tab_key,true))
+    assert(HUD_SKIN.hides_inventory_panel(true,true,true,0))
+    assert(HUD_SKIN.hides_inventory_panel(true,false,true,1))
+    assert(not HUD_SKIN.hides_inventory_panel(true,false,true,0))
+    assert(not HUD_SKIN.hides_inventory_panel(true,true,false,0))
+    assert(policy.clamp_cell(Vector2i(-3,19),11,6)==Vector2i(0,5))
+    for dims in [Vector2(320,240),Vector2(640,360),Vector2(1280,720),Vector2(1920,1080)]:
+        var natural: Vector2=Vector2(1000,700)
+        var storage: Dictionary=policy.centered_panel(dims,natural)
+        var bounds: Rect2=Rect2(storage["position"],natural*float(storage["scale"]))
+        assert(Rect2(Vector2.ZERO,dims).encloses(bounds))
+        assert(float(storage["scale"])<=1.0)
     var previous: Rect2=Rect2()
     for i in range(5):
         var cell: Rect2=HUD_SKIN.action_cell(i)

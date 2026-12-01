@@ -174,7 +174,10 @@ Local texture slices cover the hearth benches, Oath Tree, plaza cobbles and ston
 - [ ] Improve inventory sorting, searching/filtering, stash navigation, saved loadouts and merchant browsing/preview/selling.
 - Physical stash finder source slice: use existing equipment search rules, highlight actual stored item footprints and jump between matching pages; no restoration of the retired showcase screen or item mutations. Registered grid smoke extended; Godot input/layout review pending.
 - [ ] Improve controller and keyboard navigation, focus handling and responsive layout, using the existing raster UI theme and genuinely detailed textures.
+- Consolidated UI source slice: explicit backpack and stash grid focus, shared native navigation/confirm/cancel inputs, safe viewport-fit storage, held-object identity resolved at action time. Existing mouse and transfer paths preserved; smoke coverage extended. Real engine and controller validation pending.
+- Responsive input source slice: Ctrl+Tab cycles compact inventory tabs; typing suppresses inspect/inventory shortcuts; transitions hiding a panel cancel cursor reservation and hover, releasing hidden focus. Existing native modal remains locked. Help and registered v232 smoke updated; actual Godot input/resize testing and broader controller navigation pending.
 - [ ] Regression-test input conflicts, modal locks, keyboard shortcuts, cursor-held items, long labels and small screens.
+- Foundation preflight recovery: align obsolete scythe and Lens manual-glow assertions with the current genuine seeded 70% policy; retain serialized legacy values and bow customization rollback checks. Verify wand launch uses the existing world-tip transformed into the parent coordinate space. Test-only change; no gameplay, item, asset or save modifications. Source comparison only; Python full-checkout and Godot runtime acceptance remain pending.
 
 ## 09 — Living world and NPCs
 

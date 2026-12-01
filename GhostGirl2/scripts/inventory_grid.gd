@@ -7,6 +7,7 @@ signal item_activated(index: int)
 signal item_hovered(index: int)
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
+const INPUT = preload("res://scripts/ui/input_policy.gd")
 const CELL: float = 64.0
 const ITEM_GUTTER: float = 4.0
 const COLS: int = 11
@@ -23,6 +24,7 @@ var valid_style: StyleBoxFlat
 var blocked_style: StyleBoxFlat
 var move_feedback: Panel
 var move_fade: Tween
+var key_cell: Vector2i = Vector2i.ZERO
 
 func _display_icon(item: Variant) -> Texture2D:
 	if item == null or item.definition == null or item.definition.icon == null:
@@ -36,6 +38,9 @@ func _display_icon(item: Variant) -> Texture2D:
 func _ready() -> void:
 	custom_minimum_size = Vector2(COLS * CELL, ROWS * CELL)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode=Control.FOCUS_ALL
+	focus_entered.connect(func(): _focus_cell(key_cell))
+	focus_exited.connect(_clear_hover)
 	hover_outline=Panel.new()
 	hover_outline.name="HoverOutline"
 	hover_outline.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -180,10 +185,52 @@ func _refresh_prismatic_slots() -> void:
 func _cell_at(point: Vector2) -> Vector2i:
 	return Vector2i(int(floor(point.x / CELL)), int(floor(point.y / CELL)))
 
+func _focus_cell(cell: Vector2i) -> void:
+	if inventory==null:
+		return
+	key_cell=INPUT.clamp_cell(cell,COLS,ROWS)
+	hover_cell=key_cell
+	_update_hover_outline()
+	var index: int=inventory.get_grid_index(page,key_cell.x,key_cell.y) if cursor_index<0 else -1
+	if index!=hover_index:
+		hover_index=index
+		item_hovered.emit(index)
+
+func activate_cell(cell: Vector2i,equip_modifier: bool=false) -> void:
+	if inventory==null or cell!=INPUT.clamp_cell(cell,COLS,ROWS):
+		return
+	var index: int=inventory.get_grid_index(page,cell.x,cell.y)
+	if cursor_index>=0:
+		item_place_requested.emit(page,cell.x,cell.y)
+	elif index>=0:
+		if equip_modifier:
+			item_activated.emit(index)
+		else:
+			item_pick_requested.emit(index)
+
 func _gui_input(event: InputEvent) -> void:
 	if inventory == null:
 		return
+	if has_focus() and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		var step: Vector2i=INPUT.grid_direction(event)
+		if step!=Vector2i.ZERO:
+			_focus_cell(key_cell+step)
+			accept_event()
+			return
+		if event.is_action_pressed("ui_accept"):
+			activate_cell(key_cell,event is InputEventKey and event.ctrl_pressed)
+			accept_event()
+			return
+		if event.is_action_pressed("ui_cancel"):
+			if cursor_index>=0:
+				item_cancel_requested.emit()
+			else:
+				release_focus()
+			accept_event()
+			return
 	if event is InputEventMouseMotion:
+		if has_focus():
+			release_focus()
 		var cell: Vector2i = _cell_at(event.position)
 		if hover_cell!=cell:
 			hover_cell=cell
@@ -196,15 +243,10 @@ func _gui_input(event: InputEvent) -> void:
 		var cell: Vector2i = _cell_at(event.position)
 		if cell.x < 0 or cell.y < 0 or cell.x >= COLS or cell.y >= ROWS:
 			return
-		var index: int = inventory.get_grid_index(page, cell.x, cell.y)
+		if has_focus():
+			release_focus()
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			if cursor_index >= 0:
-				item_place_requested.emit(page, cell.x, cell.y)
-			elif index >= 0:
-				if event.ctrl_pressed:
-					item_activated.emit(index)
-				else:
-					item_pick_requested.emit(index)
+			activate_cell(cell,event.ctrl_pressed)
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			if cursor_index >= 0:
@@ -212,7 +254,7 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT:
+	if what == NOTIFICATION_MOUSE_EXIT and not has_focus():
 		_clear_hover()
 
 func _draw() -> void:

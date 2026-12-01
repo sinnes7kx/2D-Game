@@ -54,6 +54,9 @@ var stash_find_next: Button
 var filter_row: HBoxContainer
 var advanced_row: HBoxContainer
 var action_row: HBoxContainer
+var storage_panel: PanelContainer
+var storage_trim: Control
+const INPUT = preload("res://scripts/ui/input_policy.gd")
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -61,10 +64,11 @@ func _ready() -> void:
 	shade.color = Color(0.035, 0.025, 0.05, 0.95)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center: CenterContainer = CenterContainer.new()
+	var center: Control = Control.new()
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel: PanelContainer = PanelContainer.new()
+	storage_panel=panel
 	panel.custom_minimum_size = Vector2(1000, 565)
 	preload("res://scripts/gothic_ui_v273.gd").apply(panel)
 	center.add_child(panel)
@@ -73,12 +77,14 @@ func _ready() -> void:
 	layout.add_theme_constant_override("separation",10)
 	panel.add_child(layout)
 	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()
+	storage_trim=trim
 	trim.top_level=true
 	trim.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	panel.add_child(trim)
 	var sync_trim: Callable = func() -> void:
 		trim.global_position=panel.global_position
 		trim.size=panel.size
+		trim.scale=panel.scale
 	panel.item_rect_changed.connect(sync_trim)
 	sync_trim.call_deferred()
 	var title: Label = Label.new()
@@ -249,6 +255,8 @@ func _ready() -> void:
 		stash_find_next.disabled=matches==0)
 	store_all_button=_button(grid_tools,"Store all",_store_all)
 	store_all_button.tooltip_text="Move unequipped non-quest items to stash; keep worn gear"
+	var grid_nav: Button=_button(grid_tools,"Navigate",func(): physical_grid.grab_focus())
+	grid_nav.tooltip_text="Arrows / D-pad · Enter / confirm · Esc / cancel"
 	_button(grid_tools,"×",hide)
 	grid_note=Label.new()
 	grid_note.text="Click to pick/place · Shift-click transfer · Ctrl-click equip (backpack)"
@@ -260,7 +268,22 @@ func _ready() -> void:
 			stash_finder.clear()
 			physical_grid.call("set_finder_query",""))
 	_set_grid_mode(false)
+	get_viewport().size_changed.connect(_fit_storage.call_deferred)
+	panel.minimum_size_changed.connect(_fit_storage.call_deferred)
 	hide()
+
+func _fit_storage() -> void:
+	if not is_instance_valid(storage_panel):
+		return
+	var natural: Vector2=storage_panel.get_combined_minimum_size()
+	storage_panel.size=natural
+	var fit: Dictionary=INPUT.centered_panel(get_viewport_rect().size,natural)
+	storage_panel.scale=Vector2.ONE*float(fit["scale"])
+	storage_panel.position=fit["position"]
+	if is_instance_valid(storage_trim):
+		storage_trim.global_position=storage_panel.global_position
+		storage_trim.size=storage_panel.size
+		storage_trim.scale=storage_panel.scale
 
 func _set_grid_mode(value: bool) -> void:
 	grid_mode=(value or (town_storage_only and _unplaced_items().is_empty())) and _can_transfer()
@@ -285,6 +308,7 @@ func _set_grid_mode(value: bool) -> void:
 		stash_page_picker.set_value_no_signal(int(physical_grid.get("stash_page"))+1)
 	elif inventory!=null:
 		refresh()
+	_fit_storage.call_deferred()
 
 func _store_all() -> void:
 	if inventory==null or not _can_transfer():
