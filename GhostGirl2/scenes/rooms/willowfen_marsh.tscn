@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet_detail"]
 [ext_resource type="Texture2D" path="res://assets/world/willowfen_marsh_layout.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/world_critter_v202.gd" id="critter"]
@@ -244,3 +245,20 @@ mote_count = 20
 intensity = 0.30
 z_index = 10
 style = "brook"
+
+[node name="QuietDetails" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="QuietDetail0" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1330, 850)
+script = ExtResource("quiet_detail")
+kind = "water"
+detail_title = "Dark water"
+remark = "Something glimmers beneath the surface, then disappears."
+
+[node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1700, 1890)
+script = ExtResource("quiet_detail")
+kind = "bell"
+detail_title = "A forgotten little bell"
+remark = "Its note travels across the marsh and fades among the reeds."

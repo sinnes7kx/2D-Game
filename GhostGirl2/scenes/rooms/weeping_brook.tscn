@@ -1,5 +1,6 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet_detail"]
 [ext_resource type="Texture2D" path="res://assets/world/weeping_brook.png" id="background"]
 [ext_resource type="Texture2D" path="res://assets/world/layers/weeping_brook_foreground.png" id="foreground"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
@@ -303,6 +304,22 @@ script = ExtResource("v202_critter")
 species = "crow"
 wander_radius = 42.0
 
+[node name="QuietDetails" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="QuietDetail0" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1110, 850)
+script = ExtResource("quiet_detail")
+kind = "water"
+detail_title = "The brook"
+remark = "Small circles spread across the water. For a moment the forest is very quiet."
+
+[node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(2550, 1010)
+script = ExtResource("quiet_detail")
+kind = "flowers"
+detail_title = "Moonlit blossoms"
+remark = "A pale flower bends toward the water, though there is no wind."
 [node name="From_moonlace_terrace" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(2630, 850)
 

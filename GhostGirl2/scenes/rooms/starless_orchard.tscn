@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet_detail"]
 [ext_resource type="Texture2D" path="res://assets/world/starless_orchard_layout.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/world_critter_v202.gd" id="critter"]
@@ -354,3 +355,20 @@ script = ExtResource("motes")
 mote_count = 20
 intensity = 0.30
 z_index = 10
+
+[node name="QuietDetails" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="QuietDetail0" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(1550, 1050)
+script = ExtResource("quiet_detail")
+kind = "flowers"
+detail_title = "The last blossom"
+remark = "The petals have kept their colour long after the stars vanished."
+
+[node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
+position = Vector2(690, 1780)
+script = ExtResource("quiet_detail")
+kind = "bench"
+detail_title = "The orchard bench"
+remark = "The worn stone overlooks trees that have outlived their keepers."

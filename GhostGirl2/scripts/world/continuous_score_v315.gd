@@ -3,17 +3,20 @@ extends AudioStreamPlayer
 const AUDIO=preload("res://scripts/world/room_soundscape.gd")
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const TOWN=preload("res://assets/audio/lanternhaven_home_three_notes.wav")
-const WOODS=preload("res://assets/audio/where_the_trees_listen.wav")
+const EXPLORATION=preload("res://assets/audio/where_roses_sleep_piano.wav")
+const WOODS=preload("res://assets/audio/a_light_between_trees_piano.wav")
+const DEPTHS=preload("res://assets/audio/unremembered_vows_piano.wav")
 const BASE_DB: float=-12.0
 var gain: float=0.0
 var current_town: bool=false
 var requested_town: bool=false
 var current_track: String="exploration"
 var requested_track: String="exploration"
-var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0}
+var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0,"depths":0.0}
 var exploration: AudioStreamWAV
 var town: AudioStreamWAV
 var woods: AudioStreamWAV
+var depths: AudioStreamWAV
 
 static func is_town(key: String) -> bool:
 	return key in ["lanternhaven","lanternhaven_east_house","lanternhaven_east_loft","lanternhaven_east_cellar"]
@@ -23,6 +26,8 @@ static func track_for(key: String) -> String:
 		return "town"
 	if key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","willowfen_marsh","starless_orchard"]:
 		return "woods"
+	if key in ["moonwake_crypt","crypt_gallery","chapel","cloister","sanctum","hollow_bell_abbey","ebon_aqueduct","ironroot_catacombs","sable_archive","vow_cistern","ashglass_vault","bellwether_court","candle_reliquary","sepulchre_ossuary","sepulchre_thorn","sepulchre_crownless","drowned_rose_reliquary"]:
+		return "depths"
 	return "exploration"
 
 static func looped(source: AudioStreamWAV) -> AudioStreamWAV:
@@ -34,9 +39,10 @@ static func looped(source: AudioStreamWAV) -> AudioStreamWAV:
 
 func _ready() -> void:
 	add_to_group("continuous_score_v315")
-	exploration=AUDIO.fallback_score()
+	exploration=looped(EXPLORATION)
 	town=looped(TOWN)
 	woods=looped(WOODS)
+	depths=looped(DEPTHS)
 	stream=exploration
 	volume_db=-60.0
 	set_process(stream!=null)
@@ -54,7 +60,7 @@ func _switch_track() -> void:
 	stop()
 	current_track=requested_track
 	current_town=current_track=="town"
-	stream=town if current_town else (woods if current_track=="woods" else exploration)
+	stream=town if current_town else (woods if current_track=="woods" else (depths if current_track=="depths" else exploration))
 	if stream!=null:
 		play(float(positions[current_track]))
 		stream_paused=SETTINGS.music_strength()<=0.0
