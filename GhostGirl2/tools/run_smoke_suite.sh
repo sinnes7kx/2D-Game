@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Local-first tests. No network, GitHub Actions or paid runners needed.
-# From repo root: bash GhostGirl2/tools/run_smoke_suite.sh preflight|quick|full
+# From repo root: bash GhostGirl2/tools/run_smoke_suite.sh preflight|ui|quick|full
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mode="${1:-quick}"
-if [[ "$mode" != preflight && "$mode" != quick && "$mode" != full ]]; then
-  echo "Usage: $0 preflight|quick|full" >&2
+if [[ "$mode" != preflight && "$mode" != ui && "$mode" != quick && "$mode" != full ]]; then
+  echo "Usage: $0 preflight|ui|quick|full" >&2
   exit 2
 fi
 quick_tests=(
@@ -120,6 +120,33 @@ full_tests=(
   v292_seraph_garden_smoke.gd
   v294_seraph_seed_diagonal_smoke.gd
 )
+# The UI gate selects existing registered tests, not a third registration list.
+# It runs focused synthetic/isolated fixtures and does not launch a normal save.
+ui_selection=(
+  v1921_dropdown_compat_smoke.gd
+  v1922_collection_recovery_smoke.gd
+  v200_collection_transfer_integrity_smoke.gd
+  v208_vault_filters_smoke.gd
+  v1924_live_preview_smoke.gd
+  v196_compact_tooltip_smoke.gd
+  v284_inventory_grid_smoke.gd
+  town_market_ui_smoke.gd
+  v232_gothic_polish_smoke.gd
+  weapon_render_contract_smoke.gd
+  v216_editable_fx_bow_wand_smoke.gd
+)
+for selected in "${ui_selection[@]}"; do
+  matches=0
+  for registered in "${quick_tests[@]}" "${full_tests[@]}"; do
+    if [[ "$selected" == "$registered" ]]; then
+      matches=$((matches+1))
+    fi
+  done
+  if [[ "$matches" -ne 1 ]]; then
+    echo "Invalid UI selection: $selected (expected one registration)" >&2
+    exit 1
+  fi
+done
 # Compare the explicit ordered test lists with every tracked smoke script.
 # Fail before importing Godot if a future test is omitted or listed twice.
 python3 GhostGirl2/tests/validate_smoke_registration.py
@@ -132,6 +159,37 @@ fi
 : "${GODOT:=godot}"
 command -v "$GODOT" >/dev/null || { echo "Godot executable not found: $GODOT" >&2; exit 1; }
 echo "Godot: $("$GODOT" --version)"
+if [[ "$mode" == ui ]]; then
+  # The editor may return zero despite logged script errors. Do not equate
+  # a zero exit code (or a silent early exit) with a passed fixture.
+  ui_log=$(mktemp)
+  trap 'rm -f "$ui_log"' EXIT
+  ui_checked() {
+    local require_pass="$1"
+    shift
+    if ! "$@" 2>&1 | tee "$ui_log"; then
+      return 1
+    fi
+    if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' "$ui_log"; then
+      echo "UI gate: script error reported despite process status" >&2
+      return 1
+    fi
+    if [[ "$require_pass" == yes ]] && ! grep -Eq '(^|[^[:alnum:]_])PASS([^[:alnum:]_]|$)' "$ui_log"; then
+      echo "UI gate: fixture did not report PASS" >&2
+      return 1
+    fi
+  }
+  ui_checked no "$GODOT" --headless --editor --path GhostGirl2 --import
+  for script in hud inventory_panel inventory_grid collection_vault_v181 stash_grid_v284 ui/tooltip_palette_strip ui/town_market_dialog ui/painted_hud ui/input_policy; do
+    ui_checked no "$GODOT" --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
+  done
+  for test in "${ui_selection[@]}"; do
+    echo "UI TEST: $test"
+    ui_checked yes "$GODOT" --headless --path GhostGirl2 --script "res://tests/$test"
+  done
+  echo "UI suite PASSED (headless only; F5 and real-save acceptance still required)"
+  exit 0
+fi
 # Import once per run rather than once per test.
 "$GODOT" --headless --editor --path GhostGirl2 --import
 # Check important entrypoints explicitly: the editor import may log a parse
