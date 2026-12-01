@@ -17,6 +17,10 @@ var global_cooldown_left: float = 0.0
 var cooldowns: Dictionary = {}
 var near_pairs: Dictionary = {}
 var bonds: Dictionary = {}
+# Only two recent starts per pair, including interrupted conversations.
+# Room-local and bounded; no persistence or gameplay RNG changes.
+var recent_events: Dictionary = {}
+const RECENT_LIMIT: int = 2
 var celebration_seen: bool = false
 var hearth_meeting_rolled: bool = false
 var participants: Array[Node2D] = []
@@ -136,7 +140,7 @@ func try_begin(a: Node2D, b: Node2D, requested: String = "") -> bool:
 	var bond := int(bonds.get(key, 1 if key == "Edrin:Mirelle" else (-1 if key == "Edrin:Yselle" else 0)))
 	if requested == "first_lantern" and (celebration_seen or not bool(a.call("is_social_resting")) or not bool(b.call("is_social_resting"))):
 		return false
-	var event: Dictionary = LIB.select(rng, name_a, name_b, requested, bond)
+	var event: Dictionary = LIB.select(rng, name_a, name_b, requested, bond, recent_events.get(key, []))
 	if event.is_empty():
 		return false
 	var pair: Array = event["pair"]
@@ -145,6 +149,7 @@ func try_begin(a: Node2D, b: Node2D, requested: String = "") -> bool:
 	else:
 		participants = [a, b]
 	current_event = event.duplicate(true)
+	_remember_event(key, str(event["id"]))
 	if event["kind"] == "celebration":
 		celebration_seen = true
 		var lights := PointLight2D.new()
@@ -160,6 +165,14 @@ func try_begin(a: Node2D, b: Node2D, requested: String = "") -> bool:
 	near_pairs[_pair_key(a, b)] = true
 	_start_line()
 	return true
+
+func _remember_event(key: String, id: String) -> void:
+	var history: Array = recent_events.get(key, [])
+	history.erase(id)
+	history.push_front(id)
+	if history.size() > RECENT_LIMIT:
+		history.resize(RECENT_LIMIT)
+	recent_events[key] = history
 
 func _start_line() -> void:
 	var lines: Array = current_event["lines"]
@@ -216,9 +229,8 @@ func finish_encounter(completed: bool = false) -> void:
 		cooldowns[key] = elapsed + pair_cooldown
 		if completed:
 			var kind := str(current_event.get("kind", ""))
-			var change := -1 if kind == "argument" else (1 if kind in ["gift", "help", "celebration"] else 0)
 			var prior := int(bonds.get(key, 1 if key == "Edrin:Mirelle" else (-1 if key == "Edrin:Yselle" else 0)))
-			bonds[key] = clampi(prior + change, -3, 3)
+			bonds[key] = LIB.next_bond(prior, kind)
 	for resident in participants:
 		if is_instance_valid(resident):
 			resident.call("end_ambient_encounter")
