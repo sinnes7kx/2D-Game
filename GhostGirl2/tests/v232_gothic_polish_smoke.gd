@@ -134,6 +134,7 @@ func _verify() -> void:
     inspect_mouse.button_index=MOUSE_BUTTON_RIGHT
     assert(policy.inspect_gesture(inspect_mouse,false))
     assert(not policy.window_open(null))
+    _verify_inventory_confirmation()
     var previous: Rect2=Rect2()
     for i in range(5):
         var cell: Rect2=HUD_SKIN.action_cell(i)
@@ -195,10 +196,10 @@ func _verify() -> void:
     ring_body.free()
     var equipment_scene: Node=preload("res://scenes/equipment_panel.tscn").instantiate()
     var slot_panel: Control=equipment_scene.get_node("Layout/EquipmentSlots")
-    for slot in ["Wings","Dress","Companion","Trinket","Wand","Helm","Charm","Sword"]:
-        var well: Button=slot_panel.get_node(slot)
-        assert(is_equal_approx(well.size.x,well.size.y))
-        assert(well.icon_alignment==HORIZONTAL_ALIGNMENT_CENTER)
+    for slot_name in ["Wings","Dress","Companion","Trinket","Wand","Helm","Charm","Sword"]:
+        var equipment_well: Button=slot_panel.get_node(slot_name)
+        assert(is_equal_approx(equipment_well.size.x,equipment_well.size.y))
+        assert(equipment_well.icon_alignment==HORIZONTAL_ALIGNMENT_CENTER)
     equipment_scene.free()
     var lore=preload("res://scripts/item_rich_text.gd")
     var dress_item: GhostItemInstance=GhostItemGenerator.create(preload("res://items/thornlace_dress.tres"),23299,"rare")
@@ -334,11 +335,42 @@ func _verify() -> void:
         _fail("Missing seeded halo variants")
         return
     var source: String = FileAccess.get_file_as_string("res://scripts/player.gd")
-    if not source.contains('elif active_attack_style == "spear":') or not source.contains('["dagger", "dual_dagger", "spear"] else "_heavy_"'):
+    if not source.contains('elif active_attack_style in ["spear","rapier"]:') or not source.contains('["dagger", "dual_dagger", "spear", "rapier"] else "_heavy_"'):
         _fail("Ground or airborne spear route missing")
         return
-    print("v2.32 PASS: wrist-aligned thrusts, compact shared head geometry and seeded halo")
+    print("v2.32 PASS: HUD, native inventory confirmation, wrist-aligned thrusts and seeded halo")
     quit(0)
+
+func _verify_inventory_confirmation() -> void:
+    var inventory = preload("res://scripts/inventory.gd").new()
+    var item: GhostItemInstance = GhostItemGenerator.create(preload("res://items/thornlace_dress.tres"),232100,"rare")
+    inventory.contents.append(item)
+    inventory.grid_positions.append(Vector2i.ZERO)
+    var hud = preload("res://scenes/hud.tscn").instantiate()
+    root.add_child(hud)
+    hud.bind_inventory(inventory)
+    var panel: Control = hud.inventory_panel
+    panel.show()
+    assert(hud.allows_inventory_walk())
+    panel.set("selected_identity",item)
+    hud._take_cursor_item(0)
+    assert(hud.has_cursor_item())
+    var before: Dictionary = inventory._build_save_data()
+    panel.call("_request_delete")
+    var dialog: ConfirmationDialog = panel.get("confirmation")
+    assert(dialog.visible and panel.get("pending_delete_item")==item)
+    assert(dialog.gui_get_focus_owner()==dialog.get_cancel_button())
+    assert(not hud.has_cursor_item() and hud.is_gameplay_paused())
+    dialog.canceled.emit()
+    dialog.hide()
+    assert(panel.get("pending_delete_item")==null and hud.allows_inventory_walk())
+    assert(inventory._build_save_data()==before)
+    item.collector_locked=true
+    panel.call("_request_delete")
+    assert(not dialog.visible and panel.get("pending_delete_item")==null)
+    assert(inventory.get_item(0)==item)
+    hud.free()
+    inventory.free()
 
 func _fail(reason: String) -> void:
     push_error(reason)

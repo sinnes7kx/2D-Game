@@ -159,7 +159,11 @@ func _verify() -> void:
 	if CHOICES.seeded_projectile_style(bow) != seeded_style or not CHOICES.has_personalization(bow) or not details.has("Custom arrow ornament: Wisp Bloom") or details.has("Custom glow: 70%") or not details.has("Custom bow body: Full bow"):
 		_fail("Collector appearance details lost seed or saved customization")
 		return
-	if not CARD.compose(bow).contains("GG1 identifies the base seed only") or not MARKUP.item_info(bow, true).contains("Personalized appearance") or MARKUP.item_info(bow, false).contains("Custom arrow ornament:"):
+	var appearance_card: String = CARD.compose(bow)
+	if not appearance_card.contains("GG1 identifies the base seed only") or not appearance_card.contains("Custom arrow ornament: Wisp Bloom"):
+		_fail("Collector card did not disclose saved customization")
+		return
+	if MARKUP.item_info(bow, true).contains("Custom arrow ornament:") or MARKUP.item_info(bow, false).contains("Custom arrow ornament:"):
 		_fail("Appearance disclosure missing or default tooltip cluttered")
 		return
 	if inv._serialize_item(bow, Vector2i(1, 0)) != before_read or CHOICES.has_personalization(old):
