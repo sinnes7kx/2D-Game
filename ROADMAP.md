@@ -100,6 +100,10 @@ The [official Road to Ghost Girl 4.0](GhostGirl2/docs/ROADMAP_4_0.md) contains t
 
 - Collection vault UI follow-up: 64px list icons and 40px physical grid pitch, shared cropped icon cache and a selected-treasure gallery using existing raster frames and genuine rolled palette. Chrome search and dedicated filter, visible filtered collection counts, no new roll or item migration. Original transfer/rollback and collection actions preserved. Existing filter/layout smoke expanded; Godot F5/headless pending. Continue merchant and dialogue UI before new art/content.
 
+### UI-first: expanded tooltip palette panel (source implementation; runtime review pending)
+
+- Resume roadmap section 08, not a new feature track. ALT-pinned tooltip row opens a compact read-only overlay directly above the existing six dots with all exact RGB hex values and individual padded cells. No card resizing, no new save or item fields. Keep pointer travel between row and overlay, clear on unpin, exit, hide or item rebind, distinguish debug palette previews, and preserve the ordinary/prismatic heading distinction. Existing tooltip smoke extended for six-cell hover lifecycle; actual Godot input, scaled comparison and F5 visual review remain pending. This change is independent of ranged-glow PR #240.
+
 ### Seeded weapon glow visibility recovery (source implementation; runtime review pending)
 
 - Ranged follow-up on merged main: crossbow model no longer applies legacy 80% opacity or a second global intensity multiplier; forged bows pass raw seeded limb/string scale, then apply session intensity once to direct and shared edge strokes. Preserve independent palettes, bow mode Off, full-bow geometry, all physical projectile and combat behavior. Painted bow Inspect honors mute immediately on binding; existing mode-specific mask distinction retained. Extend shared render smoke for half intensity, mute and zero eligibility; Godot and rendered review pending.
