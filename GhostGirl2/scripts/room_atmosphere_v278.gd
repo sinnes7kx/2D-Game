@@ -84,6 +84,14 @@ static func profile(key: String) -> Dictionary:
 		return {"ink":Color("a58e93"),"far":0.052,"near":0.014,"drift":1.9}
 	if key in ["westwood_road","moonthorn_woods"]:
 		return {"ink":Color("8393a8"),"far":0.098,"near":0.028,"drift":4.3}
+	if key=="ebon_aqueduct":
+		return {"ink":Color("778c9c"),"far":0.09,"near":0.032,"drift":3.0}
+	if key=="ironroot_catacombs":
+		return {"ink":Color("938292"),"far":0.065,"near":0.018,"drift":2.1}
+	if key=="sable_archive":
+		return {"ink":Color("a18b90"),"far":0.048,"near":0.012,"drift":1.8}
+	if key=="vow_cistern":
+		return {"ink":Color("728894"),"far":0.095,"near":0.028,"drift":2.8}
 	if key=="candle_reliquary":
 		return {"ink":Color("9b8995"),"far":0.040,"near":0.015,"drift":2.0}
 	if key in WARM_ROOMS:
