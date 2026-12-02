@@ -20,8 +20,20 @@ var status: Label
 var motion_button: CheckButton
 var options_menu: MenuButton
 var advanced_info: bool = false
-var palette_row: HBoxContainer
-var palette_menu: OptionButton
+var admin_host: VBoxContainer
+var personalize_scroll: ScrollContainer
+var personalize_page: Button
+var admin_controls: Array[Dictionary]=[]
+var palette_dots: Array[ColorRect]=[]
+var palette_readout: Label
+var previous_palette: String=""
+var previous_border: int=-1
+var undo_palette: Button
+var admin_chrome: CheckButton
+var custom_palette: Button
+var random_palette: Button
+var admin_status: Label
+var admin_reset: Button
 var palette_lab: ConfirmationDialog
 const PALETTE_ROLL=preload("res://scripts/special_effect_roll_v303.gd")
 const CHOICES=preload("res://scripts/visual_choices_v216.gd")
@@ -83,7 +95,7 @@ func _ready() -> void:
 	layout.add_child(columns)
 	var well: PanelContainer = PanelContainer.new()
 	well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	well.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d13"),Color("73583f"),10,true))
+	well.add_theme_stylebox_override("panel",MATERIAL.relic_well_frame())
 	columns.add_child(well)
 	stage = Control.new()
 	stage.custom_minimum_size = Vector2(365, 350)
@@ -92,10 +104,10 @@ func _ready() -> void:
 	well.add_child(stage)
 	var backdrop: TextureRect=TextureRect.new()
 	backdrop.name="EngravedRelicDisplay"
-	backdrop.texture=MATERIAL.kit_texture("stone")
-	backdrop.modulate=Color(0.72,0.68,0.74,0.36)
+	backdrop.texture=MATERIAL.DISPLAY_ART
+	backdrop.modulate=Color(0.84,0.78,0.80,0.72)
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.stretch_mode=TextureRect.STRETCH_SCALE
+	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	stage.add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -125,14 +137,27 @@ func _ready() -> void:
 	appearance_page.text="Appearance"
 	appearance_page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	appearance_page.toggle_mode=true
+	appearance_page.tooltip_text="Admin effect testing · debug builds only"
 	page_tabs.add_child(appearance_page)
+	personalize_page=Button.new()
+	personalize_page.text="Personalize"
+	personalize_page.toggle_mode=true
+	page_tabs.add_child(personalize_page)
 	info.custom_minimum_size=Vector2(0,0)
 	info.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	right.add_child(info)
 	details_page.pressed.connect(func():
 		appearance_page.set_pressed_no_signal(false)
+		personalize_page.set_pressed_no_signal(false)
 		_sync_appearance_page())
-	appearance_page.toggled.connect(func(_pressed: bool): _sync_appearance_page())
+	appearance_page.toggled.connect(func(pressed: bool):
+		if pressed:
+			personalize_page.set_pressed_no_signal(false)
+		_sync_appearance_page())
+	personalize_page.toggled.connect(func(pressed: bool):
+		if pressed:
+			appearance_page.set_pressed_no_signal(false)
+		_sync_appearance_page())
 	var controls: HBoxContainer = HBoxContainer.new()
 	controls.add_theme_constant_override("separation", 12)
 	layout.add_child(controls)
@@ -140,7 +165,6 @@ func _ready() -> void:
 	motion_button.text = "Motion preview"
 	controls.add_child(motion_button)
 	motion_button.hide()
-	_install_palette_controls(layout)
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls.add_child(spacer)
@@ -169,26 +193,49 @@ func _ready() -> void:
 	appearance_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	appearance_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(appearance_scroll)
+	admin_host=VBoxContainer.new()
+	admin_host.name="AdminEffectControls"
+	admin_host.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	appearance_scroll.add_child(admin_host)
+	_install_admin_controls()
+	personalize_scroll=ScrollContainer.new()
+	personalize_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	personalize_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(personalize_scroll)
 	appearance_host=VBoxContainer.new()
 	appearance_host.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	appearance_scroll.add_child(appearance_host)
+	personalize_scroll.add_child(appearance_host)
 	appearance_host.visibility_changed.connect(_sync_appearance_page)
+	personalize_scroll.hide()
 	appearance_scroll.hide()
 	hide()
 
 func _sync_appearance_page() -> void:
 	if not is_instance_valid(appearance_host) or not is_instance_valid(appearance_page):
 		return
-	appearance_page.disabled=not appearance_host.visible
-	var editing: bool=appearance_host.visible and appearance_page.button_pressed
-	appearance_scroll.visible=editing
-	info.visible=not editing
+	var admin: bool=_admin_allowed()
+	appearance_page.visible=OS.is_debug_build()
+	appearance_page.disabled=not admin
+	personalize_page.visible=appearance_host.visible and _owns_inspected()
+	var testing: bool=admin and appearance_page.button_pressed
+	var personalizing: bool=personalize_page.visible and personalize_page.button_pressed and not testing
+	appearance_scroll.visible=testing
+	personalize_scroll.visible=personalizing
+	info.visible=not testing and not personalizing
+	if testing:
+		_sync_admin_controls()
+
+func _admin_allowed() -> bool:
+	return OS.is_debug_build() and _owns_inspected() and inspected.definition!=null and inspected.get_slot() not in ["none","hook"]
 
 func open_item(value: GhostItemInstance) -> void:
 	if value == null or value.definition == null:
 		return
 	inspected = value
+	previous_palette=""
+	previous_border=-1
 	appearance_page.set_pressed_no_signal(false)
+	personalize_page.set_pressed_no_signal(false)
 	_sync_appearance_page()
 	model.call("set_item", value)
 	heading.text = value.display_name()
@@ -198,9 +245,7 @@ func open_item(value: GhostItemInstance) -> void:
 	advanced_info = Input.is_key_pressed(KEY_ALT)
 	_refresh_info()
 	motion_button.disabled = false
-	palette_row.visible=OS.is_debug_build() and _owns_inspected() and value.get_slot()!="none"
-	palette_menu.select(0)
-	palette_menu.set_item_disabled(5,not value.supports_chrome_preview())
+	_sync_admin_controls()
 	motion_button.set_pressed_no_signal(false)
 	options_menu.get_popup().set_item_checked(options_menu.get_popup().get_item_index(0), false)
 	model.set("glow_enabled", true)
@@ -224,56 +269,185 @@ func close_lens() -> void:
 func _owns_inspected() -> bool:
 	return is_instance_valid(owned_inventory) and inspected!=null and (owned_inventory.contents.has(inspected) or owned_inventory.vault.has(inspected))
 
-func _install_palette_controls(layout: VBoxContainer) -> void:
-	palette_row=HBoxContainer.new()
-	palette_row.name="InspectPaletteWorkshop"
-	layout.add_child(palette_row)
+func _admin_heading(title: String) -> void:
 	var label: Label=Label.new()
-	label.text="Palette preview · TEST ONLY"
-	palette_row.add_child(label)
-	var reroll: Button=Button.new()
-	reroll.text="Reroll"
-	reroll.focus_mode=Control.FOCUS_NONE
-	reroll.pressed.connect(_reroll_palette)
-	palette_row.add_child(reroll)
-	palette_menu=OptionButton.new()
-	for name_text in ["Palette…","Six blue · Prismatic","Three blue / three violet","Clear preview","Custom six-color palette…","Chrome · TEST ONLY"]:
-		palette_menu.add_item(name_text)
-	palette_menu.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	palette_menu.item_selected.connect(_palette_selected)
-	palette_row.add_child(palette_menu)
-	palette_row.hide()
+	label.text=title
+	label.add_theme_font_size_override("font_size",13)
+	label.add_theme_color_override("font_color",Color("d4b69b"))
+	admin_host.add_child(label)
+
+func _admin_group(title: String,field: String,labels: Array,values: Array) -> void:
+	_admin_heading(title)
+	var grid: GridContainer=GridContainer.new()
+	grid.columns=3
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	admin_host.add_child(grid)
+	var group: ButtonGroup=ButtonGroup.new()
+	for i in range(labels.size()):
+		var button: Button=Button.new()
+		button.text=str(labels[i])
+		button.toggle_mode=true
+		button.button_group=group
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size",12)
+		var value: int=int(values[i])
+		button.pressed.connect(_set_admin_choice.bind(field,value))
+		grid.add_child(button)
+		admin_controls.append({"field":field,"value":value,"button":button})
+
+func _install_admin_controls() -> void:
+	var note: Label=Label.new()
+	note.text="ADMIN · TEMPORARY VISUAL PREVIEW\nEffects update the inspected item and its equipped rendering. No saved rolls or stats change."
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size",12)
+	admin_host.add_child(note)
+	_admin_group("Effect","debug_effect_category_v329",["Natural","Off"]+Array(PALETTE_ROLL.EFFECT_NAMES),[-1,0,1,2,3,4,5,6,7,8])
+	_admin_heading("Palette · six pigments")
+	var swatches: HBoxContainer=HBoxContainer.new()
+	admin_host.add_child(swatches)
+	for i in range(6):
+		var dot: ColorRect=ColorRect.new()
+		dot.custom_minimum_size=Vector2(22,16)
+		dot.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		dot.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		swatches.add_child(dot)
+		palette_dots.append(dot)
+	palette_readout=Label.new()
+	palette_readout.add_theme_font_size_override("font_size",12)
+	admin_host.add_child(palette_readout)
+	var palette_actions: HBoxContainer=HBoxContainer.new()
+	admin_host.add_child(palette_actions)
+	random_palette=Button.new()
+	random_palette.text="Random palette"
+	random_palette.pressed.connect(_reroll_palette)
+	palette_actions.add_child(random_palette)
+	undo_palette=Button.new()
+	undo_palette.text="Undo"
+	undo_palette.pressed.connect(_undo_palette)
+	palette_actions.add_child(undo_palette)
+	custom_palette=Button.new()
+	custom_palette.text="Edit six colors"
+	custom_palette.pressed.connect(_open_palette_editor)
+	palette_actions.add_child(custom_palette)
+	var presets: HBoxContainer=HBoxContainer.new()
+	admin_host.add_child(presets)
+	for preset in [["Natural",""],["Moonblue","777777"],["Violet / blue","777888"],["Rose / gold","aa1333"]]:
+		var button: Button=Button.new()
+		button.text=str(preset[0])
+		button.add_theme_font_size_override("font_size",12)
+		button.pressed.connect(_apply_palette.bind(str(preset[1])))
+		presets.add_child(button)
+	_admin_group("Border","debug_border_tier",["Natural","Subtle","Effect","Prismatic"],[-1,0,1,2])
+	_admin_group("Color motion","debug_color_mode",["Natural","Static","Pulse","Drift","Iridescent","Phase","Moonwash","Prism"],[-1,0,1,2,3,4,5,6])
+	_admin_group("Material / particle tier","debug_collector_tier",["Natural","Common","Uncommon","Rare","Exceptional","Legendary","Exalted","Godlike"],[-1,0,1,2,3,4,5,6])
+	_admin_group("Surface · modular weapon art","debug_surface_mode",["Natural"]+Array(preload("res://scripts/living_metal_v187.gd").LABELS),[-1,0,1,2,3,4,5,6])
+	admin_chrome=CheckButton.new()
+	admin_chrome.text="Chrome finish"
+	admin_chrome.toggled.connect(_set_admin_chrome)
+	admin_host.add_child(admin_chrome)
+	admin_reset=Button.new()
+	admin_reset.text="Restore original appearance"
+	admin_reset.pressed.connect(_reset_admin)
+	admin_host.add_child(admin_reset)
+	admin_status=Label.new()
+	admin_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	admin_status.add_theme_font_size_override("font_size",12)
+	admin_host.add_child(admin_status)
 
 static func preview_tier(item: GhostItemInstance) -> int:
-	# A test reroll must show light even on a naturally unlit item.
+	# Legacy palette-lab API. Random palette now keeps the chosen border.
 	return 2 if item!=null else 0
 
-func _reroll_palette() -> void:
-	if not OS.is_debug_build() or not _owns_inspected():
+static func coherent_palette(identity: String) -> String:
+	# Deliberate two- or three-color families, not six unrelated random hues.
+	var themes: Array[String]=["77888b","aa1233","446667","bb0778","112aab","335bb0","77899b","66b077","223333","000bbb","aaa888","777777"]
+	var digest: PackedByteArray=PALETTE_ROLL.digest(identity,"admin-coherent-palette")
+	var source: String=themes[int(digest[0])%themes.size()]
+	var offset: int=int(digest[1])%6
+	return source.substr(offset)+source.substr(0,offset)
+
+func _set_admin_choice(field: String,value: int) -> void:
+	if not _admin_allowed():
 		return
-	inspected.set_debug_palette_preview(PALETTE_ROLL.palette_code(GhostCosmeticRNGV152.fresh_uid()),preview_tier(inspected))
+	match field:
+		"debug_effect_category_v329":
+			inspected.set_debug_effect_category(value)
+		"debug_border_tier":
+			var code: String=inspected.debug_palette_code if inspected.has_debug_palette_preview() else inspected.effect_palette_code_v303
+			if not PALETTE_ROLL.valid_code(code):
+				code=PALETTE_ROLL.palette_code(inspected.drop_effect_identity())
+			inspected.set_debug_palette_preview(code,value)
+		"debug_color_mode","debug_collector_tier","debug_surface_mode":
+			inspected.set(field,value)
+		_:
+			return
 	_refresh_palette(inspected)
 
-func _palette_selected(index: int) -> void:
-	palette_menu.select(0)
-	if not OS.is_debug_build() or not _owns_inspected() or index<=0:
+func _apply_palette(code: String) -> void:
+	if not _admin_allowed():
 		return
-	match index:
-		1: inspected.set_debug_palette_preview("777777",2)
-		2: inspected.set_debug_palette_preview("777888",2)
-		3: inspected.set_debug_palette_preview("")
-		4:
-			if not is_instance_valid(palette_lab):
-				palette_lab=preload("res://scripts/ui/debug_item_lab.gd").new()
-				add_child(palette_lab)
-				palette_lab.connect("palette_applied",_refresh_palette)
-			palette_lab.call("open_editor",owned_inventory,inspected)
-			return
-		5:
-			if not inspected.set_debug_chrome_preview(true):
-				status.text="Chrome preview unavailable for this artwork"
-				return
+	previous_palette=inspected.debug_palette_code
+	previous_border=inspected.debug_border_tier
+	inspected.set_debug_palette_preview(code,inspected.debug_border_tier)
 	_refresh_palette(inspected)
+
+func _reroll_palette() -> void:
+	if not _admin_allowed():
+		return
+	var code: String=coherent_palette(GhostCosmeticRNGV152.fresh_uid())
+	if code==inspected.debug_palette_code:
+		code=code.substr(1)+code.substr(0,1)
+	_apply_palette(code)
+
+func _undo_palette() -> void:
+	if not _admin_allowed():
+		return
+	var code: String=previous_palette
+	var tier: int=previous_border
+	previous_palette=inspected.debug_palette_code
+	previous_border=inspected.debug_border_tier
+	inspected.set_debug_palette_preview(code,tier)
+	_refresh_palette(inspected)
+
+func _open_palette_editor() -> void:
+	if not _admin_allowed():
+		return
+	previous_palette=inspected.debug_palette_code
+	previous_border=inspected.debug_border_tier
+	if not is_instance_valid(palette_lab):
+		palette_lab=preload("res://scripts/ui/debug_item_lab.gd").new()
+		add_child(palette_lab)
+		palette_lab.connect("palette_applied",_refresh_palette)
+	palette_lab.call("open_editor",owned_inventory,inspected)
+
+func _set_admin_chrome(enabled: bool) -> void:
+	if _admin_allowed() and inspected.set_debug_chrome_preview(enabled):
+		_refresh_palette(inspected)
+
+func _reset_admin() -> void:
+	if not _admin_allowed():
+		return
+	inspected.clear_debug_appearance_v329()
+	previous_palette=""
+	previous_border=-1
+	_refresh_palette(inspected)
+
+func _sync_admin_controls() -> void:
+	if not _admin_allowed() or not is_instance_valid(admin_chrome):
+		return
+	for entry in admin_controls:
+		var button: Button=entry["button"]
+		var field: String=entry["field"]
+		button.set_pressed_no_signal(int(inspected.get(field))==int(entry["value"]))
+		button.disabled=field=="debug_surface_mode" and not bool(model.call("is_modular")) and inspected.get_slot()!="wand"
+	admin_chrome.disabled=not inspected.supports_chrome_preview()
+	admin_chrome.set_pressed_no_signal(inspected.has_debug_chrome_preview())
+	var colors: Array[Color]=inspected.glow_gradient_colors()
+	for i in range(6):
+		palette_dots[i].color=colors[i] if i<colors.size() else Color.TRANSPARENT
+	palette_readout.text="Temporary pigment selection" if inspected.has_debug_palette_preview() else "Original pigment selection"
+	undo_palette.disabled=previous_palette==inspected.debug_palette_code and previous_border==inspected.debug_border_tier
+	admin_status.text="Temporary preview active · no save writes" if ROLL_CODE.debug_active(inspected) else "Original appearance · select any effect to test"
 
 func _refresh_palette(value: GhostItemInstance) -> void:
 	if not OS.is_debug_build() or value!=inspected or not _owns_inspected():
@@ -282,8 +456,9 @@ func _refresh_palette(value: GhostItemInstance) -> void:
 	owned_inventory.equipment_changed.emit()
 	# The model sees presentation_key change and updates all physical paths.
 	_refresh_info()
-	model.queue_redraw()
-	status.text="Chrome preview · TEST ONLY · original roll unchanged" if value.has_debug_chrome_preview() else ("Temporary palette · original roll unchanged" if value.has_debug_palette_preview() else "Original appearance restored")
+	model.call("set_item",value)
+	_sync_admin_controls()
+	status.text="Admin preview · original roll and stats unchanged" if ROLL_CODE.debug_active(value) else "Original appearance restored"
 
 func _reset_view() -> void:
 	angle = -0.35

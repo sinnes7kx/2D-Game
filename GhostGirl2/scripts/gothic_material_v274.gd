@@ -105,6 +105,17 @@ const CLEAN_GRID_FRAME = preload("res://assets/ui/gothic/clean_inventory_frame.p
 static func draw_clean_grid_cell(canvas: CanvasItem,rect: Rect2) -> void:
 	canvas.draw_texture_rect(CLEAN_GRID_CELL,rect,false)
 
+# Use the full-resolution owner-approved clean raster frame, not the
+# 176×72 wide button crop stretched over a large relic presentation well.
+static func relic_well_frame() -> StyleBoxTexture:
+	var style: StyleBoxTexture=StyleBoxTexture.new()
+	style.texture=CLEAN_GRID_FRAME
+	style.modulate_color=Color(0.95,0.89,0.84,1.0)
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		style.set_texture_margin(side,16.0)
+		style.set_content_margin(side,14.0)
+	return style
+
 static func clean_grid_frame() -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
 	style.texture=CLEAN_GRID_FRAME
