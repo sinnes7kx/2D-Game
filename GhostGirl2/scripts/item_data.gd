@@ -15,7 +15,7 @@ const PAINTED_V287 = preload("res://scripts/painted_relic_art_v287.gd")
 				return painted
 		return icon
 @export var unique: bool = false
-@export_enum("none", "dress", "wings", "trinket", "charm", "wand", "sword", "helm", "companion") var equip_slot: String = "none"
+@export_enum("none", "dress", "wings", "trinket", "charm", "wand", "sword", "helm", "companion", "hook") var equip_slot: String = "none"
 @export_enum("equipment", "gem", "rune", "quest", "material") var item_class: String = "equipment"
 @export var stat_id: String = ""
 @export_range(0.0, 30.0, 0.1) var min_stat: float = 0.0

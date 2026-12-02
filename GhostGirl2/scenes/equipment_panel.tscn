@@ -230,6 +230,15 @@ theme_override_styles/disabled = SubResource("SlotEmpty")
 text = ""
 expand_icon = true
 
+[node name="Hook" type="Button" parent="Layout/EquipmentSlots"]
+layout_mode = 0
+offset_left = 177.6
+offset_top = 273.6
+offset_right = 241.6
+offset_bottom = 337.6
+focus_mode = 0
+expand_icon = true
+
 [node name="FooterTitle" type="Label" parent="Layout" unique_id=136002118]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.69, 0.53, 1)

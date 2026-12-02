@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
     var progress: float = clampf(1.0 - time_left / maxf(0.001, duration), 0.0, 1.0)
-    var fade: float = pow(1.0 - progress, 1.55)
+    var fade: float = smoothstep(0.0,0.07,progress)*pow(1.0-progress,1.55)
     var forward: Vector2 = direction.normalized() if direction.length_squared() > 0.01 else Vector2.RIGHT
     var across: Vector2 = Vector2(-forward.y, forward.x)
     var bright: Color = Color(1.0, 0.95, 0.82)

@@ -324,6 +324,7 @@ func _defeat() -> void:
 
 func _process(delta: float) -> void:
     elapsed += delta
+    preload("res://scripts/combat/status_veil.gd").sync(self,{"burning":elemental_burn!=null and awakened and not defeated,"staggered":mode==3 and awakened and not defeated},149.0,48.0)
     if Engine.is_editor_hint() or awakened:
         queue_redraw()
 
