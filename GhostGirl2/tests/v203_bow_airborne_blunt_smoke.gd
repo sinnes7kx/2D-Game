@@ -53,39 +53,20 @@ func _verify() -> void:
         mask.call("bind_inventory", fake)
         fx.set("item", fake.item)
         fx.call("_sync_transform_parent")
-        if fx.get_parent() != mask:
-            _fail("Bow FX not parented to recolorable bow mask")
+        if not fake.item.uses_forge_bow() or fx.get_parent() != body or mask.visible:
+            _fail("Rebuilt bow must not reuse the visible legacy mask or its FX parent")
             return
-        for face in ["front", "back", "left", "right"]:
-            var pose: Dictionary = BOW.idle_hold_pose(face)
-            var original: Vector2 = HAND.hand_anchor(face, 0, 0 if face == "left" else 1)
-            if original == Vector2.INF:
-                original = Vector2(34, 27)
-            var correction: Vector2 = BOW.WRIST_CORRECTIONS_V203[face]
-            if (pose["hand"] as Vector2).distance_to(original + correction) > 0.01:
-                _fail("Calibrated physical bow hand off the authored wrist: " + face)
+        var forge = preload("res://scripts/bow_dagger_forge_v238.gd")
+        for face in ["front","back","left","right"]:
+            var clip: String = "forge_bow_idle_"+face
+            var points: PackedVector2Array = forge.span(clip,face,0)
+            if points.size()!=2 or points[0].distance_to(points[1])<20.0:
+                _fail("Rebuilt bow has no calibrated grip: "+face)
                 return
-            var handle: Vector2 = pose["position"] + (pose["source_handle"] as Vector2).rotated(deg_to_rad(float(pose["rotation_deg"])))
-            if handle.distance_to(pose["hand"]) > 0.01:
-                _fail("Actual bow handle is detached on " + face)
-                return
-            var animation: String = bow_id.trim_suffix("_bow") + "_idle_" + face
-            if not bool(mask.call("_show_idle_bow", fake.item, animation)):
-                _fail("Cannot display real original bow carrying artwork: " + animation)
-                return
-            var position_before: Vector2 = mask.position
-            var rotation_before: float = mask.rotation_degrees
+            var before: PackedVector2Array = points.duplicate()
             fake.item.cosmetic_seed += 11
-            mask.call("refresh")
-            mask.call("_show_idle_bow", fake.item, animation)
-            if mask.position.distance_to(position_before) > 0.01 or not is_equal_approx(rotation_before, mask.rotation_degrees):
-                _fail("Cosmetic color reroll changed physical bow grip")
-                return
-            if mask.position.distance_to(physical.position) > 0.01 or mask.rotation_degrees != physical.rotation_degrees:
-                _fail("Recolored mask and actual bow drift apart on " + face)
-                return
-            if fx.to_global(Vector2(7, -18)).distance_to(mask.to_global(Vector2(7, -18))) > 0.01:
-                _fail("Weapon FX stopped inheriting the same bow grip/pivot")
+            if forge.span(clip,face,0)!=before:
+                _fail("Cosmetic color reroll moved the rebuilt bow grip")
                 return
     # Four directions and all supported heavy weapon families have a distinct
     # eight-frame airborne animation without modifying approved ground poses.

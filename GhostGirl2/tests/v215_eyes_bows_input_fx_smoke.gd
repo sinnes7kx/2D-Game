@@ -90,17 +90,12 @@ func _check() -> void:
 	var model: Node2D = MODEL.new()
 	root.add_child(model)
 	model.call("set_item", bow)
+	if not bow.uses_forge_bow() or not bool(model.call("is_modular")) or bool(model.call("has_painted_surface")):
+		_fail("Bow Inspector did not use the same physical recurve model as gameplay")
+		return
 	var mask: Sprite2D = model.get_node_or_null("ActualBowPaletteMaskV215") as Sprite2D
-	var paint: Sprite2D = model.get("painted_preview") as Sprite2D
-	if mask == null or paint == null or not mask.visible or not paint.visible:
-		_fail("Bow Inspector still uses icon-only art instead of the carried bow")
-		return
-	if not paint.texture is AtlasTexture or not mask.texture is AtlasTexture or not mask.material is ShaderMaterial:
-		_fail("Bow inspection is not sharing the carried atlas and palette mask")
-		return
-	var pose: Dictionary = BOW.idle_hold_pose("front")
-	if not is_equal_approx(paint.rotation_degrees, float(pose["rotation_deg"])) or mask.position != paint.position:
-		_fail("Bow inspect physical art/palette pose mismatch")
+	if mask != null and mask.visible:
+		_fail("Old bow mask is still visible over the new model")
 		return
 	if inv._serialize_item(bow, Vector2i(1, 0))["seed"] != 215002:
 		_fail("Bow appearance preview modified the actual item")

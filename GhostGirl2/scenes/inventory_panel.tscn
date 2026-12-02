@@ -34,14 +34,14 @@ content_margin_right = 10.0
 content_margin_bottom = 8.0
 
 [node name="InventoryPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(790, 0)
+custom_minimum_size = Vector2(620, 0)
 mouse_filter = 0
 script = ExtResource("1_controller")
 theme_override_styles/panel = SubResource("GothicFrame")
 
 [node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 5
 
 [node name="Header" type="HBoxContainer" parent="Layout"]
 layout_mode = 2
@@ -88,7 +88,7 @@ size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("ItemWell")
 
 [node name="Slots" type="Control" parent="Layout/SlotsWell"]
-custom_minimum_size = Vector2(704, 384)
+custom_minimum_size = Vector2(528, 288)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 0
@@ -175,7 +175,7 @@ tooltip_text = "Restore a color swatch without rerolling stats"
 [node name="Actions" type="HBoxContainer" parent="Layout"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 11
+theme_override_constants/separation = 5
 
 [node name="InspectSelected" type="Button" parent="Layout/Actions"]
 visible = false

@@ -242,8 +242,8 @@ func _verify() -> void:
 	root.add_child(model)
 	model.call("set_item", bow)
 	var layer: Sprite2D = model.get_node_or_null("BowGlowLayerV216") as Sprite2D
-	if layer == null or not layer.visible:
-		_fail("Inspect bow has no separate physical-mask glow layer")
+	if not bow.uses_forge_bow() or not bool(model.call("is_modular")) or (layer != null and layer.visible):
+		_fail("Inspect bow did not switch to independent physical limb/string light")
 		return
 	model.free()
 	panel.free()

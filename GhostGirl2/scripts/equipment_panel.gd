@@ -2,6 +2,8 @@ extends PanelContainer
 signal item_hovered(item: Variant, equipped: Variant)
 signal item_hover_cleared
 signal edit_eyes_requested(item: GhostItemInstance)
+signal equipment_action_failed(message: String)
+signal equipped_inspection_requested(item: GhostItemInstance)
 ## Eight equipment slots (legacy wings key remains head accessories); sword and wand are mutually exclusive.
 var inventory
 @onready var slots: Control = $Layout/EquipmentSlots
@@ -145,9 +147,17 @@ func refresh() -> void:
 	summary.text = "\n".join(lines)
 
 func _on_slot_input(event: InputEvent,slot: String) -> void:
-	if inventory!=null and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and event.ctrl_pressed:
-		inventory.unequip(slot)
-		(slots.get_node(slot.capitalize()) as Control).accept_event()
+	if inventory==null or not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT:
+		return
+	var item: GhostItemInstance = inventory.get_equipped(slot)
+	if item == null:
+		return
+	if event.ctrl_pressed:
+		if not inventory.unequip(slot):
+			equipment_action_failed.emit(inventory.last_add_failure)
+	else:
+		equipped_inspection_requested.emit(item)
+	(slots.get_node(slot.capitalize()) as Control).accept_event()
 
 func _on_slot_hovered(slot: String) -> void:
 	if inventory == null:

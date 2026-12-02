@@ -373,6 +373,8 @@ func _grant_v14_first_sword() -> void:
 			return
 	ui.show_pickup("DUSK NEEDLE · open I / C to equip", Color("ead38c"))
 
+const DRESS_ESSENCES: Array[GhostItemData] = [preload("res://items/silk_shine_essence.tres"),preload("res://items/silk_sparkle_essence.tres"),preload("res://items/silk_glow_essence.tres"),preload("res://items/silk_shimmer_essence.tres")]
+
 func _roll_sword_drop(original: GhostItemData, seed_value: int) -> GhostItemData:
 	if original == null or original.unique or original.item_class != "equipment":
 		return original
@@ -405,6 +407,8 @@ func _roll_sword_drop(original: GhostItemData, seed_value: int) -> GhostItemData
 			if posmod(int(seed_value/113),2)==0:
 				return preload("res://items/quiet_orbit_halo.tres")
 			return preload("res://items/v202_crescent_halo.tres")
+		if posmod(seed_value,47)==0:
+			return DRESS_ESSENCES[posmod(int(seed_value/47),DRESS_ESSENCES.size())]
 		return original
 	var sword_seed: int = int(seed_value / 7)
 	# One fifth of ordinary sword selections choose a new base. Existing

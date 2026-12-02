@@ -6,7 +6,7 @@ const TOWN=preload("res://assets/audio/lanternhaven_home_three_notes.wav")
 const EXPLORATION=preload("res://assets/audio/where_roses_sleep_piano.wav")
 const WOODS=preload("res://assets/audio/a_light_between_trees_piano.wav")
 const DEPTHS=preload("res://assets/audio/unremembered_vows_piano.wav")
-const BASE_DB: float=-12.0
+const BASE_DB: float=-24.0
 var gain: float=0.0
 var current_town: bool=false
 var requested_town: bool=false
@@ -62,11 +62,16 @@ func _switch_track() -> void:
 	current_town=current_track=="town"
 	stream=town if current_town else (woods if current_track=="woods" else (depths if current_track=="depths" else exploration))
 	if stream!=null:
+		# Set the actual gain before play, never a default-volume frame.
+		gain=0.0
+		volume_db=BASE_DB+linear_to_db(0.001)
 		play(float(positions[current_track]))
 		stream_paused=SETTINGS.music_strength()<=0.0
 
 func _process(delta: float) -> void:
 	var target: float=SETTINGS.music_strength()
+	# Lower settings (including mute) apply immediately, including while fading.
+	gain=minf(gain,target)
 	if requested_track!=current_track:
 		gain=move_toward(gain,0.0,maxf(0.0,delta)*1.6)
 		volume_db=BASE_DB+linear_to_db(maxf(0.001,gain))

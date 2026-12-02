@@ -14,6 +14,10 @@ var inventory
 var selected_index: int = -1
 var selected_identity: GhostItemInstance
 var socket_identity: GhostItemInstance
+var finish_dress: GhostItemInstance
+var finish_row: HBoxContainer
+var finish_picker: OptionButton
+var finish_attach: Button
 var selected_alt_down: bool = false
 var pending_gear_index: int = -1
 var active_page: int = 0
@@ -115,6 +119,19 @@ func _ready() -> void:
 	_create_cosmetic_radio_panel()
 	_create_eye_editor()
 	_create_glow_editor()
+	finish_row=HBoxContainer.new()
+	finish_row.name="DressFinishes"
+	finish_picker=OptionButton.new()
+	finish_picker.tooltip_text="Switch freely among finishes attached to this dress"
+	finish_picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	finish_picker.item_selected.connect(_choose_dress_finish)
+	finish_row.add_child(finish_picker)
+	finish_attach=Button.new()
+	finish_attach.pressed.connect(_attach_finish_clicked)
+	finish_row.add_child(finish_attach)
+	$Layout.add_child(finish_row)
+	$Layout.move_child(finish_row,$Layout/Actions.get_index())
+	finish_row.hide()
 	var details_well: PanelContainer = $Layout/DetailsWell
 	if OS.is_debug_build():
 		details_well.custom_minimum_size = Vector2(0, 196)
@@ -234,6 +251,9 @@ func _on_pick_request(index: int) -> void:
 	var item: Variant = inventory.get_item(index)
 	if item == null:
 		return
+	if is_instance_valid(finish_dress) and GhostItemInstance.dress_finish_for(item.definition)>0:
+		_apply_finish_material(index)
+		return
 	if pending_gear_index >= 0 and item.definition.item_class in ["gem", "rune"]:
 		_on_slot_pressed(index)
 		return
@@ -327,11 +347,17 @@ func _on_slot_pressed(index: int) -> void:
 func _on_activate_item(index: int) -> void:
 	if inventory == null:
 		return
+	var candidate: GhostItemInstance=inventory.get_item(index)
+	if candidate!=null and GhostItemInstance.dress_finish_for(candidate.definition)>0:
+		if not is_instance_valid(finish_dress):
+			finish_dress=inventory.get_equipped("dress")
+		_apply_finish_material(index)
+		return
 	_on_slot_pressed(index)
 	var item: Variant = inventory.get_item(index)
 	if item != null and item.get_slot() != "none":
 		if not inventory.toggle_equipped_at(index):
-			notice.text="Equipment change unavailable; item preserved."
+			notice.text=inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "Equipment change unavailable; item preserved."
 		refresh()
 
 func _on_move_item(index: int, page: int, col: int, row: int) -> void:
@@ -340,6 +366,54 @@ func _on_move_item(index: int, page: int, col: int, row: int) -> void:
 	else:
 		notice.text = "Not enough free space at that position"
 	slots.queue_redraw()
+
+func _refresh_finish_controls(gear: GhostItemInstance) -> void:
+	if not is_instance_valid(finish_row):
+		return
+	var dress: bool=gear.get_slot()=="dress"
+	var essence: bool=GhostItemInstance.dress_finish_for(gear.definition)>0
+	finish_row.visible=dress or essence
+	finish_picker.visible=dress
+	finish_attach.visible=dress
+	finish_attach.text="Attach essence"
+	if dress:
+		finish_picker.clear()
+		for mode in range(5):
+			if gear.has_dress_finish(mode):
+				finish_picker.add_item(GhostItemInstance.DRESS_FINISH_NAMES[mode],mode)
+				if mode==gear.dress_finish():
+					finish_picker.select(finish_picker.item_count-1)
+
+func _choose_dress_finish(choice: int) -> void:
+	_resolve_selection()
+	if selected_index>=0 and not inventory.select_dress_finish(selected_index,finish_picker.get_item_id(choice)):
+		notice.text=inventory.last_add_failure
+		refresh()
+
+func _attach_finish_clicked() -> void:
+	_resolve_selection()
+	var dress: GhostItemInstance=inventory.get_item(selected_index)
+	if dress==null or dress.get_slot()!="dress":
+		return
+	cursor_cancel_requested.emit()
+	socket_identity=null
+	pending_gear_index=-1
+	finish_dress=dress
+	notice.text="Click a dress essence to attach it permanently."
+
+func _apply_finish_material(index: int) -> void:
+	var target: int=inventory.contents.find(finish_dress) if is_instance_valid(finish_dress) else -1
+	if target<0:
+		notice.text="Equip or select a dress first."
+		return
+	var dress: GhostItemInstance=finish_dress
+	if inventory.attach_dress_finish(target,index):
+		finish_dress=null
+		selected_identity=dress
+		refresh()
+		notice.text="Finish attached · switch freely, including None."
+	else:
+		notice.text=inventory.last_add_failure
 
 func _show_details(index: int) -> void:
 	var item: Variant = inventory.get_item(index)
@@ -355,6 +429,7 @@ func _show_details(index: int) -> void:
 	_refresh_cosmetic_radio_panel(item)
 	_refresh_eye_editor(item)
 	_refresh_glow_editor(item)
+	_refresh_finish_controls(item)
 	$Layout/DetailsWell.custom_minimum_size.y = 226.0 if _is_eye_item(item) else (226.0 if _is_glow_item(item) else (196.0 if OS.is_debug_build() else 42.0))
 	test_mythic.visible = OS.is_debug_build()
 	if test_mythic.visible:
@@ -378,7 +453,7 @@ func _show_details(index: int) -> void:
 		socket_button.text = "SELECT GEM OR RUNE" if pending_gear_index < 0 else "CHOOSE A GEM / RUNE"
 	destroy_button.visible = true
 	$Layout/Actions/DropSelected.visible = true
-	$Layout/Actions/DropSelected.disabled = not inventory.can_drop(index)
+	$Layout/Actions/DropSelected.disabled = not inventory.can_drop(index) or inventory.is_equipped_index(index)
 	destroy_button.disabled = not inventory.can_destroy(index)
 	destroy_button.tooltip_text = "Protected item" if item.collector_locked else ("Unequip first; quest items cannot be destroyed" if destroy_button.disabled else "Permanently destroy selected item")
 
@@ -623,8 +698,11 @@ func _restore_selected_seed(option_index: int) -> void:
 
 func _equip() -> void:
 	_resolve_selection()
-	if selected_index >= 0 and inventory.equip_at(selected_index):
-		refresh()
+	if selected_index >= 0:
+		if inventory.equip_at(selected_index):
+			refresh()
+		else:
+			notice.text = inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "Equipment change unavailable."
 
 func _select_socket() -> void:
 	_resolve_selection()
@@ -683,6 +761,9 @@ func clear_selection() -> void:
 	_clear()
 
 func _clear() -> void:
+	finish_dress=null
+	if is_instance_valid(finish_row):
+		finish_row.hide()
 	selected_index = -1
 	selected_identity=null
 	if is_instance_valid(inspect_host):
