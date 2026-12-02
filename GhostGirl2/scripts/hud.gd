@@ -179,6 +179,14 @@ func _build_debug_admin() -> void:
 	level_preview.focus_mode=Control.FOCUS_NONE
 	level_preview.pressed.connect(_preview_level_up_fx)
 	controls.add_child(level_preview)
+	var top_fx: Button=Button.new()
+	top_fx.text="Preview all equipped · 6 White / Godlike / Motes"
+	top_fx.pressed.connect(_preview_all_wearables_v357.bind(true))
+	controls.add_child(top_fx)
+	var reset_fx: Button=Button.new()
+	reset_fx.text="Clear all equipped effect previews"
+	reset_fx.pressed.connect(_preview_all_wearables_v357.bind(false))
+	controls.add_child(reset_fx)
 	debug_admin.close_requested.connect(debug_admin.hide)
 	debug_admin.window_input.connect(func(event: InputEvent):
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_F10]:
@@ -1103,3 +1111,21 @@ func _open_keybindings_v351() -> void:
 		keybindings_v351 = preload("res://scripts/ui/keybindings_window_v351.gd").new()
 		add_child(keybindings_v351)
 	keybindings_v351.popup_centered(Vector2i(640, 590))
+
+func _preview_all_wearables_v357(enabled: bool) -> void:
+	if not OS.is_debug_build() or inventory_data==null:
+		return
+	var changed: int=0
+	for slot in ["dress","wings","helm","trinket","charm","sword","wand","companion","hook"]:
+		var item: GhostItemInstance=inventory_data.get_equipped(slot)
+		if item==null:
+			continue
+		if enabled:
+			if item.preview_top_effects_v357():
+				changed+=1
+		elif item.clear_debug_appearance_v329():
+			changed+=1
+	inventory_data.contents_changed.emit()
+	inventory_data.equipment_changed.emit()
+	debug_admin.hide()
+	show_pickup(("TOP EFFECTS PREVIEW · %d EQUIPPED"%changed) if enabled else "EFFECT PREVIEWS CLEARED")

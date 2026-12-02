@@ -5,6 +5,7 @@ extends Node2D
 var inventory
 const GENTLE = preload("res://scripts/gentle_weapon_motion_v191.gd")
 const ETHEREAL_FX = preload("res://scripts/fx_intensity_v1924.gd")
+const WEARABLE_V357=preload("res://scripts/cosmetics/wearable_glow_v357.gd")
 const WEAPON_SURFACE = preload("res://scripts/weapon_surface_v190.gd")
 const HEAD_COSMETICS_V202 = preload("res://scripts/head_cosmetics_v202.gd")
 const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
@@ -186,7 +187,10 @@ func refresh() -> void:
 	dress_signature = fabric.visual_signature() if fabric != null else 0
 	dress_aura_enabled = false # Seeded fabric glints, not overhead dress halos.
 	if fabric != null:
-		var cloth_gradient: Array[Color] = fabric.glow_gradient_colors()
+		var look: Dictionary=WEARABLE_V357.profile(fabric)
+		var cloth_gradient: Array[Color]=fabric.glow_gradient_colors()
+		if not look.is_empty():
+			cloth_gradient.assign(look["palette"])
 		dress_glow_color = cloth_gradient[0]
 		dress_glow_color_b = cloth_gradient[-1]
 		dress_palette = cloth_gradient
@@ -343,7 +347,7 @@ func _draw() -> void:
 		for i in range(3):
 			var p: Vector2 = Vector2(cos(aura_time * 0.8 + i * 2.1) * 14.0, -31.0 + sin(aura_time + i * 2.1) * 10.0)
 			draw_circle(p, 1.5, Color(accessory_color.r, accessory_color.g, accessory_color.b, 0.17))
-	if last_dress != null and (last_dress.has_special_effect() or dress_signature>=4 or dress_ethereal_alpha<1.0) and ETHEREAL_FX.intensity > 0.0:
+	if last_dress != null and (WEARABLE_V357.active(WEARABLE_V357.profile(last_dress)) or dress_signature>=4 or dress_ethereal_alpha<1.0 or last_dress.dress_finish()>0) and ETHEREAL_FX.intensity > 0.0:
 		_draw_dress_sparkles()
 	if not dress_aura_enabled:
 		return
@@ -427,8 +431,10 @@ func _draw_ethereal_shine() -> void:
 func _draw_dress_sparkles() -> void:
 	# Tiny seeded threads stay on the bodice/skirt, never recolor the dress.
 	var seed_value: int=last_dress.visual_seed()
-	var count: int=10 if last_dress.has_special_effect() else 6
-	var variant: int=posmod(seed_value,3)
+	var look: Dictionary=WEARABLE_V357.profile(last_dress)
+	var tier: int=int(look.get("tier",0))
+	var count: int=16 if tier>=6 else (11 if WEARABLE_V357.active(look) else 7)
+	var variant: int=posmod(int(look.get("motif",seed_value)),3)
 	# The saved seed selects a sparse glint, cross-star or rolling shimmer.
 	# Avoid the old broad body aura; keep the existing small overlay budget.
 	for i in range(count):
@@ -441,11 +447,12 @@ func _draw_dress_sparkles() -> void:
 		if variant==2:
 			life=fposmod(aura_time*0.36-place*0.52+float(posmod(seed_value,127))/127.0,1.0)
 		var exponent: float=10.0 if variant==0 else (5.0 if variant==1 else 2.5)
-		var gain: float=ETHEREAL_FX.alpha(pow(sin(life*PI),exponent)*0.76)
+		var gain: float=ETHEREAL_FX.alpha((0.22+0.78*pow(sin(life*PI),exponent))* (1.0 if tier>=6 else 0.86))
 		var ink: Color=GhostCosmeticRNGV152.sample_palette(dress_palette,place).lerp(Color.WHITE,0.65)
-		draw_circle(point,2.3,Color(ink.r,ink.g,ink.b,gain*0.15))
-		draw_circle(point,0.8,Color(ink.r,ink.g,ink.b,gain))
-		if variant==1 or (variant==2 and i%2==0):
+		draw_circle(point,4.0,Color(ink.r,ink.g,ink.b,gain*0.16))
+		draw_circle(point,2.1,Color(ink.r,ink.g,ink.b,gain*0.53))
+		draw_circle(point,1.25,Color(ink.r,ink.g,ink.b,gain))
+		if int(look.get("category",0))!=4 and (variant==1 or (variant==2 and i%2==0)):
 			draw_line(point-Vector2(1.8,0),point+Vector2(1.8,0),Color(ink.r,ink.g,ink.b,gain*0.7),0.6,true)
 			draw_line(point-Vector2(0,1.8),point+Vector2(0,1.8),Color(ink.r,ink.g,ink.b,gain*0.7),0.6,true)
 

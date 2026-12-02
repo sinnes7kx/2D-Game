@@ -95,15 +95,16 @@ func frame_roots(sprite: AnimatedSprite2D, face: String) -> PackedVector2Array:
 	var texture: Texture2D = sprite.sprite_frames.get_frame_texture(clip,sprite.frame)
 	if texture==null:
 		return fallback_roots(face)
-	# Body art with large baked attack arcs is not a reliable silhouette
-	# scan. Retain the directional reference for those clips.
-	if not (clip.contains("idle_") or clip.contains("walk_") or clip.begins_with("blink_") or clip.begins_with("dodge_") or clip.begins_with("jump_") or clip.contains("_dodge_") or clip.contains("_jump_")):
-		return fallback_roots(face)
+	# Scan the actual rendered frame, including bow draw, parry and attacks.
+	var action_pose: bool=not (clip.contains("idle_") or clip.contains("walk_") or clip.begins_with("blink_"))
 	var key: String = "%d:%s" % [texture.get_instance_id(),face]
 	if not roots_cache.has(key):
 		if roots_cache.size()>=512:
 			roots_cache.clear()
-		var result: PackedVector2Array = measure(_frame_image(texture),face)
+		var image: Image=_frame_image(texture)
+		var result: PackedVector2Array=measure_action_v357(image,face) if action_pose else measure(image,face)
+		if result.size()!=2:
+			result=measure(image,face)
 		roots_cache[key]=result if result.size()==2 else fallback_roots(face)
 	return roots_cache[key]
 
@@ -147,3 +148,50 @@ static func accessory_transform(sprite: AnimatedSprite2D,layer: Node2D) -> Trans
 static func horn_index(step: int,far: int) -> int:
 	# Draw the far horn first without allocating or coercing typed arrays.
 	return 1-step if far==1 else step
+
+# Sustained pale upper-body silhouette rejects thin weapon edges and strings.
+# A bounded scan is cached by the real texture identity, not animation name.
+static func measure_action_v357(image: Image,face: String) -> PackedVector2Array:
+	if image==null or image.get_size()!=CELL:
+		return PackedVector2Array()
+	if image.is_compressed() and image.decompress()!=OK:
+		return PackedVector2Array()
+	var reference: PackedVector2Array=fallback_roots(face)
+	var expected: float=(reference[0].x+reference[1].x)*0.5
+	var best: float=-INF
+	var chosen:=Vector2i(-1,-1)
+	var chosen_y: int=0
+	for y in range(8,104,2):
+		var begin: int=-1
+		for x in range(54,203):
+			var c: Color=image.get_pixel(x,y)
+			var solid: bool=c.a>=0.68 and maxf(c.r,maxf(c.g,c.b))>=0.48 and absf(c.r-c.b)<0.40
+			if solid and begin<0:
+				begin=x
+			if (not solid or x==202) and begin>=0:
+				var end: int=x if solid else x-1
+				var width: int=end-begin+1
+				var center: float=float(begin+end)*0.5
+				if width>=29 and width<=105 and absf(center-expected)<48.0:
+					var persistent: int=0
+					for dy in [4,8,12]:
+						var count: int=0
+						for px in range(begin+5,end-3,3):
+							var below: Color=image.get_pixel(px,y+int(dy))
+							if below.a>=0.60 and maxf(below.r,maxf(below.g,below.b))>=0.39:
+								count+=1
+						if count>=maxi(3,floori(float(width)/8.0)):
+							persistent+=1
+					if persistent>=2:
+						var score: float=float(persistent)*12.0+minf(float(width),66.0)*0.22-absf(center-expected)*0.28-float(y)*0.35
+						if score>best:
+							best=score
+							chosen=Vector2i(begin,end)
+							chosen_y=y
+				begin=-1
+	if chosen.x<0:
+		return PackedVector2Array()
+	var center: float=float(chosen.x+chosen.y)*0.5
+	var width: float=float(chosen.y-chosen.x+1)
+	var spread: float=clampf(width*(0.31 if face in ["left","right"] else 0.36),13.0,28.0)
+	return PackedVector2Array([Vector2(center-spread,chosen_y+3),Vector2(center+spread,chosen_y+3)])
