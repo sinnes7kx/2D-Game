@@ -43,6 +43,16 @@ const LUNGE: int = 5
 const FEINT: int = 6 # v1.59: visible, non-damaging blade-hunter fake-out
 const CIRCLE: int = 7 # v1.61: deliberate, non-attacking flanking approach
 var state: int = REST
+const AWARENESS_V351 = preload("res://scripts/combat/human_awareness_v351.gd")
+var awareness_v351: float = 0.0
+var awareness_facing_v351: Vector2 = Vector2.DOWN
+var last_seen_v351: Vector2
+var search_left_v351: float = 0.0
+var scan_left_v351: float = 0.0
+var patrol_index_v351: int = 0
+var patrol_wait_v351: float = 2.0
+var heal_react_v351: float = 0.0
+@export var patrol_offsets_v351: PackedVector2Array = PackedVector2Array()
 var disturbance_left: float = 0.0
 var disturbance_point: Vector2 = Vector2.ZERO
 var fire_alert_left: float = 0.0
@@ -145,11 +155,13 @@ func _physics_process(delta: float) -> void:
 		return
 	var offset: Vector2 = girl.global_position - global_position
 	var distance: float = offset.length()
+	if _human_awareness_enabled_v351() and _advance_awareness_v351(girl, delta):
+		return
 	if state in [REST, PURSUE] and distance > 1.0:
 		last_target = offset.normalized()
 	match state:
 		REST:
-			if distance < notice_range and _can_see_player(girl):
+			if distance < notice_range and _can_see_player(girl) and (not _human_awareness_enabled_v351() or awareness_v351 >= 1.0):
 				state = PURSUE
 			elif fire_alert_left > 0.0 and global_position.distance_to(fire_alert_point) < 210.0:
 				velocity = (global_position - fire_alert_point).normalized() * move_speed * 0.70
@@ -163,6 +175,12 @@ func _physics_process(delta: float) -> void:
 			if distance > notice_range * 1.55 or global_position.distance_to(home_position) > notice_range * 1.9:
 				state = REST
 				velocity = Vector2.ZERO
+			elif _human_awareness_enabled_v351() and heal_react_v351 <= 0.0 and float(girl.get("healing_time_left")) > 0.12 and distance < attack_distance + 150.0 and _can_see_player(girl):
+				heal_react_v351 = 4.5
+				if distance <= warning_reach():
+					_start_warning(offset, windup_duration * 0.85)
+				else:
+					velocity = _pursuit_heading(offset.normalized()) * move_speed * 1.35
 			elif archetype == "occultist":
 				if distance < 340.0 and _can_see_player(girl) and distance > 75.0:
 					_start_warning(offset, 1.05)
@@ -523,6 +541,9 @@ func _apply_periodic_damage(damage: float) -> bool:
 func hit(amount: float, poise_multiplier: float = 1.0) -> void:
 	if Engine.is_editor_hint() or hp <= 0.0:
 		return
+	if _human_awareness_enabled_v351():
+		awareness_v351 = 1.0
+		search_left_v351 = 6.0
 	# A whiffed enemy attack creates a real punish window: not just UI decoration.
 	var applied_damage: float = amount * (1.16 if state == RECOVER else 1.0)
 	if archetype=="graveguard" and state==WARN:
@@ -631,6 +652,13 @@ func _begin_enemy_death() -> void:
 		death_flash.set("accent", Color("f7ddd4") if archetype in ["mourner", "warder", "blade_hunter"] else Color("e9dfff"))
 		root.add_child(death_flash)
 		death_flash.global_position = global_position
+	if _human_awareness_enabled_v351() and root != null and root.has_method("track_room_effect"):
+		var corpse: CharacterBody2D = preload("res://scripts/world/human_corpse_v351.gd").new()
+		if _illustrated_enemy():
+			corpse.corpse_art = illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation, illustrated_body.frame)
+		root.add_child(corpse)
+		corpse.global_position = global_position
+		root.call("track_room_effect", corpse)
 	# Physical bodies leave a low, muted puddle; spectral foes leave dark ichor.
 	PHYSICAL_FEEL.pool(get_parent(), global_position, loot_seed, 1.43 if is_elite else 0.92, Color("342039") if archetype == "occultist" else Color("491e2b"))
 	PHYSICAL_FEEL.burst(get_parent(), global_position + Vector2(0, -16), "flesh", 1.1 if is_elite else 0.75, last_target, loot_seed)
@@ -656,6 +684,11 @@ func _begin_enemy_death() -> void:
 	fade.tween_callback(queue_free)
 
 func _draw() -> void:
+	if _human_awareness_enabled_v351() and hp > 0.0 and awareness_v351 > 0.08:
+		var color: Color = Color("df6359") if awareness_v351 >= 1.0 else Color("e2be59")
+		draw_line(Vector2(0,-132),Vector2(0,-121),Color("201921"),6.0,true)
+		draw_line(Vector2(0,-132),Vector2(0,-121),color,3.0,true)
+		draw_circle(Vector2(0,-116),2.0,color)
 	LIGHT_BLIND.draw_marker(self,Vector2(0,-104),light_blind_clock)
 	# Legacy silhouettes remain only for mourner/warder/bell_keeper.
 	# New AnimatedSprite2D frames replace them for blade_hunter and occultist.
@@ -759,3 +792,102 @@ func _draw() -> void:
 # Aim at the illustrated body, not the much lower movement/feet collider.
 func spell_aim_point() -> Vector2:
 	return $SpellHurtbox/Body.global_position if has_node("SpellHurtbox/Body") else global_position + Vector2(0, -27)
+
+func _human_awareness_enabled_v351() -> bool:
+	return not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper"]
+
+func _visible_point_v351(point: Vector2) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(global_position, point, 2, [get_rid()])
+	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+func receive_suspicion_v351(point: Vector2) -> void:
+	if not _human_awareness_enabled_v351() or awareness_v351 >= 1.0:
+		return
+	awareness_v351 = maxf(awareness_v351, 0.38)
+	last_seen_v351 = point
+	search_left_v351 = 5.0
+
+func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
+	heal_react_v351 = maxf(0.0, heal_react_v351 - delta)
+	var offset: Vector2 = girl.global_position - global_position
+	var distance: float = offset.length()
+	var visible_player: bool = distance < notice_range and _can_see_player(girl)
+	var dot: float = awareness_facing_v351.dot(offset.normalized()) if distance > 0.1 else 1.0
+	var gain: float = AWARENESS_V351.sight_gain(distance, notice_range, dot, bool(girl.get("sneaking_v351"))) if visible_player else 0.0
+	if awareness_v351 >= 1.0 and visible_player:
+		last_seen_v351 = girl.global_position
+		search_left_v351 = 6.0
+		awareness_facing_v351 = offset.normalized()
+	elif gain > 0.0:
+		awareness_v351 = minf(1.0, awareness_v351 + gain * delta)
+		last_seen_v351 = girl.global_position
+		search_left_v351 = 5.0
+	elif search_left_v351 <= 0.0:
+		awareness_v351 = maxf(0.0, awareness_v351 - delta * 0.22)
+	search_left_v351 = maxf(0.0, search_left_v351 - delta)
+	scan_left_v351 -= delta
+	if scan_left_v351 <= 0.0:
+		scan_left_v351 = 0.28
+		if awareness_v351 < 1.0:
+			var noise_range: float = 45.0 if bool(girl.get("sneaking_v351")) else 125.0
+			if girl.velocity.length() > 15.0 and distance < noise_range and _visible_point_v351(girl.global_position):
+				receive_suspicion_v351(girl.global_position)
+			for body in get_tree().get_nodes_in_group("human_corpse_v351"):
+				if not is_instance_valid(body) or body.is_queued_for_deletion() or global_position.distance_to(body.global_position) > notice_range * 0.65 or body.discovered_by.has(get_instance_id()):
+					continue
+				var heading: Vector2 = (body.global_position - global_position).normalized()
+				if awareness_facing_v351.dot(heading) < 0.30 or not _visible_point_v351(body.global_position):
+					continue
+				body.discovered_by[get_instance_id()] = true
+				receive_suspicion_v351(body.global_position)
+				for ally in get_tree().get_nodes_in_group("enemies"):
+					if ally != self and is_instance_valid(ally) and ally.has_method("receive_suspicion_v351") and global_position.distance_to(ally.global_position) < 300.0:
+						ally.call("receive_suspicion_v351", body.global_position)
+				break
+	if state not in [REST, PURSUE]:
+		return false
+	if awareness_v351 >= 1.0 and visible_player:
+		state = PURSUE
+		return false
+	if search_left_v351 > 0.0 and awareness_v351 > 0.08:
+		state = REST
+		var toward: Vector2 = last_seen_v351 - global_position
+		if toward.length() > 32.0:
+			awareness_facing_v351 = toward.normalized()
+			last_target = awareness_facing_v351
+			velocity = _pursuit_heading(awareness_facing_v351) * move_speed * 0.65
+		else:
+			velocity = Vector2.ZERO
+			awareness_facing_v351 = awareness_facing_v351.rotated(delta * 1.6)
+			last_target = awareness_facing_v351
+		move_and_slide()
+		return true
+	if awareness_v351 >= 1.0:
+		awareness_v351 = 0.55
+	state = REST
+	if patrol_offsets_v351.size() > 1:
+		var target: Vector2 = home_position + patrol_offsets_v351[patrol_index_v351]
+		var step: Vector2 = target - global_position
+		if step.length() <= 15.0:
+			velocity = Vector2.ZERO
+			patrol_wait_v351 -= delta
+			awareness_facing_v351 = awareness_facing_v351.rotated(delta * 0.5)
+			if patrol_wait_v351 <= 0.0:
+				patrol_index_v351 = posmod(patrol_index_v351 + 1, patrol_offsets_v351.size())
+				patrol_wait_v351 = 2.0
+		else:
+			awareness_facing_v351 = step.normalized()
+			velocity = _pursuit_heading(awareness_facing_v351) * move_speed * 0.48
+		last_target = awareness_facing_v351
+		move_and_slide()
+	else:
+		var home_offset: Vector2 = home_position - global_position
+		if home_offset.length() > 32.0:
+			awareness_facing_v351 = home_offset.normalized()
+			velocity = _pursuit_heading(awareness_facing_v351) * move_speed * 0.5
+		else:
+			velocity = Vector2.ZERO
+			awareness_facing_v351 = awareness_facing_v351.rotated(delta * 0.35)
+		last_target = awareness_facing_v351
+		move_and_slide()
+	return true

@@ -35,10 +35,10 @@ static func digital_vector(left: bool,right: bool,up: bool,down: bool) -> Vector
 
 static func keyboard_vector() -> Vector2:
 	return digital_vector(
-		Input.is_action_pressed("left") or Input.is_physical_key_pressed(KEY_A),
-		Input.is_action_pressed("right") or Input.is_physical_key_pressed(KEY_D),
-		Input.is_action_pressed("up") or Input.is_physical_key_pressed(KEY_W),
-		Input.is_action_pressed("down") or Input.is_physical_key_pressed(KEY_S))
+		Input.is_action_pressed("left"),
+		Input.is_action_pressed("right"),
+		Input.is_action_pressed("up"),
+		Input.is_action_pressed("down"))
 
 static func movement(keyboard: Vector2, touch: Vector2, pad: Vector2 = Vector2.ZERO) -> Vector2:
 	if touch.length_squared() > 0.0064:

@@ -392,6 +392,7 @@ func _ready() -> void:
 	player.world = self
 	player.add_to_group("town_resident_visitor_v318")
 	preload("res://scripts/direction_controller_v245.gd").install_controller()
+	preload("res://scripts/input/keybindings_v351.gd").install()
 	reticle.player = player
 	ui.bind_inventory(inventory, player.body_art.sprite_frames)
 	_grant_v14_first_sword()
@@ -1282,6 +1283,7 @@ func _enter_room(next_room: String) -> bool:
 	ui.call("close_artisan_v340")
 	ui.call("close_town_remark")
 	var previous_room: String = room
+	player.call("release_corpse_v351")
 	if player.carrying != null:
 		var held_item = player.carrying
 		player.carrying = null

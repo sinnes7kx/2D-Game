@@ -45,6 +45,7 @@ func _verify() -> void:
 	_test_neighborhood_v340()
 	_test_schedule_v340()
 	_test_kingdom_v350()
+	_test_awareness_v351()
 	_test_recipes_v340()
 	_test_depths_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
@@ -233,3 +234,10 @@ func _test_kingdom_v350() -> void:
 	var hunter = preload("res://scripts/gothic_hunter.gd")
 	assert(hunter.kingdom_pattern_v350(2, 1, 100.0, 420.0) == "line")
 	assert(GAME.KINGDOM_GATES_V350["kingdom_thorn_archive>kingdom_warden_bridge"].size() == 2)
+
+func _test_awareness_v351() -> void:
+	var awareness = preload("res://scripts/combat/human_awareness_v351.gd")
+	assert(awareness.sight_gain(100.0, 400.0, 1.0, false) > awareness.sight_gain(100.0, 400.0, 0.4, false))
+	assert(awareness.sight_gain(100.0, 400.0, 1.0, true) < awareness.sight_gain(100.0, 400.0, 1.0, false))
+	assert(awareness.sight_gain(100.0, 400.0, -0.5, false) == 0.0)
+	assert(awareness.sight_gain(450.0, 400.0, 1.0, false) == 0.0)
