@@ -185,7 +185,7 @@ func _advance_elemental_burn(delta: float) -> bool:
     if health<=0.0:
         var root: Node=get_tree().current_scene
         if loot_template!=null and posmod(loot_seed,9)==0 and root!=null and root.has_method("grant_enemy_loot"):
-            root.call("grant_enemy_loot",loot_template,loot_seed,"random")
+            root.call("grant_enemy_loot",loot_template,loot_seed,"random",global_position)
         _spawn_death_burst()
         queue_free()
         return true
@@ -200,7 +200,7 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
         # Very weak creatures contribute almost no additional loot.
         var root: Node = get_tree().current_scene
         if loot_template != null and posmod(loot_seed, 9) == 0 and root != null and root.has_method("grant_enemy_loot"):
-            root.call("grant_enemy_loot", loot_template, loot_seed, "random")
+            root.call("grant_enemy_loot", loot_template, loot_seed, "random", global_position)
         _spawn_death_burst()
         queue_free()
         return

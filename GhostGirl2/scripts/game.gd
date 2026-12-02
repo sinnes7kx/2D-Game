@@ -1008,7 +1008,7 @@ func interact() -> void:
 		else:
 			found=inventory.add_loot(target.get("item_data") as GhostItemData,int(target.get("loot_seed")),"" if str(target.get("guaranteed_quality"))=="random" else str(target.get("guaranteed_quality")),room)
 		if found != null:
-			_announce_discovery(found, "%s · %s" % [found.quality.to_upper(), found.display_name()], saved_drop_id.is_empty())
+			_announce_discovery(found, "%s · %s" % [found.quality.to_upper(), found.display_name()], saved_drop_id.is_empty() or saved_drop_id.begins_with("chest_"))
 			target.remove_from_group("interactable")
 			target.queue_free()
 		else:
@@ -1031,11 +1031,21 @@ func interact() -> void:
 		if not inventory.has_collected(chest_id):
 			var forced: String = str(target.get("guaranteed_quality"))
 			var data: GhostItemData = target.get("loot_data") as GhostItemData
-			var rolled: GhostItemInstance = inventory.claim_loot(data,chest_id,int(target.get("loot_seed")),"" if forced=="random" else forced,room)
+			var point: Vector2=target.global_position+Vector2(0,42)
+			var rolled: GhostItemInstance=inventory.claim_chest_ground(data,chest_id,int(target.get("loot_seed")),"" if forced=="random" else forced,room,point)
 			if rolled != null:
-				target.set("opened", true)
+				target.set("opened",true)
 				target.remove_from_group("interactable")
-				_announce_discovery(rolled, "%s  ·  %s" % [rolled.quality.to_upper(), rolled.display_name()])
+				var ground: Node2D=WORLD_DROP_SCENE.instantiate() as Node2D
+				ground.set("item_data",rolled.definition)
+				ground.set("dropped_instance",rolled)
+				ground.set("loot_seed",rolled.item_seed)
+				ground.set("persistent_drop_id","chest_"+chest_id)
+				ground.set("animate_landing",true)
+				ground.set("landing_origin",target.global_position-point)
+				add_child(ground)
+				ground.global_position=point
+				removed_room_items.append(ground)
 			else:
 				ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "NO FITTING BACKPACK SPACE")
 		return
@@ -1393,15 +1403,10 @@ func cast_relic_area_v288(kind: String,relic_owner: GhostItemInstance,target_pos
 		"roses": return cast_grasping_roses(target_position,relic_owner)
 	return false
 
-func grant_enemy_loot(data: GhostItemData, seed_value: int, quality_choice: String) -> void:
-	if data == null:
+func grant_enemy_loot(data: GhostItemData, seed_value: int, quality_choice: String, point: Vector2=Vector2.INF) -> void:
+	if data==null:
 		return
-	var quality: String = "" if quality_choice == "random" else quality_choice
-	var reward: GhostItemInstance = inventory.add_loot(_roll_sword_drop(data, seed_value), seed_value, quality, room)
-	if reward != null:
-		_announce_discovery(reward, "%s  ·  %s" % [reward.quality.to_upper(), reward.display_name()])
-	else:
-		ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "NO FITTING BACKPACK SPACE")
+	spawn_world_loot(data,seed_value,quality_choice,point if point.is_finite() else player.global_position)
 
 func _deliver_relic_samples_v282() -> void:
 	var result: Dictionary = inventory.deliver_relic_samples_v282()
@@ -1499,6 +1504,7 @@ func spawn_world_loot(data: GhostItemData, seed_value: int, quality: String, poi
 		drop.set("dropped_instance", inventory.generate_find(template, seed_value, "" if quality == "random" else quality, room))
 	drop.set("loot_seed", seed_value)
 	drop.set("guaranteed_quality", quality)
+	drop.set("animate_landing",true)
 	drop.global_position = point
 	add_child(drop)
 	removed_room_items.append(drop)
@@ -1525,6 +1531,8 @@ func drop_inventory_item(index: int) -> bool:
 	ground.set("dropped_instance", item)
 	var drop_id: String="ground_"+GhostCosmeticRNGV152.fresh_uid()
 	ground.set("persistent_drop_id", drop_id)
+	ground.set("animate_landing",true)
+	ground.set("landing_origin",player.global_position-point)
 	var removed: GhostItemInstance = inventory.drop_to_ground(index,drop_id,room,point)
 	if removed == null:
 		ground.free()
@@ -1555,6 +1563,7 @@ func _spawn_saved_ground_records() -> void:
 		ground.set("item_data", data)
 		ground.set("dropped_instance", item)
 		ground.set("persistent_drop_id", str(record.get("id", "")))
+		ground.set("loot_seed",item.item_seed)
 		add_child(ground)
 		ground.global_position = Vector2(float(record.get("x", 0.0)), float(record.get("y", 0.0)))
 		removed_room_items.append(ground)

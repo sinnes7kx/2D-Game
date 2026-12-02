@@ -5,10 +5,11 @@ signal item_place_requested(page: int, col: int, row: int)
 signal item_cancel_requested
 signal item_activated(index: int)
 signal item_hovered(index: int)
+signal item_context_requested(index: int)
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
 const INPUT = preload("res://scripts/ui/input_policy.gd")
-const CELL: float = 48.0
+const CELL: float = 40.0
 const ITEM_GUTTER: float = 4.0
 const COLS: int = 11
 const ROWS: int = 6
@@ -253,6 +254,10 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			if cursor_index >= 0:
 				item_cancel_requested.emit()
+			elif not event.shift_pressed:
+				var index: int=inventory.get_grid_index(page,cell.x,cell.y)
+				if index>=0:
+					item_context_requested.emit(index)
 			accept_event()
 
 func _notification(what: int) -> void:

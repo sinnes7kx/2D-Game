@@ -262,6 +262,7 @@ func _commit_acquired_item(item: GhostItemInstance,pickup_id: String="",ground_i
 		return null
 	contents_changed.emit()
 	equipment_changed.emit()
+	preload("res://scripts/item_foley_v327.gd").play(self,item.definition)
 	return item
 
 # A persistent environmental discovery is visible only after its flag
@@ -375,6 +376,7 @@ func equip_at(index: int) -> bool:
 		return false
 	equipment_changed.emit()
 	contents_changed.emit()
+	preload("res://scripts/item_foley_v327.gd").play(self,item.definition)
 	return true
 
 func toggle_equipped_at(index: int) -> bool:
@@ -408,6 +410,7 @@ func unequip(slot: String) -> bool:
 		return false
 	equipment_changed.emit()
 	contents_changed.emit()
+	preload("res://scripts/item_foley_v327.gd").play(self,item.definition)
 	return true
 
 # Reserve the held item in its original slot until an atomic move commits.
@@ -447,6 +450,8 @@ func place_or_swap_v284(index: int,page: int,col: int,row: int,persist: bool=tru
 		grid_positions=before
 		return false
 	contents_changed.emit()
+	if persist:
+		preload("res://scripts/item_foley_v327.gd").play(self,get_item(index).definition)
 	return true
 
 func _grid_bounds_v284(item: GhostItemInstance,pos: Vector2i,cols: int,rows: int,pages: int) -> bool:
@@ -592,6 +597,8 @@ func transfer_grid_v284(item: GhostItemInstance,to_stash: bool,pos: Vector2i,per
 		return false
 	contents_changed.emit()
 	equipment_changed.emit()
+	if persist:
+		preload("res://scripts/item_foley_v327.gd").play(self,item.definition)
 	return true
 
 func move_item_at(index: int, page: int, col: int, row: int) -> bool:
@@ -607,6 +614,7 @@ func move_item_at(index: int, page: int, col: int, row: int) -> bool:
 		grid_positions[index] = previous
 		return false
 	contents_changed.emit()
+	preload("res://scripts/item_foley_v327.gd").play(self,item.definition)
 	return true
 
 # Compact items into the earliest fitting cells without changing their indices.
@@ -850,6 +858,44 @@ func drop_to_ground(index: int,key: String,room_id: String,point: Vector2) -> Gh
 	record["x"]=point.x
 	record["y"]=point.y
 	return _commit_removal(index,null,record)
+
+# One atomic chest claim: the pickup flag and exact floor item are saved together.
+func claim_chest_ground(template: GhostItemData,key: String,seed: int,quality: String,room_id: String,point: Vector2) -> GhostItemInstance:
+	last_add_failure=""
+	if not ground_initialized or not save_block_reason.is_empty() or template==null or key.is_empty() or room_id.is_empty() or not point.is_finite() or has_collected(key):
+		last_add_failure="GROUND SAVE UNAVAILABLE OR CACHE ALREADY OPENED"
+		return null
+	template=_resolve_socketable_loot_template(template,seed)
+	if template.unique:
+		var owned: bool=has_item(template.item_id)
+		for stored in vault:
+			if stored.definition!=null and stored.definition.item_id==template.item_id:
+				owned=true
+		for record in ground_drops:
+			if str(record.get("resource",""))==template.resource_path:
+				owned=true
+		if owned:
+			last_add_failure="UNIQUE ITEM ALREADY OWNED OR ON GROUND"
+			return null
+	var item: GhostItemInstance=generate_find(template,seed,quality,room_id)
+	if item==null or item.definition.resource_path.is_empty():
+		return null
+	var drop_id: String="chest_"+key
+	if ground_index_for(drop_id)>=0:
+		return null
+	var record: Dictionary=_serialize_item(item,Vector2i(-1,-1))
+	record["id"]=drop_id
+	record["room"]=room_id
+	record["x"]=point.x
+	record["y"]=point.y
+	ground_drops.append(record)
+	collected_pickups[key]=true
+	if not _commit_inventory_edit():
+		ground_drops.pop_back()
+		collected_pickups.erase(key)
+		last_add_failure="SAVE UNAVAILABLE · CACHE UNCHANGED"
+		return null
+	return item
 
 func collect_ground(key: String,room_id: String) -> GhostItemInstance:
 	last_add_failure=""

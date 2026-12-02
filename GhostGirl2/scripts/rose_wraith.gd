@@ -187,7 +187,7 @@ func _advance_elemental_burn(delta: float) -> bool:
     if health<=0.0:
         var game: Node=get_tree().current_scene
         if game!=null and game.has_method("grant_enemy_loot"):
-            game.grant_enemy_loot(drop_data,randi(),drop_quality)
+            game.grant_enemy_loot(drop_data,randi(),drop_quality,global_position)
         _spawn_death_burst()
         queue_free()
         return true
@@ -209,7 +209,7 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
     if health <= 0.0:
         var game: Node = get_tree().current_scene
         if game != null and game.has_method("grant_enemy_loot"):
-            game.grant_enemy_loot(drop_data, randi(), drop_quality)
+            game.grant_enemy_loot(drop_data, randi(), drop_quality, global_position)
         _spawn_death_burst()
         queue_free()
 
