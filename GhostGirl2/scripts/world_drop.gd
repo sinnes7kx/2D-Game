@@ -26,6 +26,8 @@ const FLOOR_ART_V358=preload("res://scripts/modular_weapon_art_v178.gd")
 const FLOOR_ICONS_V358=preload("res://scripts/ui/weapon_icon_v357.gd")
 const PAINTED_V358=preload("res://scripts/painted_relic_art_v287.gd")
 const FX_V358=preload("res://scripts/fx_intensity_v1924.gd")
+const GROUND_MODEL_V359=preload("res://scripts/world/ground_weapon_v359.gd")
+var ground_model_v359: Node2D
 var floor_profile_v358: Dictionary={}
 var floor_quality_v358: String=""
 var floor_held_v358: bool=false
@@ -49,18 +51,24 @@ func _ready() -> void:
 		if sample != null:
 			floor_quality_v358=sample.quality
 			_prepare_weapon_profile_v358(sample)
+			_prepare_ground_model_v359(sample)
 			aura = sample.quality_color()
 			display_title = sample.display_name().to_upper()
 			if dropped_instance != null and (persistent_drop_id.is_empty() or persistent_drop_id.begins_with("chest_")):
 				discovery_title = sample.discovery_label()
 				if not discovery_title.is_empty():
-					var gradient: Array[Color] = sample.glow_gradient_colors()
+					var gradient: Array[Color] = sample.effect_dot_colors()
 					spectral_color = gradient[0]
 					spectral_accent = gradient[1]
 			# Floor loot reveals the item's rolled *cosmetic signature* before
 			# pickup, but never changes rarity or its drop probability.
 			if sample.get_slot() in ["sword", "wand"]:
-				var appearance: Dictionary = sample.effect_rolls()
+				# Tester overrides must not leak into a genuinely dropped item.
+				var natural: GhostItemInstance=sample
+				if OS.is_debug_build():
+					natural=sample.debug_preview_copy()
+					natural.clear_debug_appearance_v329()
+				var appearance: Dictionary = natural.effect_rolls()
 				spectral_tier = int(appearance["tier"])
 				spectral_motif = int(appearance["motif"])
 				spectral_trail = int(appearance["trail"])
@@ -70,7 +78,7 @@ func _ready() -> void:
 				# Genuine special rolls reveal their actual palette, not the
 				# older generic effect colors. No new roll or item mutation.
 				if sample.has_special_effect():
-					var rolled: Array[Color]=sample.glow_gradient_colors()
+					var rolled: Array[Color]=natural.glow_gradient_colors()
 					if rolled.size()==6:
 						spectral_color=rolled[0]
 						spectral_accent=rolled[3]
@@ -108,18 +116,25 @@ func _prepare_floor_art() -> void:
 		if data.equip_slot=="sword":
 			floor_icon=PAINTED_V358.texture(str(data.item_id),"held")
 			floor_held_v358=floor_icon!=null
+		elif data.equip_slot=="wand" and dropped_instance!=null:
+			floor_icon=preload("res://scripts/wand_anchors_v216.gd").preview_texture(dropped_instance.visual_seed())
+			floor_held_v358=floor_icon!=null
 		if floor_icon==null:
 			floor_icon=FLOOR_ICONS_V358.texture(data)
 	if floor_icon != null:
 		# Transparent icon bounds keep long thin weapons readable. One-time
 		# CPU crop only; if an imported texture cannot expose pixels, use it intact.
 		var pixels: Image = floor_icon.get_image()
-		if pixels != null and not pixels.is_empty() and not pixels.is_compressed():
+		if pixels!=null and pixels.is_compressed() and pixels.decompress()!=OK:
+			pixels=null
+		if pixels != null and not pixels.is_empty():
 			var bounds: Rect2i = pixels.get_used_rect()
 			if bounds.has_area() and bounds.size != pixels.get_size():
 				var cropped: AtlasTexture = AtlasTexture.new()
-				cropped.atlas = floor_icon
+				# Materialize the crop to avoid nesting AtlasTexture regions.
+				cropped.atlas = ImageTexture.create_from_image(pixels)
 				cropped.region = Rect2(bounds)
+				cropped.filter_clip=true
 				floor_icon = cropped
 	floor_angle = deg_to_rad(float(posmod(loot_seed, 23) - 11))
 	if data != null and data.equip_slot in ["sword", "wand"]:
@@ -159,7 +174,10 @@ func _draw() -> void:
 			var radius: float=floor_extent*(0.57-float(ring)*0.07)
 			draw_circle(Vector2.ZERO,radius,Color(aura.r,aura.g,aura.b,FX_V358.alpha(0.019)))
 		draw_set_transform(Vector2.ZERO)
-	if not floor_profile_v358.is_empty():
+	if is_instance_valid(ground_model_v359):
+		ground_model_v359.position=center
+		ground_model_v359.rotation=deg_to_rad(float(posmod(loot_seed,35)-17))+spin
+	elif not floor_profile_v358.is_empty():
 		draw_set_transform(center,floor_angle+spin+PI*0.5,Vector2(1.0,0.78))
 		var root: Vector2=Vector2(-floor_extent*0.23,0)
 		var tip: Vector2=Vector2(floor_extent*0.47,0)
@@ -221,3 +239,16 @@ func _prepare_weapon_profile_v358(item: GhostItemInstance) -> void:
 		natural=item.debug_preview_copy()
 		natural.clear_debug_appearance_v329()
 	floor_profile_v358=FLOOR_ART_V358.weapon_profile(natural.collector_appearance(),str(natural.definition.item_id))
+
+func _prepare_ground_model_v359(item: GhostItemInstance) -> void:
+	var model: Node2D=GROUND_MODEL_V359.new()
+	if not model.configure(item):
+		model.free()
+		return
+	ground_model_v359=model
+	model.name="PhysicalGroundWeapon"
+	# Scale the existing full-sized equipment geometry into world units.
+	# Long silhouettes stay comparable to the player's held weapon.
+	model.scale=Vector2(0.82,0.62)
+	model.position=Vector2(0,-9)
+	add_child(model)
