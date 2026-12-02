@@ -16,10 +16,10 @@ corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
-content_margin_left = 23.0
-content_margin_top = 16.0
-content_margin_right = 23.0
-content_margin_bottom = 16.0
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="ItemWell"]
 bg_color = Color(0.065, 0.06, 0.07, 1)
@@ -34,7 +34,7 @@ content_margin_right = 10.0
 content_margin_bottom = 8.0
 
 [node name="InventoryPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(620, 0)
+custom_minimum_size = Vector2(466, 0)
 mouse_filter = 0
 script = ExtResource("1_controller")
 theme_override_styles/panel = SubResource("GothicFrame")
@@ -72,7 +72,7 @@ text = "›"
 
 [node name="SortBackpack" type="Button" parent="Layout/Header"]
 layout_mode = 2
-text = "SORT"
+text = "Sort"
 tooltip_text = "Compact backpack contents, keeping equipped item references intact"
 
 [node name="Subheading" type="Label" parent="Layout"]
@@ -88,7 +88,7 @@ size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("ItemWell")
 
 [node name="Slots" type="Control" parent="Layout/SlotsWell"]
-custom_minimum_size = Vector2(528, 288)
+custom_minimum_size = Vector2(440, 240)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 0
@@ -173,6 +173,7 @@ text = "FAVORITES"
 tooltip_text = "Restore a color swatch without rerolling stats"
 
 [node name="Actions" type="HBoxContainer" parent="Layout"]
+visible = false
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 5

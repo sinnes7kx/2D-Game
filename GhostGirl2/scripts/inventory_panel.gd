@@ -31,6 +31,8 @@ var glow_editor: ScrollContainer
 var glow_choices: Array[Dictionary] = []
 var debug_layer_switch: CheckButton
 var last_recovery_notice: String = ""
+var item_menu: PopupMenu
+var context_identity: GhostItemInstance
 @onready var inspect_button: Button = $Layout/Actions/InspectSelected
 @onready var slots: Control = $Layout/SlotsWell/Slots
 @onready var description: RichTextLabel = $Layout/DetailsWell/DetailsVBox/ItemDescription
@@ -52,7 +54,7 @@ var inspect_host: VBoxContainer
 func _ready() -> void:
 	preload("res://scripts/gothic_ui_v273.gd").apply(self)
 	preload("res://scripts/gothic_ui_v273.gd").title($Layout/Header/Title)
-	$Layout/Header/Title.text=""
+	$Layout/Header/Title.text="Backpack"
 	$Layout/Subheading.text=""
 	for control in [$Layout/Header/PreviousPage,page_number,$Layout/Header/NextPage]:
 		control.hide()
@@ -74,9 +76,15 @@ func _ready() -> void:
 	slots.connect("item_cancel_requested", Callable(self, "_on_cancel_cursor"))
 	slots.connect("item_activated", Callable(self, "_on_activate_item"))
 	slots.connect("item_hovered", Callable(self, "_on_slot_hovered"))
+	slots.connect("item_context_requested", _open_item_menu)
+	item_menu=PopupMenu.new()
+	item_menu.name="ItemContext"
+	add_child(item_menu)
+	item_menu.id_pressed.connect(_context_action)
+	$Layout/Actions.hide()
 	$Layout/Header/SortBackpack.pressed.connect(_sort_backpack)
 	var nav: Button=Button.new()
-	nav.text="Navigate"
+	nav.text="↔"
 	nav.tooltip_text="Focus backpack · arrows / D-pad, Enter / confirm, Esc / cancel"
 	$Layout/Header.add_child(nav)
 	nav.pressed.connect(focus_backpack_grid)
@@ -696,6 +704,45 @@ func _restore_selected_seed(option_index: int) -> void:
 		notice.text="Favorite appearance restored" if saved else "Could not save favorite · original appearance restored"
 		_show_details(selected_index)
 
+func _open_item_menu(index: int) -> void:
+	if inventory==null:
+		return
+	var item: GhostItemInstance=inventory.get_item(index)
+	if item==null:
+		return
+	context_identity=item
+	selected_identity=item
+	selected_index=index
+	slots.call("set_selected",index)
+	_show_details(index)
+	item_menu.clear()
+	item_menu.add_item("Inspect",0)
+	if item.get_slot()!="none":
+		item_menu.add_item("Equip",1)
+		item_menu.set_item_disabled(item_menu.item_count-1,item.is_broken())
+	if item.get_slot()!="none" and item.sockets>item.socketed.size():
+		item_menu.add_item("Socket gem / rune",2)
+	if inventory.can_drop(index) and not inventory.is_equipped_index(index):
+		item_menu.add_item("Drop to ground",3)
+	if inventory.can_destroy(index):
+		item_menu.add_separator()
+		item_menu.add_item("Destroy…",4)
+	item_menu.position=Vector2i(get_viewport().get_mouse_position())
+	item_menu.popup()
+
+func _context_action(action: int) -> void:
+	var index: int=index_for_identity(inventory.contents,context_identity) if inventory!=null else -1
+	if index<0:
+		return
+	selected_identity=context_identity
+	selected_index=index
+	match action:
+		0: _inspect_selected()
+		1: _equip()
+		2: _select_socket()
+		3: _drop_selected()
+		4: _request_delete()
+
 func _equip() -> void:
 	_resolve_selection()
 	if selected_index >= 0:
@@ -713,7 +760,7 @@ func _select_socket() -> void:
 	notice.text = "Click a gem or rune on any backpack page to fill one socket"
 
 func has_native_modal() -> bool:
-	return (is_instance_valid(confirmation) and confirmation.visible) or (is_instance_valid(spawn_lab) and spawn_lab.visible)
+	return (is_instance_valid(item_menu) and item_menu.visible) or (is_instance_valid(confirmation) and confirmation.visible) or (is_instance_valid(spawn_lab) and spawn_lab.visible)
 
 func _request_delete() -> void:
 	_resolve_selection()

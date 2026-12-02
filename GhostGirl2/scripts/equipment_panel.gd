@@ -214,7 +214,7 @@ func _install_live_preview() -> void:
 	slots.move_child(live_preview, doll.get_index())
 	doll.hide()
 	var layout: VBoxContainer = $Layout
-	layout.add_theme_constant_override("separation", 12)
+	layout.add_theme_constant_override("separation", 4)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "PreviewControls"
 	layout.add_child(row)
@@ -283,7 +283,7 @@ func _install_stats_toggle() -> void:
 	header_row.name="EquipmentHeader"
 	layout.add_child(header_row)
 	layout.move_child(header_row,0)
-	stats_toggle.custom_minimum_size=Vector2(122,38)
+	stats_toggle.custom_minimum_size=Vector2(62,28)
 	header_row.add_child(stats_toggle)
 	title.reparent(header_row,false)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -322,7 +322,7 @@ func _install_stats_toggle() -> void:
 	_set_appearance_expanded(false)
 	custom_minimum_size.y=0.0
 	$Layout/Subtitle.hide()
-	stats_toggle.add_theme_font_size_override("font_size",18)
+	stats_toggle.add_theme_font_size_override("font_size",14)
 	item_rect_changed.connect(_place_stats)
 	slots.resized.connect(_place_stats)
 

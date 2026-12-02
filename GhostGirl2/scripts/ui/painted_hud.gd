@@ -33,22 +33,16 @@ var layout_compact: bool=false
 var layout_busy: bool=false
 var room_bound: bool=false
 
-# Keep full-size item art on ordinary displays. Side-by-side when there is
-# space; otherwise the existing Backpack/Equipment tabs avoid tiny scaling.
+# Always keep both views on the same screen, including small windows.
+# Natural unequal widths preserve the character column instead of stretching it.
 static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vector2,_tab: int=0) -> Dictionary:
-	var gap: float=18.0
-	var margin: float=16.0
-	var top: float=22.0
-	var wide: float=maxf(left_size.x,right_size.x)
+	var gap: float=6.0
+	var margin: float=12.0
+	var top: float=16.0
 	var high: float=maxf(left_size.y,right_size.y)
 	var fit: float=minf(1.0,minf(maxf(1.0,screen.x-2.0*margin-gap)/maxf(1.0,left_size.x+right_size.x),maxf(1.0,screen.y-top-margin)/maxf(1.0,high)))
-	if fit>=0.88:
-		var x: float=screen.x-margin-right_size.x*fit
-		return {"scale":fit,"left":Vector2(x-gap-left_size.x*fit,top),"right":Vector2(x,top),"compact":false}
-	top=66.0
-	fit=minf(1.0,minf(maxf(1.0,screen.x-2.0*margin)/maxf(1.0,wide),maxf(1.0,screen.y-top-margin)/maxf(1.0,high)))
-	var origin: Vector2=Vector2(screen.x-margin-wide*fit,top)
-	return {"scale":fit,"left":origin,"right":origin,"compact":true}
+	var x: float=screen.x-margin-right_size.x*fit
+	return {"scale":fit,"left":Vector2(x-gap-left_size.x*fit,top),"right":Vector2(x,top),"compact":false}
 
 # Use the inverse canvas transform, not an unscaled rect, for item drops.
 static func contains_screen_point(panel: Control,point: Vector2) -> bool:
@@ -367,9 +361,6 @@ func layout_inventory(opening: bool=false) -> void:
 	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,BAR_HEIGHT))
 	var left_size: Vector2=eq.get_combined_minimum_size()
 	var right_size: Vector2=inv.get_combined_minimum_size()
-	var width: float=maxf(left_size.x,right_size.x)
-	left_size.x=width
-	right_size.x=width
 	if not eq.size.is_equal_approx(left_size):
 		eq.size=left_size
 	if not inv.size.is_equal_approx(right_size):
@@ -394,8 +385,8 @@ func layout_inventory(opening: bool=false) -> void:
 	for i in range(tab_buttons.size()):
 		tab_buttons[i].set_pressed_no_signal(i==active_tab)
 	if opened:
-		inv.visible=not compact or active_tab==0
-		eq.visible=not compact or active_tab==1
+		inv.visible=true
+		eq.visible=true
 	for panel in [eq,inv]:
 		panel.set_anchors_preset(Control.PRESET_TOP_LEFT,true)
 		panel.scale=Vector2.ONE*float(fit["scale"])

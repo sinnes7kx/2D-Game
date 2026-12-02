@@ -25,6 +25,12 @@ var discovery_title: String = ""
 var floor_icon: Texture2D
 var floor_extent: float = 48.0
 var floor_angle: float = 0.0
+var landing_age: float=0.0
+var landing_duration: float=0.42
+var animate_landing: bool=false
+var landing_origin: Vector2=Vector2.ZERO
+var airborne: bool=false
+var landing_played: bool=false
 
 func _ready() -> void:
     _prepare_floor_art()
@@ -62,8 +68,10 @@ func _ready() -> void:
                     spectral_label="Prismatic" if sample.is_prismatic() else sample.special_effect_name()
                 if sample.quality in ["set", "unique"] or (sample.quality == "rare" and GhostWeaponFXLibrary.prestige_variant(sample.item_seed, sample.quality) >= 0):
                     rare_signature = posmod(absi(sample.item_seed) * 7 + 131, 6)
-        add_to_group("interactable")
         add_to_group("world_loot")
+        airborne=animate_landing
+        if not airborne:
+            add_to_group("interactable")
 
 # The definition owns the actual art, including optional painted replacements.
 # No extra generation or changes to the exact dropped instance.
@@ -104,13 +112,25 @@ func _prepare_floor_art() -> void:
 func _process(delta: float) -> void:
     time_counter += delta
     if not Engine.is_editor_hint():
+        if airborne:
+            landing_age+=maxf(0.0,delta)
+            if landing_age>=landing_duration:
+                airborne=false
+                add_to_group("interactable")
+                if not landing_played:
+                    landing_played=true
+                    preload("res://scripts/item_foley_v327.gd").play(self,dropped_instance.definition if dropped_instance!=null else item_data,true,global_position)
         var girl: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
         near_player = girl != null and girl.global_position.distance_to(global_position) <= 190.0
     queue_redraw()
 
 func _draw() -> void:
     var flicker: float = 0.80 + sin(time_counter * 1.8) * 0.14
-    var center: Vector2 = Vector2(0,-9)
+    var t: float=clampf(landing_age/maxf(0.001,landing_duration),0.0,1.0) if airborne else 1.0
+    var lift: float=sin(PI*t)*42.0+(1.0-t)*22.0 if airborne else 0.0
+    var shift: Vector2=landing_origin*(1.0-smoothstep(0.0,1.0,t)) if airborne else Vector2.ZERO
+    var center: Vector2=Vector2(0,-9-lift)+shift
+    var spin: float=(1.0-t)*1.8 if airborne else 0.0
     # A small contact shadow rather than a floating icon, beacon or label.
     draw_set_transform(Vector2(0,1),0.0,Vector2(1.0,0.36))
     draw_circle(Vector2.ZERO, floor_extent * 0.39, Color(0.06,0.045,0.08,0.30))
@@ -119,7 +139,7 @@ func _draw() -> void:
     if floor_icon != null:
         var natural: Vector2 = floor_icon.get_size()
         var size: Vector2 = natural * (floor_extent / maxf(1.0,maxf(natural.x,natural.y)))
-        draw_set_transform(center,floor_angle,Vector2(1.0,0.76))
+        draw_set_transform(center,floor_angle+spin,Vector2(1.0,lerpf(1.0,0.76,t)))
         draw_texture_rect(floor_icon,Rect2(-size*0.5+Vector2(2,4),size),false,Color(0.10,0.07,0.12,0.45))
         draw_texture_rect(floor_icon,Rect2(-size*0.5,size),false,Color(0.96,0.94,1.0))
         draw_set_transform(Vector2.ZERO)
@@ -127,7 +147,7 @@ func _draw() -> void:
         # Only missing assets get a tiny fallback glint.
         draw_colored_polygon(PackedVector2Array([center+Vector2(0,-6),center+Vector2(5,0),center+Vector2(0,6),center+Vector2(-5,0)]),aura)
     var fx: float = preload("res://scripts/fx_intensity_v1924.gd").intensity
-    if fx > 0.0:
+    if fx > 0.0 and not airborne:
         # Keep exceptional cosmetics visible, but at the object's edge.
         var count: int = 0 if spectral_tier < 1 else (2 if spectral_tier < 3 else 4)
         if rare_signature >= 0:
@@ -143,7 +163,7 @@ func _draw() -> void:
         draw_line(center+Vector2(-2,3),center+Vector2(2,3),glint,1.1,true)
     # No automatic overhead name. Optional deliberate inspection with Alt,
     # only while close and actually hovering this object.
-    if near_player and not Engine.is_editor_hint() and Input.is_physical_key_pressed(KEY_ALT) and get_local_mouse_position().distance_to(center)<maxf(25.0,floor_extent*0.5):
+    if not airborne and near_player and not Engine.is_editor_hint() and Input.is_physical_key_pressed(KEY_ALT) and get_local_mouse_position().distance_to(center)<maxf(25.0,floor_extent*0.5):
         var label: String = display_title.capitalize()
         var width: float = minf(240.0,ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x+12.0)
         draw_style_box(_inspection_style(),Rect2(-width*0.5,-floor_extent*0.42-30.0,width,17.0))
