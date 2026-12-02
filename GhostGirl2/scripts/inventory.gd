@@ -14,7 +14,7 @@ var ash_v340: int = 0
 const MATERIAL_CAP_V340: int = 9999
 
 func claim_material_cache_v340(key: String) -> bool:
-	const CACHES = {"v340_cellar_iron": Vector2i(3, 0), "v340_loft_ash": Vector2i(0, 2), "v340_workshop_iron": Vector2i(2, 1), "v340_undercroft_iron": Vector2i(4, 1), "v340_cistern_ash": Vector2i(2, 3), "v340_chapel_iron": Vector2i(3, 2), "v340_foundry_ash": Vector2i(5, 4), "v340_lodge_wood": Vector2i(2, 1), "v340_apothecary_ash": Vector2i(0, 2)}
+	const CACHES = {"v340_cellar_iron": Vector2i(3, 0), "v340_loft_ash": Vector2i(0, 2), "v340_workshop_iron": Vector2i(2, 1), "v340_undercroft_iron": Vector2i(4, 1), "v340_cistern_ash": Vector2i(2, 3), "v340_chapel_iron": Vector2i(3, 2), "v340_foundry_ash": Vector2i(5, 4), "v340_lodge_wood": Vector2i(2, 1), "v340_apothecary_ash": Vector2i(0, 2), "kingdom_sootgate_cache": Vector2i(3, 2), "kingdom_glasswater_cache": Vector2i(4, 3), "kingdom_thorn_archive_cache": Vector2i(5, 2), "kingdom_bell_ossuary_cache": Vector2i(3, 3), "kingdom_warden_bridge_cache": Vector2i(4, 2), "kingdom_crown_court_cache": Vector2i(5, 3), "kingdom_astral_garden_cache": Vector2i(3, 2), "kingdom_queens_reliquary_cache": Vector2i(4, 3)}
 	if not CACHES.has(key) or has_collected(key):
 		return false
 	var amount: Vector2i = CACHES[key]

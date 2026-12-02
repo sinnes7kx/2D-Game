@@ -26,6 +26,7 @@ const OCCULTIST_FRAMES: SpriteFrames = preload("res://assets/enemies/occultist/a
 # Optional encounter variant, sharing the existing Graveguard art/rig.
 @export var thorn_sentinel: bool=false
 @export var foundry_guardian_v340: bool = false
+@export var kingdom_guardian_v350: int = 0
 const THORN_PULSE_RADIUS: float=158.0
 var thorn_pulse: bool=false
 var thorn_line: bool=false
@@ -323,7 +324,16 @@ static func foundry_pattern_v340(index: int, health: float, maximum: float) -> S
 		return ["pulse", "line", "cleave", "pulse"][posmod(index - 1, 4)]
 	return thorn_pattern(index, health, maximum)
 
+static func kingdom_pattern_v350(kind: int, index: int, health: float, maximum: float) -> String:
+	if kind == 2:
+		if maximum > 0.0 and health <= maximum * 0.4:
+			return ["line", "pulse", "pulse", "cleave"][posmod(index - 1, 4)]
+		return ["cleave", "line", "pulse"][posmod(index - 1, 3)]
+	return foundry_pattern_v340(index, health, maximum)
+
 func warning_reach() -> float:
+	if kingdom_guardian_v350 > 0 and kingdom_pattern_v350(kingdom_guardian_v350, attack_pattern_count + 1, hp, maximum_health) == "line":
+		return THORN_LINE_REACH - 18.0
 	if foundry_guardian_v340 and foundry_pattern_v340(attack_pattern_count + 1, hp, maximum_health) == "line":
 		return THORN_LINE_REACH - 18.0
 	if thorn_sentinel and archetype=="graveguard" and thorn_pattern(attack_pattern_count+1,hp,maximum_health)=="line":
@@ -342,6 +352,8 @@ func _start_warning(offset: Vector2, windup: float) -> void:
 	var pattern: String=thorn_pattern(attack_pattern_count,hp,maximum_health) if thorn_sentinel and archetype=="graveguard" else "cleave"
 	if foundry_guardian_v340:
 		pattern = foundry_pattern_v340(attack_pattern_count, hp, maximum_health)
+	if kingdom_guardian_v350 > 0:
+		pattern = kingdom_pattern_v350(kingdom_guardian_v350, attack_pattern_count, hp, maximum_health)
 	thorn_pulse=pattern=="pulse"
 	thorn_line=pattern=="line"
 	if thorn_pulse:
@@ -605,6 +617,8 @@ func _begin_enemy_death() -> void:
 	if death_in_progress:
 		return
 	var root: Node = get_tree().current_scene
+	if kingdom_guardian_v350 > 0 and root != null and root.has_method("record_kingdom_guardian_v350"):
+		root.call("record_kingdom_guardian_v350", self)
 	if foundry_guardian_v340 and root != null and root.has_method("record_foundry_guardian_v340"):
 		root.call("record_foundry_guardian_v340", self)
 	if root != null:
@@ -624,7 +638,7 @@ func _begin_enemy_death() -> void:
 	# pickups are deliberately unaffected by this roll.
 	var drop_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	drop_rng.seed = absi(loot_seed) + 51979 + absi(str(name).hash())
-	if not foundry_guardian_v340 and root != null and loot_template != null and root.has_method("spawn_world_loot") and drop_rng.randf() < (0.42 if is_elite else 0.14):
+	if not foundry_guardian_v340 and kingdom_guardian_v350 == 0 and root != null and loot_template != null and root.has_method("spawn_world_loot") and drop_rng.randf() < (0.42 if is_elite else 0.14):
 		root.call("spawn_world_loot", loot_template, loot_seed + drop_rng.randi_range(1, 99999), "random", global_position)
 	if illustrated_body == null or not (archetype in ["blade_hunter", "occultist"]):
 		queue_free()

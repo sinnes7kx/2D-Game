@@ -44,6 +44,7 @@ func _verify() -> void:
 	_test_guardian_v340()
 	_test_neighborhood_v340()
 	_test_schedule_v340()
+	_test_kingdom_v350()
 	_test_recipes_v340()
 	_test_depths_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
@@ -203,3 +204,32 @@ func _test_schedule_v340() -> void:
 					count += 1
 			assert(count == 1)
 	assert(schedule.present("Sable", "lanternhaven", 1))
+
+func _test_kingdom_v350() -> void:
+	var ids: Array[String] = ["kingdom_sootgate", "kingdom_glasswater", "kingdom_thorn_archive", "kingdom_bell_ossuary", "kingdom_warden_bridge", "kingdom_crown_court", "kingdom_astral_garden", "kingdom_queens_reliquary"]
+	var textures: Dictionary = {}
+	var coffer_ids: Dictionary = {}
+	var relic_ids: Dictionary = {}
+	for id in ids:
+		var view: Node2D = load(GAME.ROOMS[id]).instantiate()
+		assert(SCORE.track_for(id) == "depths")
+		var art: Sprite2D = view.get_node("PaintedRoom")
+		assert(art.texture.get_size() == Vector2(2100,1320))
+		textures[art.texture.resource_path] = true
+		for portal in view.get_node("Gameplay/Portals").get_children():
+			var destination: String = str(portal.get("destination"))
+			assert(GAME.ROOMS.has(destination))
+			assert(view.has_node("SpawnPoints/From_" + destination))
+			var other: Node2D = load(GAME.ROOMS[destination]).instantiate()
+			assert(other.has_node("Gameplay/Portals/" + id))
+			other.free()
+		for coffer in view.get_node("Gameplay/TreasureChests").get_children():
+			assert(not coffer_ids.has(coffer.chest_id))
+			coffer_ids[coffer.chest_id] = true
+			assert(coffer.loot_data != null and not relic_ids.has(coffer.loot_data.item_id))
+			relic_ids[coffer.loot_data.item_id] = true
+		view.free()
+	assert(textures.size() == 8 and coffer_ids.size() == 20 and relic_ids.size() == 20)
+	var hunter = preload("res://scripts/gothic_hunter.gd")
+	assert(hunter.kingdom_pattern_v350(2, 1, 100.0, 420.0) == "line")
+	assert(GAME.KINGDOM_GATES_V350["kingdom_thorn_archive>kingdom_warden_bridge"].size() == 2)

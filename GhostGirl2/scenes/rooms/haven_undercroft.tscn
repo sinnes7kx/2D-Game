@@ -152,3 +152,13 @@ puzzle_art = ExtResource("bell")
 position = Vector2(360, 800)
 script = ExtResource("shrine")
 shrine_id = "haven_undercroft_ember"
+
+[node name="kingdom_queens_reliquary" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1650, 820)
+script = ExtResource("portal")
+destination = "kingdom_queens_reliquary"
+interaction_name = "Queen's passage"
+opened = false
+
+[node name="From_kingdom_queens_reliquary" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1510, 820)

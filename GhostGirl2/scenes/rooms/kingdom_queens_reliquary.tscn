@@ -1,0 +1,222 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/kingdom_v350/kingdom_queens_reliquary.svg" id="bg"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home"]
+[ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="enemy"]
+[ext_resource type="Resource" path="res://items/moon_gem.tres" id="loot"]
+[ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
+[ext_resource type="Script" path="res://scripts/world_puzzle_v202.gd" id="puzzle"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_resonant_bellstone.png" id="bell"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer.png" id="closed"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="open"]
+[ext_resource type="Script" path="res://scripts/lantern_shrine.gd" id="shrine"]
+[ext_resource type="Script" path="res://scripts/wilderness_ambience.gd" id="motes"]
+[ext_resource type="Resource" path="res://items/kingdom_relic_18.tres" id="relic0"]
+[ext_resource type="Resource" path="res://items/kingdom_relic_19.tres" id="relic1"]
+[ext_resource type="Resource" path="res://items/kingdom_relic_20.tres" id="relic2"]
+
+[node name="kingdom_queens_reliquary" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+texture = ExtResource("bg")
+centered = false
+z_index = -50
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(220, 780)
+
+[node name="From_kingdom_astral_garden" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(240, 780)
+
+[node name="From_haven_undercroft" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1860, 780)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Boundary" type="CollisionPolygon2D" parent="Collisions/Walls"]
+build_mode = 1
+polygon = PackedVector2Array(65,350,2035,350,2035,1260,65,1260)
+
+[node name="Obstacle0" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(550,385,710,385,710,555,550,555)
+
+[node name="Obstacle1" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(550,1005,710,1005,710,1175,550,1175)
+
+[node name="Obstacle2" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1390,385,1550,385,1550,555,1390,555)
+
+[node name="Obstacle3" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1390,1005,1550,1005,1550,1175,1390,1175)
+
+[node name="Gameplay" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Portals" type="Node2D" parent="Gameplay"]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="Enemies" type="Node2D" parent="Gameplay"]
+
+[node name="TreasureChests" type="Node2D" parent="Gameplay"]
+
+[node name="RestShrines" type="Node2D" parent="Gameplay"]
+
+[node name="V202WorldPuzzles" type="Node2D" parent="Gameplay"]
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="Effects" type="Node2D" parent="Gameplay"]
+
+[node name="kingdom_astral_garden" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(125, 780)
+script = ExtResource("portal")
+destination = "kingdom_astral_garden"
+interaction_name = "Enter Astral Garden"
+opened = true
+
+[node name="haven_undercroft" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1975, 780)
+script = ExtResource("portal")
+destination = "haven_undercroft"
+interaction_name = "Enter Forgotten Undercroft"
+opened = false
+
+[node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(380, 540)
+archetype = "warder"
+maximum_health = 68.0
+notice_range = 300.0
+move_speed = 75.0
+windup_duration = 0.88
+strike_damage = 11.0
+loot_template = ExtResource("loot")
+loot_seed = 350070
+loot_quality = "random"
+
+[node name="Encounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(380, 1040)
+archetype = "occultist"
+maximum_health = 76.0
+notice_range = 300.0
+move_speed = 75.0
+windup_duration = 0.88
+strike_damage = 11.0
+loot_template = ExtResource("loot")
+loot_seed = 350071
+loot_quality = "random"
+
+[node name="Encounter2" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1700, 680)
+archetype = "bell_keeper"
+maximum_health = 68.0
+notice_range = 300.0
+move_speed = 75.0
+windup_duration = 0.88
+strike_damage = 11.0
+loot_template = ExtResource("loot")
+loot_seed = 350072
+loot_quality = "random"
+
+[node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1710, 1080)
+archetype = "blade_hunter"
+maximum_health = 76.0
+notice_range = 300.0
+move_speed = 75.0
+windup_duration = 0.88
+strike_damage = 11.0
+loot_template = ExtResource("loot")
+loot_seed = 350073
+loot_quality = "random"
+
+[node name="Guardian" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1050, 775)
+archetype = "graveguard"
+maximum_health = 420.0
+thorn_sentinel = true
+kingdom_guardian_v350 = 2
+notice_range = 400.0
+move_speed = 80.0
+windup_duration = 1.0
+strike_damage = 18.0
+is_elite = true
+loot_seed = 350807
+
+[node name="MaterialCache" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(270, 1180)
+script = ExtResource("home")
+action = "cache"
+prompt = "Recover ancient iron and ash"
+cache_key = "kingdom_queens_reliquary_cache"
+
+[node name="CacheArt" type="Sprite2D" parent="Gameplay/HomeInteractions/MaterialCache"]
+texture = ExtResource("closed")
+scale = Vector2(0.65, 0.65)
+offset = Vector2(0, -28)
+
+[node name="Inscription" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(310, 390)
+script = ExtResource("home")
+action = "inspect"
+prompt = "Read the inscription"
+description = "The final sealed sanctuary."
+
+[node name="Coffer0" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
+position = Vector2(1870, 1180)
+visible = false
+chest_id = "kingdom_relic_18_coffer"
+loot_data = ExtResource("relic0")
+loot_seed = 350417
+guaranteed_quality = "unique"
+closed_art = ExtResource("closed")
+opened_art = ExtResource("open")
+
+[node name="Coffer1" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
+position = Vector2(1840, 410)
+visible = true
+chest_id = "kingdom_relic_19_coffer"
+loot_data = ExtResource("relic1")
+loot_seed = 350418
+guaranteed_quality = "rare"
+closed_art = ExtResource("closed")
+opened_art = ExtResource("open")
+
+[node name="Coffer2" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
+position = Vector2(280, 410)
+visible = true
+chest_id = "kingdom_relic_20_coffer"
+loot_data = ExtResource("relic2")
+loot_seed = 350419
+guaranteed_quality = "rare"
+closed_art = ExtResource("closed")
+opened_art = ExtResource("open")
+
+[node name="Seal" type="Node2D" parent="Gameplay/V202WorldPuzzles"]
+position = Vector2(1820, 920)
+script = ExtResource("puzzle")
+puzzle_kind = "bell_stone"
+discovery_id = "kingdom_queens_reliquary_seal"
+required_discovery_v340 = "kingdom_queen_victory"
+reward_chest_path = NodePath("../../TreasureChests/Coffer0")
+puzzle_art = ExtResource("bell")
+
+[node name="Motes" type="Node2D" parent="Gameplay/Effects"]
+script = ExtResource("motes")
+mote_count = 18
+intensity = 0.25
+z_index = 10

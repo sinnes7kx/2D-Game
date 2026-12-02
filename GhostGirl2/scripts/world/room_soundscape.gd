@@ -26,7 +26,11 @@ var using_fallback_score: bool=false
 static func bed_kind(key: String) -> String:
 	if key == "haven_cistern":
 		return "flooded"
-	if key.begins_with("haven_"):
+	if key in ["kingdom_glasswater", "kingdom_warden_bridge"]:
+		return "flooded"
+	if key == "kingdom_astral_garden":
+		return "woods"
+	if key.begins_with("haven_") or key.begins_with("kingdom_"):
 		return "crypt"
 	if key in ["silverglass_conservatory","moonlace_terrace"]:
 		return "flooded"
