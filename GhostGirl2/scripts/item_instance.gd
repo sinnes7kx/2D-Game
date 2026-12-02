@@ -32,6 +32,7 @@ var _preview_palette_cache: Array[Color] = []
 var debug_visual_override: int = -1
 var debug_palette_code: String = "" # Preview only; never saved or used for genuine rarity.
 var debug_chrome_preview: bool = false # Test finish only, never persisted.
+var debug_lens_border_v329: int=-1 # Independent frame preview; never changes weapon FX tier.
 var debug_effect_category_v329: int=-1 # -1 genuine; 0 off; 1..8 rendered effect only
 var debug_border_tier: int=-1 # -1 natural, 0 subtle, 1 effect, 2 prismatic preview
 var debug_mythic_variant: int = -1
@@ -384,6 +385,8 @@ func restore_cosmetic_look(index: int) -> bool:
 	debug_palette_code = ""
 	debug_chrome_preview=false
 	debug_border_tier=-1
+	debug_lens_border_v329=-1
+	debug_effect_category_v329=-1
 	apply_appearance_snapshot(snapshot)
 	return true
 
@@ -437,6 +440,8 @@ func apply_cosmetic_uid(uid: String) -> void:
 	debug_palette_code = ""
 	debug_chrome_preview=false
 	debug_border_tier=-1
+	debug_lens_border_v329=-1
+	debug_effect_category_v329=-1
 	if get_slot() == "none" or not COSMETIC_RNG.is_valid_uid(uid):
 		return
 	apply_cosmetic_seed(COSMETIC_RNG.appearance_stream(uid))
@@ -499,6 +504,7 @@ func clear_debug_appearance_v329() -> bool:
 		return false
 	set_debug_palette_preview("")
 	debug_effect_category_v329=-1
+	debug_lens_border_v329=-1
 	debug_visual_override=-1
 	debug_mythic_variant=-1
 	debug_collector_tier=-1
@@ -507,6 +513,15 @@ func clear_debug_appearance_v329() -> bool:
 	debug_surface_mode=-1
 	debug_forge_guard=-1
 	debug_forge_grip=-1
+	return true
+
+# Lens palette edits leave the separately selected effect, border and chrome
+# alone. The older palette workshop still supports its legacy combined tier.
+func set_admin_palette_v329(code: String) -> bool:
+	var chrome: bool=debug_chrome_preview
+	if not set_debug_palette_preview(code,-1):
+		return false
+	debug_chrome_preview=chrome
 	return true
 
 func has_debug_palette_preview() -> bool:
@@ -523,6 +538,8 @@ func set_debug_palette_preview(code: String,tier: int=-1) -> bool:
 
 # Presentation only. Never use this for rarity, item titles or serialization.
 func visual_border_tier() -> int:
+	if OS.is_debug_build() and debug_lens_border_v329>=0:
+		return clampi(debug_lens_border_v329,0,2)
 	if has_debug_palette_preview() and debug_border_tier>=0:
 		return debug_border_tier
 	if OS.is_debug_build() and debug_collector_tier==6:
@@ -712,7 +729,7 @@ func presentation_key() -> String:
 	return str([get_instance_id(), str(definition.item_id) if definition!=null else "", get_slot(), quality,
 		item_seed, cosmetic_seed, cosmetic_uid, gradient_version, origin_room, regional_rank,
 		special_effect_v303, effect_palette_code_v303, rare_visual_mod, rainbow_skin, chrome_v1,
-		debug_palette_code, debug_chrome_preview, debug_border_tier, debug_effect_category_v329, debug_visual_override, debug_mythic_variant, debug_collector_tier, debug_color_mode,
+		debug_palette_code, debug_chrome_preview, debug_border_tier, debug_lens_border_v329, debug_effect_category_v329, debug_visual_override, debug_mythic_variant, debug_collector_tier, debug_color_mode,
 		debug_glow_motif, debug_surface_mode, debug_forge_guard, debug_forge_grip,
 		palette_index, decoration_index, weapon_base_index, weapon_gradient_index,
 		weapon_detail_a_index, weapon_detail_b_index, weapon_fx_style_index, weapon_fx_color_index,
@@ -724,7 +741,7 @@ func presentation_key() -> String:
 # Collection identity is derived from existing saved looks, not persisted twice.
 # Godlike is the highest appearance tier, not a new stat/quality roll.
 func prestige_appearance_tier(natural: int) -> int:
-	if is_prismatic() or (has_debug_palette_preview() and visual_border_tier()==2):
+	if is_prismatic() or (has_debug_palette_preview() and debug_border_tier==2):
 		return 6
 	return clampi(natural,0,6)
 
@@ -798,6 +815,9 @@ func collector_appearance() -> Dictionary:
 			look["particle_tier"]=debug_collector_tier
 	look["material"]=prestige_appearance_tier(int(look.get("material",0)))
 	look["particle_tier"]=prestige_appearance_tier(int(look.get("particle_tier",0)))
+	if OS.is_debug_build() and debug_collector_tier>=0:
+		look["material"]=debug_collector_tier
+		look["particle_tier"]=debug_collector_tier
 	look["glow_strength"]=1.0 # The shared effect scale owns the 70% rule.
 	look["blade_palette"]=glow_gradient_colors()
 	look["chrome"]=visual_chrome()
@@ -945,6 +965,8 @@ func effect_palette_motion() -> Dictionary:
 	var motion: Dictionary = COSMETIC_RNG.animation_profile(cosmetic_uid, visual_seed(), effect_palette_channel())
 	var custom_rainbow: bool = rainbow_skin and not has_special_effect()
 	motion["color_mode"] = 2 if custom_rainbow or visual_signature() == 4 else 0
+	if OS.is_debug_build() and debug_color_mode>=0:
+		motion["color_mode"]=debug_color_mode
 	motion["prism"] = custom_rainbow or visual_signature() == 4
 	motion["rainbow"] = custom_rainbow
 	return motion

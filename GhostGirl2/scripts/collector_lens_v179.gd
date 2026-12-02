@@ -27,7 +27,6 @@ var admin_controls: Array[Dictionary]=[]
 var palette_dots: Array[ColorRect]=[]
 var palette_readout: Label
 var previous_palette: String=""
-var previous_border: int=-1
 var undo_palette: Button
 var admin_chrome: CheckButton
 var custom_palette: Button
@@ -233,7 +232,6 @@ func open_item(value: GhostItemInstance) -> void:
 		return
 	inspected = value
 	previous_palette=""
-	previous_border=-1
 	appearance_page.set_pressed_no_signal(false)
 	personalize_page.set_pressed_no_signal(false)
 	_sync_appearance_page()
@@ -297,7 +295,7 @@ func _admin_group(title: String,field: String,labels: Array,values: Array) -> vo
 
 func _install_admin_controls() -> void:
 	var note: Label=Label.new()
-	note.text="ADMIN · TEMPORARY VISUAL PREVIEW\nEffects update the inspected item and its equipped rendering. No saved rolls or stats change."
+	note.text="ADMIN · TEMPORARY VISUAL PREVIEW\nChanges apply to supported item renderers. No saved rolls or stats change. Enable game FX to see glow."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_size_override("font_size",12)
 	admin_host.add_child(note)
@@ -337,7 +335,7 @@ func _install_admin_controls() -> void:
 		button.add_theme_font_size_override("font_size",12)
 		button.pressed.connect(_apply_palette.bind(str(preset[1])))
 		presets.add_child(button)
-	_admin_group("Border","debug_border_tier",["Natural","Subtle","Effect","Prismatic"],[-1,0,1,2])
+	_admin_group("Border","debug_lens_border_v329",["Natural","Subtle","Effect","Prismatic"],[-1,0,1,2])
 	_admin_group("Color motion","debug_color_mode",["Natural","Static","Pulse","Drift","Iridescent","Phase","Moonwash","Prism"],[-1,0,1,2,3,4,5,6])
 	_admin_group("Material / particle tier","debug_collector_tier",["Natural","Common","Uncommon","Rare","Exceptional","Legendary","Exalted","Godlike"],[-1,0,1,2,3,4,5,6])
 	_admin_group("Surface · modular weapon art","debug_surface_mode",["Natural"]+Array(preload("res://scripts/living_metal_v187.gd").LABELS),[-1,0,1,2,3,4,5,6])
@@ -372,11 +370,9 @@ func _set_admin_choice(field: String,value: int) -> void:
 	match field:
 		"debug_effect_category_v329":
 			inspected.set_debug_effect_category(value)
-		"debug_border_tier":
-			var code: String=inspected.debug_palette_code if inspected.has_debug_palette_preview() else inspected.effect_palette_code_v303
-			if not PALETTE_ROLL.valid_code(code):
-				code=PALETTE_ROLL.palette_code(inspected.drop_effect_identity())
-			inspected.set_debug_palette_preview(code,value)
+		"debug_lens_border_v329":
+			inspected.debug_lens_border_v329=clampi(value,-1,2)
+			inspected.debug_border_tier=-1
 		"debug_color_mode","debug_collector_tier","debug_surface_mode":
 			inspected.set(field,value)
 		_:
@@ -387,8 +383,7 @@ func _apply_palette(code: String) -> void:
 	if not _admin_allowed():
 		return
 	previous_palette=inspected.debug_palette_code
-	previous_border=inspected.debug_border_tier
-	inspected.set_debug_palette_preview(code,inspected.debug_border_tier)
+	inspected.set_admin_palette_v329(code)
 	_refresh_palette(inspected)
 
 func _reroll_palette() -> void:
@@ -396,29 +391,26 @@ func _reroll_palette() -> void:
 		return
 	var code: String=coherent_palette(GhostCosmeticRNGV152.fresh_uid())
 	if code==inspected.debug_palette_code:
-		code=code.substr(1)+code.substr(0,1)
+		code="77888b" if code!="77888b" else "aa1233"
 	_apply_palette(code)
 
 func _undo_palette() -> void:
 	if not _admin_allowed():
 		return
 	var code: String=previous_palette
-	var tier: int=previous_border
 	previous_palette=inspected.debug_palette_code
-	previous_border=inspected.debug_border_tier
-	inspected.set_debug_palette_preview(code,tier)
+	inspected.set_admin_palette_v329(code)
 	_refresh_palette(inspected)
 
 func _open_palette_editor() -> void:
 	if not _admin_allowed():
 		return
 	previous_palette=inspected.debug_palette_code
-	previous_border=inspected.debug_border_tier
 	if not is_instance_valid(palette_lab):
 		palette_lab=preload("res://scripts/ui/debug_item_lab.gd").new()
 		add_child(palette_lab)
 		palette_lab.connect("palette_applied",_refresh_palette)
-	palette_lab.call("open_editor",owned_inventory,inspected)
+	palette_lab.call("open_editor",owned_inventory,inspected,true)
 
 func _set_admin_chrome(enabled: bool) -> void:
 	if _admin_allowed() and inspected.set_debug_chrome_preview(enabled):
@@ -429,7 +421,6 @@ func _reset_admin() -> void:
 		return
 	inspected.clear_debug_appearance_v329()
 	previous_palette=""
-	previous_border=-1
 	_refresh_palette(inspected)
 
 func _sync_admin_controls() -> void:
@@ -446,11 +437,11 @@ func _sync_admin_controls() -> void:
 	for i in range(6):
 		palette_dots[i].color=colors[i] if i<colors.size() else Color.TRANSPARENT
 	palette_readout.text="Temporary pigment selection" if inspected.has_debug_palette_preview() else "Original pigment selection"
-	undo_palette.disabled=previous_palette==inspected.debug_palette_code and previous_border==inspected.debug_border_tier
+	undo_palette.disabled=previous_palette==inspected.debug_palette_code
 	admin_status.text="Temporary preview active · no save writes" if ROLL_CODE.debug_active(inspected) else "Original appearance · select any effect to test"
 
 func _refresh_palette(value: GhostItemInstance) -> void:
-	if not OS.is_debug_build() or value!=inspected or not _owns_inspected():
+	if not _admin_allowed() or value!=inspected:
 		return
 	owned_inventory.contents_changed.emit()
 	owned_inventory.equipment_changed.emit()
