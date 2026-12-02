@@ -104,9 +104,11 @@ func _test_materials_v340() -> void:
 	assert(not inv.claim_material_cache_v340("v340_cellar_iron"))
 	assert(inv.claim_material_cache_v340("v340_loft_ash"))
 	assert(inv.salvage_yield_v340(0) == Vector2i.ZERO)
+	assert(not inv.salvage_candidates_v340().has(weapon))
 	spare.collector_favorite = true
 	assert(inv.salvage_yield_v340(1) == Vector2i.ZERO)
 	spare.collector_favorite = false
+	assert(inv.salvage_candidates_v340().has(spare))
 	inv.allow_commit = false
 	assert(not inv.salvage_weapon_v340(spare))
 	assert(inv.contents.size() == 2 and inv.iron_v340 == 3)

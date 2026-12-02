@@ -51,6 +51,13 @@ func salvage_quote_v340() -> Dictionary:
 			return {"item": contents[index], "yield": amount}
 	return {}
 
+func salvage_candidates_v340() -> Array[GhostItemInstance]:
+	var result: Array[GhostItemInstance] = []
+	for index in range(contents.size()):
+		if salvage_yield_v340(index) != Vector2i.ZERO:
+			result.append(contents[index])
+	return result
+
 func salvage_weapon_v340(expected: GhostItemInstance) -> bool:
 	var index: int = contents.find(expected)
 	if index < 0:
