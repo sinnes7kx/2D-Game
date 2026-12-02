@@ -468,6 +468,12 @@ func _bind_room() -> void:
 		var arena: Node = room_view.get_node_or_null("Gameplay/ArenaController")
 		if arena!=null:
 			arena.call("bind",self)
+	if room == "haven_ancient_forge":
+		var guardian: Node = room_view.get_node_or_null("Gameplay/Enemies/Encounter2")
+		if guardian != null and inventory.has_collected("v340_foundry_guardian_defeated"):
+			guardian.remove_from_group("enemies")
+			guardian.hide()
+			guardian.queue_free()
 	# Room ownership guarantees all pooled lights and mist are freed on exit.
 	if not room_view.has_node("AtmosphereV278"):
 		var ambience: Node2D = preload("res://scripts/room_atmosphere_v278.gd").new()
@@ -1815,3 +1821,15 @@ func can_use_artisan_v340(target: Node2D) -> bool:
 	if room == "lanternhaven_east_house":
 		return action == "fletcher"
 	return false
+
+func record_foundry_guardian_v340(enemy: Node) -> bool:
+	if room != "haven_ancient_forge" or not is_instance_valid(enemy) or enemy != room_view.get_node_or_null("Gameplay/Enemies/Encounter2") or float(enemy.get("hp")) > 0.0:
+		return false
+	if not inventory.commit_discovery("v340_foundry_guardian_defeated"):
+		ui.show_pickup("VICTORY NOT SAVED · THE GUARDIAN WILL RETURN")
+		return false
+	var seal: Node = room_view.get_node_or_null("Gameplay/V202WorldPuzzles/Seal")
+	if seal != null:
+		seal.call("restore_from_inventory", inventory)
+	ui.show_pickup("THE ASHEN GUARDIAN FALLS · THE FOUNDRY SEAL CAN NOW OPEN", Color("e6ccac"))
+	return true

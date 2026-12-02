@@ -5,6 +5,7 @@ extends Node2D
 ## Bell stone: luminous arrow, charged aerial shot, frost+hook, repeated hook.
 @export_enum("root_knot", "bell_stone") var puzzle_kind: String = "root_knot"
 @export var discovery_id: String = "v202_world_puzzle"
+@export var required_discovery_v340: String = ""
 @export var reward_chest_path: NodePath
 ## Optional real passage controlled by the same persisted solution.
 @export var gate_path: NodePath
@@ -109,6 +110,9 @@ func _solve(method: String) -> bool:
 		var root: Node = get_tree().current_scene
 		inventory = root.get_node_or_null("Inventory") if root != null else null
 	if inventory == null:
+		return false
+	if not required_discovery_v340.is_empty() and not inventory.has_collected(required_discovery_v340):
+		_hint("THE GUARDIAN STILL BINDS THIS SEAL")
 		return false
 	var flags: Dictionary = inventory.get("collected_pickups") as Dictionary
 	flags[discovery_id] = true
