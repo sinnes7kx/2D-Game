@@ -1008,7 +1008,7 @@ func interact() -> void:
 		else:
 			found=inventory.add_loot(target.get("item_data") as GhostItemData,int(target.get("loot_seed")),"" if str(target.get("guaranteed_quality"))=="random" else str(target.get("guaranteed_quality")),room)
 		if found != null:
-			_announce_discovery(found, "%s · %s" % [found.quality.to_upper(), found.display_name()], saved_drop_id.is_empty())
+			_announce_discovery(found, "%s · %s" % [found.quality.to_upper(), found.display_name()], saved_drop_id.is_empty() or saved_drop_id.begins_with("chest_"))
 			target.remove_from_group("interactable")
 			target.queue_free()
 		else:
@@ -1563,6 +1563,7 @@ func _spawn_saved_ground_records() -> void:
 		ground.set("item_data", data)
 		ground.set("dropped_instance", item)
 		ground.set("persistent_drop_id", str(record.get("id", "")))
+		ground.set("loot_seed",item.item_seed)
 		add_child(ground)
 		ground.global_position = Vector2(float(record.get("x", 0.0)), float(record.get("y", 0.0)))
 		removed_room_items.append(ground)

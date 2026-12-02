@@ -32,7 +32,9 @@ func _display_icon(item: Variant) -> Texture2D:
 
 func _ready() -> void:
 	UI.apply(self)
+	add_theme_stylebox_override("panel",MATERIAL.plate(Color("17111b"),Color("947650"),8,false))
 	UI.title($Layout/Title)
+	$Layout/Title.add_theme_font_size_override("font_size",17)
 	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()
 	trim.name = "GothicEngraving"
 	trim.top_level = true

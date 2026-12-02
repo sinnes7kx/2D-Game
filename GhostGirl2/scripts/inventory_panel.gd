@@ -59,6 +59,9 @@ func _ready() -> void:
 	for control in [$Layout/Header/PreviousPage,page_number,$Layout/Header/NextPage]:
 		control.hide()
 	var material = preload("res://scripts/gothic_material_v274.gd")
+	add_theme_stylebox_override("panel",material.plate(Color("17111b"),Color("947650"),8,false))
+	$Layout/Header/Title.add_theme_font_size_override("font_size",17)
+	notice.add_theme_font_size_override("font_size",12)
 	for well in [$Layout/SlotsWell,$Layout/DetailsWell]:
 		well.add_theme_stylebox_override("panel",material.plate(Color("100e15"),Color("6d553c"),12,true))
 	$Layout/SlotsWell.add_theme_stylebox_override("panel",material.clean_grid_frame())
@@ -160,7 +163,7 @@ func _ready() -> void:
 # cosmetic/save logic. These hosts live outside the backpack.
 func install_auxiliary_controls(debug_host: VBoxContainer, lens_host: VBoxContainer) -> void:
 	inspect_host=lens_host
-	for control in [seed_row,eye_editor,glow_editor]:
+	for control in [seed_row,eye_editor,glow_editor,finish_row]:
 		if is_instance_valid(control):
 			control.reparent(lens_host,false)
 	if is_instance_valid(debug_host):
@@ -722,6 +725,12 @@ func _open_item_menu(index: int) -> void:
 		item_menu.set_item_disabled(item_menu.item_count-1,item.is_broken())
 	if item.get_slot()!="none" and item.sockets>item.socketed.size():
 		item_menu.add_item("Socket gem / rune",2)
+	if item.get_slot()=="dress":
+		item_menu.add_item("Attach dress essence",5)
+		for mode in range(5):
+			if item.has_dress_finish(mode):
+				item_menu.add_radio_check_item("Finish: "+GhostItemInstance.DRESS_FINISH_NAMES[mode],10+mode)
+				item_menu.set_item_checked(item_menu.item_count-1,item.dress_finish()==mode)
 	if inventory.can_drop(index) and not inventory.is_equipped_index(index):
 		item_menu.add_item("Drop to ground",3)
 	if inventory.can_destroy(index):
@@ -742,6 +751,10 @@ func _context_action(action: int) -> void:
 		2: _select_socket()
 		3: _drop_selected()
 		4: _request_delete()
+		5: _attach_finish_clicked()
+		_:
+			if action>=10 and action<=14 and not inventory.select_dress_finish(index,action-10):
+				notice.text=inventory.last_add_failure
 
 func _equip() -> void:
 	_resolve_selection()

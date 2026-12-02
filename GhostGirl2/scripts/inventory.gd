@@ -866,9 +866,17 @@ func claim_chest_ground(template: GhostItemData,key: String,seed: int,quality: S
 		last_add_failure="GROUND SAVE UNAVAILABLE OR CACHE ALREADY OPENED"
 		return null
 	template=_resolve_socketable_loot_template(template,seed)
-	if template.unique and has_item(template.item_id):
-		last_add_failure="UNIQUE ITEM ALREADY OWNED"
-		return null
+	if template.unique:
+		var owned: bool=has_item(template.item_id)
+		for stored in vault:
+			if stored.definition!=null and stored.definition.item_id==template.item_id:
+				owned=true
+		for record in ground_drops:
+			if str(record.get("resource",""))==template.resource_path:
+				owned=true
+		if owned:
+			last_add_failure="UNIQUE ITEM ALREADY OWNED OR ON GROUND"
+			return null
 	var item: GhostItemInstance=generate_find(template,seed,quality,room_id)
 	if item==null or item.definition.resource_path.is_empty():
 		return null

@@ -90,8 +90,9 @@ static func play(parent: Node,data: GhostItemData,ground: bool=false,where: Vect
 	voice.set("pitch_scale",0.97+float(serial%7)*0.01)
 	voice.add_to_group("item_foley_v327")
 	parent.add_child(voice)
-	if voice is AudioStreamPlayer2D:
-		voice.global_position=where
-		voice.max_distance=680.0
-	voice.connect("finished",voice.queue_free)
+	var spatial: AudioStreamPlayer2D=voice as AudioStreamPlayer2D
+	if spatial!=null:
+		spatial.global_position=where
+		spatial.max_distance=680.0
+	voice.connect("finished",Callable(voice,"queue_free"))
 	voice.call("play")

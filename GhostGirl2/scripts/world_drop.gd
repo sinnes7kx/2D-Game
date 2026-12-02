@@ -42,7 +42,7 @@ func _ready() -> void:
         if sample != null:
             aura = sample.quality_color()
             display_title = sample.display_name().to_upper()
-            if dropped_instance != null and persistent_drop_id.is_empty():
+            if dropped_instance != null and (persistent_drop_id.is_empty() or persistent_drop_id.begins_with("chest_")):
                 discovery_title = sample.discovery_label()
                 if not discovery_title.is_empty():
                     var gradient: Array[Color] = sample.glow_gradient_colors()
@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
                 add_to_group("interactable")
                 if not landing_played:
                     landing_played=true
-                    preload("res://scripts/item_foley_v327.gd").play(self,dropped_instance.definition if dropped_instance!=null else item_data,true,global_position)
+                    preload("res://scripts/item_foley_v327.gd").play(get_parent(),dropped_instance.definition if dropped_instance!=null else item_data,true,global_position)
         var girl: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
         near_player = girl != null and girl.global_position.distance_to(global_position) <= 190.0
     queue_redraw()
