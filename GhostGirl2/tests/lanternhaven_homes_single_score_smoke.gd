@@ -40,6 +40,7 @@ func _initialize() -> void:
 	call_deferred("_verify")
 func _verify() -> void:
 	_test_forge()
+	_test_materials_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
 	assert(impact.loop_mode == AudioStreamWAV.LOOP_DISABLED and impact.get_length() > 0.25 and impact.get_length() < 0.4)
 	SETTINGS.loaded=true
@@ -86,3 +87,38 @@ func _verify() -> void:
 	empty_room.free()
 	print("PASS: single score owner, populated home scenes, distinct interior textures and town links")
 	quit(0)
+
+func _test_materials_v340() -> void:
+	var inv = TestInventory.new()
+	var weapon: GhostItemInstance = GhostItemGenerator.create(load("res://items/dusk_needle.tres") as GhostItemData, 42, "normal")
+	var spare: GhostItemInstance = GhostItemGenerator.create(load("res://items/dusk_needle.tres") as GhostItemData, 43, "normal")
+	inv.contents.assign([weapon, spare])
+	inv.grid_positions.assign([Vector2i(-1, -1), Vector2i(0, 0)])
+	inv.equipment["sword"] = 0
+	inv.allow_commit = false
+	assert(not inv.claim_material_cache_v340("v340_cellar_iron"))
+	assert(inv.iron_v340 == 0 and not inv.has_collected("v340_cellar_iron"))
+	inv.allow_commit = true
+	assert(inv.claim_material_cache_v340("v340_cellar_iron"))
+	assert(not inv.claim_material_cache_v340("v340_cellar_iron"))
+	assert(inv.claim_material_cache_v340("v340_loft_ash"))
+	assert(inv.salvage_yield_v340(0) == Vector2i.ZERO)
+	spare.collector_favorite = true
+	assert(inv.salvage_yield_v340(1) == Vector2i.ZERO)
+	spare.collector_favorite = false
+	inv.allow_commit = false
+	assert(not inv.salvage_weapon_v340(spare))
+	assert(inv.contents.size() == 2 and inv.iron_v340 == 3)
+	inv.allow_commit = true
+	assert(inv.salvage_weapon_v340(spare))
+	assert(inv.contents.size() == 1 and inv.iron_v340 == 4)
+	assert(inv.get_equipped("sword") == weapon)
+	inv.allow_commit = false
+	assert(not inv.temper_materials_v340(weapon, 0))
+	assert(inv.iron_v340 == 4 and inv.ash_v340 == 2)
+	inv.allow_commit = true
+	assert(inv.temper_materials_v340(weapon, 0))
+	assert(weapon.forge_rank_v334 == 1 and inv.iron_v340 == 2 and inv.ash_v340 == 1)
+	var saved: Dictionary = inv._build_save_data()
+	assert(saved["iron_v340"] == 2 and saved["ash_v340"] == 1)
+	inv.free()

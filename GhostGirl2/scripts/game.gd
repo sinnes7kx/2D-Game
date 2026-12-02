@@ -936,6 +936,8 @@ func interact() -> void:
 			return
 		if str(target.get("action")) == "forge" and room == "lanternhaven_west_workshop":
 			ui.show_pickup(str(target.call("use_forge_v334", inventory)), Color("e6ccac"))
+		elif str(target.get("action")) in ["materials", "salvage", "cache", "ash_trade", "ledger"]:
+			ui.show_pickup(str(target.call("use_material_service_v340", inventory)), Color("e6ccac"))
 		elif str(target.get("action")) == "rest":
 			_rest_at_home()
 		else:

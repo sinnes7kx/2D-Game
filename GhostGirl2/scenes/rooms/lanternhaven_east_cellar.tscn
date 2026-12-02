@@ -80,3 +80,10 @@ position = Vector2(600, 360)
 script = ExtResource("stash")
 interaction_name = "Open home stash"
 show_chest = false
+
+[node name="HiddenIronV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(300, 555)
+script = ExtResource("home_interaction")
+action = "cache"
+prompt = "Search old iron crate"
+cache_key = "v340_cellar_iron"

@@ -138,3 +138,28 @@ position = Vector2(225, 330)
 script = ExtResource("living_forge")
 smith_path = NodePath("../ResidentsV317/Edrin")
 anvil_offset = Vector2(95, 30)
+
+[node name="MaterialTemperingV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(460, 390)
+script = ExtResource("home_interaction")
+action = "materials"
+prompt = "Temper with materials"
+
+[node name="SalvageBenchV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(970, 390)
+script = ExtResource("home_interaction")
+action = "salvage"
+prompt = "Dismantle spare weapon"
+
+[node name="CraftingLedgerV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(800, 390)
+script = ExtResource("home_interaction")
+action = "ledger"
+prompt = "Check crafting pouch"
+
+[node name="IronOffcutsV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(170, 590)
+script = ExtResource("home_interaction")
+action = "cache"
+prompt = "Gather forge offcuts"
+cache_key = "v340_workshop_iron"
