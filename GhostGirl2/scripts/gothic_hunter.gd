@@ -544,6 +544,8 @@ func hit(amount: float, poise_multiplier: float = 1.0) -> void:
 	if _human_awareness_enabled_v351():
 		awareness_v351 = 1.0
 		search_left_v351 = 6.0
+		var attacker_v351: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
+		last_seen_v351 = attacker_v351.global_position if attacker_v351 != null and _visible_point_v351(attacker_v351.global_position) else global_position
 	# A whiffed enemy attack creates a real punish window: not just UI decoration.
 	var applied_damage: float = amount * (1.16 if state == RECOVER else 1.0)
 	if archetype=="graveguard" and state==WARN:

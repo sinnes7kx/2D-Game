@@ -56,3 +56,22 @@ func draw_ellipse_shadow() -> void:
 	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 44.0, Color(0,0,0,0.32))
 	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE)
+
+# Conceal only at an explicitly authored, accessible recess. Ordinary cover
+# remains a valid way of hiding a body from a particular patrol's sight.
+func try_conceal_v351() -> bool:
+	for recess in get_tree().get_nodes_in_group("corpse_recess_v351"):
+		if not is_instance_valid(recess) or bool(recess.get("occupied")):
+			continue
+		if global_position.distance_to(recess.global_position) > 85.0:
+			continue
+		var ray := PhysicsRayQueryParameters2D.create(global_position, recess.global_position, 2, [get_rid()])
+		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		recess.set("occupied", true)
+		remove_from_group("human_corpse_v351")
+		hide()
+		set_physics_process(false)
+		queue_free()
+		return true
+	return false

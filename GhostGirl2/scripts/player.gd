@@ -412,6 +412,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_instance_valid(dragged_corpse_v351):
 		if _gameplay_pressed("corpse_drag") or _gameplay_pressed("drop") or _gameplay_pressed("dodge"):
+			if not _gameplay_pressed("dodge") and bool(dragged_corpse_v351.call("try_conceal_v351")):
+				world.ui.show_pickup("BODY CONCEALED")
 			release_corpse_v351()
 		else:
 			var drag_direction: Vector2 = _movement_input()

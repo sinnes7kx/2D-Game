@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="open"]
 [ext_resource type="Script" path="res://scripts/lantern_shrine.gd" id="shrine"]
 [ext_resource type="Script" path="res://scripts/wilderness_ambience.gd" id="motes"]
+[ext_resource type="Script" path="res://scripts/world/corpse_recess_v351.gd" id="recess"]
 [ext_resource type="Resource" path="res://items/kingdom_relic_16.tres" id="relic0"]
 [ext_resource type="Resource" path="res://items/kingdom_relic_17.tres" id="relic1"]
 
@@ -98,6 +99,7 @@ opened = true
 [node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(380, 540)
 archetype = "occultist"
+patrol_offsets_v351 = PackedVector2Array(0,0,0,150,85,150,85,0)
 maximum_health = 64.0
 notice_range = 300.0
 move_speed = 75.0
@@ -122,6 +124,7 @@ loot_quality = "random"
 [node name="Encounter2" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1700, 680)
 archetype = "blade_hunter"
+patrol_offsets_v351 = PackedVector2Array(0,0,0,150,-85,150,-85,0)
 maximum_health = 64.0
 notice_range = 300.0
 move_speed = 75.0
@@ -134,6 +137,7 @@ loot_quality = "random"
 [node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1710, 1080)
 archetype = "bell_keeper"
+patrol_offsets_v351 = PackedVector2Array(0,0,0,-150,-85,-150,-85,0)
 maximum_health = 72.0
 notice_range = 300.0
 move_speed = 75.0
@@ -200,3 +204,11 @@ z_index = 10
 position = Vector2(220, 950)
 script = ExtResource("shrine")
 shrine_id = "kingdom_astral_garden_ember"
+
+[node name="CorpseRecessWest" type="Node2D" parent="Gameplay"]
+position = Vector2(165, 430)
+script = ExtResource("recess")
+
+[node name="CorpseRecessEast" type="Node2D" parent="Gameplay"]
+position = Vector2(1950, 1110)
+script = ExtResource("recess")

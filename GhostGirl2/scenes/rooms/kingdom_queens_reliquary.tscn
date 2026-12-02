@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="open"]
 [ext_resource type="Script" path="res://scripts/lantern_shrine.gd" id="shrine"]
 [ext_resource type="Script" path="res://scripts/wilderness_ambience.gd" id="motes"]
+[ext_resource type="Script" path="res://scripts/world/corpse_recess_v351.gd" id="recess"]
 [ext_resource type="Resource" path="res://items/kingdom_relic_18.tres" id="relic0"]
 [ext_resource type="Resource" path="res://items/kingdom_relic_19.tres" id="relic1"]
 [ext_resource type="Resource" path="res://items/kingdom_relic_20.tres" id="relic2"]
@@ -99,6 +100,7 @@ opened = false
 [node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(380, 540)
 archetype = "warder"
+patrol_offsets_v351 = PackedVector2Array(0,0,0,150,85,150,85,0)
 maximum_health = 68.0
 notice_range = 300.0
 move_speed = 75.0
@@ -111,6 +113,7 @@ loot_quality = "random"
 [node name="Encounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(380, 1040)
 archetype = "occultist"
+patrol_offsets_v351 = PackedVector2Array(0,0,0,-150,85,-150,85,0)
 maximum_health = 76.0
 notice_range = 300.0
 move_speed = 75.0
@@ -123,6 +126,7 @@ loot_quality = "random"
 [node name="Encounter2" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1700, 680)
 archetype = "bell_keeper"
+patrol_offsets_v351 = PackedVector2Array(0,0,0,150,-85,150,-85,0)
 maximum_health = 68.0
 notice_range = 300.0
 move_speed = 75.0
@@ -135,6 +139,7 @@ loot_quality = "random"
 [node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1710, 1080)
 archetype = "blade_hunter"
+patrol_offsets_v351 = PackedVector2Array(0,0,0,-150,-85,-150,-85,0)
 maximum_health = 76.0
 notice_range = 300.0
 move_speed = 75.0
@@ -220,3 +225,11 @@ script = ExtResource("motes")
 mote_count = 18
 intensity = 0.25
 z_index = 10
+
+[node name="CorpseRecessWest" type="Node2D" parent="Gameplay"]
+position = Vector2(165, 430)
+script = ExtResource("recess")
+
+[node name="CorpseRecessEast" type="Node2D" parent="Gameplay"]
+position = Vector2(1950, 1110)
+script = ExtResource("recess")
