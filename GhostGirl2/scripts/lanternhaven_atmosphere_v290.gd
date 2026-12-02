@@ -7,12 +7,8 @@ const WEATHER=preload("res://scripts/world/textured_weather_v311.gd")
 var mote_batch: MultiMeshInstance2D
 var last_sources: Array[Vector2]=[]
 var last_budget: int=-1
-const RATE: int = 16000
-const SECONDS: int = 12
-static var cached_wind: AudioStreamWAV
 var ambience: Node2D
 var veil: ColorRect
-var sound: AudioStreamPlayer
 var clock: float = 0.0
 var pending: float = 0.0
 var old_revision: int = -1
@@ -25,34 +21,6 @@ static func mote_budget() -> int:
 		PERF.Profile.HIGH: return 48
 		PERF.Profile.LOW: return 12
 		_: return 30
-
-static func wind_stream() -> AudioStreamWAV:
-	if cached_wind!=null:
-		return cached_wind
-	var count: int = RATE*SECONDS
-	var bytes: PackedByteArray = PackedByteArray()
-	bytes.resize(count*2)
-	# Integer harmonics over one loop keep the wind bed seamless.
-	# Bell envelopes fade to zero well before the loop boundary.
-	for i in range(count):
-		var t: float = float(i)/float(RATE)
-		var phase: float = TAU*t/float(SECONDS)
-		var gust: float = 0.58+0.22*sin(phase*2.0)+0.12*sin(phase*5.0)
-		var sample: float = (sin(phase*239.0+sin(phase*7.0))*0.028+sin(phase*383.0)*0.022+sin(phase*617.0+sin(phase*11.0))*0.013+sin(phase*1103.0)*0.007)*gust
-		for strike in [3.0,6.8]:
-			var elapsed: float = t-float(strike)
-			if elapsed>=0.0 and elapsed<3.0:
-				var envelope: float = minf(elapsed*45.0,1.0)*exp(-elapsed*2.5)*(1.0-smoothstep(2.4,3.0,elapsed))
-				sample+=envelope*(sin(TAU*196.0*elapsed)*0.030+sin(TAU*311.0*elapsed)*0.012+sin(TAU*489.0*elapsed)*0.005)
-		bytes.encode_s16(i*2,roundi(clampf(sample,-1.0,1.0)*32767.0))
-	cached_wind=AudioStreamWAV.new()
-	cached_wind.format=AudioStreamWAV.FORMAT_16_BITS
-	cached_wind.mix_rate=RATE
-	cached_wind.data=bytes
-	cached_wind.loop_mode=AudioStreamWAV.LOOP_FORWARD
-	cached_wind.loop_begin=0
-	cached_wind.loop_end=count
-	return cached_wind
 
 func _ready() -> void:
 	z_as_relative=false
@@ -67,10 +35,6 @@ func _ready() -> void:
 	veil.material=mat
 	layer.add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	sound=AudioStreamPlayer.new()
-	sound.bus="Master"
-	sound.volume_db=-30.0
-	add_child(sound)
 	var bounds: Rect2=ambience.call("_room_bounds") if is_instance_valid(ambience) else Rect2(0,0,2400,1800)
 	mote_batch=WEATHER.make_batch(self,2,48,bounds.grow(180.0))
 	_refresh()
@@ -81,14 +45,6 @@ func _refresh() -> void:
 	var strength: float = SETTINGS.strength()
 	veil.visible=strength>0.0
 	(veil.material as ShaderMaterial).set_shader_parameter("strength",strength)
-	if strength>0.0:
-		if sound.stream==null:
-			sound.stream=wind_stream()
-		if not sound.playing:
-			sound.play()
-		sound.volume_db=-23.0+linear_to_db(strength)
-	elif sound.playing:
-		sound.stop()
 	_sync_motes()
 
 func _process(delta: float) -> void:

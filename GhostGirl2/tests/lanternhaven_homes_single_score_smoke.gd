@@ -1,0 +1,50 @@
+extends SceneTree
+const SCORE=preload("res://scripts/world/continuous_score_v315.gd")
+const AUDIO=preload("res://scripts/world/room_soundscape.gd")
+const DETAIL=preload("res://scripts/lanternhaven_atmosphere_v290.gd")
+const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
+const GAME=preload("res://scripts/game.gd")
+func _initialize() -> void:
+	call_deferred("_verify")
+func _verify() -> void:
+	SETTINGS.loaded=true
+	SETTINGS.music_preset=4
+	var first: AudioStreamPlayer=SCORE.new()
+	root.add_child(first)
+	var second: AudioStreamPlayer=SCORE.new()
+	second.call("set_room","lanternhaven")
+	root.add_child(second)
+	assert(first.get("retired") and not first.playing and not first.is_processing())
+	assert(get_nodes_in_group("continuous_score_v315").size()==1)
+	assert(second.stream==second.get("town"))
+	var town: Node2D=load(GAME.ROOMS["lanternhaven"]).instantiate()
+	var east: Node2D=load(GAME.ROOMS["lanternhaven_east_house"]).instantiate()
+	assert(east.has_node("Gameplay/ResidentsV317/Mirelle") and east.has_node("Gameplay/ResidentsV317/Yselle"))
+	var art_paths: Dictionary={}
+	for id in ["lanternhaven_west_workshop","lanternhaven_merchant_home"]:
+		assert(SCORE.track_for(id)=="town")
+		assert(town.has_node("Portals/"+id) and town.has_node("SpawnPoints/From_"+id))
+		var home: Node2D=load(GAME.ROOMS[id]).instantiate()
+		assert(home.has_node("Portals/lanternhaven") and home.has_node("SpawnPoints/From_lanternhaven"))
+		assert(home.get_node("Gameplay/ResidentsV317").get_child_count()==1)
+		var art: Sprite2D=home.get_node("PaintedRoom")
+		assert(art.texture!=null and art.texture.get_size()==Vector2(600,400))
+		art_paths[art.texture.resource_path]=true
+		second.call("set_room",id)
+		assert(second.stream==second.get("town"))
+		home.free()
+	assert(art_paths.size()==2)
+	town.free()
+	east.free()
+	second.free()
+	first.free()
+	# Without a score or imported crypt ambience, silence is intentional.
+	var empty_room: Node2D=Node2D.new()
+	root.add_child(empty_room)
+	var soundscape: Node=AUDIO.new()
+	soundscape.call("setup","moonwake_crypt",empty_room)
+	empty_room.add_child(soundscape)
+	assert(not soundscape.get("using_fallback_score"))
+	empty_room.free()
+	print("PASS: single score owner, populated home scenes, distinct interior textures and town links")
+	quit(0)

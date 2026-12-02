@@ -163,6 +163,12 @@ position = Vector2(3070, 1200)
 [node name="From_lanternhaven_east_house" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(2875, 932)
 
+[node name="From_lanternhaven_west_workshop" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(670, 1960)
+
+[node name="From_lanternhaven_merchant_home" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2905, 1990)
+
 [node name="Collision" type="Node2D" parent="." unique_id=839413409]
 
 [node name="WestWall" type="StaticBody2D" parent="Collision" unique_id=2015141390]
@@ -261,6 +267,22 @@ position = Vector2(2875, 847)
 script = ExtResource("2_portal")
 interaction_name = "Enter your home"
 destination = "lanternhaven_east_house"
+opened = true
+draw_portal_effect = false
+
+[node name="lanternhaven_west_workshop" type="Node2D" parent="Portals"]
+position = Vector2(670, 1890)
+script = ExtResource("2_portal")
+interaction_name = "Enter the west workshop"
+destination = "lanternhaven_west_workshop"
+opened = true
+draw_portal_effect = false
+
+[node name="lanternhaven_merchant_home" type="Node2D" parent="Portals"]
+position = Vector2(2905, 1910)
+script = ExtResource("2_portal")
+interaction_name = "Enter Vesper's house"
+destination = "lanternhaven_merchant_home"
 opened = true
 draw_portal_effect = false
 

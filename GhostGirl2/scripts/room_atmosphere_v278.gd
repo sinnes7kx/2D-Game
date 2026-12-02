@@ -66,7 +66,7 @@ static func detail_strength(key: String,quality: int,amount: float) -> float:
 	return (0.62 if quality==PERF.Profile.HIGH else 0.46)*clampf(amount,0.0,1.0)
 
 static func profile(key: String) -> Dictionary:
-	if key in ["lanternhaven_east_house","lanternhaven_east_loft","lanternhaven_east_cellar"]:
+	if key.begins_with("lanternhaven_"):
 		return {"ink":Color("a58e93"),"far":0.0,"near":0.0,"drift":0.0}
 	if key=="briarbound_sanctuary":
 		return {"ink":Color("8f9891"),"far":0.065,"near":0.021,"drift":2.4}

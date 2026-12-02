@@ -36,6 +36,8 @@ static func bed_kind(key: String) -> String:
 		return "woods"
 	if key=="lanternhaven":
 		return "haven"
+	if key.begins_with("lanternhaven_"):
+		return "interior"
 	if key in ["colosseum","sepulchre_ossuary","sepulchre_thorn","sepulchre_crownless","ashglass_vault","observatory","sanctum"]:
 		return "ritual"
 	return "crypt"
@@ -85,7 +87,7 @@ static func woodland_cue_allowed(key: String) -> bool:
 
 static func cue_stream(key: String,index: int) -> AudioStream:
 	# Only environmental water and branch foley; no musical chimes or stylized calls.
-	if key in DAMP_ROOMS or key in RUIN_ROOMS or key=="weeping_brook":
+	if key in DAMP_ROOMS or key in RUIN_ROOMS or key in ["weeping_brook","lanternhaven"]:
 		return WATER_CUE
 	return WOODLAND_CUE
 
@@ -108,11 +110,11 @@ func _ready() -> void:
 	var stream: AudioStream=loop_for(bed_kind(room_key))
 	# Keep installed authored ambience. The compact original forest bed
 	# fills the gap on a clean checkout where optional Ogg beds are absent.
-	if stream==null:
+	# The score is exclusively owned by ContinuousScoreV315. A missing
+	# optional ambience asset is silence, never a second song. Town uses
+	# only localized nature/foley and optional authored nonmusical haven bed.
+	if stream==null and not room_key.begins_with("lanternhaven"):
 		stream=woodland_bed(room_key)
-	if stream==null and not _has_scene_score():
-		stream=fallback_score()
-		using_fallback_score=stream!=null
 	if stream!=null:
 		bed=AudioStreamPlayer.new()
 		bed.name="RoomBed"
@@ -163,6 +165,11 @@ func _update_woodland_cue(delta: float,target: float,volume: float) -> void:
 	woodland_cue.play()
 	cue_index+=1
 	cue_left=cue_interval(room_key,cue_index)
+
+func _exit_tree() -> void:
+	for voice in [bed,drip,woodland_cue]:
+		if is_instance_valid(voice):
+			voice.stop()
 
 func _process(delta: float) -> void:
 	var target: float=SETTINGS.audio_strength()

@@ -14,6 +14,8 @@ const ROOMS = {
 	"sepulchre_crownless": "res://scenes/rooms/sepulchre_crownless.tscn",
 	"lanternhaven": "res://scenes/rooms/lanternhaven.tscn",
 	"lanternhaven_east_house": "res://scenes/rooms/lanternhaven_east_house.tscn",
+	"lanternhaven_west_workshop": "res://scenes/rooms/lanternhaven_west_workshop.tscn",
+	"lanternhaven_merchant_home": "res://scenes/rooms/lanternhaven_merchant_home.tscn",
 	"lanternhaven_east_loft": "res://scenes/rooms/lanternhaven_east_loft.tscn",
 	"lanternhaven_east_cellar": "res://scenes/rooms/lanternhaven_east_cellar.tscn",
 	"westwood_road": "res://scenes/rooms/westwood_road.tscn",
@@ -243,6 +245,8 @@ const ROOM_TITLES = {
 	"sepulchre_crownless": "DEPTH 3 · THE CROWNLESS SEPULCHRE",
 	"lanternhaven": "LANTERNHAVEN · SAFE HAVEN",
 	"lanternhaven_east_house": "LANTERNHAVEN · HOME",
+	"lanternhaven_west_workshop": "LANTERNHAVEN · WEST WORKSHOP",
+	"lanternhaven_merchant_home": "LANTERNHAVEN · VESPER’S HOUSE",
 	"lanternhaven_east_loft": "HOME · BEDROOM",
 	"lanternhaven_east_cellar": "HOME · CELLAR",
 	"westwood_road": "WESTWOOD ROAD · THE HOLLOW PINES",
@@ -694,7 +698,7 @@ func _portal_unlocked(destination: String) -> bool:
 	if destination=="drowned_rose_reliquary":
 		return RELIQUARY_ART.available()
 	match room:
-		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum", "lanternhaven_east_house"]
+		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum", "lanternhaven_east_house", "lanternhaven_west_workshop", "lanternhaven_merchant_home"]
 		"sepulchre_ossuary", "sepulchre_thorn", "sepulchre_crownless": return destination == "lanternhaven"
 		"moonwake_crypt": return true
 		"garden": return garden_key_used if destination == "chapel" else true
@@ -928,7 +932,7 @@ func interact() -> void:
 			ui.call("show_town_remark",str(target.get("resident_name")),remark)
 		return
 	if target.is_in_group("home_interaction"):
-		if not room in ["lanternhaven_east_house", "lanternhaven_east_loft", "lanternhaven_east_cellar"] or not room_view.is_ancestor_of(target):
+		if not room.begins_with("lanternhaven_") or not room_view.is_ancestor_of(target):
 			return
 		if str(target.get("action")) == "rest":
 			_rest_at_home()
@@ -1752,7 +1756,7 @@ func _give_stiletto_trial_v265() -> void:
 
 # Recheck physical access and the exact offer at confirmation, not only open.
 func can_access_vesper_market_v323(traveling: bool = false) -> bool:
-	if room != "lanternhaven" or not is_instance_valid(room_view) or not is_instance_valid(player):
+	if (room!="lanternhaven" and (room!="lanternhaven_merchant_home" or traveling)) or not is_instance_valid(room_view) or not is_instance_valid(player):
 		return false
 	var path := "Gameplay/TravelingVisitors/Sable" if traveling else "Gameplay/ResidentsV317/Vesper"
 	var merchant: Node2D = room_view.get_node_or_null(path) as Node2D

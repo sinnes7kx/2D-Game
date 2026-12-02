@@ -8,6 +8,7 @@ const WOODS=preload("res://assets/audio/a_light_between_trees_piano.wav")
 const DEPTHS=preload("res://assets/audio/unremembered_vows_piano.wav")
 const BASE_DB: float=-32.0
 var gain: float=0.0
+var retired: bool=false
 var current_town: bool=false
 var requested_town: bool=false
 var current_track: String="exploration"
@@ -19,7 +20,7 @@ var woods: AudioStreamWAV
 var depths: AudioStreamWAV
 
 static func is_town(key: String) -> bool:
-	return key in ["lanternhaven","lanternhaven_east_house","lanternhaven_east_loft","lanternhaven_east_cellar"]
+	return key=="lanternhaven" or key.begins_with("lanternhaven_")
 
 static func track_for(key: String) -> String:
 	if is_town(key):
@@ -38,7 +39,12 @@ static func looped(source: AudioStreamWAV) -> AudioStreamWAV:
 	return owned
 
 func _ready() -> void:
+	# One score owner per game viewport, even if a second world is loaded.
+	for previous in get_tree().get_nodes_in_group("continuous_score_v315"):
+		if previous!=self and previous.get_viewport()==get_viewport() and previous.has_method("retire_score"):
+			previous.call("retire_score")
 	add_to_group("continuous_score_v315")
+	max_polyphony=1
 	exploration=looped(EXPLORATION)
 	town=looped(TOWN)
 	woods=looped(WOODS)
@@ -47,6 +53,16 @@ func _ready() -> void:
 	# Never briefly start the exploration song in Lanternhaven.
 	_switch_track(false)
 	set_process(stream!=null)
+
+func retire_score() -> void:
+	retired=true
+	volume_db=-80.0
+	stop()
+	set_process(false)
+	remove_from_group("continuous_score_v315")
+
+func _exit_tree() -> void:
+	stop()
 
 func track_stream(key: String) -> AudioStreamWAV:
 	match key:
@@ -58,7 +74,7 @@ func track_stream(key: String) -> AudioStreamWAV:
 func set_room(key: String) -> void:
 	requested_track=track_for(key)
 	requested_town=requested_track=="town"
-	if not is_node_ready():
+	if retired or not is_node_ready():
 		return
 	# A town boundary is an immediate ownership change, not a pending
 	# fade-out request. Silence/stop the old song before the room finishes
@@ -86,6 +102,8 @@ func _switch_track(remember_previous: bool=true) -> void:
 		stream_paused=SETTINGS.music_strength()<=0.0
 
 func _process(delta: float) -> void:
+	if retired:
+		return
 	var target: float=SETTINGS.music_strength()
 	# Lower settings (including mute) apply immediately, including while fading.
 	gain=minf(gain,target)
