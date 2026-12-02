@@ -7,6 +7,8 @@ const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 
 const RELIQUARY_ART=preload("res://scripts/world/reliquary_painting.gd")
 const KINGDOM_GATES_V350 = {
+	"catacomb_ashen_sanctum>haven_undercroft": ["ashen_last_warden_victory"],
+	"haven_undercroft>catacomb_ashen_sanctum": ["ashen_last_warden_victory"],
 	"haven_ancient_forge>kingdom_sootgate": [
 		"haven_ancient_forge_seal_v340"
 	],
@@ -29,10 +31,16 @@ const KINGDOM_GATES_V350 = {
 	]
 }
 const KINGDOM_BOSSES_V350 = {
+	"catacomb_ashen_sanctum": "ashen_last_warden_victory",
 	"kingdom_crown_court": "kingdom_crown_victory",
 	"kingdom_queens_reliquary": "kingdom_queen_victory"
 }
 const ROOMS = {
+	"catacomb_ashen_entry": "res://scenes/rooms/catacomb_ashen_entry.tscn",
+	"catacomb_ashen_ossuary": "res://scenes/rooms/catacomb_ashen_ossuary.tscn",
+	"catacomb_ashen_cistern": "res://scenes/rooms/catacomb_ashen_cistern.tscn",
+	"catacomb_ashen_watch": "res://scenes/rooms/catacomb_ashen_watch.tscn",
+	"catacomb_ashen_sanctum": "res://scenes/rooms/catacomb_ashen_sanctum.tscn",
 	"kingdom_sootgate": "res://scenes/rooms/kingdom_sootgate.tscn",
 	"kingdom_glasswater": "res://scenes/rooms/kingdom_glasswater.tscn",
 	"kingdom_thorn_archive": "res://scenes/rooms/kingdom_thorn_archive.tscn",
@@ -278,6 +286,11 @@ const ROSES_SCENE: PackedScene = preload("res://scenes/grasping_roses_v127.tscn"
 const WORLD_DROP_SCENE: PackedScene = preload("res://scenes/world_drop.tscn")
 const WORLD_SAVE_FILE: String = "user://ghost_girl_world_v1.json"
 const ROOM_TITLES = {
+	"catacomb_ashen_entry": "ASHEN CATACOMBS",
+	"catacomb_ashen_ossuary": "HANGING OSSUARY",
+	"catacomb_ashen_cistern": "WEEPING CISTERN",
+	"catacomb_ashen_watch": "WARDEN'S WATCH",
+	"catacomb_ashen_sanctum": "SANCTUM OF THE LAST WARDEN",
 	"kingdom_sootgate": "SOOTGATE",
 	"kingdom_glasswater": "GLASSWATER",
 	"kingdom_thorn_archive": "THORN ARCHIVE",
@@ -703,6 +716,11 @@ func _bind_room() -> void:
 		for cave in cave_puzzles.get_children():
 			if cave.has_method("restore_from_inventory"):
 				cave.call("restore_from_inventory", inventory)
+	var catacomb_devices: Node = room_view.get_node_or_null("Gameplay/CatacombDevicesV353")
+	if catacomb_devices != null:
+		for device in catacomb_devices.get_children():
+			if device.has_method("restore_from_inventory"):
+				device.call("restore_from_inventory", inventory)
 	var room_portals := room_view.get_node_or_null("Gameplay/Portals")
 	if room_portals == null:
 		room_portals = room_view.get_node_or_null("Portals")
@@ -822,6 +840,8 @@ func _process(_delta: float) -> void:
 		if switch_hint.is_empty() and player.carrying == null:
 			switch_hint = _rose_weight_hint()
 		ui.set_prompt("G  DROP    T  THROW" if player.carrying != null else switch_hint)
+	elif current_target.is_in_group("dungeon_lever_v354"):
+		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact") + "  PULL LEVER")
 	elif current_target.is_in_group("arena_challenge_v279"):
 		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("sepulchre_v266"):
@@ -970,6 +990,12 @@ func _on_creative_river_notice(message: String) -> void:
 func interact() -> void:
 	var target = _choose_target()
 	if target == null:
+		return
+	if target.is_in_group("dungeon_lever_v354"):
+		var ray := PhysicsRayQueryParameters2D.create(player.global_position,target.global_position,2,[player.get_rid()])
+		var obstruction: Dictionary = get_world_2d().direct_space_state.intersect_ray(ray)
+		if obstruction.is_empty() or obstruction.get("collider") == target:
+			target.call("on_hook_latched")
 		return
 	if target.is_in_group("quiet_world_detail"):
 		var observation: String = str(target.call("interact"))
@@ -1597,6 +1623,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_enter_room("bellwether_court")
 
 func track_room_effect(effect: Node) -> void:
+	# Prune expired room effects rather than retaining stale references.
+	if removed_room_items.size() >= 128:
+		removed_room_items = removed_room_items.filter(func(item): return is_instance_valid(item))
 	removed_room_items.append(effect)
 
 func spawn_world_loot(data: GhostItemData, seed_value: int, quality: String, point: Vector2) -> void:
@@ -1952,5 +1981,10 @@ func record_kingdom_guardian_v350(enemy: Node) -> bool:
 	for portal in portals.values():
 		if is_instance_valid(portal):
 			portal.set("opened", _portal_unlocked(str(portal.get("destination"))))
+	var devices: Node = room_view.get_node_or_null("Gameplay/CatacombDevicesV353")
+	if devices != null:
+		for device in devices.get_children():
+			if device.has_method("refresh_victory_v353"):
+				device.call("refresh_victory_v353")
 	ui.show_pickup("THE GUARDIAN FALLS · THE SEAL IS BROKEN", Color("e6ccac"))
 	return true

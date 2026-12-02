@@ -87,7 +87,9 @@ func pull_hook_v352(point: Vector2, speed: float, delta: float) -> void:
 		return
 	direction = offset.normalized()
 	var motion: Vector2 = direction * minf(offset.length() - 82.0, speed * 0.62 * delta)
-	move_and_collide(motion)
+	var impact: KinematicCollision2D = move_and_collide(motion)
+	if impact != null:
+		preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,140.0,0.65)
 	_leave_blood_v352()
 	queue_redraw()
 
@@ -107,4 +109,8 @@ func _leave_blood_v352() -> void:
 	root.add_child(stain)
 	stain.global_position = global_position
 	stain.heading = direction
+	stain.set("trail_id", get_instance_id())
+	stain.set("sequence", 18 - blood_budget_v352)
 	root.call("track_room_effect", stain)
+	if not is_instance_valid(dragger):
+		preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,115.0,0.5)

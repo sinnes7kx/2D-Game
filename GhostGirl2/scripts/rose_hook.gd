@@ -85,7 +85,7 @@ func _cast(new_mode: int) -> bool:
 		var collider: Object = hit.get("collider")
 		if _blocked(collider as Node):
 			return false
-		if not collider is RigidBody2D and not (collider is CharacterBody2D and ((collider as Node).is_in_group("enemies") or (collider as Node).is_in_group("human_corpse_v351"))):
+		if not collider is RigidBody2D and not (collider is CharacterBody2D and ((collider as Node).is_in_group("enemies") or (collider as Node).is_in_group("human_corpse_v351"))) and not (collider is Node2D and (collider as Node).is_in_group("hook_switch")):
 			return false
 		picked = collider as Node2D
 		if picked.is_in_group("carryable") and bool(picked.get("held")):
@@ -206,6 +206,7 @@ func _physics_process(delta: float) -> void:
 			if is_instance_valid(target) and target.has_method("on_hook_latched"):
 				target.call("on_hook_latched")
 			if mode == MODE_SWITCH:
+				preload("res://scripts/world/world_noise_v354.gd").emit(girl,end_point,160.0,0.7)
 				_start_retract()
 				return
 			if mode == MODE_OBJECT and is_instance_valid(target) and target.is_in_group("enemies"):
@@ -237,6 +238,8 @@ func _physics_process(delta: float) -> void:
 							target.call("pull_hook_v352", girl.global_position, object_pull_speed * (1.0 + _stat("hook_pull_pct") / 100.0), delta)
 					if clock > max_hold_time:
 						_start_retract()
+					# Keep the visual tether connected during the early-return branch.
+					moon_thread.points = PackedVector2Array([to_local(girl.get_node("Hand").global_position),to_local(hook_tip.global_position)])
 					return
 				var body: RigidBody2D = target as RigidBody2D
 				if body == null or (body.is_in_group("carryable") and bool(body.get("held"))):

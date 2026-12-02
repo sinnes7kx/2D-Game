@@ -1,0 +1,271 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/catacomb_ashen_entry.svg" id="bg"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="enemy"]
+[ext_resource type="Resource" path="res://items/moon_gem.tres" id="loot"]
+[ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
+[ext_resource type="Script" path="res://scripts/lantern_shrine.gd" id="shrine"]
+[ext_resource type="Script" path="res://scripts/world/corpse_recess_v351.gd" id="recess"]
+[ext_resource type="Script" path="res://scripts/world/catacomb_barrier_v353.gd" id="barrier"]
+[ext_resource type="Script" path="res://scripts/world/catacomb_lever_v353.gd" id="lever"]
+[ext_resource type="Script" path="res://scripts/world/catacomb_trap_v353.gd" id="trap"]
+[ext_resource type="Script" path="res://scripts/world/dungeon_navigation_v354.gd" id="nav"]
+[ext_resource type="Resource" path="res://items/catacomb_ashen_entry_relic_v353.tres" id="relic"]
+
+[sub_resource type="RectangleShape2D" id="gate0"]
+size = Vector2(54, 144)
+
+[sub_resource type="RectangleShape2D" id="gate1"]
+size = Vector2(54, 144)
+
+[sub_resource type="CircleShape2D" id="lever_shape"]
+radius = 16.0
+
+[node name="catacomb_ashen_entry" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+texture = ExtResource("bg")
+centered = false
+z_index = -50
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(275, 936)
+
+[node name="From_haven_undercroft" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(275, 936)
+
+[node name="From_catacomb_ashen_ossuary" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2410, 936)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Wall0" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,0,2736,0,2736,144,0,144)
+
+[node name="Wall1" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,144,2736,144,2736,288,0,288)
+
+[node name="Wall2" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,288,2736,288,2736,432,0,432)
+
+[node name="Wall3" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,432,720,432,720,576,0,576)
+
+[node name="Wall4" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1584,432,2736,432,2736,576,1584,576)
+
+[node name="Wall5" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,576,720,576,720,720,0,720)
+
+[node name="Wall6" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(864,576,1440,576,1440,720,864,720)
+
+[node name="Wall7" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1584,576,2736,576,2736,720,1584,720)
+
+[node name="Wall8" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,720,144,720,144,864,0,864)
+
+[node name="Wall9" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(576,720,720,720,720,864,576,864)
+
+[node name="Wall10" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(864,720,1440,720,1440,864,864,864)
+
+[node name="Wall11" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1584,720,1872,720,1872,864,1584,864)
+
+[node name="Wall12" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2448,720,2736,720,2736,864,2448,864)
+
+[node name="Wall13" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,864,144,864,144,1008,0,1008)
+
+[node name="Wall14" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2592,864,2736,864,2736,1008,2592,1008)
+
+[node name="Wall15" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,1008,144,1008,144,1152,0,1152)
+
+[node name="Wall16" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(576,1008,720,1008,720,1152,576,1152)
+
+[node name="Wall17" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(864,1008,1872,1008,1872,1152,864,1152)
+
+[node name="Wall18" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2448,1008,2736,1008,2736,1152,2448,1152)
+
+[node name="Wall19" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,1152,720,1152,720,1296,0,1296)
+
+[node name="Wall20" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(864,1152,2736,1152,2736,1296,864,1296)
+
+[node name="Wall21" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,1296,720,1296,720,1440,0,1440)
+
+[node name="Wall22" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(864,1296,2736,1296,2736,1440,864,1440)
+
+[node name="Wall23" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,1440,720,1440,720,1584,0,1584)
+
+[node name="Wall24" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1584,1440,2736,1440,2736,1584,1584,1584)
+
+[node name="Wall25" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,1584,2736,1584,2736,1728,0,1728)
+
+[node name="Wall26" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,1728,2736,1728,2736,1872,0,1872)
+
+[node name="Gameplay" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Portals" type="Node2D" parent="Gameplay"]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="Enemies" type="Node2D" parent="Gameplay"]
+
+[node name="TreasureChests" type="Node2D" parent="Gameplay"]
+
+[node name="RestShrines" type="Node2D" parent="Gameplay"]
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="CatacombDevicesV353" type="Node2D" parent="Gameplay"]
+
+[node name="Effects" type="Node2D" parent="Gameplay"]
+
+[node name="haven_undercroft" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(216, 936)
+script = ExtResource("portal")
+destination = "haven_undercroft"
+interaction_name = "Return"
+opened = true
+draw_portal_effect = false
+
+[node name="catacomb_ashen_ossuary" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(2520, 936)
+script = ExtResource("portal")
+destination = "catacomb_ashen_ossuary"
+interaction_name = "Continue deeper"
+opened = true
+draw_portal_effect = false
+
+[node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(792, 648)
+archetype = "blade_hunter"
+maximum_health = 48.0
+notice_range = 275.0
+move_speed = 70.0
+windup_duration = 0.85
+strike_damage = 8.0
+loot_seed = 353100
+loot_template = ExtResource("loot")
+patrol_offsets_v351 = PackedVector2Array(0,0,0,-144,432,-144)
+
+[node name="Encounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1512, 936)
+archetype = "blade_hunter"
+maximum_health = 48.0
+notice_range = 275.0
+move_speed = 70.0
+windup_duration = 0.85
+strike_damage = 8.0
+loot_seed = 353101
+loot_template = ExtResource("loot")
+ceiling_ambush_v353 = true
+
+[node name="Encounter2" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(2088, 936)
+archetype = "blade_hunter"
+maximum_health = 73.0
+notice_range = 275.0
+move_speed = 70.0
+windup_duration = 0.85
+strike_damage = 8.0
+loot_seed = 353102
+loot_template = ExtResource("loot")
+warden_role_v352 = 1
+patrol_offsets_v351 = PackedVector2Array(0,0,288,0)
+
+[node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(792, 1368)
+archetype = "warder"
+maximum_health = 48.0
+notice_range = 275.0
+move_speed = 70.0
+windup_duration = 0.85
+strike_damage = 8.0
+loot_seed = 353103
+loot_template = ExtResource("loot")
+patrol_offsets_v351 = PackedVector2Array(0,0,0,-288)
+
+[node name="Barrier0" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1224, 936)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("barrier")
+kind = "bars"
+discovery_id = "catacomb_ashen_entry_barrier_0"
+panel_size = Vector2(54,144)
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/Barrier0"]
+shape = SubResource("gate0")
+
+[node name="Lever0" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1512, 792)
+script = ExtResource("lever")
+target_path = NodePath("../Barrier0")
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/Lever0"]
+shape = SubResource("lever_shape")
+
+[node name="Barrier1" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1224, 1512)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("barrier")
+kind = "illusion"
+discovery_id = "catacomb_ashen_entry_barrier_1"
+panel_size = Vector2(54,144)
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/Barrier1"]
+shape = SubResource("gate1")
+
+[node name="BodyRecess" type="Node2D" parent="Gameplay"]
+position = Vector2(504, 792)
+script = ExtResource("recess")
+
+[node name="RelicCoffer" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
+position = Vector2(1512, 1512)
+chest_id = "catacomb_ashen_entry_relic_v353_coffer"
+loot_data = ExtResource("relic")
+loot_seed = 353500
+guaranteed_quality = "unique"
+
+[node name="Ember" type="Node2D" parent="Gameplay/RestShrines"]
+position = Vector2(360, 1080)
+script = ExtResource("shrine")
+shrine_id = "catacomb_ashen_entry_ember"
+
+[node name="DungeonNavigationV354" type="Node2D" parent="Gameplay"]
+script = ExtResource("nav")
+floor_centers = PackedVector2Array(792,504,936,504,1080,504,1224,504,1368,504,1512,504,792,648,1512,648,216,792,360,792,504,792,792,792,1512,792,1944,792,2088,792,2232,792,2376,792,216,936,360,936,504,936,648,936,792,936,936,936,1080,936,1224,936,1368,936,1512,936,1656,936,1800,936,1944,936,2088,936,2232,936,2376,936,2520,936,216,1080,360,1080,504,1080,792,1080,1944,1080,2088,1080,2232,1080,2376,1080,792,1224,792,1368,792,1512,936,1512,1080,1512,1224,1512,1368,1512,1512,1512)

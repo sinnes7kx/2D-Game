@@ -51,6 +51,17 @@ var warden_evade_v352: Vector2 = Vector2.ZERO
 var warden_riposte_v352: bool = false
 var warden_last_attack_v352: float = -1.0
 var warden_heal_charge_v352: float = 0.0
+@export var ceiling_ambush_v353: bool = false
+@export var ambush_radius_v353: float = 102.0
+var hanging_v353: bool = false
+var drop_left_v353: float = -1.0
+var trail_id_v353: int = -1
+var trail_index_v353: int = -1
+var nav_route_v354: PackedVector2Array = PackedVector2Array()
+var nav_goal_v354: Vector2 = Vector2.INF
+var nav_retry_v354: float = 0.0
+var last_noise_v354: float = -100.0
+var investigate_pause_v354: float = 0.0
 var state: int = REST
 const AWARENESS_V351 = preload("res://scripts/combat/human_awareness_v351.gd")
 var awareness_v351: float = 0.0
@@ -106,6 +117,13 @@ func _ready() -> void:
 	collision_mask = 2
 	if not Engine.is_editor_hint():
 		add_to_group("enemies")
+		if ceiling_ambush_v353:
+			hanging_v353 = true
+			remove_from_group("enemies")
+			collision_layer = 0
+			collision_mask = 0
+			$SpellHurtbox.set_deferred("monitorable", false)
+			$SpellHurtbox.set_deferred("collision_layer", 0)
 		if archetype=="graveguard":
 			set_meta("arrow_impact_material","metal")
 
@@ -129,6 +147,9 @@ func _physics_process(delta: float) -> void:
 	var girl: CharacterBody2D = get_tree().get_first_node_in_group("ghost_girl_player") as CharacterBody2D
 	if girl == null:
 		return
+	if hanging_v353:
+		_advance_ceiling_ambush_v353(girl, delta)
+		return
 	if elemental_burn!=null and _advance_elemental_burn(delta):
 		return
 	if afflictions!=null and _apply_periodic_damage(float(afflictions.call("advance",delta))):
@@ -138,6 +159,8 @@ func _physics_process(delta: float) -> void:
 	if frost_slow_left <= 0.0:
 		frost_speed_factor = 1.0
 	remaining = maxf(0.0, remaining - delta)
+	nav_retry_v354 = maxf(0.0, nav_retry_v354 - delta)
+	investigate_pause_v354 = maxf(0.0, investigate_pause_v354 - delta)
 	feint_cooldown = maxf(0.0, feint_cooldown - delta)
 	flank_cooldown = maxf(0.0, flank_cooldown - delta)
 	opening_left = maxf(0.0, opening_left - delta)
@@ -556,10 +579,10 @@ func _apply_periodic_damage(damage: float) -> bool:
 		return true
 	return false
 
-func hit(amount: float, poise_multiplier: float = 1.0) -> void:
+func hit(amount: float, poise_multiplier: float = 1.0, environmental_v354: bool = false) -> void:
 	if Engine.is_editor_hint() or hp <= 0.0:
 		return
-	if _human_awareness_enabled_v351():
+	if _human_awareness_enabled_v351() and not environmental_v354:
 		awareness_v351 = 1.0
 		search_left_v351 = 6.0
 		var attacker_v351: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
@@ -576,7 +599,7 @@ func hit(amount: float, poise_multiplier: float = 1.0) -> void:
 	recent_hit = roundi(applied_damage)
 	# The sprite and its collider travel together; obstacles are respected.
 	# Elites resist displacement. This is not extra hit damage.
-	var source: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
+	var source: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D if not environmental_v354 else null
 	var away: Vector2 = global_position - source.global_position if source != null else -last_target
 	contact_push_velocity = away.normalized() * clampf(applied_damage * 2.4, 26.0, 90.0) * (0.40 if is_elite else 1.0)
 	contact_push_left = 0.12
@@ -605,6 +628,8 @@ func _process(delta: float) -> void:
 	if not Engine.is_editor_hint():
 		preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and not death_in_progress,"staggered":state==STAGGER and not death_in_progress}),94.0,28.0)
 	_update_enemy_animation()
+	if illustrated_body != null and ceiling_ambush_v353:
+		illustrated_body.position.y = -55.0 - 104.0 * (clampf(drop_left_v353 / 0.52,0.0,1.0) if drop_left_v353 >= 0.0 else 1.0) if hanging_v353 else -55.0
 	queue_redraw()
 
 
@@ -687,6 +712,8 @@ func _begin_enemy_death() -> void:
 		var stain: Node2D = preload("res://scripts/world/blood_evidence_v352.gd").new()
 		root.add_child(stain)
 		stain.global_position = global_position
+		stain.set("trail_id", corpse.get_instance_id())
+		stain.set("sequence", 0)
 		root.call("track_room_effect", stain)
 	# Physical bodies leave a low, muted puddle; spectral foes leave dark ichor.
 	PHYSICAL_FEEL.pool(get_parent(), global_position, loot_seed, 1.43 if is_elite else 0.92, Color("342039") if archetype == "occultist" else Color("491e2b"))
@@ -713,6 +740,11 @@ func _begin_enemy_death() -> void:
 	fade.tween_callback(queue_free)
 
 func _draw() -> void:
+	if hanging_v353:
+		draw_circle(Vector2.ZERO, 23.0, Color(0,0,0,0.25))
+		if drop_left_v353 >= 0.0:
+			draw_arc(Vector2.ZERO, 32.0, 0.0, TAU, 28, Color(0.9,0.65,0.40,0.65), 2.0, true)
+		return
 	if _human_awareness_enabled_v351() and hp > 0.0 and awareness_v351 > 0.08:
 		var color: Color = Color("df6359") if awareness_v351 >= 1.0 else Color("e2be59")
 		draw_line(Vector2(0,-132),Vector2(0,-121),Color("201921"),6.0,true)
@@ -838,11 +870,11 @@ func _visible_point_v351(point: Vector2) -> bool:
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 func receive_suspicion_v351(point: Vector2) -> void:
-	if not _human_awareness_enabled_v351() or awareness_v351 >= 1.0:
+	if hp <= 0.0 or hanging_v353 or not _human_awareness_enabled_v351() or awareness_v351 >= 1.0:
 		return
 	awareness_v351 = maxf(awareness_v351, 0.38)
 	last_seen_v351 = point
-	search_left_v351 = 5.0
+	search_left_v351 = 7.0
 
 func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	heal_react_v351 = maxf(0.0, heal_react_v351 - delta)
@@ -865,19 +897,12 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	scan_left_v351 -= delta
 	if scan_left_v351 <= 0.0:
 		scan_left_v351 = 0.28
-		if awareness_v351 < 1.0:
+		if awareness_v351 < 1.0 and gain <= 0.0:
 			var noise_range: float = 45.0 if bool(girl.get("sneaking_v351")) else 125.0
-			if girl.velocity.length() > 15.0 and distance < noise_range and _visible_point_v351(girl.global_position):
+			if trail_id_v353 < 0 and girl.velocity.length() > 15.0 and distance < noise_range and _visible_point_v351(girl.global_position):
 				receive_suspicion_v351(girl.global_position)
-			for stain in get_tree().get_nodes_in_group("blood_evidence_v352"):
-				if not is_instance_valid(stain) or stain.is_queued_for_deletion() or stain.noticed.has(get_instance_id()) or float(stain.age) > 125.0:
-					continue
-				var evidence_offset: Vector2 = stain.global_position - global_position
-				if evidence_offset.length() > 170.0 or awareness_facing_v351.dot(evidence_offset.normalized()) < 0.30 or not _visible_point_v351(stain.global_position):
-					continue
-				stain.noticed[get_instance_id()] = true
-				receive_suspicion_v351(stain.global_position)
-				break
+			if investigate_pause_v354 <= 0.0 and (trail_id_v353 < 0 or global_position.distance_to(last_seen_v351) <= 42.0 or search_left_v351 <= 0.0):
+				_inspect_blood_v353()
 			for body in get_tree().get_nodes_in_group("human_corpse_v351"):
 				if not is_instance_valid(body) or body.is_queued_for_deletion() or global_position.distance_to(body.global_position) > notice_range * 0.65 or body.discovered_by.has(get_instance_id()):
 					continue
@@ -885,10 +910,15 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 				if awareness_facing_v351.dot(heading) < 0.30 or not _visible_point_v351(body.global_position):
 					continue
 				body.discovered_by[get_instance_id()] = true
+				trail_id_v353 = -1
+				trail_index_v353 = -1
+				investigate_pause_v354 = 0.8
 				receive_suspicion_v351(body.global_position)
 				for ally in get_tree().get_nodes_in_group("enemies"):
 					if ally != self and is_instance_valid(ally) and ally.has_method("receive_suspicion_v351") and global_position.distance_to(ally.global_position) < 300.0:
-						ally.call("receive_suspicion_v351", body.global_position)
+						var shout_clear: bool = _visible_point_v351(ally.global_position)
+						if shout_clear or global_position.distance_to(ally.global_position) < 110.0:
+							ally.call("receive_suspicion_v351", body.global_position)
 				break
 	if state not in [REST, PURSUE]:
 		return false
@@ -901,7 +931,10 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 		if toward.length() > 32.0:
 			awareness_facing_v351 = toward.normalized()
 			last_target = awareness_facing_v351
-			velocity = _pursuit_heading(awareness_facing_v351) * move_speed * 0.65
+			velocity = _route_heading_v354(last_seen_v351) * move_speed * 0.65
+			if velocity.length_squared() > 0.01:
+				awareness_facing_v351 = velocity.normalized()
+				last_target = awareness_facing_v351
 		else:
 			velocity = Vector2.ZERO
 			awareness_facing_v351 = awareness_facing_v351.rotated(delta * 1.6)
@@ -923,14 +956,14 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 				patrol_wait_v351 = 2.0
 		else:
 			awareness_facing_v351 = step.normalized()
-			velocity = _pursuit_heading(awareness_facing_v351) * move_speed * 0.48
+			velocity = _route_heading_v354(target) * move_speed * 0.48
 		last_target = awareness_facing_v351
 		move_and_slide()
 	else:
 		var home_offset: Vector2 = home_position - global_position
 		if home_offset.length() > 32.0:
 			awareness_facing_v351 = home_offset.normalized()
-			velocity = _pursuit_heading(awareness_facing_v351) * move_speed * 0.5
+			velocity = _route_heading_v354(home_position) * move_speed * 0.5
 		else:
 			velocity = Vector2.ZERO
 			awareness_facing_v351 = awareness_facing_v351.rotated(delta * 0.35)
@@ -992,3 +1025,95 @@ func defend_melee_v352(attacker: Node2D, heavy: bool) -> float:
 		if factor == 0.0:
 			warden_riposte_v352 = true
 	return factor
+
+func _advance_ceiling_ambush_v353(girl: CharacterBody2D, delta: float) -> void:
+	velocity = Vector2.ZERO
+	if drop_left_v353 < 0.0:
+		if global_position.distance_to(girl.global_position) <= ambush_radius_v353 and _visible_point_v351(girl.global_position):
+			drop_left_v353 = 0.52
+			COMBAT_JUICE.play(get_tree().current_scene, global_position, "surface_stone", -18.0)
+		return
+	drop_left_v353 -= delta
+	if drop_left_v353 > 0.0:
+		return
+	hanging_v353 = false
+	drop_left_v353 = 0.0
+	collision_layer = 16
+	collision_mask = 2
+	$SpellHurtbox.set_deferred("monitorable", true)
+	$SpellHurtbox.set_deferred("collision_layer", 32)
+	add_to_group("enemies")
+	awareness_v351 = 1.0
+	last_seen_v351 = girl.global_position
+	search_left_v351 = 6.0
+	last_target = (girl.global_position - global_position).normalized()
+	awareness_facing_v351 = last_target
+	state = RECOVER
+	remaining = 0.32
+	PHYSICAL_FEEL.burst(get_parent(),global_position,"landing",0.85,last_target,loot_seed)
+
+func _inspect_blood_v353() -> void:
+	var chosen: Node2D
+	var best: float = INF
+	for stain in get_tree().get_nodes_in_group("blood_evidence_v352"):
+		if not is_instance_valid(stain) or stain.is_queued_for_deletion() or stain.noticed.has(get_instance_id()) or float(stain.age) > 125.0:
+			continue
+		var offset: Vector2 = stain.global_position - global_position
+		if offset.length() > 170.0 or not _visible_point_v351(stain.global_position):
+			continue
+		var same_trail: bool = trail_id_v353 >= 0 and int(stain.get("trail_id")) == trail_id_v353
+		var continuation: bool = same_trail and int(stain.get("sequence")) == trail_index_v353 + 1
+		if trail_id_v353 >= 0 and search_left_v351 > 0.0 and not continuation:
+			continue
+		if not continuation and awareness_facing_v351.dot(offset.normalized()) < 0.30:
+			continue
+		var score: float = offset.length() if not continuation else -1000.0 + float(int(stain.get("sequence")) - trail_index_v353)*10.0+offset.length()*0.01
+		if score < best:
+			chosen = stain
+			best = score
+	if chosen == null:
+		if search_left_v351 <= 0.0:
+			trail_id_v353 = -1
+			trail_index_v353 = -1
+		return
+	chosen.noticed[get_instance_id()] = true
+	investigate_pause_v354 = 0.55
+	trail_id_v353 = int(chosen.get("trail_id"))
+	trail_index_v353 = int(chosen.get("sequence"))
+	receive_suspicion_v351(chosen.global_position)
+
+func _route_heading_v354(goal: Vector2) -> Vector2:
+	var offset: Vector2 = goal - global_position
+	if offset.length_squared() < 4.0:
+		return Vector2.ZERO
+	if _visible_point_v351(goal):
+		return _pursuit_heading(offset.normalized())
+	var navigator: Node = get_tree().get_first_node_in_group("dungeon_navigation_v354")
+	if navigator == null:
+		return _pursuit_heading(offset.normalized())
+	if nav_retry_v354 <= 0.0 or nav_goal_v354.distance_to(goal) > 32.0:
+		nav_route_v354 = navigator.call("route",self,goal)
+		nav_goal_v354 = goal
+		nav_retry_v354 = 0.42
+	while not nav_route_v354.is_empty() and global_position.distance_to(nav_route_v354[0]) <= 18.0:
+		nav_route_v354.remove_at(0)
+	if nav_route_v354.is_empty():
+		return Vector2.ZERO
+	var step: Vector2 = nav_route_v354[0] - global_position
+	return step.normalized() if _visible_point_v351(nav_route_v354[0]) else Vector2.ZERO
+
+func hear_noise_v354(point: Vector2, strength: float) -> void:
+	if hp <= 0.0 or hanging_v353 or not _human_awareness_enabled_v351() or awareness_v351 >= 1.0 or scene_time-last_noise_v354 < 0.9:
+		return
+	if trail_id_v353 >= 0 and search_left_v351 > 0.0 and strength < 0.70:
+		return
+	last_noise_v354 = scene_time
+	trail_id_v353 = -1
+	trail_index_v353 = -1
+	receive_suspicion_v351(point)
+
+func hit_environment_v354(amount: float, point: Vector2) -> void:
+	if hp <= 0.0:
+		return
+	hear_noise_v354(point,1.0)
+	hit(amount,1.4,true)

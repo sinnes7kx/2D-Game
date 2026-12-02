@@ -8,3 +8,14 @@
 
 ## Remaining major scope
 Catacomb/Chalice-inspired authored narrow corridors, loops, locked shortcuts, overhead ambushes, distinct painted room art and humanoids; illusory walls with fading, heavy stone sound and permanent flags; alternate environmental solutions; trap baiting and directed blood trails, cleaning and noise; additional greatblade and pike Warden artwork and dedicated directional combat frames; robust patrol communications and actual runtime tests. Game-wide features, not dungeon-only. Godot engine unavailable for live test; no claims of runtime pass.
+
+
+## Ashen Catacombs v353 implementation slice
+Five authored sections, 19x13 cells at 144 units, branching corridors, physical walls, 19 humanoid encounters (5 overhead ambushes, 7 Warden roles), three resettable pressure traps, three false walls, three alternate-solution bar gates, victory seal, three shrines, five relics. Blood evidence carries ordered per-corpse sequence IDs. The layouts passed a grid flood-fill check for connected floor, reachable main paths while optional gates remain shut, hidden treasure not reachable with its false wall closed, and no bypass of the final victory gate. Godot runtime not verified. Room backgrounds are original procedural SVG, not final painted art. Ceiling figures reuse Blade Hunter art, not new dedicated hanging poses. Existing Warden atlas must still be installed separately.
+
+## Soundtrack phase after dungeon scope
+User references: https://www.youtube.com/watch?v=0WiRTgF7Rfg and https://youtu.be/30SmaIiDXtE?list=RD30SmaIiDXtE . Prioritize original, slower solo-piano compositions inspired by the emotional atmosphere, not copying the melodies. Suggested felt piano, sparse minor/modal harmonies, quiet breathing space, soft dynamics, long room decay, smooth loops; retain one continuous music controller. Direct reference audio has not been verified. This is a queued design requirement, not a finished soundtrack.
+
+
+## v354 systemic dungeon integration
+Added editor-owned navigation cell graph to five wings (274 floor centers), dynamically blocked by closed gates, used for investigation, patrol and return movement. Sound events for melee impacts, hook mechanisms, pulled corpses, opening barriers and traps use limited radius and wall attenuation. Corpse evidence is sequential, with limited nearby ally warnings and an investigation pause; direct sight takes priority. Levers work via close interaction or Rose Hook, and trap damage no longer automatically identifies the player for humanoid awareness. Warden's Watch has a manual-only ambush plate, re-triggerable via lever even with a corpse on it. Exposed stain nodes have a reusable clean method; player cleaning interaction not yet wired. Added a headless smoke script for route/gate/trap/room tests (not executed). No soundtrack replacement or new painted art in this commit. No Godot workflow run was available.
