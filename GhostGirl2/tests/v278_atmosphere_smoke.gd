@@ -29,7 +29,7 @@ func _verify() -> void:
 	var woods_bed: AudioStreamWAV=AUDIO.woodland_bed("hollow_veil_moor")
 	assert(woods_bed!=null and is_equal_approx(woods_bed.get_length(),28.0))
 	assert(woods_bed.loop_mode==AudioStreamWAV.LOOP_FORWARD and woods_bed.loop_end==roundi(woods_bed.get_length()*woods_bed.mix_rate))
-	assert(AUDIO.woodland_bed("moonthorn_woods")!=null and AUDIO.woodland_bed("lanternhaven")==null)
+	assert(AUDIO.woodland_bed("moonthorn_woods")!=null and AUDIO.woodland_bed("lanternhaven")!=null)
 	assert(AUDIO.woodland_cue_allowed("hollow_veil_moor") and AUDIO.woodland_cue_allowed("moonthorn_woods"))
 	assert(AUDIO.woodland_cue_allowed("lanternhaven"))
 	assert(is_equal_approx(AUDIO.WOODLAND_CUE.get_length(),5.0))

@@ -5,6 +5,7 @@ const ART = preload("res://scripts/ghost_diagonal_art_v247.gd")
 const SKIN = preload("res://scripts/rose_nocturne_skin_v246.gd")
 const MOTION = preload("res://scripts/gentle_weapon_motion_v191.gd")
 const CARRY = preload("res://scripts/cardinal_paired_carry_v296.gd")
+const SOUTH_MELEE = preload("res://scripts/cardinal_melee_frames_v298.gd")
 
 static func has_clip(frames: SpriteFrames, clip: String) -> bool:
 	return frames!=null and frames.has_animation(clip) and frames.get_frame_count(clip)>0
@@ -42,6 +43,13 @@ static func gesture_clip(action: String,fallback: String,eight: String,cardinal:
 
 static func action_clip(requested: String,eight: String,frames: SpriteFrames) -> String:
 	var clip: String = ART.combat_clip_v294(requested,eight,frames)
+	# Grounded southern aliases made from dodge cells cannot express a real
+	# melee swing. Use the genuine south attack and its matching weapon rig.
+	# Never replace authored diagonal rows or change the eight-way combat aim.
+	if frames!=null and ART.diagonal_name(clip) in ["front_left","front_right"] and bool(frames.get_meta("v294_reused_"+clip,false)) and not bool(frames.get_meta("authored_combat_"+clip,false)):
+		var south: String = retarget_request(clip,"front")
+		if not clip.contains("_air_") and (SOUTH_MELEE.face_for(south)=="front" or south in ["attack_sword_light_front","attack_sword_heavy_front"]) and has_clip(frames,south):
+			return south
 	return clip if has_clip(frames,clip) else requested
 
 # Only suffixes actually present are rewritten. Never replace a weapon

@@ -1557,9 +1557,10 @@ func try_parry_contact(attacker: Node2D) -> bool:
 	parry_left = minf(parry_left,0.12 if perfect else 0.22)
 	_sync_guard_frame()
 	counter_window = 0.95 if perfect else 0.50
-	_spawn_precision_feedback("riposte" if perfect else "ready",global_position+Vector2(0,-31),parry_heading)
-	COMBAT_JUICE.play(get_tree().current_scene,global_position,"parry",-10.0 if perfect else -16.0)
-	camera_kick = maxf(camera_kick,5.0 if perfect else 2.5)
+	var clash: Vector2=global_position+Vector2(0,-31)+parry_heading*24.0
+	_spawn_precision_feedback("perfect_parry" if perfect else "parry",clash,parry_heading)
+	COMBAT_JUICE.play(get_tree().current_scene,clash,"perfect_parry" if perfect else "parry",-7.0 if perfect else -13.0)
+	camera_kick = maxf(camera_kick,6.0 if perfect else 2.5)
 	world.ui.show_pickup("PERFECT PARRY · COUNTER NOW" if perfect else "PARRY")
 	return true
 
@@ -1573,9 +1574,17 @@ func register_confirmed_evade(attacker: Node2D, _contact: Vector2) -> bool:
 		return false
 	precision_evade_registered = true
 	backstep_counter_armed = true
-	_spawn_precision_feedback("evade", global_position + Vector2(0, -31), -dodge_direction)
-	COMBAT_JUICE.play(get_tree().current_scene, global_position, "evade", -15.0)
+	# Presentation-only precision distinction inside the existing iframe window.
+	# No new invulnerability, damage, counter reward or dodge timing changes.
+	var perfect: bool=precision_dodge_v325(DODGE_DURATION-dodge_time_left)
+	_spawn_precision_feedback("perfect_dodge" if perfect else "evade", global_position + Vector2(0, -31), -dodge_direction)
+	COMBAT_JUICE.play(get_tree().current_scene, global_position, "perfect_dodge" if perfect else "evade", -14.0 if perfect else -19.0)
+	if perfect:
+		camera_kick=maxf(camera_kick,1.8)
 	return true
+
+static func precision_dodge_v325(age: float) -> bool:
+	return age>=0.0 and age<=0.12
 
 func _spawn_precision_feedback(kind: String, where: Vector2, direction: Vector2) -> void:
 	var root: Node = get_tree().current_scene
@@ -1585,7 +1594,7 @@ func _spawn_precision_feedback(kind: String, where: Vector2, direction: Vector2)
 	fx.set_script(COMBAT_RESPONSE_V157)
 	fx.set("kind", kind)
 	fx.set("direction", direction)
-	fx.set("tint", Color("f4d6a8") if kind == "riposte" else Color("cfb6ec"))
+	fx.set("tint", Color("f4d6a8") if kind in ["riposte","parry","perfect_parry"] else (Color("e3eefa") if kind=="perfect_dodge" else Color("cfb6ec")))
 	root.add_child(fx)
 	fx.global_position = where
 

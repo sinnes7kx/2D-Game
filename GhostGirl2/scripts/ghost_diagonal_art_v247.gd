@@ -528,6 +528,15 @@ static func melee_span(clip: String, frame: int, length: float) -> PackedVector2
 		angles.assign([-0.65,-0.85,-0.42,0.0,0.0,0.10,-0.38,-0.65])
 	elif clip.contains("_heavy_"):
 		angles.assign([-1.35,-1.65,-1.20,-0.35,0.0,1.25,0.80,-0.38])
+	if direction.begins_with("front"):
+		# South-derived windup, contact and recovery; thrusts remain thrusts.
+		if clip.contains("_pierce_"):
+			angles.assign([-0.34,-0.52,-0.22,0.0,0.0,0.10,-0.20,-0.34])
+		else:
+			angles.assign([-1.15,-1.42,-0.84,-0.30,0.32,0.72,0.12,-0.92])
+			if clip.contains("_heavy_"):
+				for sample in range(angles.size()):
+					angles[sample]*=1.14
 	var axis: Vector2 = heading_v294(direction).rotated(angles[i]*(-1.0 if direction.ends_with("left") else 1.0))
 	return PackedVector2Array([anchor,anchor+axis*length])
 

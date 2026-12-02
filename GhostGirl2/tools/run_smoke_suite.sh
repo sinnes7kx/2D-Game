@@ -122,6 +122,7 @@ full_tests=(
   equipped_backpack_space_smoke.gd
   choir_bow_family_smoke.gd
   dress_finish_audio_smoke.gd
+  south_melee_precision_smoke.gd
   v286_duelists_smoke.gd
   v287_painted_relic_smoke.gd
   v288_true_relics_smoke.gd
@@ -142,6 +143,7 @@ ui_selection=(
   equipped_backpack_space_smoke.gd
   choir_bow_family_smoke.gd
   dress_finish_audio_smoke.gd
+  south_melee_precision_smoke.gd
   v196_compact_tooltip_smoke.gd
   v193_quality_tooltip_smoke.gd
   v1924_live_preview_smoke.gd

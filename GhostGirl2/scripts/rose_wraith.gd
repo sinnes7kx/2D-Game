@@ -215,19 +215,16 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 func _draw() -> void:
     LIGHT_BLIND.draw_marker(self,Vector2(0,-57),light_blind_clock)
     var beat: float = sin(time_counter * 2.7)
-    if frost_slow_left > 0.0:
-        draw_arc(Vector2(0, 10), 30.0, 0.0, TAU, 24, Color(0.68, 0.86, 1.0, 0.45), 1.8, true)
-        for frost_mark in range(4):
-            var a: float = float(frost_mark) * TAU / 4.0 + time_counter * 0.32
-            draw_circle(Vector2.from_angle(a) * 24.0 + Vector2(0, -16), 2.0, Color("d8efff"))
     var body: Color = Color(0.92, 0.51, 0.59, 0.78) if impact_flash > 0.0 else Color(0.61, 0.50, 0.76, 0.66)
+    if frost_slow_left>0.0 and impact_flash<=0.0:
+        body=Color(0.58,0.82,1.0,0.72)
     if windup_left > 0.0:
         var warning: float = 0.3 + 0.7 * (1.0 - windup_left / 0.52)
         draw_arc(Vector2(0, -18), 40.0, 0.0, TAU, 32, Color(0.94, 0.39, 0.56, warning), 2.5, true)
         draw_line(Vector2(0, -18), attack_heading * 45.0 + Vector2(0, -18), Color(1.0, 0.78, 0.86, warning), 2.0)
     draw_circle(Vector2(0, -19), 24.0 + beat * 2.0, Color(0.76, 0.47, 0.83, 0.07))
     draw_colored_polygon(PackedVector2Array([Vector2(-20,-17), Vector2(-24,16), Vector2(-12,8), Vector2(-2,18), Vector2(12,7), Vector2(23,16), Vector2(18,-17)]), body)
-    draw_circle(Vector2(0,-25),22.0,Color(0.64,0.59,0.75,0.85))
+    draw_circle(Vector2(0,-25),22.0,Color(0.66,0.87,1.0,0.85) if frost_slow_left>0.0 else Color(0.64,0.59,0.75,0.85))
     draw_circle(Vector2(-8,-27),4.8, Color("181022"))
     draw_circle(Vector2(8,-27),4.8, Color("181022"))
     draw_circle(Vector2(0,-4),5.0,Color(0.75,0.35,0.57,0.6))

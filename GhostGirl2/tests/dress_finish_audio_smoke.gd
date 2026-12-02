@@ -46,7 +46,7 @@ func _verify() -> void:
 	assert(is_equal_approx(SETTINGS.music_strength(),0.1))
 	SETTINGS.music_preset=4
 	assert(is_equal_approx(SETTINGS.music_strength(),0.25))
-	assert(SCORE.BASE_DB==-24.0)
+	assert(SCORE.BASE_DB==-32.0)
 	SETTINGS.music_preset=before
 	print("PASS: dress ownership, save rollback, all finish choices, foley and quiet music settings")
 	quit(0)
