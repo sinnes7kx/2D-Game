@@ -49,6 +49,7 @@ const WARDEN_PATTERNS_V360=preload("res://scripts/combat/warden_patterns_v360.gd
 @export var last_warden_v360: bool=false
 var locked_warden_pattern_v360: String=""
 var warden_recovery_duration_v360: float=0.94
+var warden_stagger_duration_v361: float=0.25
 var warden_alert_sent_v360: bool=false
 var warden_defense_cooldown_v352: float = 0.0
 var warden_defense_age_v352: float = 0.0
@@ -538,6 +539,9 @@ func on_parried(perfect: bool) -> void:
 	strike_done = true
 	state = STAGGER
 	remaining = (0.65 if is_elite else 1.15) if perfect else (0.20 if is_elite else 0.42)
+	warden_stagger_duration_v361=remaining
+	warden_slash_recovery_v355=false
+	locked_warden_pattern_v360=""
 	stagger_flash = 0.30
 	poise_damage = 0.0
 	velocity = Vector2.ZERO
@@ -550,6 +554,9 @@ func on_hook_yank(destination: Vector2, strength: float) -> void:
 	hook_yank_left = 0.14 if is_elite else 0.32
 	state = STAGGER
 	remaining = 0.19 if is_elite else 0.48
+	warden_stagger_duration_v361=remaining
+	warden_slash_recovery_v355=false
+	locked_warden_pattern_v360=""
 	poise_damage = 0.0
 	stagger_resistance = maxf(stagger_resistance, 0.8)
 
@@ -641,6 +648,9 @@ func hit(amount: float, poise_multiplier: float = 1.0, environmental_v354: bool 
 		# strike does not permanently interrupt an armored enemy's attack.
 		state = STAGGER
 		remaining = 0.32 if archetype == "mourner" else 0.25
+		warden_stagger_duration_v361=remaining
+		warden_slash_recovery_v355=false
+		locked_warden_pattern_v360=""
 		poise_damage = 0.0
 		stagger_resistance = 1.3
 		PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0.0, -35.0), "poise", 0.90 if is_elite else 0.73, -last_target, loot_seed + recent_hit)
@@ -649,6 +659,10 @@ func hit(amount: float, poise_multiplier: float = 1.0, environmental_v354: bool 
 			COMBAT_JUICE.play(get_tree().current_scene, global_position, "parry", -15.0)
 
 func _process(delta: float) -> void:
+	if not Engine.is_editor_hint():
+		var root: Node=get_tree().current_scene
+		if root!=null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
+			return
 	scene_time += delta
 	if not Engine.is_editor_hint():
 		preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and not death_in_progress,"staggered":state==STAGGER and not death_in_progress}),94.0,28.0)
@@ -731,6 +745,8 @@ func _begin_enemy_death() -> void:
 			corpse.corpse_art = WARDEN_ART_V352.crop(last_target)
 			corpse.death_atlas_v355 = WARDEN_ART_V352.action_texture("death")
 			corpse.death_facing_v355 = last_target
+			if corpse.corpse_art==null and _illustrated_enemy():
+				corpse.corpse_art=illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation,illustrated_body.frame)
 		elif _illustrated_enemy():
 			corpse.corpse_art = illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation, illustrated_body.frame)
 		root.add_child(corpse)
@@ -789,13 +805,13 @@ func _draw() -> void:
 		var action: String = ""
 		var action_frame: int = 0
 		if state == WARN:
-			action = "slash"
-			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
+			action="guard" if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.BASH else "slash"
+			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
 		elif state == LUNGE:
 			action = "slash"
 			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.23,4,5)
 		elif state == RECOVER and warden_slash_recovery_v355:
-			action = "slash"
+			action="guard" if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.BASH else "slash"
 			var duration: float=maxf(0.05,warden_recovery_duration_v360)
 			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/duration,4 if not locked_warden_pattern_v360.is_empty() else 6,7)
 		elif state == WARDEN_TACTICS_V352.EVADE:
@@ -803,10 +819,10 @@ func _draw() -> void:
 			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.32,0,7)
 		elif state in [WARDEN_TACTICS_V352.GUARD,WARDEN_TACTICS_V352.PARRY]:
 			action = "guard"
-			action_frame = WARDEN_ART_V352.phase_frame(warden_defense_age_v352/(0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70),0,7)
+			action_frame=WARDEN_ART_V352.defense_frame(warden_defense_age_v352,0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70)
 		elif state == STAGGER:
 			action = "hit"
-			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.25,0,7)
+			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,warden_stagger_duration_v361),0,7)
 		elif velocity.length_squared()>260.0:
 			action = "walk"
 			action_frame = posmod(floori(scene_time*9.0),8)
@@ -819,7 +835,7 @@ func _draw() -> void:
 				atlas = painted
 				region = WARDEN_ART_V352.action_region(last_target,action_frame)
 		draw_texture_rect_region(atlas,Rect2(-65,-124,130,130),region,tint,false,true)
-		if state == WARDEN_TACTICS_V352.PARRY:
+		if state==WARDEN_TACTICS_V352.PARRY and warden_defense_age_v352>=0.16 and warden_defense_age_v352<=0.38:
 			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
 	elif archetype=="graveguard":
 		var lean: float = last_target.x*(5.0 if state==WARN else 1.0)
@@ -1039,10 +1055,13 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	return true
 
 func _advance_warden_v352(girl: CharacterBody2D, delta: float) -> bool:
+	var player_attack: float=float(girl.get("attack_time_left"))
+	var began_attack: bool=player_attack>0.12 and player_attack>warden_last_attack_v352+0.04
+	warden_last_attack_v352=player_attack
 	warden_heal_charge_v352 = maxf(0.0, warden_heal_charge_v352 - delta)
 	if state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARDEN_TACTICS_V352.EVADE]:
 		warden_defense_age_v352 += delta
-		velocity = warden_evade_v352 * move_speed * 2.0 if state == WARDEN_TACTICS_V352.EVADE else Vector2.ZERO
+		velocity=warden_evade_v352*move_speed*2.0*frost_speed_factor if state==WARDEN_TACTICS_V352.EVADE else Vector2.ZERO
 		move_and_slide()
 		if remaining <= 0.0:
 			if warden_riposte_v352 and _can_see_player(girl) and global_position.distance_to(girl.global_position) < warning_reach() + 25.0:
@@ -1050,6 +1069,8 @@ func _advance_warden_v352(girl: CharacterBody2D, delta: float) -> bool:
 			else:
 				state = RECOVER
 				remaining = 0.62
+				warden_slash_recovery_v355=false
+				locked_warden_pattern_v360=""
 			warden_riposte_v352 = false
 		return true
 	if state != PURSUE or awareness_v351 < 1.0 or not _can_see_player(girl):
@@ -1059,9 +1080,6 @@ func _advance_warden_v352(girl: CharacterBody2D, delta: float) -> bool:
 		heal_react_v351 = 4.5
 		warden_heal_charge_v352 = 0.9
 		return false
-	var player_attack: float = float(girl.get("attack_time_left"))
-	var began_attack: bool = player_attack > 0.12 and player_attack > warden_last_attack_v352 + 0.04
-	warden_last_attack_v352 = player_attack
 	if not began_attack or warden_defense_cooldown_v352 > 0.0:
 		return false
 	var choice: int = WARDEN_TACTICS_V352.choose(warden_role_v352, loot_seed + attack_pattern_count + floori(scene_time), bool(girl.get("heavy_attack")), offset.length())

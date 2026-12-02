@@ -1,0 +1,84 @@
+{
+  "directions": [
+    "down",
+    "right",
+    "up",
+    "left"
+  ],
+  "cell": [
+    256,
+    256
+  ],
+  "atlases": {
+    "warden_atlas.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "frames": 16,
+      "sha256": "9e1603b8df346ebf6c9b9f70fa5628188ad3fadd29da8b4c958bd0bd18f0d754"
+    },
+    "warden_death_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "2b9c668163ed9a2dbf097fadfca5c624428885aed7f3fd68062353e1fb889fe5"
+    },
+    "warden_evade_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "0c438437a18a874ed16d1826de223953fdd8db8246ccacaeae72f6040db5d21a"
+    },
+    "warden_guard_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "4a396383234e147ba8e33855d3a0d57c82e3c00ec73bebc205f99ebeeecc191b"
+    },
+    "warden_hit_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "8575bdd0fc7acb2adaf19b682ba09ccba7c6c682270706ccbab87fd6a0ee0def"
+    },
+    "warden_idle_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "8780438d97bb39f2437eee04c7bc220f7e56ab5706c530db76ae1e764a37299a"
+    },
+    "warden_slash_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "70872f1cc3c415a36729838585a493db7474b2818019627216c0341be971439d"
+    },
+    "warden_walk_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "a23fe6116b0c01791c69c284328192251fd44d6205571f42d51ce9ec360a5e75"
+    }
+  },
+  "derived_actions": [
+    "idle",
+    "walk",
+    "guard",
+    "hit"
+  ]
+}

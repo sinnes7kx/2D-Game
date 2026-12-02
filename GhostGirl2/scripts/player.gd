@@ -3260,6 +3260,10 @@ func _advance_blood_clean_v357(delta: float,menu_open: bool) -> bool:
 	if not cleaning_blood_v357.is_in_group("blood_cleanable_v354") or global_position.distance_to(cleaning_blood_v357.global_position)>70.0:
 		cancel_cleaning_v357()
 		return false
+	var sight:=PhysicsRayQueryParameters2D.create(global_position,cleaning_blood_v357.global_position,2,[get_rid()])
+	if not get_world_2d().direct_space_state.intersect_ray(sight).is_empty():
+		cancel_cleaning_v357()
+		return false
 	sneaking_v351=true
 	velocity=Vector2.ZERO
 	var clip: String=_resolve_skin_clip("dodge_"+facing_name)

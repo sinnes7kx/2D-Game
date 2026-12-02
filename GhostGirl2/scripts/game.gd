@@ -983,6 +983,10 @@ func _choose_target():
 			continue
 		if distance > 115.0 or (distance > 54.0 and forward < 0.32):
 			continue
+		# Loot cannot be retrieved through walls; catacomb gates must not
+		# allow interactions on their far side either.
+		if (room.begins_with("catacomb_") or spatial.is_in_group("world_loot")) and not _interaction_visible_v361(spatial):
+			continue
 		# Favor the object in front when two normal interactables overlap.
 		var rank: float = distance + (16.0 if forward < 0.0 else 0.0)
 		if rank < distance_best:
@@ -1999,3 +2003,15 @@ func record_kingdom_guardian_v350(enemy: Node) -> bool:
 				device.call("refresh_victory_v353")
 	ui.show_pickup("THE GUARDIAN FALLS · THE SEAL IS BROKEN", Color("e6ccac"))
 	return true
+
+func _interaction_visible_v361(target: Node2D) -> bool:
+	if not is_instance_valid(target):
+		return false
+	if player.global_position.distance_squared_to(target.global_position)<1.0:
+		return true
+	var query:=PhysicsRayQueryParameters2D.create(player.global_position,target.global_position,2,[player.get_rid()])
+	var hit: Dictionary=get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	var collider: Node=hit.get("collider") as Node
+	return collider==target or (is_instance_valid(collider) and target.is_ancestor_of(collider))

@@ -56,3 +56,23 @@ static func action_region(facing: Vector2, frame: int) -> Rect2:
 
 static func phase_frame(progress: float, first: int, last: int) -> int:
 	return clampi(first+floori(clampf(progress,0.0,0.99999)*float(last-first+1)),first,last)
+
+# Eight frames: lift the shield, hold it through the active window, lower.
+# The displayed defense no longer passes through the exposed final pose
+# while the contact window still grants a block.
+static func defense_frame(age: float,duration: float) -> int:
+	var progress: float=clampf(age/maxf(0.01,duration),0.0,1.0)
+	if progress<0.30:
+		return phase_frame(progress/0.30,0,2)
+	if progress<0.78:
+		return phase_frame((progress-0.30)/0.48,3,5)
+	return phase_frame((progress-0.78)/0.22,6,7)
+
+static func missing_atlases() -> PackedStringArray:
+	var missing:=PackedStringArray()
+	if texture()==null:
+		missing.append(ATLAS_PATH)
+	for action in ACTION_FILES:
+		if action_texture(str(action))==null:
+			missing.append(ACTION_ROOT+str(ACTION_FILES[action]))
+	return missing

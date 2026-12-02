@@ -10,7 +10,7 @@ static func front_contact(facing: Vector2, offset: Vector2) -> bool:
 static func defense_multiplier(state: int, elapsed: float, frontal: bool, heavy: bool) -> float:
 	if not frontal:
 		return 1.0
-	if state == GUARD:
+	if state==GUARD and elapsed>=0.14 and elapsed<=0.60:
 		return 0.75 if heavy else 0.28
 	if state == PARRY and elapsed >= 0.16 and elapsed <= 0.38 and not heavy:
 		return 0.0
