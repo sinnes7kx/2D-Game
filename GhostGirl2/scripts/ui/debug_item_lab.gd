@@ -36,7 +36,7 @@ static func collect_paths(folder: String) -> Array[String]:
 	var found: Array[String]=[]
 	for name in DirAccess.get_files_at(folder):
 		var file: String=name.trim_suffix(".remap")
-		if file.ends_with(".tres") and not found.has(folder+"/"+file):
+		if file.ends_with(".tres") and file!="permanent_moonrose_hook.tres" and not found.has(folder+"/"+file):
 			found.append(folder+"/"+file)
 	for directory in DirAccess.get_directories_at(folder):
 		found.append_array(collect_paths(folder+"/"+directory))

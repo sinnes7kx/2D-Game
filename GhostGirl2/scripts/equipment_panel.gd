@@ -59,6 +59,20 @@ func _ready() -> void:
 		button.mouse_entered.connect(_on_slot_hovered.bind(SLOT_NAMES[i]))
 		button.mouse_exited.connect(_on_slot_hover_cleared)
 		button.resized.connect(_resize_prismatic_slot.bind(button))
+		if SLOT_NAMES[i]=="hook":
+			var bound: Label=Label.new()
+			bound.name="BoundMark"
+			bound.text="BOUND"
+			bound.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			bound.add_theme_font_size_override("font_size",10)
+			bound.add_theme_color_override("font_color",Color("eadcc8"))
+			bound.add_theme_color_override("font_shadow_color",Color("160e16"))
+			bound.add_theme_constant_override("shadow_offset_y",1)
+			bound.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			button.add_child(bound)
+			bound.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			bound.offset_top=-15.0
+			bound.offset_bottom=-2.0
 
 # Empty slots stay visually silent, but retain contextual identification.
 static func empty_slot_hint(key: String) -> String:
@@ -159,7 +173,7 @@ func _on_slot_input(event: InputEvent,slot: String) -> void:
 	if slot=="hook":
 		if event.ctrl_pressed:
 			equipment_action_failed.emit("MOONROSE HOOK IS PERMANENTLY BOUND")
-		elif not inventory.select_hook_finish(posmod(int(inventory.hook_finish)+1,inventory.HOOK_FINISH_NAMES.size())):
+		elif not inventory.cycle_hook_finish():
 			equipment_action_failed.emit(inventory.last_add_failure)
 		(slots.get_node("Hook") as Control).accept_event()
 		return

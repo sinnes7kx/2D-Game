@@ -31,7 +31,8 @@ static func sync(actor: Node2D,active: Dictionary,height: float,radius: float) -
     if fx==null:
         fx=ensure(actor,height,radius)
     fx.set("flags",active)
-    fx.set_process(true)
+    if active.values().has(true):
+        fx.set_process(true)
 
 # Public presentation hook for actual future poison/bleed/shock/frenzy logic.
 # Do not call on unconfirmed hits or substitute it for gameplay state.

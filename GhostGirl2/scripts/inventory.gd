@@ -311,6 +311,9 @@ func hook_finish_color() -> Color:
 func hook_finish_name() -> String:
 	return HOOK_FINISH_NAMES[clampi(hook_finish,0,HOOK_FINISH_NAMES.size()-1)]
 
+func cycle_hook_finish() -> bool:
+	return select_hook_finish(posmod(hook_finish+1,HOOK_FINISH_NAMES.size()))
+
 func select_hook_finish(index: int) -> bool:
 	last_add_failure=""
 	if index<0 or index>=HOOK_FINISH_NAMES.size():
@@ -675,7 +678,7 @@ func is_palette_lab_active() -> bool:
 
 # Build the detached sample used by the workshop; no collection mutation.
 func make_palette_test_sample(template: GhostItemData,quality: String,seed_value: int=0,uid: String="") -> GhostItemInstance:
-	if not OS.is_debug_build() or template==null or quality not in ["normal","magic","rare","set","unique"]:
+	if not OS.is_debug_build() or template==null or template.equip_slot=="hook" or quality not in ["normal","magic","rare","set","unique"]:
 		return null
 	var item: GhostItemInstance=GhostItemGenerator.create(template,seed_value if seed_value>0 else randi_range(1,2147483646),quality)
 	item.apply_cosmetic_uid(uid if GhostCosmeticRNGV152.is_valid_uid(uid) else GhostCosmeticRNGV152.fresh_uid())
