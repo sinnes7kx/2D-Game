@@ -74,6 +74,13 @@ const SPECIAL_JEWEL_MALADY: GhostItemData = preload("res://items/malady_jewel.tr
 const SPECIAL_JEWEL_DELIRIUM: GhostItemData = preload("res://items/delirium_jewel.tres")
 const SPECIAL_JEWEL_EXILE: GhostItemData = preload("res://items/exile_jewel.tres")
 const SPECIAL_JEWELS: Array[GhostItemData] = [SPECIAL_JEWEL_MALADY, SPECIAL_JEWEL_DELIRIUM, SPECIAL_JEWEL_EXILE]
+const PERMANENT_HOOK: GhostItemData=preload("res://items/permanent_moonrose_hook.tres")
+const HOOK_FINISH_NAMES: Array[String]=["Original rose","Moon silver","Winter blue","Crimson velvet","Antique gold","Amethyst"]
+const HOOK_FINISH_COLORS: Array[Color]=[Color.WHITE,Color("d9e3ef"),Color("94ccff"),Color("c26e88"),Color("eac58b"),Color("b49be4")]
+# A fixed equipment instance lives outside transferable collection indices.
+# Full backpacks, stash moves and index remapping cannot dislodge it.
+var permanent_hook: GhostItemInstance
+var hook_finish: int=0
 var contents: Array[GhostItemInstance] = []
 var grid_positions: Array[Vector2i] = []  # y = page * GRID_ROWS + local row
 var equipment: Dictionary = {"dress": -1, "wings": -1, "helm": -1, "trinket": -1, "charm": -1, "wand": -1, "sword": -1, "companion": -1}
@@ -217,7 +224,7 @@ func _acquire_loot(template: GhostItemData,seed_value: int,forced_quality: Strin
 # policy without allowing it to write the player's real save.
 func _commit_acquired_item(item: GhostItemInstance,pickup_id: String="",ground_index: int=-1) -> GhostItemInstance:
 	last_add_failure=""
-	if item==null or item.definition==null:
+	if item==null or item.definition==null or item.get_slot()=="hook":
 		last_add_failure="ITEM UNAVAILABLE"
 		return null
 	if contents.has(item) or vault.has(item):
@@ -274,6 +281,8 @@ func has_collected(pickup_id: String) -> bool:
 	return collected_pickups.has(pickup_id)
 
 func has_item(item_id: String) -> bool:
+	if item_id==PERMANENT_HOOK.item_id:
+		return true
 	for item in contents:
 		if item.definition != null and item.definition.item_id == item_id:
 			return true
@@ -286,7 +295,36 @@ func equipped_index(slot: String) -> int:
 	return int(equipment.get(slot, -1))
 
 func get_equipped(slot: String) -> GhostItemInstance:
+	if slot=="hook":
+		if permanent_hook==null:
+			permanent_hook=GhostItemInstance.new()
+			permanent_hook.definition=PERMANENT_HOOK
+			permanent_hook.item_seed=325001
+			permanent_hook.quality="normal"
+			permanent_hook.collector_locked=true
+		return permanent_hook
 	return get_item(equipped_index(slot))
+
+func hook_finish_color() -> Color:
+	return HOOK_FINISH_COLORS[clampi(hook_finish,0,HOOK_FINISH_COLORS.size()-1)]
+
+func hook_finish_name() -> String:
+	return HOOK_FINISH_NAMES[clampi(hook_finish,0,HOOK_FINISH_NAMES.size()-1)]
+
+func select_hook_finish(index: int) -> bool:
+	last_add_failure=""
+	if index<0 or index>=HOOK_FINISH_NAMES.size():
+		return false
+	if index==hook_finish:
+		return true
+	var previous: int=hook_finish
+	hook_finish=index
+	if not _commit_inventory_edit():
+		hook_finish=previous
+		last_add_failure="SAVE UNAVAILABLE · HOOK UNCHANGED"
+		return false
+	equipment_changed.emit()
+	return true
 
 func equip_at(index: int) -> bool:
 	last_add_failure = ""
@@ -346,6 +384,9 @@ func toggle_equipped_at(index: int) -> bool:
 
 func unequip(slot: String) -> bool:
 	last_add_failure = ""
+	if slot=="hook":
+		last_add_failure="MOONROSE HOOK IS PERMANENTLY BOUND"
+		return false
 	var index: int = equipped_index(slot)
 	var item: GhostItemInstance = get_item(index)
 	if item == null:
@@ -916,6 +957,7 @@ func _build_save_data() -> Dictionary:
 	for item in vault:
 		saved_vault.append(_serialize_item(item, stash_position_v284(item)))
 	var data: Dictionary={"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "grid_columns": GRID_COLUMNS, "grid_pages": GRID_PAGES, "backpack_layout_v1": BACKPACK_LAYOUT_VERSION, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
+	data["moonrose_hook_finish_v325"]=hook_finish
 	if ground_initialized:
 		data["ground_drops"]=ground_drops.duplicate(true)
 	return data
@@ -1066,6 +1108,7 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 			return false
 	if data.has("ground_drops") and not valid_ground_records(data["ground_drops"]):
 		return false
+	hook_finish=clampi(int(data.get("moonrose_hook_finish_v325",0)),0,HOOK_FINISH_NAMES.size()-1)
 	ground_initialized=data.has("ground_drops")
 	ground_drops.clear()
 	for record in data.get("ground_drops",[]):
@@ -1185,7 +1228,7 @@ func _deserialize_item(saved: Dictionary) -> GhostItemInstance:
 	if not path.begins_with("res://") or not ResourceLoader.exists(path):
 		return null
 	var definition: GhostItemData = load(path) as GhostItemData
-	if definition == null:
+	if definition == null or definition.equip_slot=="hook":
 		return null
 	var item: GhostItemInstance = GhostItemGenerator.create(definition, int(saved.get("seed", 0)), str(saved.get("quality", "normal")))
 	if item.get_slot()=="dress":
@@ -1578,7 +1621,7 @@ func wear_ethereal(item: GhostItemInstance, persist: bool = true) -> bool:
 
 # Roll a natural weapon once, before showing it on the ground. No inventory mutation.
 func generate_find(template: GhostItemData, seed_value: int, forced_quality: String = "", origin: String = "") -> GhostItemInstance:
-	if template == null:
+	if template == null or template.equip_slot=="hook":
 		return null
 	var item: GhostItemInstance = GhostItemGenerator.create(template, seed_value, forced_quality)
 	# New drops roll an independent, 128-bit cosmetic identity once, before presentation.

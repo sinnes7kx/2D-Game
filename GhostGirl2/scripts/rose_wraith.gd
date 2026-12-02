@@ -127,6 +127,7 @@ func on_world_disturbance(world_point: Vector2, seconds: float) -> void:
 
 func _process(delta: float) -> void:
     time_counter += delta
+    preload("res://scripts/combat/status_veil.gd").sync(self,{"burning":elemental_burn!=null and health>0.0,"staggered":stagger_left>0.0 and health>0.0},54.0,24.0)
     queue_redraw()
 
 func offers_backstep_counter(player_position: Vector2) -> bool:

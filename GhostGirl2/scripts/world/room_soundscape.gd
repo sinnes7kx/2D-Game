@@ -4,6 +4,7 @@ extends Node
 ## most one infrequent woodland spatial cue.
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const ROOT: String="res://assets/audio/ambience/"
+const AMBIENCE_TRIM_DB: float=-8.0
 const FALLBACK_SCORE: String="res://assets/audio/lanterns_after_rain_v314.wav"
 const WOODLAND_BED=preload("res://assets/audio/wind_in_the_blackwood.wav")
 const WOODLAND_CUE=preload("res://assets/audio/blackwood_distant_branches.wav")
@@ -151,12 +152,12 @@ func _update_woodland_cue(delta: float,target: float,volume: float) -> void:
 	if target<=0.0 or not is_instance_valid(listener_actor):
 		woodland_cue.stop()
 		return
-	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+volume
+	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+AMBIENCE_TRIM_DB+volume
 	cue_left=maxf(0.0,cue_left-maxf(delta,0.0))
 	if cue_left>0.0 or woodland_cue.playing:
 		return
 	woodland_cue.stream=cue_stream(room_key,cue_index)
-	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+volume
+	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+AMBIENCE_TRIM_DB+volume
 	woodland_cue.global_position=listener_actor.global_position+cue_offset(room_key,cue_index)
 	woodland_cue.pitch_scale=0.93+float(posmod(cue_index*7,15))*0.01
 	woodland_cue.play()
@@ -177,13 +178,13 @@ func _process(delta: float) -> void:
 			bed.volume_db=-32.0+linear_to_db(maxf(0.001,fallback_music_gain))
 			bed_audible=music_target>0.0 and fallback_music_gain>0.001
 		else:
-			bed.volume_db=(-20.0 if bed_kind(room_key) in ["crypt","ritual"] else -13.0)+volume
+			bed.volume_db=(-20.0 if bed_kind(room_key) in ["crypt","ritual"] else -13.0)+AMBIENCE_TRIM_DB+volume
 		if bed_audible and not bed.playing:
 			bed.play()
 		elif not bed_audible and bed.playing:
 			bed.stop()
 	if drip!=null:
-		drip.volume_db=-12.0+volume
+		drip.volume_db=-12.0+AMBIENCE_TRIM_DB+volume
 		if audible and not drip.playing:
 			drip.play()
 		elif not audible and drip.playing:

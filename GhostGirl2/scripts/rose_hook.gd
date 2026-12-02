@@ -122,6 +122,11 @@ func _cast(new_mode: int) -> bool:
 	mode = MODE_TREE if picked != null and picked.is_in_group("fellable_tree") else (MODE_SWITCH if picked != null and picked.is_in_group("hook_switch") else new_mode)
 	phase = PHASE_CAST
 	clock = 0.0
+	var inventory: Node=girl.get("world").get_node_or_null("Inventory") if is_instance_valid(girl.get("world")) else null
+	var finish: Color=inventory.call("hook_finish_color") if inventory!=null and inventory.has_method("hook_finish_color") else Color.WHITE
+	hook_tip.self_modulate=finish
+	moon_thread.default_color=Color(0.87,0.77,1.0,0.86)*finish
+	impact_petals.self_modulate=finish
 	hook_tip.visible = true
 	hook_tip.global_position = from
 	hook_tip.rotation = (point - from).angle()
@@ -247,6 +252,14 @@ func _physics_process(delta: float) -> void:
 		if t >= 1.0:
 			_finish()
 	if phase != PHASE_IDLE:
+		# Opacity only: collision, travel and pull clocks stay linear.
+		var opacity: float=1.0
+		if phase==PHASE_CAST:
+			opacity=smoothstep(0.0,0.08,clock)
+		elif phase==PHASE_RETRACT:
+			opacity=1.0-smoothstep(0.10,0.20,clock)
+		hook_tip.self_modulate.a=opacity
+		moon_thread.self_modulate.a=opacity
 		var from: Vector2 = to_local(girl.get_node("Hand").global_position)
 		var to: Vector2 = to_local(hook_tip.global_position)
 		moon_thread.points = PackedVector2Array([from,to])

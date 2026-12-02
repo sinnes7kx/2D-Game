@@ -522,6 +522,7 @@ func hit(amount: float, poise_multiplier: float = 1.0) -> void:
 
 func _process(delta: float) -> void:
 	scene_time += delta
+	preload("res://scripts/combat/status_veil.gd").sync(self,{"burning":elemental_burn!=null and not death_in_progress,"staggered":state==STAGGER and not death_in_progress},94.0,28.0)
 	_update_enemy_animation()
 	queue_redraw()
 

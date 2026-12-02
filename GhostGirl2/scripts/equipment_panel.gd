@@ -4,7 +4,7 @@ signal item_hover_cleared
 signal edit_eyes_requested(item: GhostItemInstance)
 signal equipment_action_failed(message: String)
 signal equipped_inspection_requested(item: GhostItemInstance)
-## Eight equipment slots (legacy wings key remains head accessories); sword and wand are mutually exclusive.
+## Nine equipment slots including the permanently bound Moonrose Hook; eight transferable slots (legacy wings key remains head accessories); sword and wand are mutually exclusive.
 var inventory
 @onready var slots: Control = $Layout/EquipmentSlots
 @onready var summary: RichTextLabel = $Layout/Details
@@ -16,7 +16,7 @@ var live_preview: SubViewportContainer
 var eye_edit_button: Button
 var stats_toggle: Button
 var stats_window: PanelContainer
-const SLOT_NAMES = ["dress", "wings", "helm", "trinket", "charm", "wand", "sword", "companion"]
+const SLOT_NAMES = ["dress", "wings", "helm", "trinket", "charm", "wand", "sword", "companion", "hook"]
 
 func _display_icon(item: Variant) -> Texture2D:
 	if item == null or item.definition == null or item.definition.icon == null:
@@ -68,6 +68,7 @@ static func empty_slot_hint(key: String) -> String:
 		"trinket": return "Headgear"
 		"charm": return "Ring / Charm"
 		"companion": return "Familiar"
+		"hook": return "Moonrose Hook · Bound"
 		"sword": return "Weapon"
 		_: return key.capitalize()
 
@@ -109,6 +110,9 @@ func refresh() -> void:
 		button.tooltip_text = empty_slot_hint(key) if item==null else ""
 		button.disabled = item == null
 		button.modulate = Color.WHITE
+		if key=="hook":
+			button.modulate=inventory.hook_finish_color()
+			button.tooltip_text="BOUND · "+inventory.hook_finish_name()+" · Click to change finish"
 		SLOT_FRAME.bind(button,"PrismaticSlot",Rect2(Vector2(2,2),button.size-Vector2(4,4)),item)
 		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE if item==null else Color.WHITE.lerp(item.quality_color(),0.20)))
 		# Full item details use the HUD's cursor-following tooltip. Prevent a
@@ -152,6 +156,13 @@ func _on_slot_input(event: InputEvent,slot: String) -> void:
 	var item: GhostItemInstance = inventory.get_equipped(slot)
 	if item == null:
 		return
+	if slot=="hook":
+		if event.ctrl_pressed:
+			equipment_action_failed.emit("MOONROSE HOOK IS PERMANENTLY BOUND")
+		elif not inventory.select_hook_finish(posmod(int(inventory.hook_finish)+1,inventory.HOOK_FINISH_NAMES.size())):
+			equipment_action_failed.emit(inventory.last_add_failure)
+		(slots.get_node("Hook") as Control).accept_event()
+		return
 	if event.ctrl_pressed:
 		if not inventory.unequip(slot):
 			equipment_action_failed.emit(inventory.last_add_failure)
@@ -163,6 +174,10 @@ func _on_slot_hovered(slot: String) -> void:
 	if inventory == null:
 		return
 	var item: Variant = inventory.get_equipped(slot)
+	if slot=="hook":
+		# Native tooltip explains bound state and live finish control.
+		item_hover_cleared.emit()
+		return
 	if item != null:
 		item_hovered.emit(item, null)
 	else:

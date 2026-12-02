@@ -135,6 +135,7 @@ func _can_see(girl: CharacterBody2D) -> bool:
 
 func _process(delta: float) -> void:
     clock += delta
+    preload("res://scripts/combat/status_veil.gd").sync(self,{"burning":elemental_burn!=null and health>0.0,"staggered":stagger>0.0 and health>0.0},59.0,26.0)
     queue_redraw()
 
 func spell_aim_point() -> Vector2:

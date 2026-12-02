@@ -174,6 +174,7 @@ func _physics_process(delta: float) -> void:
 		velocity=Vector2.ZERO
 		return
 	age+=delta
+	preload("res://scripts/combat/status_veil.gd").sync(self,{"staggered":mode==STAGGER and not dead},155.0,44.0)
 	flash=maxf(0.0,flash-delta)
 	release_left=maxf(0.0,release_left-delta)
 	hook_cooldown=maxf(0.0,hook_cooldown-delta)
@@ -440,7 +441,7 @@ func _draw() -> void:
 	var tex: Texture2D = ART[boss_id]
 	var bob: float = sin(age*3.0)*(3.0 if boss_id=="astral" else 1.2)
 	var lean: float = direction.x*(9.0 if boss_id=="gravebound" and mode==TELL else (4.0 if mode==TELL else 1.5))
-	var tint: Color = Color.WHITE.lerp(ink,0.55) if flash>0.0 else Color.WHITE
+	var tint: Color = Color.WHITE.lerp(ink,0.55) if flash>0.0 else (Color(0.63,0.83,1.0) if frost_left>0.0 else Color.WHITE)
 	var stride: float = sin(age*15.0)*3.0 if mode==CHARGE else 0.0
 	var bounds: Rect2=Rect2(-92+lean,-188+bob+stride,184,188) if boss_id=="gravebound" else Rect2(-78+lean,-160+bob+stride,156,160)
 	draw_texture_rect(tex,bounds,false,tint)
