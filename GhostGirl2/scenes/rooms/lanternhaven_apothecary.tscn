@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" path="res://assets/world/residents/mirelle_side_v318.svg" id="side"]
 [ext_resource type="Texture2D" path="res://assets/world/residents/mirelle_back_v318.svg" id="back"]
 
+[ext_resource type="Script" path="res://scripts/town_workstation_v321.gd" id="work"]
+
 [sub_resource type="CapsuleShape2D" id="feet"]
 radius = 13.0
 height = 30.0
@@ -120,3 +122,10 @@ offset = Vector2(0, -58)
 [node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Mirelle"]
 position = Vector2(0, -8)
 shape = SubResource("feet")
+
+[node name="WorkActivityV340" type="Node2D" parent="Gameplay"]
+position = Vector2(230, 430)
+script = ExtResource("work")
+kind = "relic"
+resident_path = NodePath("../ResidentsV317/Mirelle")
+work_stop = 0

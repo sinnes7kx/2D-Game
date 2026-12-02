@@ -310,6 +310,9 @@ const MIRROR_ANSWERS = [2, 0, 3]
 @onready var reticle = $MouseThrowAim
 @onready var inventory = $Inventory
 
+const VILLAGE_SCHEDULE_V340 = preload("res://scripts/world/village_schedule_v340.gd")
+var village_clock_v340: float = 180.0
+var village_phase_v340: int = 1
 var room: String = "lanternhaven"
 var portals: Dictionary = {}
 var puzzle_tokens: Dictionary = {}
@@ -453,6 +456,7 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	_apply_village_schedule_v340(true)
 	var river: Node = room_view.get_node_or_null("Gameplay/CreativeRiver")
 	if river != null:
 		river.call("bind_inventory", inventory)
@@ -755,6 +759,7 @@ func _has_weight(plate: Node2D, candidates: Array) -> bool:
 	return false
 
 func _process(_delta: float) -> void:
+	_tick_village_schedule_v340(_delta)
 	_tick_room_warm(_delta)
 	current_target = _choose_target()
 	if current_target == null or current_target.is_in_group("quiet_world_detail"):
@@ -1790,7 +1795,7 @@ func can_access_vesper_market_v323(traveling: bool = false) -> bool:
 		return false
 	var path := "Gameplay/TravelingVisitors/Sable" if traveling else "Gameplay/ResidentsV317/Vesper"
 	var merchant: Node2D = room_view.get_node_or_null(path) as Node2D
-	return merchant != null and (not traveling or bool(merchant.call("is_visiting"))) and merchant.global_position.distance_to(player.global_position) <= 115.0
+	return merchant != null and merchant.is_visible_in_tree() and merchant.is_in_group("interactable") and (not traveling or bool(merchant.call("is_visiting"))) and merchant.global_position.distance_to(player.global_position) <= 115.0
 
 func _open_vesper_market_v323(traveling: bool = false) -> void:
 	if not can_access_vesper_market_v323(traveling):
@@ -1839,3 +1844,32 @@ func record_foundry_guardian_v340(enemy: Node) -> bool:
 		seal.call("restore_from_inventory", inventory)
 	ui.show_pickup("THE ASHEN GUARDIAN FALLS · THE FOUNDRY SEAL CAN NOW OPEN", Color("e6ccac"))
 	return true
+
+func _tick_village_schedule_v340(delta: float) -> void:
+	if not is_instance_valid(ui) or ui.is_menu_open():
+		return
+	village_clock_v340 = fposmod(village_clock_v340 + maxf(delta, 0.0), VILLAGE_SCHEDULE_V340.PHASE_SECONDS * 4.0)
+	var next: int = VILLAGE_SCHEDULE_V340.phase_at(village_clock_v340)
+	if next != village_phase_v340:
+		village_phase_v340 = next
+		_apply_village_schedule_v340(false)
+	elif room == "lanternhaven" or room.begins_with("lanternhaven_"):
+		# Deferred changes complete when the player leaves conversation range.
+		_apply_village_schedule_v340(false)
+
+func _apply_village_schedule_v340(immediate: bool) -> void:
+	if not is_instance_valid(room_view):
+		return
+	var residents: Node = room_view.get_node_or_null("Gameplay/ResidentsV317")
+	if residents == null:
+		return
+	for resident in residents.get_children():
+		if resident.has_method("set_scheduled_presence_v340"):
+			resident.call("set_scheduled_presence_v340", VILLAGE_SCHEDULE_V340.present(str(resident.get("resident_name")), room, village_phase_v340), immediate)
+
+func village_notice_v340() -> String:
+	var entries: PackedStringArray = []
+	for resident in VILLAGE_SCHEDULE_V340.LOCATIONS:
+		var destination: String = VILLAGE_SCHEDULE_V340.location_for(resident, village_phase_v340)
+		entries.append("%s: %s" % [resident, str(ROOM_TITLES.get(destination, destination)).capitalize()])
+	return str(VILLAGE_SCHEDULE_V340.PHASE_NAMES[village_phase_v340]) + " · " + " / ".join(entries)

@@ -43,6 +43,7 @@ func _verify() -> void:
 	_test_materials_v340()
 	_test_guardian_v340()
 	_test_neighborhood_v340()
+	_test_schedule_v340()
 	_test_recipes_v340()
 	_test_depths_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
@@ -190,3 +191,15 @@ func _test_neighborhood_v340() -> void:
 		assert(SCORE.track_for(id) == "town")
 		room.free()
 	town.free()
+
+func _test_schedule_v340() -> void:
+	var schedule = preload("res://scripts/world/village_schedule_v340.gd")
+	assert(schedule.phase_at(0.0) == 0 and schedule.phase_at(180.0) == 1 and schedule.phase_at(720.0) == 0)
+	for phase in range(4):
+		for resident in schedule.LOCATIONS:
+			var count: int = 0
+			for id in ["lanternhaven", "lanternhaven_east_house", "lanternhaven_west_workshop", "lanternhaven_merchant_home", "lanternhaven_fletcher_lodge", "lanternhaven_apothecary"]:
+				if schedule.present(resident, id, phase):
+					count += 1
+			assert(count == 1)
+	assert(schedule.present("Sable", "lanternhaven", 1))
