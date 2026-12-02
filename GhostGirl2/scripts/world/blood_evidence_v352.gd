@@ -3,6 +3,8 @@ extends Node2D
 var heading: Vector2 = Vector2.RIGHT
 var age: float = 0.0
 var noticed: Dictionary = {}
+var trail_id: int = -1
+var sequence: int = 0
 func _ready() -> void:
 	add_to_group("blood_evidence_v352")
 	z_index = -1

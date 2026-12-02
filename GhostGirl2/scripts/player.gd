@@ -2737,6 +2737,12 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			broken_attempts += 1
 			if broken_attempts >= 2:
 				break
+	if not struck_world:
+		var secret_ray := PhysicsRayQueryParameters2D.create(global_position, global_position + attack_direction * reach, 2, [get_rid()])
+		var secret_contact: Dictionary = get_world_2d().direct_space_state.intersect_ray(secret_ray)
+		var secret_body: Object = secret_contact.get("collider")
+		if is_instance_valid(secret_body) and secret_body.has_method("on_melee_contact_v353"):
+			struck_world = bool(secret_body.call("on_melee_contact_v353", heavy_attack, power))
 	if not struck and not struck_world and not jump_attack_active:
 		var wall_ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -18), global_position + Vector2(0, -18) + attack_direction * reach)
 		wall_ray.collision_mask = 2

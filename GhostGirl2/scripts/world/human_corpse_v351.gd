@@ -107,4 +107,6 @@ func _leave_blood_v352() -> void:
 	root.add_child(stain)
 	stain.global_position = global_position
 	stain.heading = direction
+	stain.set("trail_id", get_instance_id())
+	stain.set("sequence", 18 - blood_budget_v352)
 	root.call("track_room_effect", stain)

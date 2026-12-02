@@ -162,3 +162,23 @@ opened = false
 
 [node name="From_kingdom_queens_reliquary" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(1510, 820)
+
+[node name="catacomb_ashen_entry" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(640, 860)
+script = ExtResource("portal")
+destination = "catacomb_ashen_entry"
+interaction_name = "Enter the Ashen Catacombs"
+opened = true
+
+[node name="From_catacomb_ashen_entry" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(640, 750)
+
+[node name="catacomb_ashen_sanctum" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(950, 860)
+script = ExtResource("portal")
+destination = "catacomb_ashen_sanctum"
+interaction_name = "Last Warden's shortcut"
+opened = false
+
+[node name="From_catacomb_ashen_sanctum" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(950, 750)

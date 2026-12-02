@@ -85,7 +85,7 @@ func _cast(new_mode: int) -> bool:
 		var collider: Object = hit.get("collider")
 		if _blocked(collider as Node):
 			return false
-		if not collider is RigidBody2D and not (collider is CharacterBody2D and ((collider as Node).is_in_group("enemies") or (collider as Node).is_in_group("human_corpse_v351"))):
+		if not collider is RigidBody2D and not (collider is CharacterBody2D and ((collider as Node).is_in_group("enemies") or (collider as Node).is_in_group("human_corpse_v351"))) and not (collider is Node2D and (collider as Node).is_in_group("hook_switch")):
 			return false
 		picked = collider as Node2D
 		if picked.is_in_group("carryable") and bool(picked.get("held")):

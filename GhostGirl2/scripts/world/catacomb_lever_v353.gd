@@ -1,0 +1,25 @@
+@tool
+extends StaticBody2D
+@export var target_path: NodePath
+var pulled: bool = false
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 0
+	if not Engine.is_editor_hint():
+		add_to_group("hook_switch")
+func on_hook_latched() -> void:
+	var target: Node = get_node_or_null(target_path)
+	if target == null:
+		return
+	if target.has_method("pull_open_v353"):
+		pulled = bool(target.call("pull_open_v353")) or pulled
+	elif target.has_method("trigger_v353"):
+		pulled = bool(target.call("trigger_v353")) or pulled
+	queue_redraw()
+func hook_prompt() -> String:
+	return "PULL THE RUSTED LEVER"
+func _draw() -> void:
+	draw_circle(Vector2.ZERO,17.0,Color("3c3033"))
+	draw_circle(Vector2.ZERO,13.0,Color("927660"),false,3.0,true)
+	draw_line(Vector2.ZERO,Vector2(12,-18) if pulled else Vector2(-12,-18),Color("b8a18a"),5.0,true)
+	draw_circle(Vector2(12,-18) if pulled else Vector2(-12,-18),5.0,Color("d1aa80"))
