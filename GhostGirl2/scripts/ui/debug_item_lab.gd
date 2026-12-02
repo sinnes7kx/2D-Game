@@ -16,6 +16,7 @@ var original_sample: GhostItemInstance
 var candidate_sample: GhostItemInstance
 const COLOR_NAMES: Array[String]=["White","Crimson","Amber","Gold","Green","Jade","Cyan","Blue","Violet","Orchid","Rose","Silver"]
 var editing_item: GhostItemInstance
+var palette_only_v329: bool=false
 var color_fields: Array[OptionButton]=[]
 var use_custom: CheckButton
 var border_mode: OptionButton
@@ -152,6 +153,9 @@ func _ready() -> void:
 	confirmed.connect(_spawn)
 
 func open_lab(source: Node) -> void:
+	palette_only_v329=false
+	if is_instance_valid(border_mode):
+		border_mode.show()
 	if not OS.is_debug_build() or source==null:
 		return
 	inventory=source
@@ -217,11 +221,13 @@ func _selected_code() -> String:
 		result+=ROLL.DIGITS.substr(clampi(field.selected,0,11),1)
 	return result
 
-func open_editor(source: Node,item: GhostItemInstance) -> void:
+func open_editor(source: Node,item: GhostItemInstance,palette_only: bool=false) -> void:
 	if not OS.is_debug_build() or source==null or item==null or item.get_slot()=="none":
 		return
 	inventory=source
 	editing_item=item
+	palette_only_v329=palette_only
+	border_mode.visible=not palette_only
 	spawn_options.hide()
 	warning.hide()
 	ok_button_text="Apply preview"
@@ -281,7 +287,10 @@ func _refresh_preview() -> void:
 		original_sample=source.debug_preview_copy()
 		candidate_sample=source.debug_preview_copy()
 		preview_source_key=source_key
-	candidate_sample.set_debug_palette_preview(_selected_code(),border_mode.selected-1)
+	if palette_only_v329:
+		candidate_sample.set_admin_palette_v329(_selected_code())
+	else:
+		candidate_sample.set_debug_palette_preview(_selected_code(),border_mode.selected-1)
 	original_view.call("show_sample",original_sample,"CURRENT" if editing_item!=null else "SAMPLE")
 	candidate_view.call("show_sample",candidate_sample,"PREVIEW")
 
@@ -294,7 +303,8 @@ func _spawn() -> void:
 		if not (inventory.contents.has(editing_item) or inventory.vault.has(editing_item)):
 			status.text="Item is no longer owned."
 			return
-		if editing_item.set_debug_palette_preview(code,tier):
+		var applied: bool=editing_item.set_admin_palette_v329(code) if palette_only_v329 else editing_item.set_debug_palette_preview(code,tier)
+		if applied:
 			palette_applied.emit(editing_item)
 			hide()
 		return

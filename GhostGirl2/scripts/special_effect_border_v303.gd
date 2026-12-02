@@ -47,7 +47,7 @@ func bind(item: Variant,active: bool) -> void:
 	var tier: int=item.visual_border_tier()
 	_prismatic=tier==2
 	_special=tier>=1
-	_active=_special or item.has_debug_palette_preview()
+	_active=_special or (item.has_debug_palette_preview() and item.debug_border_tier>=0) or (OS.is_debug_build() and item.debug_lens_border_v329>=0)
 	# Ordinary items retain the original painted style, with no animated trim.
 	if _active:
 		if _frame==null:

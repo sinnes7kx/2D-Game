@@ -59,6 +59,12 @@ func set_item(value: GhostItemInstance) -> void:
 			if item.debug_glow_motif >= 0:
 				look["glow_motif"] = item.debug_glow_motif
 		look.merge(item.effect_palette_motion(), true)
+		if OS.is_debug_build() and item.debug_color_mode>=0:
+			look["color_mode"]=item.debug_color_mode
+		if OS.is_debug_build() and item.debug_effect_category_v329>=0:
+			look["special_effect"]=item.visual_effect_category()
+			look["glow_motif"]=maxi(0,item.visual_effect_category()-1)
+			look["particle_tier"]=2 if item.visual_effect_category()>0 else 0
 	profiles.clear()
 	for hand in range(2):
 		profiles.append(ART.weapon_profile(look, str(item.definition.item_id), hand) if item != null and item.definition != null else {})

@@ -39,7 +39,7 @@ static func valid_code(value: String) -> bool:
 	return "9753210".contains(value.substr(0,1)) and "953210-".contains(value.substr(1,1)) and "9753210".contains(value.substr(2,1)) and "975320-".contains(value.substr(3,1)) and "9730-".contains(value.substr(4,1))
 
 static func debug_active(item: Variant) -> bool:
-	return OS.is_debug_build() and (item.has_debug_chrome_preview() or item.debug_visual_override >= 0 or item.debug_mythic_variant >= 0 or item.debug_collector_tier >= 0 or item.debug_color_mode >= 0 or item.debug_glow_motif >= 0 or item.debug_surface_mode >= 0 or item.debug_forge_guard >= 0 or item.debug_forge_grip >= 0)
+	return OS.is_debug_build() and (item.has_debug_chrome_preview() or item.has_debug_palette_preview() or item.debug_effect_category_v329>=0 or item.debug_lens_border_v329>=0 or item.debug_visual_override >= 0 or item.debug_mythic_variant >= 0 or item.debug_collector_tier >= 0 or item.debug_color_mode >= 0 or item.debug_glow_motif >= 0 or item.debug_surface_mode >= 0 or item.debug_forge_guard >= 0 or item.debug_forge_grip >= 0)
 
 static func breakdown(code: String) -> String:
 	if not valid_code(code):

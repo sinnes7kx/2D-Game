@@ -38,6 +38,8 @@ static func normalized_glow_level(level: int) -> int:
 static func effect_scale(item: GhostItemInstance) -> float:
 	if item==null:
 		return 0.0
+	if OS.is_debug_build() and item.debug_effect_category_v329>=0:
+		return 0.70 if item.debug_effect_category_v329>0 else 0.0
 	return 0.70 if item.has_special_effect() or item.rainbow_skin or (OS.is_debug_build() and (item.debug_visual_override>0 or item.debug_collector_tier>=3 or (item.has_debug_palette_preview() and item.debug_border_tier>0))) else 0.0
 
 static func opacity(item: GhostItemInstance, _natural_opacity: float = 0.20) -> float:
