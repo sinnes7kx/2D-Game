@@ -24,6 +24,10 @@ var fallback_music_gain: float=0.0
 var using_fallback_score: bool=false
 
 static func bed_kind(key: String) -> String:
+	if key == "haven_cistern":
+		return "flooded"
+	if key.begins_with("haven_"):
+		return "crypt"
 	if key in ["silverglass_conservatory","moonlace_terrace"]:
 		return "flooded"
 	if key in ["veiled_rose_gardens","thornwake_cemetery"]:

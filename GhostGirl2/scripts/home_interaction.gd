@@ -1,6 +1,6 @@
 extends Node2D
 ## Invisible, editor-positioned interaction anchors over the existing paintings.
-## No new loot, item ownership, save state or permanent HUD markers.
+## Services use the inventory transaction API; no independent save files.
 @export_enum("inspect", "rest", "hearth", "forge", "materials", "salvage", "cache", "ash_trade", "ledger") var action: String = "inspect"
 @export var prompt: String = "Examine"
 @export var description: String = ""

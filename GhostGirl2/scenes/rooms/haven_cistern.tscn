@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/expansion_v340/haven_cistern.svg" id="bg"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home"]
+[ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="enemy"]
+[ext_resource type="Resource" path="res://items/moon_gem.tres" id="loot"]
+[ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
+[ext_resource type="Resource" path="res://items/blackbrick_reliquary.tres" id="relic"]
+[ext_resource type="Script" path="res://scripts/world_puzzle_v202.gd" id="puzzle"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_resonant_bellstone.png" id="bell"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer.png" id="closed"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="open"]
+[ext_resource type="Script" path="res://scripts/lantern_shrine.gd" id="shrine"]
+
+[node name="haven_cistern" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+texture = ExtResource("bg")
+centered = false
+z_index = -50
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(220, 520)
+
+[node name="From_haven_undercroft" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(220, 520)
+
+[node name="From_haven_buried_chapel" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1580, 520)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Boundary" type="CollisionPolygon2D" parent="Collisions/Walls"]
+build_mode = 1
+polygon = PackedVector2Array(65, 370, 1735, 370, 1735, 940, 65, 940)
+
+[node name="Gameplay" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Portals" type="Node2D" parent="Gameplay"]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="Enemies" type="Node2D" parent="Gameplay"]
+
+[node name="TreasureChests" type="Node2D" parent="Gameplay"]
+
+[node name="RestShrines" type="Node2D" parent="Gameplay"]
+
+[node name="V202WorldPuzzles" type="Node2D" parent="Gameplay"]
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="haven_undercroft" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(110, 520)
+script = ExtResource("portal")
+destination = "haven_undercroft"
+interaction_name = "Return"
+opened = true
+
+[node name="haven_buried_chapel" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1690, 520)
+script = ExtResource("portal")
+destination = "haven_buried_chapel"
+interaction_name = "Continue deeper"
+opened = true
+
+[node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(710, 590)
+archetype = "warder"
+maximum_health = 40.0
+notice_range = 310.0
+move_speed = 70.0
+windup_duration = 0.9
+strike_damage = 7.0
+is_elite = false
+loot_template = ExtResource("loot")
+loot_seed = 340110
+loot_quality = "random"
+
+[node name="Encounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1260, 490)
+archetype = "occultist"
+maximum_health = 44.0
+notice_range = 310.0
+move_speed = 70.0
+windup_duration = 0.9
+strike_damage = 7.0
+is_elite = false
+loot_template = ExtResource("loot")
+loot_seed = 340111
+loot_quality = "random"
+
+[node name="Encounter2" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1500, 690)
+archetype = "mourner"
+maximum_health = 32.0
+notice_range = 310.0
+move_speed = 70.0
+windup_duration = 0.9
+strike_damage = 7.0
+is_elite = false
+loot_template = ExtResource("loot")
+loot_seed = 340112
+loot_quality = "random"
+
+[node name="MaterialCache" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(1330, 845)
+script = ExtResource("home")
+action = "cache"
+prompt = "Recover buried crafting materials"
+cache_key = "v340_cistern_ash"
+
+[node name="CacheArt" type="Sprite2D" parent="Gameplay/HomeInteractions/MaterialCache"]
+texture = ExtResource("closed")
+scale = Vector2(0.65, 0.65)
+offset = Vector2(0, -28)
+
+[node name="HiddenCoffer" parent="Gameplay/TreasureChests" instance=ExtResource("chest")]
+position = Vector2(1570, 860)
+visible = false
+chest_id = "haven_cistern_coffer_v340"
+loot_data = ExtResource("relic")
+loot_seed = 340301
+guaranteed_quality = "magic"
+closed_art = ExtResource("closed")
+opened_art = ExtResource("open")
+
+[node name="Seal" type="Node2D" parent="Gameplay/V202WorldPuzzles"]
+position = Vector2(1530, 390)
+script = ExtResource("puzzle")
+puzzle_kind = "bell_stone"
+discovery_id = "haven_cistern_seal_v340"
+reward_chest_path = NodePath("../../TreasureChests/HiddenCoffer")
+puzzle_art = ExtResource("bell")

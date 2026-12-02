@@ -7,6 +7,10 @@ const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 
 const RELIQUARY_ART=preload("res://scripts/world/reliquary_painting.gd")
 const ROOMS = {
+	"haven_undercroft": "res://scenes/rooms/haven_undercroft.tscn",
+	"haven_cistern": "res://scenes/rooms/haven_cistern.tscn",
+	"haven_buried_chapel": "res://scenes/rooms/haven_buried_chapel.tscn",
+	"haven_ancient_forge": "res://scenes/rooms/haven_ancient_forge.tscn",
 	"drowned_rose_reliquary": "res://scenes/rooms/drowned_rose_reliquary.tscn",
 	"colosseum": "res://scenes/rooms/colosseum.tscn",
 	"sepulchre_ossuary": "res://scenes/rooms/sepulchre_ossuary.tscn",
@@ -249,6 +253,10 @@ const ROOM_TITLES = {
 	"lanternhaven_merchant_home": "LANTERNHAVEN · VESPER’S HOUSE",
 	"lanternhaven_east_loft": "HOME · BEDROOM",
 	"lanternhaven_east_cellar": "HOME · CELLAR",
+	"haven_undercroft": "THE FORGOTTEN UNDERCROFT",
+	"haven_cistern": "THE DROWNED CISTERN",
+	"haven_buried_chapel": "THE BURIED CHAPEL",
+	"haven_ancient_forge": "THE ASHEN FOUNDRY",
 	"westwood_road": "WESTWOOD ROAD · THE HOLLOW PINES",
 	"alderfall_brook": "ALDERFALL BROOK · THE MISSING CROSSING",
 	"willowfen_marsh": "WILLOWFEN MARSH",
@@ -695,6 +703,8 @@ func refresh_vigil_hud() -> void:
 		ui.call("set_bellglass_status", room == "hollow_veil_moor", inventory.has_collected("v132_moor_warden_defeated"), echo_count)
 
 func _portal_unlocked(destination: String) -> bool:
+	if room == "lanternhaven_east_cellar" and destination == "haven_undercroft":
+		return inventory.has_collected("v340_cellar_passage")
 	if destination=="drowned_rose_reliquary":
 		return RELIQUARY_ART.available()
 	match room:
@@ -798,6 +808,8 @@ func _process(_delta: float) -> void:
 			ui.set_prompt("E  DESCEND")
 		elif room == "garden" and str(current_target.get("destination")) == "chapel" and not garden_key_used:
 			ui.set_prompt("E  USE KEY" if inventory.has_item("moon_rose_key") else "")
+		elif room == "lanternhaven_east_cellar" and str(current_target.get("destination")) == "haven_undercroft":
+			ui.set_prompt("E  DESCEND" if _portal_unlocked("haven_undercroft") else "SEALED PASSAGE · TRY THE OLD BELL")
 		else:
 			ui.set_prompt("E  " + str(current_target.get("interaction_name")).to_upper() if bool(current_target.get("opened")) else "")
 	elif current_target.is_in_group("v182_exhibition"):
@@ -932,7 +944,7 @@ func interact() -> void:
 			ui.call("show_town_remark",str(target.get("resident_name")),remark)
 		return
 	if target.is_in_group("home_interaction"):
-		if not room.begins_with("lanternhaven_") or not room_view.is_ancestor_of(target):
+		if not (room.begins_with("lanternhaven_") or room.begins_with("haven_")) or not room_view.is_ancestor_of(target):
 			return
 		if str(target.get("action")) == "forge" and room == "lanternhaven_west_workshop":
 			ui.show_pickup(str(target.call("use_forge_v334", inventory)), Color("e6ccac"))
@@ -1083,6 +1095,8 @@ func interact() -> void:
 				target.set("opened", true)
 				ui.show_pickup("THE CHAPEL GATE IS OPEN")
 			return
+		if destination == "haven_undercroft" and room == "lanternhaven_east_cellar":
+			target.set("opened", _portal_unlocked(destination))
 		if bool(target.get("opened")):
 			_enter_room(destination)
 		return

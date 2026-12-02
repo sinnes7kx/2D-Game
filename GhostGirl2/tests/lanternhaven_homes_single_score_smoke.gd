@@ -41,6 +41,7 @@ func _initialize() -> void:
 func _verify() -> void:
 	_test_forge()
 	_test_materials_v340()
+	_test_depths_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
 	assert(impact.loop_mode == AudioStreamWAV.LOOP_DISABLED and impact.get_length() > 0.25 and impact.get_length() < 0.4)
 	SETTINGS.loaded=true
@@ -122,3 +123,22 @@ func _test_materials_v340() -> void:
 	var saved: Dictionary = inv._build_save_data()
 	assert(saved["iron_v340"] == 2 and saved["ash_v340"] == 1)
 	inv.free()
+
+func _test_depths_v340() -> void:
+	var ids: Array[String] = ["lanternhaven_east_cellar", "haven_undercroft", "haven_cistern", "haven_buried_chapel", "haven_ancient_forge"]
+	var textures: Dictionary = {}
+	for i in range(1, ids.size()):
+		var id: String = ids[i]
+		var view: Node2D = load(GAME.ROOMS[id]).instantiate()
+		assert(SCORE.track_for(id) == "depths")
+		assert(view.has_node("SpawnPoints/From_" + ids[i-1]))
+		assert(view.has_node("Gameplay/Portals/" + ids[i-1]))
+		if i + 1 < ids.size():
+			assert(view.has_node("SpawnPoints/From_" + ids[i+1]))
+			assert(view.has_node("Gameplay/Portals/" + ids[i+1]))
+		assert(view.get_node("Gameplay/Enemies").get_child_count() == 3)
+		var art: Sprite2D = view.get_node("PaintedRoom")
+		assert(art.texture.get_size() == Vector2(1800, 1000))
+		textures[art.texture.resource_path] = true
+		view.free()
+	assert(textures.size() == 4)

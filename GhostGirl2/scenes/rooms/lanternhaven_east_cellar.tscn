@@ -5,6 +5,9 @@
 [ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home_interaction"]
 [ext_resource type="Script" path="res://scripts/town_stash_v193.gd" id="stash"]
 
+[ext_resource type="Script" path="res://scripts/world_puzzle_v202.gd" id="passage_puzzle"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_resonant_bellstone.png" id="bell_art"]
+
 [node name="EastCellar" type="Node2D"]
 y_sort_enabled = true
 
@@ -87,3 +90,22 @@ script = ExtResource("home_interaction")
 action = "cache"
 prompt = "Search old iron crate"
 cache_key = "v340_cellar_iron"
+
+[node name="haven_undercroft" type="Node2D" parent="Portals"]
+position = Vector2(1020, 545)
+script = ExtResource("portal")
+destination = "haven_undercroft"
+interaction_name = "Descend beneath Lanternhaven"
+opened = false
+
+[node name="From_haven_undercroft" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(900, 545)
+
+[node name="V202WorldPuzzles" type="Node2D" parent="Gameplay"]
+
+[node name="OldBell" type="Node2D" parent="Gameplay/V202WorldPuzzles"]
+position = Vector2(960, 450)
+script = ExtResource("passage_puzzle")
+puzzle_kind = "bell_stone"
+discovery_id = "v340_cellar_passage"
+puzzle_art = ExtResource("bell_art")

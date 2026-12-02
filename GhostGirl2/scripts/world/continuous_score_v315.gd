@@ -23,6 +23,8 @@ static func is_town(key: String) -> bool:
 	return key=="lanternhaven" or key.begins_with("lanternhaven_")
 
 static func track_for(key: String) -> String:
+	if key.begins_with("haven_"):
+		return "depths"
 	if is_town(key):
 		return "town"
 	if key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","willowfen_marsh","starless_orchard","alderfall_brook","briarbound_sanctuary"]:
