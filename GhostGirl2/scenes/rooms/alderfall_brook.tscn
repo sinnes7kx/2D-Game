@@ -238,6 +238,7 @@ shape = SubResource("r8")
 position = Vector2(1118, 900)
 script = ExtResource("tree")
 fall_length = 250.0
+fall_reach_multiplier = 1.0
 shape_seed = 10
 painted_tree = ExtResource("pine")
 z_index = 10

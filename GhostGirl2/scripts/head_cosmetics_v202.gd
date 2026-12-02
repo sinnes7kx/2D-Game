@@ -292,21 +292,16 @@ func _head_layout(face: String) -> Dictionary:
     var roots: PackedVector2Array = horn_anchors.frame_roots(sprite,actual)
     return {"center":HORN_ANCHORS.head_center(roots,sprite),"width":HORN_ANCHORS.crown_width(roots),"face":actual,"transform":HORN_ANCHORS.accessory_transform(sprite,self)}
 
-func _draw_halo(color: Color, face: String, item: GhostItemInstance, crown: bool) -> void:
-    var layout: Dictionary = _head_layout(face)
-    if layout.is_empty():
-        return
-    draw_set_transform_matrix(layout["transform"])
-    var center: Vector2 = layout["center"]-Vector2(0,HORN_ANCHORS.halo_lift(crown,false))
-    if item.has_special_effect() or item.has_debug_palette_preview():
-        color=EYE_RNG.sample_palette(item.glow_gradient_colors(),0.5+0.5*sin(phase*0.25))
-    var shimmer: float = 0.73+0.14*sin(phase*2.0)
-    # Retain the original round crescent; keep its decoration on the same ring.
-    draw_arc(center,17.0,-PI,PI,32,Color(color.r,color.g,color.b,0.13*shimmer),4.0,true)
-    draw_arc(center,17.0,-PI,PI,32,Color(color.r,color.g,color.b,0.90*shimmer),1.7,true)
-    draw_line(center+Vector2(-4,-16),center+Vector2(4,-16),Color("fff5df"),1.0,true)
-    _draw_halo_fx(item,center,Vector2(17,17))
-    draw_set_transform_matrix(Transform2D.IDENTITY)
+# Keep both old and new halo slots on the same horizontal ring renderer.
+# The center follows the measured head, but the world-facing plane does not
+# inherit a roll from a lean, dodge or equipment preview transform.
+static func level_halo_transform(layer: Transform2D,art: Transform2D,center: Vector2) -> Transform2D:
+	var world: Transform2D=layer*art
+	var size_scale: float=maxf(0.001,sqrt(absf(world.determinant())))
+	return layer.affine_inverse()*Transform2D(Vector2(size_scale,0),Vector2(0,size_scale),world*center)
+
+func _draw_halo(_color: Color, face: String, item: GhostItemInstance, crown: bool) -> void:
+    _draw_seeded_halo(item,face,crown,false)
 
 func _draw_horns(color: Color, face: String) -> void:
     var sprite: AnimatedSprite2D = _body_sprite()
@@ -422,8 +417,9 @@ func _draw_seeded_halo(item: GhostItemInstance, face: String, crown: bool, horns
         halo_key = key
         var palette: Array[Color] = item.glow_gradient_colors() if item.has_special_effect() or item.has_debug_palette_preview() else EYE_RNG.gradient_for_channel(item.cosmetic_uid, item.visual_seed(), "accessory-halo-v232", item.gradient_version)
         halo_look = {"kind": halo_variant(item.visual_seed()), "metal": EYE_RNG.sample_palette(palette, 0.25).lerp(Color("b8a8b9"), 0.52), "edge": EYE_RNG.sample_palette(palette, 0.72).lerp(Color("f4e5df"), 0.48)}
-    draw_set_transform_matrix(layout["transform"])
-    var center: Vector2 = layout["center"]-Vector2(0,HORN_ANCHORS.halo_lift(crown,horns))
+    var head_center: Vector2=layout["center"]-Vector2(0,HORN_ANCHORS.halo_lift(crown,horns))
+    draw_set_transform_matrix(level_halo_transform(global_transform,layout["transform"],head_center))
+    var center: Vector2=Vector2.ZERO
     var metal: Color = halo_look["metal"]
     var edge: Color = halo_look["edge"]
     var kind: int = int(halo_look["kind"])

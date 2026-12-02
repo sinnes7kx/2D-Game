@@ -781,6 +781,16 @@ static func guard_clip(idle_prefix: String, eight: String, cardinal: String, fra
 	var prefix: String = idle_prefix.trim_suffix("idle_")
 	if prefix=="throw_empty_":
 		prefix="" # The thrown weapon remains absent during the guard.
+	# Southern diagonals used backwards dodge frames as a temporary guard.
+	# Use the actual front brace and matching wrist guides until a dedicated
+	# diagonal row is authored. The attack/parry heading itself stays eight-way.
+	if frames!=null and eight in ["front_left","front_right"]:
+		var diagonal: String=prefix+"parry_"+eight
+		var south: String=prefix+"parry_front"
+		if frames.has_animation(diagonal) and frames.get_frame_count(diagonal)==8 and not bool(frames.get_meta("reused_guard_"+diagonal,false)):
+			return diagonal
+		if frames.has_animation(south) and frames.get_frame_count(south)==8:
+			return south
 	for face in [eight,cardinal]:
 		var clip: String = prefix+"parry_"+face
 		if frames!=null and frames.has_animation(clip) and frames.get_frame_count(clip)==8:

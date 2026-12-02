@@ -32,24 +32,25 @@ func _display_icon(item: Variant) -> Texture2D:
 
 func _ready() -> void:
 	UI.apply(self)
-	add_theme_stylebox_override("panel",MATERIAL.plate(Color("17111b"),Color("947650"),8,false))
+	var panel_ink: StyleBoxFlat=StyleBoxFlat.new()
+	panel_ink.bg_color=Color("151218f5")
+	panel_ink.border_color=Color("574a43")
+	panel_ink.set_border_width_all(1)
+	panel_ink.set_corner_radius_all(3)
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		panel_ink.set_content_margin(side,8.0)
+	add_theme_stylebox_override("panel",panel_ink)
 	UI.title($Layout/Title)
-	$Layout/Title.add_theme_font_size_override("font_size",17)
-	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()
-	trim.name = "GothicEngraving"
-	trim.top_level = true
-	add_child(trim)
-	trim.global_position = global_position
-	trim.size = size
-	resized.connect(func() -> void: trim.size = size)
-	item_rect_changed.connect(func() -> void: trim.global_position = global_position)
+	$Layout/Title.add_theme_font_size_override("font_size",15)
+	# Minimal quiet equipment surface: no extra decorative frame overlay.
+
 	visible = false
 	_install_live_preview()
 	_install_stats_toggle()
 	visibility_changed.connect(_close_auxiliary_if_hidden)
 	for i in range(SLOT_NAMES.size()):
 		var button: Button = slots.get_node(SLOT_NAMES[i].capitalize()) as Button
-		button.add_theme_stylebox_override("normal",MATERIAL.slot_style())
+		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE,2.0))
 		button.add_theme_stylebox_override("hover",MATERIAL.slot_style(Color("f3d9b8")))
 		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("d5b79b")))
 		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("a59a98")))
@@ -130,7 +131,7 @@ func refresh() -> void:
 			button.modulate=inventory.hook_finish_color()
 			button.tooltip_text="BOUND · "+inventory.hook_finish_name()+" · Click to change finish"
 		SLOT_FRAME.bind(button,"PrismaticSlot",Rect2(Vector2(2,2),button.size-Vector2(4,4)),item)
-		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE if item==null else Color.WHITE.lerp(item.quality_color(),0.20)))
+		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE if item==null else Color.WHITE.lerp(item.quality_color(),0.20),2.0))
 		# Full item details use the HUD's cursor-following tooltip. Prevent a
 		# second Godot-native button tooltip from overlapping it.
 		if item != null:
@@ -285,7 +286,7 @@ func _install_stats_toggle() -> void:
 	header_row.name="EquipmentHeader"
 	layout.add_child(header_row)
 	layout.move_child(header_row,0)
-	stats_toggle.custom_minimum_size=Vector2(62,28)
+	stats_toggle.custom_minimum_size=Vector2(50,24)
 	header_row.add_child(stats_toggle)
 	title.reparent(header_row,false)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -324,7 +325,7 @@ func _install_stats_toggle() -> void:
 	_set_appearance_expanded(false)
 	custom_minimum_size.y=0.0
 	$Layout/Subtitle.hide()
-	stats_toggle.add_theme_font_size_override("font_size",14)
+	stats_toggle.add_theme_font_size_override("font_size",12)
 	item_rect_changed.connect(_place_stats)
 	slots.resized.connect(_place_stats)
 
