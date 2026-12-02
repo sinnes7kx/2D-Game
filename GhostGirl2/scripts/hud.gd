@@ -456,7 +456,7 @@ func _take_cursor_item(index: int) -> void:
 	cursor_item_index = index
 	cursor_identity_v284=item
 	inventory_panel.call("set_cursor_item", index)
-	held_icon.texture = UI_SKIN.cropped_icon(item.definition.icon) if item.definition != null else null
+	held_icon.texture = UI_SKIN.cropped_icon(preload("res://scripts/ui/weapon_icon_v357.gd").texture(item.definition)) if item.definition != null else null
 	if is_instance_valid(held_fade):
 		held_fade.kill()
 	var bounds: Vector2 = (get_viewport().get_visible_rect().size - held_treasure.size).max(Vector2.ZERO)

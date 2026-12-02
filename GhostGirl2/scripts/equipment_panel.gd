@@ -19,13 +19,16 @@ var stats_window: PanelContainer
 const SLOT_NAMES = ["dress", "wings", "helm", "trinket", "charm", "wand", "sword", "companion", "hook"]
 
 func _display_icon(item: Variant) -> Texture2D:
-	if item == null or item.definition == null or item.definition.icon == null:
+	if item == null or item.definition == null:
 		return null
 	# Keep the authored icon intact in equipment slots. The mythic badge stays
 	# in the details UI instead of swapping the slot icon for a flipped texture.
+	var source: Texture2D=preload("res://scripts/ui/weapon_icon_v357.gd").texture(item.definition)
+	if source==null:
+		return null
 	var icon: AtlasTexture=AtlasTexture.new()
-	icon.atlas=item.definition.icon
-	icon.region=MATERIAL.icon_region(item.definition.icon)
+	icon.atlas=source
+	icon.region=MATERIAL.icon_region(source)
 	icon.filter_clip=true
 	return icon
 

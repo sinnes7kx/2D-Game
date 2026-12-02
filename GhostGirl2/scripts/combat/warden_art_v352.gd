@@ -37,7 +37,7 @@ static func crop(facing: Vector2) -> Texture2D:
 # The action atlases use 8 columns and 4 cardinal rows; the old atlas remains
 # the safe locomotion/guard fallback for source-only installations.
 const ACTION_ROOT: String = "res://assets/enemies/warden_v352/"
-const ACTION_FILES = {"slash":"warden_slash_8.png","evade":"warden_evade_8.png","death":"warden_death_8.png"}
+const ACTION_FILES = {"slash":"warden_slash_8.png","evade":"warden_evade_8.png","death":"warden_death_8.png","guard":"warden_guard_8.png","hit":"warden_hit_8.png","walk":"warden_walk_8.png","idle":"warden_idle_8.png"}
 static var action_cache: Dictionary = {}
 
 static func action_texture(action: String) -> Texture2D:

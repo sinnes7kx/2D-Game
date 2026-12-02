@@ -835,6 +835,12 @@ func _process(_delta: float) -> void:
 	_tick_village_schedule_v340(_delta)
 	_tick_room_warm(_delta)
 	current_target = _choose_target()
+	if not ui.is_menu_open() and is_instance_valid(player.cleaning_blood_v357):
+		ui.set_prompt("CLEANING BLOOD · %d%%"%roundi(100.0*player.cleaning_fraction_v357()))
+		return
+	if not ui.is_menu_open() and player.nearby_blood_v357()!=null:
+		ui.set_prompt("HOLD "+preload("res://scripts/input/keybindings_v351.gd").label("interact")+" · CLEAN BLOOD")
+		return
 	if current_target == null or current_target.is_in_group("quiet_world_detail"):
 		var switch_hint: String = _rose_switch_hint()
 		if switch_hint.is_empty() and player.carrying == null:
@@ -1310,6 +1316,7 @@ func _enter_room(next_room: String) -> bool:
 	ui.call("close_town_remark")
 	var previous_room: String = room
 	player.call("release_corpse_v351")
+	player.call("cancel_cleaning_v357")
 	if player.carrying != null:
 		var held_item = player.carrying
 		player.carrying = null

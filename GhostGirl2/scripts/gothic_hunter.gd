@@ -238,6 +238,8 @@ func _physics_process(delta: float) -> void:
 				flank_cooldown = 5.9
 				flank_side = -1.0 if posmod(loot_seed + attack_pattern_count, 2) == 0 else 1.0
 				last_target = offset.normalized()
+			elif warden_role_v352>0 and distance<warning_reach()+38.0 and not _warden_attack_lane_v357(girl):
+				velocity=_pursuit_heading(-offset.normalized())*move_speed*0.30 if distance<attack_distance*0.85 else Vector2.ZERO
 			elif distance < warning_reach() and _can_see_player(girl):
 				if archetype == "blade_hunter" and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
 					_start_feint(offset)
@@ -410,6 +412,7 @@ static func thorn_line_contact(offset: Vector2,axis: Vector2,airborne: bool) -> 
 	return along>=0.0 and along<=THORN_LINE_REACH and absf(offset.cross(unit))<=THORN_LINE_HALF
 
 func _start_warning(offset: Vector2, windup: float) -> void:
+	warden_slash_recovery_v355=false
 	attack_pattern_count += 1
 	var pattern: String=thorn_pattern(attack_pattern_count,hp,maximum_health) if thorn_sentinel and archetype=="graveguard" else "cleave"
 	if foundry_guardian_v340:
@@ -779,6 +782,18 @@ func _draw() -> void:
 		elif state == WARDEN_TACTICS_V352.EVADE:
 			action = "evade"
 			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.32,0,7)
+		elif state in [WARDEN_TACTICS_V352.GUARD,WARDEN_TACTICS_V352.PARRY]:
+			action = "guard"
+			action_frame = WARDEN_ART_V352.phase_frame(warden_defense_age_v352/(0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70),0,7)
+		elif state == STAGGER:
+			action = "hit"
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.25,0,7)
+		elif velocity.length_squared()>260.0:
+			action = "walk"
+			action_frame = posmod(floori(scene_time*9.0),8)
+		else:
+			action = "idle"
+			action_frame = posmod(floori(scene_time*5.0),8)
 		if not action.is_empty():
 			var painted: Texture2D = WARDEN_ART_V352.action_texture(action)
 			if painted != null:
@@ -1142,3 +1157,15 @@ func hit_environment_v354(amount: float, point: Vector2) -> void:
 		return
 	hear_noise_v354(point,1.0)
 	hit(amount,1.4,true)
+
+func _warden_attack_lane_v357(girl: Node2D) -> bool:
+	for ally in get_tree().get_nodes_in_group("enemies"):
+		if ally==self or not is_instance_valid(ally) or ally.is_queued_for_deletion() or not ally.has_method("_warden_attack_lane_v357"):
+			continue
+		if float(ally.get("hp"))<=0.0 or global_position.distance_to(ally.global_position)>180.0:
+			continue
+		if ally.global_position.distance_to(girl.global_position)>150.0:
+			continue
+		if int(ally.get("state")) in [WARN,LUNGE,FEINT] and _visible_point_v351(ally.global_position):
+			return false
+	return true

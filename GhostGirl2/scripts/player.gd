@@ -389,6 +389,9 @@ func snap_render_after_teleport() -> void:
 
 var sneaking_v351: bool = false
 var dragged_corpse_v351: Node2D
+var cleaning_blood_v357: Node2D
+var clean_progress_v357: float=0.0
+const CLEAN_SECONDS_V357: float=1.15
 
 func _physics_process(delta: float) -> void:
 	sneaking_v351 = false
@@ -396,6 +399,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var menu_open: bool=world.ui.is_menu_open()
 	var can_walk: bool=menu_open and world.ui.has_method("allows_inventory_walk") and bool(world.ui.call("allows_inventory_walk"))
+	if menu_open or world.ui.has_cursor_item() or not Input.is_action_pressed("interact") or not Input.is_action_pressed("sneak"):
+		cancel_cleaning_v357()
 	if (menu_open and not can_walk) or world.ui.has_cursor_item():
 		parry_left = 0.0
 		_clear_seraph_v292()
@@ -682,6 +687,8 @@ func _physics_process(delta: float) -> void:
 		_advance_spell(delta)
 		velocity = Vector2.ZERO
 		move_and_slide()
+		return
+	if _advance_blood_clean_v357(delta,menu_open):
 		return
 	if _gameplay_pressed("corpse_drag") and carrying == null and not is_throwing and hook_gesture_left <= 0.0 and not rose_hook.is_pulling_player():
 		if try_drag_corpse_v351():
@@ -1288,6 +1295,7 @@ func reset_action_state() -> void:
 
 func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO, element: int = -1) -> void:
 	if amount > 0.0 and invulnerable_time <= 0.0:
+		cancel_cleaning_v357()
 		release_corpse_v351()
 	# I-frame contacts must not cancel a bow charge or punish valid dodges.
 	if invulnerable_time > 0.0:
@@ -3215,3 +3223,58 @@ func release_corpse_v351() -> void:
 	if is_instance_valid(dragged_corpse_v351):
 		dragged_corpse_v351.call("release_dragger")
 	dragged_corpse_v351 = null
+
+func nearby_blood_v357() -> Node2D:
+	if not Input.is_action_pressed("sneak") or carrying!=null or is_instance_valid(dragged_corpse_v351) or rose_hook.is_pulling_player() or attack_time_left>0.0 or dodge_time_left>0.0 or jump_time_left>0.0 or healing_time_left>0.0 or parry_left>0.0:
+		return null
+	var best: Node2D
+	var distance: float=67.0
+	for stain in get_tree().get_nodes_in_group("blood_cleanable_v354"):
+		if not is_instance_valid(stain) or stain.is_queued_for_deletion():
+			continue
+		var candidate: float=global_position.distance_to(stain.global_position)
+		if candidate>=distance:
+			continue
+		var ray:=PhysicsRayQueryParameters2D.create(global_position,stain.global_position,2,[get_rid()])
+		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		distance=candidate
+		best=stain
+	return best
+
+func cancel_cleaning_v357() -> void:
+	cleaning_blood_v357=null
+	clean_progress_v357=0.0
+
+func _advance_blood_clean_v357(delta: float,menu_open: bool) -> bool:
+	if menu_open or not Input.is_action_pressed("sneak") or not Input.is_action_pressed("interact") or _movement_input().length_squared()>0.01 or carrying!=null or is_throwing or hook_gesture_left>0.0 or rose_hook.is_pulling_player():
+		cancel_cleaning_v357()
+		return false
+	if not is_instance_valid(cleaning_blood_v357):
+		if not _gameplay_pressed("interact"):
+			return false
+		cleaning_blood_v357=nearby_blood_v357()
+		clean_progress_v357=0.0
+	if not is_instance_valid(cleaning_blood_v357):
+		return false
+	if not cleaning_blood_v357.is_in_group("blood_cleanable_v354") or global_position.distance_to(cleaning_blood_v357.global_position)>70.0:
+		cancel_cleaning_v357()
+		return false
+	sneaking_v351=true
+	velocity=Vector2.ZERO
+	var clip: String=_resolve_skin_clip("dodge_"+facing_name)
+	if body_art.sprite_frames.has_animation(clip):
+		if str(body_art.animation)!=clip:
+			body_art.animation=clip
+		body_art.pause()
+		body_art.frame=clampi(2,0,body_art.sprite_frames.get_frame_count(clip)-1)
+	clean_progress_v357+=delta
+	move_and_slide()
+	if clean_progress_v357>=CLEAN_SECONDS_V357:
+		cleaning_blood_v357.call("clean_v354")
+		cancel_cleaning_v357()
+		world.ui.show_pickup("BLOOD TRACE REMOVED",Color("d7c6b6"))
+	return true
+
+func cleaning_fraction_v357() -> float:
+	return clampf(clean_progress_v357/CLEAN_SECONDS_V357,0.0,1.0)
