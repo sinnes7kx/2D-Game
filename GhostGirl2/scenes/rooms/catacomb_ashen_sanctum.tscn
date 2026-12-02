@@ -165,6 +165,7 @@ strike_damage = 19.0
 loot_seed = 353140
 loot_template = ExtResource("loot")
 warden_role_v352 = 2
+last_warden_v360 = true
 kingdom_guardian_v350 = 1
 is_elite = true
 

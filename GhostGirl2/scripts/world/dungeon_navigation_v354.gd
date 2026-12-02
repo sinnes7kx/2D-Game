@@ -60,7 +60,10 @@ func route(actor: Node2D, goal: Vector2) -> PackedVector2Array:
 	var finish: Vector2i = cell_at(to_local(goal))
 	if not cells.has(start) or not cells.has(finish) or blocked.has(finish):
 		return result
-	for point in route_grid(start,finish,cells,blocked):
+	var steps: Array[Vector2i]=route_grid(start,finish,cells,blocked)
+	if not steps.is_empty() and not _visible(actor,actor.global_position,to_global(cells[steps[0]])):
+		result.append(to_global(cells[start]))
+	for point in steps:
 		result.append(to_global(cells[point]))
 	if (start == finish or not result.is_empty()) and _visible(actor,to_global(cells[finish]),goal):
 		result.append(goal)

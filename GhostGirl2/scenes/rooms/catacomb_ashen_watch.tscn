@@ -188,7 +188,7 @@ windup_duration = 0.85
 strike_damage = 11.0
 loot_seed = 353130
 loot_template = ExtResource("loot")
-warden_role_v352 = 1
+warden_role_v352 = 3
 patrol_offsets_v351 = PackedVector2Array(0,0,0,-144,288,-144)
 
 [node name="Encounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]

@@ -19,6 +19,10 @@ static func defense_multiplier(state: int, elapsed: float, frontal: bool, heavy:
 static func choose(role: int, ticket: int, heavy: bool, distance: float) -> int:
 	if distance > 155.0:
 		return 0
+	if role==3:
+		return EVADE if heavy and ticket%4==0 else 0
+	if role==4:
+		return EVADE if ticket%3==0 else 0
 	if role == 2 and not heavy and ticket % 3 == 0:
 		return PARRY
 	if heavy and ticket % 2 == 0:

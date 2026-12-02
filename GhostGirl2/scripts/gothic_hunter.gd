@@ -44,7 +44,12 @@ const FEINT: int = 6 # v1.59: visible, non-damaging blade-hunter fake-out
 const CIRCLE: int = 7 # v1.61: deliberate, non-attacking flanking approach
 const WARDEN_ART_V352 = preload("res://scripts/combat/warden_art_v352.gd")
 const WARDEN_TACTICS_V352 = preload("res://scripts/combat/warden_tactics_v352.gd")
-@export_enum("None", "Warden", "Captain") var warden_role_v352: int = 0
+@export_enum("None", "Warden", "Captain", "Greatblade", "Pike") var warden_role_v352: int = 0
+const WARDEN_PATTERNS_V360=preload("res://scripts/combat/warden_patterns_v360.gd")
+@export var last_warden_v360: bool=false
+var locked_warden_pattern_v360: String=""
+var warden_recovery_duration_v360: float=0.94
+var warden_alert_sent_v360: bool=false
 var warden_defense_cooldown_v352: float = 0.0
 var warden_defense_age_v352: float = 0.0
 var warden_evade_v352: Vector2 = Vector2.ZERO
@@ -230,7 +235,7 @@ func _physics_process(delta: float) -> void:
 					velocity = _pursuit_heading(-offset.normalized()) * move_speed * 0.80
 				else:
 					velocity = _pursuit_heading(offset.normalized()) * move_speed * 0.84
-			elif archetype == "blade_hunter" and not is_elite and flank_cooldown <= 0.0 and distance > attack_distance + 22.0 and distance < attack_distance + 165.0 and _can_see_player(girl):
+			elif archetype == "blade_hunter" and warden_role_v352<3 and not is_elite and flank_cooldown <= 0.0 and distance > attack_distance + 22.0 and distance < attack_distance + 165.0 and _can_see_player(girl):
 				# Short, collision-aware circling before committing to the player.
 				# No extra hitboxes, no change to attack interval or damage.
 				state = CIRCLE
@@ -240,8 +245,10 @@ func _physics_process(delta: float) -> void:
 				last_target = offset.normalized()
 			elif warden_role_v352>0 and distance<warning_reach()+38.0 and not _warden_attack_lane_v357(girl):
 				velocity=_pursuit_heading(-offset.normalized())*move_speed*0.30 if distance<attack_distance*0.85 else Vector2.ZERO
+			elif warden_role_v352==4 and distance<82.0 and _can_see_player(girl):
+				velocity=_pursuit_heading(-offset.normalized())*move_speed*0.52
 			elif distance < warning_reach() and _can_see_player(girl):
-				if archetype == "blade_hunter" and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
+				if archetype == "blade_hunter" and warden_role_v352<3 and not last_warden_v360 and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
 					_start_feint(offset)
 				else:
 					_start_warning(offset, windup_duration)
@@ -263,6 +270,9 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 			if remaining <= 0.0:
 				_emit_attack_release_cue()
+				if not locked_warden_pattern_v360.is_empty():
+					_release_warden_pattern_v360(girl)
+					return
 				match archetype:
 					"bell_keeper", "blade_hunter":
 						state = LUNGE
@@ -312,7 +322,7 @@ func _physics_process(delta: float) -> void:
 			var lunge_speed: float = 4.6 if archetype == "bell_keeper" else 3.4
 			velocity = last_target * move_speed * lunge_speed
 			var reach: float = 76.0 if archetype == "bell_keeper" else 63.0
-			if not strike_done and distance < reach and distance > 0.01 and last_target.dot(offset.normalized()) > -0.1:
+			if not strike_done and distance < reach and distance > 0.01 and last_target.dot(offset.normalized()) > -0.1 and _can_see_player(girl) and _visible_point_v351(girl.global_position):
 				if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
 					return
 				if girl.has_method("register_confirmed_evade"):
@@ -322,6 +332,7 @@ func _physics_process(delta: float) -> void:
 			if remaining <= 0.0:
 				state = RECOVER
 				warden_slash_recovery_v355 = warden_role_v352 > 0
+				warden_recovery_duration_v360=1.20 if not strike_done else 0.94
 				if archetype == "blade_hunter" and not strike_done:
 					# A whiffed lunge has a clearly exposed recovery; players can
 					# exploit it using the pre-existing counter/damage system.
@@ -340,6 +351,7 @@ func _physics_process(delta: float) -> void:
 				velocity = _pursuit_heading(recover_drift) * move_speed * 0.43
 			if remaining <= 0.0:
 				warden_slash_recovery_v355 = false
+				locked_warden_pattern_v360=""
 				state = PURSUE
 		STAGGER:
 			velocity = -last_target * 55.0
@@ -396,6 +408,10 @@ static func kingdom_pattern_v350(kind: int, index: int, health: float, maximum: 
 	return foundry_pattern_v340(index, health, maximum)
 
 func warning_reach() -> float:
+	if warden_role_v352>0:
+		var next: String=WARDEN_PATTERNS_V360.choose(warden_role_v352,attack_pattern_count+1,hp,maximum_health,last_warden_v360)
+		var p: Dictionary=WARDEN_PATTERNS_V360.profile(next)
+		return float(p.get("reach",attack_distance))-8.0 if not p.is_empty() else attack_distance
 	if kingdom_guardian_v350 > 0 and kingdom_pattern_v350(kingdom_guardian_v350, attack_pattern_count + 1, hp, maximum_health) == "line":
 		return THORN_LINE_REACH - 18.0
 	if foundry_guardian_v340 and foundry_pattern_v340(attack_pattern_count + 1, hp, maximum_health) == "line":
@@ -414,10 +430,13 @@ static func thorn_line_contact(offset: Vector2,axis: Vector2,airborne: bool) -> 
 func _start_warning(offset: Vector2, windup: float) -> void:
 	warden_slash_recovery_v355=false
 	attack_pattern_count += 1
+	locked_warden_pattern_v360=WARDEN_PATTERNS_V360.choose(warden_role_v352,attack_pattern_count,hp,maximum_health,last_warden_v360) if warden_role_v352>0 else ""
+	if not locked_warden_pattern_v360.is_empty():
+		windup=maxf(windup,float(WARDEN_PATTERNS_V360.profile(locked_warden_pattern_v360)["windup"]))
 	var pattern: String=thorn_pattern(attack_pattern_count,hp,maximum_health) if thorn_sentinel and archetype=="graveguard" else "cleave"
 	if foundry_guardian_v340:
 		pattern = foundry_pattern_v340(attack_pattern_count, hp, maximum_health)
-	if kingdom_guardian_v350 > 0:
+	if kingdom_guardian_v350 > 0 and warden_role_v352==0:
 		pattern = kingdom_pattern_v350(kingdom_guardian_v350, attack_pattern_count, hp, maximum_health)
 	thorn_pulse=pattern=="pulse"
 	thorn_line=pattern=="line"
@@ -777,8 +796,8 @@ func _draw() -> void:
 			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.23,4,5)
 		elif state == RECOVER and warden_slash_recovery_v355:
 			action = "slash"
-			var duration: float = 1.20 if opening_left > 0.0 else 0.94
-			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/duration,6,7)
+			var duration: float=maxf(0.05,warden_recovery_duration_v360)
+			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/duration,4 if not locked_warden_pattern_v360.is_empty() else 6,7)
 		elif state == WARDEN_TACTICS_V352.EVADE:
 			action = "evade"
 			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.32,0,7)
@@ -869,7 +888,9 @@ func _draw() -> void:
 		var warning_color: Color = Color(0.88, 0.44, 0.39, 0.57 + pulse)
 		var sweep: float = acos(0.42) if archetype=="graveguard" else PI if archetype == "warder" else (0.57 if archetype == "bell_keeper" else (0.38 if archetype == "blade_hunter" else 1.1))
 		var angle: float = last_target.angle()
-		if thorn_sentinel and thorn_line:
+		if not locked_warden_pattern_v360.is_empty():
+			_draw_warden_warning_v360(tell_progress,warning_color)
+		elif thorn_sentinel and thorn_line:
 			var normal: Vector2=Vector2(-last_target.y,last_target.x)*THORN_LINE_HALF
 			var end: Vector2=last_target*THORN_LINE_REACH
 			draw_colored_polygon(PackedVector2Array([normal,end+normal,end-normal,-normal]),Color(0.52,0.22,0.40,0.10+tell_progress*0.10))
@@ -963,6 +984,9 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	if state not in [REST, PURSUE]:
 		return false
 	if awareness_v351 >= 1.0 and visible_player:
+		if warden_role_v352==2 and not warden_alert_sent_v360:
+			warden_alert_sent_v360=true
+			preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,300.0,1.0)
 		state = PURSUE
 		return false
 	if search_left_v351 > 0.0 and awareness_v351 > 0.08:
@@ -983,6 +1007,7 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 		return true
 	if awareness_v351 >= 1.0:
 		awareness_v351 = 0.55
+		warden_alert_sent_v360=false
 	state = REST
 	if patrol_offsets_v351.size() > 1:
 		var target: Vector2 = home_position + patrol_offsets_v351[patrol_index_v351]
@@ -997,6 +1022,8 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 		else:
 			awareness_facing_v351 = step.normalized()
 			velocity = _route_heading_v354(target) * move_speed * 0.48
+			if velocity.length_squared()>0.01:
+				awareness_facing_v351=velocity.normalized()
 		last_target = awareness_facing_v351
 		move_and_slide()
 	else:
@@ -1126,9 +1153,9 @@ func _route_heading_v354(goal: Vector2) -> Vector2:
 	var offset: Vector2 = goal - global_position
 	if offset.length_squared() < 4.0:
 		return Vector2.ZERO
-	if _visible_point_v351(goal):
-		return _pursuit_heading(offset.normalized())
 	var navigator: Node = get_tree().get_first_node_in_group("dungeon_navigation_v354")
+	if _visible_point_v351(goal):
+		return offset.normalized() if navigator!=null else _pursuit_heading(offset.normalized())
 	if navigator == null:
 		return _pursuit_heading(offset.normalized())
 	if nav_retry_v354 <= 0.0 or nav_goal_v354.distance_to(goal) > 32.0:
@@ -1169,3 +1196,47 @@ func _warden_attack_lane_v357(girl: Node2D) -> bool:
 		if int(ally.get("state")) in [WARN,LUNGE,FEINT] and _visible_point_v351(ally.global_position):
 			return false
 	return true
+
+func _release_warden_pattern_v360(girl: CharacterBody2D) -> void:
+	var kind: String=locked_warden_pattern_v360
+	var p: Dictionary=WARDEN_PATTERNS_V360.profile(kind)
+	var offset: Vector2=girl.global_position-global_position
+	var airborne: bool=float(girl.get("jump_time_left"))>0.0
+	var contact: bool=not strike_done and _can_see_player(girl) and _visible_point_v351(girl.global_position) and WARDEN_PATTERNS_V360.contact(kind,offset,last_target,airborne)
+	if contact and WARDEN_PATTERNS_V360.parryable(kind) and girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
+		strike_done=true
+		return
+	if contact:
+		if girl.has_method("register_confirmed_evade"):
+			girl.call("register_confirmed_evade",self,global_position)
+		girl.call("receive_damage",strike_damage*float(p["damage"]),global_position)
+	strike_done=true
+	velocity=Vector2.ZERO
+	state=RECOVER
+	warden_slash_recovery_v355=true
+	warden_recovery_duration_v360=float(p["recovery"])
+	remaining=warden_recovery_duration_v360
+	opening_left=0.85 if not contact else 0.0
+	attack_visual_hold=0.18
+	if kind==WARDEN_PATTERNS_V360.PULSE:
+		PHYSICAL_FEEL.burst(get_parent(),global_position,"slam",1.1,Vector2.ZERO,loot_seed+attack_pattern_count)
+		COMBAT_JUICE.play(get_tree().current_scene,global_position,"ground_slam",-18.0)
+	else:
+		COMBAT_JUICE.play(get_tree().current_scene,global_position,"heavy_swing",-18.0)
+
+func _draw_warden_warning_v360(progress: float,ink: Color) -> void:
+	var p: Dictionary=WARDEN_PATTERNS_V360.profile(locked_warden_pattern_v360)
+	if p.is_empty():
+		return
+	var radius: float=float(p["reach"])
+	if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.THRUST:
+		var side: Vector2=last_target.orthogonal()*float(p["width"])
+		var end: Vector2=last_target*radius
+		draw_colored_polygon(PackedVector2Array([side,end+side,end-side,-side]),Color(ink.r,ink.g,ink.b,0.12))
+		draw_polyline(PackedVector2Array([side,end+side,end-side,-side]),ink,2.0,true)
+		draw_line(Vector2.ZERO,end*progress,ink,2.0,true)
+	else:
+		var half: float=float(p["half"])
+		var angle: float=last_target.angle()
+		draw_arc(Vector2.ZERO,radius,angle-half,angle+half,48,ink,2.4,true)
+		draw_arc(Vector2.ZERO,radius*progress,angle-half,angle+half,32,Color(ink.r,ink.g,ink.b,0.44),1.2,true)
