@@ -37,6 +37,8 @@ var charge_left: float = 0.0
 var charge_contact_done: bool = false
 var followups: Array[String] = []
 var phase_announced: bool = false
+const AFFLICTIONS=preload("res://scripts/combat/afflictions_v331.gd")
+var afflictions: RefCounted
 var opening: String = ""
 var champion: bool = false
 var damage_taken_contacts: int = 0
@@ -174,7 +176,12 @@ func _physics_process(delta: float) -> void:
 		velocity=Vector2.ZERO
 		return
 	age+=delta
-	preload("res://scripts/combat/status_veil.gd").sync(self,{"staggered":mode==STAGGER and not dead},155.0,44.0)
+	if afflictions!=null:
+		health=maxf(0.0,health-float(afflictions.call("advance",delta)))
+		if health<=0.0:
+			_defeat_from_damage()
+			return
+	preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,not dead,{"staggered":mode==STAGGER and not dead,"frenzied":phase==2 and phase_announced and not dead}),155.0,44.0)
 	flash=maxf(0.0,flash-delta)
 	release_left=maxf(0.0,release_left-delta)
 	hook_cooldown=maxf(0.0,hook_cooldown-delta)
@@ -382,17 +389,32 @@ func hit(amount: float, poise_multiplier: float = 1.0) -> void:
 	if factor<1.0:
 		AUDIO.play(get_parent(),global_position,"arrow_metal",-20.0)
 	if health<=0.0:
-		dead=true
-		remove_from_group("enemies")
-		collision_layer=0
-		velocity=Vector2.ZERO
-		FX.burst(get_parent(),global_position+Vector2(0,-30),"slam",1.3,direction,27999)
-		defeated.emit(boss_id)
-		queue_free()
+		_defeat_from_damage()
 		return
 	if poise>=(65.0 if boss_id=="iron" else 90.0) and mode!=STAGGER:
 		_stagger(1.65 if boss_id=="iron" else 0.85)
 	queue_redraw()
+
+func affliction_health() -> float:
+	return health if not dead and is_instance_valid(player) and not is_queued_for_deletion() else 0.0
+
+func apply_affliction(kind: String,total: float) -> bool:
+	if affliction_health()<=0.0:
+		return false
+	if afflictions==null:
+		afflictions=AFFLICTIONS.new()
+	return bool(afflictions.call("apply",kind,total,0.5))
+
+func _defeat_from_damage() -> void:
+	if dead:
+		return
+	dead=true
+	remove_from_group("enemies")
+	collision_layer=0
+	velocity=Vector2.ZERO
+	FX.burst(get_parent(),global_position+Vector2(0,-30),"slam",1.3,direction,27999)
+	defeated.emit(boss_id)
+	queue_free()
 
 func _stagger(duration: float) -> void:
 	poise=0.0
