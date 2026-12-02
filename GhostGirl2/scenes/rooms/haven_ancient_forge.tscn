@@ -140,3 +140,13 @@ discovery_id = "haven_ancient_forge_seal_v340"
 required_discovery_v340 = "v340_foundry_guardian_defeated"
 reward_chest_path = NodePath("../../TreasureChests/HiddenCoffer")
 puzzle_art = ExtResource("bell")
+
+[node name="kingdom_sootgate" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1660, 720)
+script = ExtResource("portal")
+destination = "kingdom_sootgate"
+interaction_name = "Descend to Sootgate"
+opened = false
+
+[node name="From_kingdom_sootgate" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1540, 720)

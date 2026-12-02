@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GhostItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="data"]
+[ext_resource type="Texture2D" path="res://assets/ui/kingdom_v350/kingdom_relic_16.svg" id="icon"]
+
+[resource]
+script = ExtResource("data")
+item_id = "kingdom_relic_16"
+display_name = "Starpetal Charm"
+description = "A keepsake of Astral Garden, recovered beneath Lanternhaven."
+icon = ExtResource("icon")
+unique = true
+equip_slot = "charm"
+stat_id = "cast_speed_pct"
+min_stat = 7.0
+max_stat = 14.0
+item_level = 34

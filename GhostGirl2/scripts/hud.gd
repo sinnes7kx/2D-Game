@@ -34,6 +34,7 @@ const EMOTIONS: Dictionary = {
 @onready var portrait: TextureRect = $Overlay/ExpressionPortrait
 @onready var help_panel: Label = $Overlay/ControlsGuide
 var controls_window: PanelContainer
+var keybindings_v351: Window
 var vesper_dialog_v323: ConfirmationDialog
 var artisan_v340: Window
 var town_remark: PanelContainer
@@ -519,6 +520,10 @@ func _build_controls_window() -> void:
 	close.text="H / Esc   Close"
 	close.pressed.connect(controls_window.hide)
 	top.add_child(close)
+	var rebind: Button = Button.new()
+	rebind.text = "Customize keys"
+	rebind.pressed.connect(_open_keybindings_v351)
+	top.add_child(rebind)
 	var scroll: ScrollContainer=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -527,7 +532,7 @@ func _build_controls_window() -> void:
 	rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(rows)
 	var sections: Array=[
-		["MOVEMENT", [["WASD / Arrows","Move independently of cursor"],["Mouse","Aim / face cursor"],["Shift","Sprint"],["Space","Backstep away from aim"],["C","Jump"],["L / Wheel","Target lock / cycle"]]],
+		["MOVEMENT", [["WASD / Arrows","Move independently of cursor"],["Mouse","Aim / face cursor"],["Shift","Sprint"],["Ctrl (hold)","Sneak"],["V","Drag / release corpse"],["Space","Backstep away from aim"],["C","Jump"],["L / Wheel","Target lock / cycle"]]],
 		["COMBAT", [["Mouse1","Light attack"],["Mouse2","Heavy attack / hold charge where supported"],["F / Mouse4 / P / Mouse3","Parry · time incoming melee contact"],["1 / Shift + Mouse2","Equipped unique skill · hold/release where supported"],["WASD + held charge","Backpedal or strafe at 45% walking speed"],["Space during grounded charge","Cancel supported charge into dodge"],["Mouse1 / Mouse2 (wand)","Normal / strong weapon shot"],["4 / N","Heal"]]],
 		["COMBOS", [["Mouse1 × 3","Light chain"],["Mouse1 × 2 → Mouse2","Heavy finisher"],["Backstep → Mouse2","Lunge in follow-up window"],["Successful parry → Attack","Counter window"],["Jump → Mouse2","Aerial attack"]]],
 		["EXPLORATION", [["E","Interact / collect"],["2 / Q","Rose-hook pull"],["3 / R","Rose-hook traverse"],["5","Reserved skill slot"],["G / T","Drop / throw object"]]],
@@ -563,7 +568,7 @@ func _typing_in_ui() -> bool:
 	return is_instance_valid(focus) and (focus is LineEdit or focus is TextEdit)
 
 func _native_modal_open() -> bool:
-	return INPUT_POLICY.window_open(artisan_v340) or INPUT_POLICY.window_open(vesper_dialog_v323) or INPUT_POLICY.window_open(debug_admin) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal")))
+	return INPUT_POLICY.window_open(keybindings_v351) or INPUT_POLICY.window_open(artisan_v340) or INPUT_POLICY.window_open(vesper_dialog_v323) or INPUT_POLICY.window_open(debug_admin) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal")))
 
 func _input(event: InputEvent) -> void:
 	# A native inventory/market dialog owns Escape/Enter and all pointer input.
@@ -1092,3 +1097,9 @@ func close_artisan_v340() -> void:
 	if is_instance_valid(artisan_v340):
 		artisan_v340.call("invalidate")
 		artisan_v340.hide()
+
+func _open_keybindings_v351() -> void:
+	if not is_instance_valid(keybindings_v351):
+		keybindings_v351 = preload("res://scripts/ui/keybindings_window_v351.gd").new()
+		add_child(keybindings_v351)
+	keybindings_v351.popup_centered(Vector2i(640, 590))

@@ -56,6 +56,9 @@
 [ext_resource type="Texture2D" path="res://assets/world/residents/rook_side_visitor.svg" id="visitor_rook_side"]
 [ext_resource type="Texture2D" path="res://assets/world/residents/rook_back_visitor.svg" id="visitor_rook_back"]
 
+[ext_resource type="Texture2D" path="res://assets/world/expansion_v340/lanternhaven_fletcher_lodge_exterior.svg" id="lodge_v340"]
+[ext_resource type="Texture2D" path="res://assets/world/expansion_v340/lanternhaven_apothecary_exterior.svg" id="apothecary_v340"]
+
 [sub_resource type="RectangleShape2D" id="WestWallShape"]
 size = Vector2(160, 2400)
 
@@ -957,3 +960,53 @@ theme_override_colors/font_color = Color(0.82, 0.69, 0.6, 0.9)
 theme_override_font_sizes/font_size = 22
 text = "COLOSSEUM OF VOWS"
 horizontal_alignment = 1
+
+[node name="lodgeExteriorV340" type="Sprite2D" parent="."]
+position = Vector2(1250, 510)
+texture = ExtResource("lodge_v340")
+offset = Vector2(0, -88)
+z_index = -1
+
+[node name="lodgeCollisionV340" type="StaticBody2D" parent="Collision"]
+position = Vector2(1250, 445)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionPolygon2D" parent="Collision/lodgeCollisionV340"]
+polygon = PackedVector2Array(-130,-67,130,-67,130,67,-130,67)
+
+[node name="lanternhaven_fletcher_lodge" type="Node2D" parent="Portals"]
+position = Vector2(1250, 535)
+script = ExtResource("2_portal")
+interaction_name = "Enter Moonwood Lodge"
+destination = "lanternhaven_fletcher_lodge"
+opened = true
+draw_portal_effect = false
+
+[node name="From_lanternhaven_fletcher_lodge" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1250, 620)
+
+[node name="apothecaryExteriorV340" type="Sprite2D" parent="."]
+position = Vector2(2280, 450)
+texture = ExtResource("apothecary_v340")
+offset = Vector2(0, -88)
+z_index = -1
+
+[node name="apothecaryCollisionV340" type="StaticBody2D" parent="Collision"]
+position = Vector2(2280, 385)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionPolygon2D" parent="Collision/apothecaryCollisionV340"]
+polygon = PackedVector2Array(-130,-67,130,-67,130,67,-130,67)
+
+[node name="lanternhaven_apothecary" type="Node2D" parent="Portals"]
+position = Vector2(2280, 475)
+script = ExtResource("2_portal")
+interaction_name = "Enter Silverleaf Apothecary"
+destination = "lanternhaven_apothecary"
+opened = true
+draw_portal_effect = false
+
+[node name="From_lanternhaven_apothecary" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2280, 560)

@@ -6,7 +6,43 @@ const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 ## No dialogue, lore pop-ups, or runtime construction of puzzle props.
 
 const RELIQUARY_ART=preload("res://scripts/world/reliquary_painting.gd")
+const KINGDOM_GATES_V350 = {
+	"haven_ancient_forge>kingdom_sootgate": [
+		"haven_ancient_forge_seal_v340"
+	],
+	"kingdom_thorn_archive>kingdom_warden_bridge": [
+		"kingdom_thorn_archive_seal",
+		"kingdom_bell_ossuary_seal"
+	],
+	"kingdom_bell_ossuary>kingdom_warden_bridge": [
+		"kingdom_thorn_archive_seal",
+		"kingdom_bell_ossuary_seal"
+	],
+	"kingdom_crown_court>kingdom_astral_garden": [
+		"kingdom_crown_victory"
+	],
+	"kingdom_queens_reliquary>haven_undercroft": [
+		"kingdom_queen_victory"
+	],
+	"haven_undercroft>kingdom_queens_reliquary": [
+		"kingdom_queen_victory"
+	]
+}
+const KINGDOM_BOSSES_V350 = {
+	"kingdom_crown_court": "kingdom_crown_victory",
+	"kingdom_queens_reliquary": "kingdom_queen_victory"
+}
 const ROOMS = {
+	"kingdom_sootgate": "res://scenes/rooms/kingdom_sootgate.tscn",
+	"kingdom_glasswater": "res://scenes/rooms/kingdom_glasswater.tscn",
+	"kingdom_thorn_archive": "res://scenes/rooms/kingdom_thorn_archive.tscn",
+	"kingdom_bell_ossuary": "res://scenes/rooms/kingdom_bell_ossuary.tscn",
+	"kingdom_warden_bridge": "res://scenes/rooms/kingdom_warden_bridge.tscn",
+	"kingdom_crown_court": "res://scenes/rooms/kingdom_crown_court.tscn",
+	"kingdom_astral_garden": "res://scenes/rooms/kingdom_astral_garden.tscn",
+	"kingdom_queens_reliquary": "res://scenes/rooms/kingdom_queens_reliquary.tscn",
+	"lanternhaven_fletcher_lodge": "res://scenes/rooms/lanternhaven_fletcher_lodge.tscn",
+	"lanternhaven_apothecary": "res://scenes/rooms/lanternhaven_apothecary.tscn",
 	"haven_undercroft": "res://scenes/rooms/haven_undercroft.tscn",
 	"haven_cistern": "res://scenes/rooms/haven_cistern.tscn",
 	"haven_buried_chapel": "res://scenes/rooms/haven_buried_chapel.tscn",
@@ -242,6 +278,14 @@ const ROSES_SCENE: PackedScene = preload("res://scenes/grasping_roses_v127.tscn"
 const WORLD_DROP_SCENE: PackedScene = preload("res://scenes/world_drop.tscn")
 const WORLD_SAVE_FILE: String = "user://ghost_girl_world_v1.json"
 const ROOM_TITLES = {
+	"kingdom_sootgate": "SOOTGATE",
+	"kingdom_glasswater": "GLASSWATER",
+	"kingdom_thorn_archive": "THORN ARCHIVE",
+	"kingdom_bell_ossuary": "BELL OSSUARY",
+	"kingdom_warden_bridge": "WARDEN BRIDGE",
+	"kingdom_crown_court": "CROWNLESS COURT",
+	"kingdom_astral_garden": "ASTRAL GARDEN",
+	"kingdom_queens_reliquary": "QUEEN'S RELIQUARY",
 	"drowned_rose_reliquary": "THE DROWNED ROSE RELIQUARY",
 	"colosseum": "The Colosseum of Vows",
 	"sepulchre_ossuary": "DEPTH 1 · THE OSSUARY",
@@ -253,6 +297,8 @@ const ROOM_TITLES = {
 	"lanternhaven_merchant_home": "LANTERNHAVEN · VESPER’S HOUSE",
 	"lanternhaven_east_loft": "HOME · BEDROOM",
 	"lanternhaven_east_cellar": "HOME · CELLAR",
+	"lanternhaven_fletcher_lodge": "LANTERNHAVEN · MOONWOOD LODGE",
+	"lanternhaven_apothecary": "LANTERNHAVEN · SILVERLEAF APOTHECARY",
 	"haven_undercroft": "THE FORGOTTEN UNDERCROFT",
 	"haven_cistern": "THE DROWNED CISTERN",
 	"haven_buried_chapel": "THE BURIED CHAPEL",
@@ -306,6 +352,9 @@ const MIRROR_ANSWERS = [2, 0, 3]
 @onready var reticle = $MouseThrowAim
 @onready var inventory = $Inventory
 
+const VILLAGE_SCHEDULE_V340 = preload("res://scripts/world/village_schedule_v340.gd")
+var village_clock_v340: float = 180.0
+var village_phase_v340: int = 1
 var room: String = "lanternhaven"
 var portals: Dictionary = {}
 var puzzle_tokens: Dictionary = {}
@@ -343,6 +392,7 @@ func _ready() -> void:
 	player.world = self
 	player.add_to_group("town_resident_visitor_v318")
 	preload("res://scripts/direction_controller_v245.gd").install_controller()
+	preload("res://scripts/input/keybindings_v351.gd").install()
 	reticle.player = player
 	ui.bind_inventory(inventory, player.body_art.sprite_frames)
 	_grant_v14_first_sword()
@@ -449,6 +499,13 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	_apply_village_schedule_v340(true)
+	if KINGDOM_BOSSES_V350.has(room) and inventory.has_collected(str(KINGDOM_BOSSES_V350[room])):
+		var defeated: Node = room_view.get_node_or_null("Gameplay/Enemies/Guardian")
+		if defeated != null:
+			defeated.remove_from_group("enemies")
+			defeated.hide()
+			defeated.queue_free()
 	var river: Node = room_view.get_node_or_null("Gameplay/CreativeRiver")
 	if river != null:
 		river.call("bind_inventory", inventory)
@@ -709,12 +766,18 @@ func refresh_vigil_hud() -> void:
 		ui.call("set_bellglass_status", room == "hollow_veil_moor", inventory.has_collected("v132_moor_warden_defeated"), echo_count)
 
 func _portal_unlocked(destination: String) -> bool:
+	var gate_key: String = room + ">" + destination
+	if KINGDOM_GATES_V350.has(gate_key):
+		for flag in KINGDOM_GATES_V350[gate_key]:
+			if not inventory.has_collected(str(flag)):
+				return false
+		return true
 	if room == "lanternhaven_east_cellar" and destination == "haven_undercroft":
 		return inventory.has_collected("v340_cellar_passage")
 	if destination=="drowned_rose_reliquary":
 		return RELIQUARY_ART.available()
 	match room:
-		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum", "lanternhaven_east_house", "lanternhaven_west_workshop", "lanternhaven_merchant_home"]
+		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum", "lanternhaven_east_house", "lanternhaven_west_workshop", "lanternhaven_merchant_home", "lanternhaven_fletcher_lodge", "lanternhaven_apothecary"]
 		"sepulchre_ossuary", "sepulchre_thorn", "sepulchre_crownless": return destination == "lanternhaven"
 		"moonwake_crypt": return true
 		"garden": return garden_key_used if destination == "chapel" else true
@@ -751,6 +814,7 @@ func _has_weight(plate: Node2D, candidates: Array) -> bool:
 	return false
 
 func _process(_delta: float) -> void:
+	_tick_village_schedule_v340(_delta)
 	_tick_room_warm(_delta)
 	current_target = _choose_target()
 	if current_target == null or current_target.is_in_group("quiet_world_detail"):
@@ -814,6 +878,11 @@ func _process(_delta: float) -> void:
 			ui.set_prompt("E  DESCEND")
 		elif room == "garden" and str(current_target.get("destination")) == "chapel" and not garden_key_used:
 			ui.set_prompt("E  USE KEY" if inventory.has_item("moon_rose_key") else "")
+		elif KINGDOM_GATES_V350.has(room + ">" + str(current_target.get("destination"))):
+			var next_id: String = str(current_target.get("destination"))
+			var unlocked: bool = _portal_unlocked(next_id)
+			current_target.set("opened", unlocked)
+			ui.set_prompt("E  " + str(current_target.get("interaction_name")).to_upper() if unlocked else "SEALED · SEEK THE REQUIRED DISCOVERIES")
 		elif room == "lanternhaven_east_cellar" and str(current_target.get("destination")) == "haven_undercroft":
 			ui.set_prompt("E  DESCEND" if _portal_unlocked("haven_undercroft") else "SEALED PASSAGE · TRY THE OLD BELL")
 		else:
@@ -950,7 +1019,7 @@ func interact() -> void:
 			ui.call("show_town_remark",str(target.get("resident_name")),remark)
 		return
 	if target.is_in_group("home_interaction"):
-		if not (room.begins_with("lanternhaven_") or room.begins_with("haven_")) or not room_view.is_ancestor_of(target):
+		if not (room.begins_with("lanternhaven_") or room.begins_with("haven_") or room.begins_with("kingdom_")) or not room_view.is_ancestor_of(target):
 			return
 		if str(target.get("action")) in ["forge", "materials", "salvage", "ash_trade", "ledger", "fletcher", "alchemist", "distill"]:
 			if can_use_artisan_v340(target):
@@ -1102,6 +1171,11 @@ func interact() -> void:
 				target.set("opened", true)
 				ui.show_pickup("THE CHAPEL GATE IS OPEN")
 			return
+		if KINGDOM_GATES_V350.has(room + ">" + destination):
+			target.set("opened", _portal_unlocked(destination))
+			if not bool(target.get("opened")):
+				ui.show_pickup("THE PASSAGE IS SEALED")
+				return
 		if destination == "haven_undercroft" and room == "lanternhaven_east_cellar":
 			target.set("opened", _portal_unlocked(destination))
 		if bool(target.get("opened")):
@@ -1209,6 +1283,7 @@ func _enter_room(next_room: String) -> bool:
 	ui.call("close_artisan_v340")
 	ui.call("close_town_remark")
 	var previous_room: String = room
+	player.call("release_corpse_v351")
 	if player.carrying != null:
 		var held_item = player.carrying
 		player.carrying = null
@@ -1786,7 +1861,7 @@ func can_access_vesper_market_v323(traveling: bool = false) -> bool:
 		return false
 	var path := "Gameplay/TravelingVisitors/Sable" if traveling else "Gameplay/ResidentsV317/Vesper"
 	var merchant: Node2D = room_view.get_node_or_null(path) as Node2D
-	return merchant != null and (not traveling or bool(merchant.call("is_visiting"))) and merchant.global_position.distance_to(player.global_position) <= 115.0
+	return merchant != null and merchant.is_visible_in_tree() and merchant.is_in_group("interactable") and (not traveling or bool(merchant.call("is_visiting"))) and merchant.global_position.distance_to(player.global_position) <= 115.0
 
 func _open_vesper_market_v323(traveling: bool = false) -> void:
 	if not can_access_vesper_market_v323(traveling):
@@ -1818,8 +1893,10 @@ func can_use_artisan_v340(target: Node2D) -> bool:
 		return action in ["forge", "materials", "salvage", "ledger"]
 	if room == "lanternhaven_merchant_home":
 		return action in ["ash_trade", "alchemist", "distill"]
-	if room == "lanternhaven_east_house":
+	if room in ["lanternhaven_east_house", "lanternhaven_fletcher_lodge"]:
 		return action == "fletcher"
+	if room == "lanternhaven_apothecary":
+		return action in ["distill", "alchemist"]
 	return false
 
 func record_foundry_guardian_v340(enemy: Node) -> bool:
@@ -1832,4 +1909,48 @@ func record_foundry_guardian_v340(enemy: Node) -> bool:
 	if seal != null:
 		seal.call("restore_from_inventory", inventory)
 	ui.show_pickup("THE ASHEN GUARDIAN FALLS · THE FOUNDRY SEAL CAN NOW OPEN", Color("e6ccac"))
+	return true
+
+func _tick_village_schedule_v340(delta: float) -> void:
+	if not is_instance_valid(ui) or ui.is_menu_open():
+		return
+	village_clock_v340 = fposmod(village_clock_v340 + maxf(delta, 0.0), VILLAGE_SCHEDULE_V340.PHASE_SECONDS * 4.0)
+	var next: int = VILLAGE_SCHEDULE_V340.phase_at(village_clock_v340)
+	if next != village_phase_v340:
+		village_phase_v340 = next
+		_apply_village_schedule_v340(false)
+	elif room == "lanternhaven" or room.begins_with("lanternhaven_"):
+		# Deferred changes complete when the player leaves conversation range.
+		_apply_village_schedule_v340(false)
+
+func _apply_village_schedule_v340(immediate: bool) -> void:
+	if not is_instance_valid(room_view):
+		return
+	var residents: Node = room_view.get_node_or_null("Gameplay/ResidentsV317")
+	if residents == null:
+		return
+	for resident in residents.get_children():
+		if resident.has_method("set_scheduled_presence_v340"):
+			resident.call("set_scheduled_presence_v340", VILLAGE_SCHEDULE_V340.present(str(resident.get("resident_name")), room, village_phase_v340), immediate)
+
+func village_notice_v340() -> String:
+	var entries: PackedStringArray = []
+	for resident in VILLAGE_SCHEDULE_V340.LOCATIONS:
+		var destination: String = VILLAGE_SCHEDULE_V340.location_for(resident, village_phase_v340)
+		entries.append("%s: %s" % [resident, str(ROOM_TITLES.get(destination, destination)).capitalize()])
+	return str(VILLAGE_SCHEDULE_V340.PHASE_NAMES[village_phase_v340]) + " · " + " / ".join(entries)
+
+func record_kingdom_guardian_v350(enemy: Node) -> bool:
+	if not KINGDOM_BOSSES_V350.has(room) or not is_instance_valid(enemy) or enemy != room_view.get_node_or_null("Gameplay/Enemies/Guardian") or float(enemy.get("hp")) > 0.0:
+		return false
+	if not inventory.commit_discovery(str(KINGDOM_BOSSES_V350[room])):
+		ui.show_pickup("VICTORY NOT SAVED · THE GUARDIAN WILL RETURN")
+		return false
+	var seal: Node = room_view.get_node_or_null("Gameplay/V202WorldPuzzles/Seal")
+	if seal != null:
+		seal.call("restore_from_inventory", inventory)
+	for portal in portals.values():
+		if is_instance_valid(portal):
+			portal.set("opened", _portal_unlocked(str(portal.get("destination"))))
+	ui.show_pickup("THE GUARDIAN FALLS · THE SEAL IS BROKEN", Color("e6ccac"))
 	return true

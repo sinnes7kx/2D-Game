@@ -1,0 +1,110 @@
+extends CharacterBody2D
+## Room-local body, physical drag against the world, no loot or combat collider.
+var dragger: Node2D
+var corpse_art: Texture2D
+var direction: Vector2 = Vector2.RIGHT
+var discovered_by: Dictionary = {}
+var last_blood_point_v352: Vector2
+var blood_budget_v352: int = 18
+
+func _ready() -> void:
+	collision_layer = 16
+	collision_mask = 2
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 13.0
+	shape.shape = circle
+	add_child(shape)
+	add_to_group("human_corpse_v351")
+	queue_redraw()
+
+func attach_dragger(player: Node2D) -> void:
+	dragger = player
+
+func release_dragger() -> void:
+	dragger = null
+	velocity = Vector2.ZERO
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(dragger):
+		return
+	var root: Node = get_tree().current_scene
+	if root != null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
+		return
+	var offset: Vector2 = dragger.global_position - global_position
+	if offset.length() > 165.0:
+		dragger.call("release_corpse_v351")
+		return
+	if offset.length() > 48.0:
+		direction = offset.normalized()
+		velocity = direction * minf(170.0, (offset.length() - 48.0) / maxf(delta, 0.001))
+		move_and_slide()
+		_leave_blood_v352()
+		queue_redraw()
+	else:
+		velocity = Vector2.ZERO
+
+func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE)
+	draw_ellipse_shadow()
+	if corpse_art != null:
+		draw_set_transform(Vector2.ZERO, direction.angle() + PI * 0.5, Vector2.ONE)
+		draw_texture_rect(corpse_art, Rect2(-37,-46,74,92), false, Color(0.65,0.60,0.62,1))
+	else:
+		draw_colored_polygon(PackedVector2Array([Vector2(-39,-11),Vector2(-23,-16),Vector2(7,-14),Vector2(26,-8),Vector2(39,7),Vector2(21,12),Vector2(-12,10),Vector2(-39,12)]), Color("4a414b"))
+		draw_circle(Vector2(30,-3), 9, Color("a2938e"))
+
+func draw_ellipse_shadow() -> void:
+	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, 44.0, Color(0,0,0,0.32))
+	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE)
+
+# Conceal only at an explicitly authored, accessible recess. Ordinary cover
+# remains a valid way of hiding a body from a particular patrol's sight.
+func try_conceal_v351() -> bool:
+	for recess in get_tree().get_nodes_in_group("corpse_recess_v351"):
+		if not is_instance_valid(recess) or bool(recess.get("occupied")):
+			continue
+		if global_position.distance_to(recess.global_position) > 85.0:
+			continue
+		var ray := PhysicsRayQueryParameters2D.create(global_position, recess.global_position, 2, [get_rid()])
+		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		recess.set("occupied", true)
+		remove_from_group("human_corpse_v351")
+		hide()
+		set_physics_process(false)
+		queue_free()
+		return true
+	return false
+
+func pull_hook_v352(point: Vector2, speed: float, delta: float) -> void:
+	if not is_inside_tree() or is_queued_for_deletion() or is_instance_valid(dragger):
+		return
+	var offset: Vector2 = point - global_position
+	if offset.length() <= 82.0:
+		return
+	direction = offset.normalized()
+	var motion: Vector2 = direction * minf(offset.length() - 82.0, speed * 0.62 * delta)
+	move_and_collide(motion)
+	_leave_blood_v352()
+	queue_redraw()
+
+func _leave_blood_v352() -> void:
+	if blood_budget_v352 <= 0:
+		return
+	if last_blood_point_v352 == Vector2.ZERO:
+		last_blood_point_v352 = global_position
+	if last_blood_point_v352.distance_to(global_position) < 38.0:
+		return
+	last_blood_point_v352 = global_position
+	blood_budget_v352 -= 1
+	var root: Node = get_tree().current_scene
+	if root == null or not root.has_method("track_room_effect"):
+		return
+	var stain: Node2D = preload("res://scripts/world/blood_evidence_v352.gd").new()
+	root.add_child(stain)
+	stain.global_position = global_position
+	stain.heading = direction
+	root.call("track_room_effect", stain)

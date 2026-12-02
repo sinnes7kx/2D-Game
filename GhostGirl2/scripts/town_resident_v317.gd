@@ -23,6 +23,7 @@ const COMPACT_NAMES: Array[String] = ["Mirelle", "Edrin", "Yselle", "Vesper"]
 @export var offers_stock: bool = false
 @export var discovery_key: String = ""
 @export_range(0.75, 1.0) var visual_scale: float = 0.94
+var scheduled_present_v340: bool = true
 var visit_finished: bool = false
 var next_remark: int = 0
 var home: Vector2
@@ -302,7 +303,7 @@ func _animate(delta: float) -> void:
 	_sync_compact_art()
 
 func can_ambient_encounter() -> bool:
-	return is_inside_tree() and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner)
+	return scheduled_present_v340 and is_visible_in_tree() and is_inside_tree() and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner)
 
 func begin_ambient_encounter(partner: Node2D) -> void:
 	ambient_partner = partner
@@ -331,6 +332,8 @@ func _update_social_gaze() -> void:
 		_set_stop_gaze(social_stop)
 
 func is_working_at_stop(index: int) -> bool:
+	if not scheduled_present_v340 or not is_visible_in_tree():
+		return false
 	if index < 0 or index >= route_offsets.size():
 		return false
 	return last_stop == index and dwell_left > 0.0 and not moving and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner) and position.distance_to(home + route_offsets[index]) <= 2.0
@@ -354,3 +357,24 @@ func interact() -> String:
 	var line: String = remarks[next_remark]
 	next_remark = (next_remark + 1) % remarks.size()
 	return resident_name + " · " + line
+
+# Hide only outside player interaction range; never remove a conversation mid-line.
+func set_scheduled_presence_v340(present: bool, immediate: bool = false) -> void:
+	if one_visit or present == scheduled_present_v340:
+		return
+	if not immediate and (visitor_near or conversation_left > 0.0 or is_instance_valid(ambient_partner)):
+		return
+	if not immediate and is_instance_valid(visitor) and visitor.global_position.distance_to(global_position) < 280.0:
+		return
+	scheduled_present_v340 = present
+	visible = present
+	set_physics_process(present)
+	collision_layer = 2 if present else 0
+	collision_mask = 7 if present else 0
+	if present:
+		add_to_group("interactable")
+	else:
+		remove_from_group("interactable")
+		moving = false
+		work_pose = Vector2.ZERO
+		end_ambient_encounter()

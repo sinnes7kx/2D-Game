@@ -387,7 +387,11 @@ func snap_render_after_teleport() -> void:
 	if camera != null:
 		camera.reset_smoothing()
 
+var sneaking_v351: bool = false
+var dragged_corpse_v351: Node2D
+
 func _physics_process(delta: float) -> void:
+	sneaking_v351 = false
 	if world == null:
 		return
 	var menu_open: bool=world.ui.is_menu_open()
@@ -406,6 +410,20 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
+	if is_instance_valid(dragged_corpse_v351):
+		if _gameplay_pressed("corpse_drag") or _gameplay_pressed("drop") or _gameplay_pressed("dodge"):
+			if not _gameplay_pressed("dodge") and bool(dragged_corpse_v351.call("try_conceal_v351")):
+				world.ui.show_pickup("BODY CONCEALED")
+			release_corpse_v351()
+		else:
+			var drag_direction: Vector2 = _movement_input()
+			velocity = GROUNDED.walking_velocity(velocity, drag_direction, WALK_SPEED * 0.43, delta)
+			if drag_direction.length_squared() > 0.01:
+				set_facing(drag_direction)
+			_play_if_changed(_weapon_motion_prefix(drag_direction.length_squared() > 0.01) + facing_name)
+			body_art.speed_scale = 0.65
+			move_and_slide()
+			return
 	if menu_open:
 		# Do not queue new attacks or world interaction while browsing gear.
 		# Existing committed recovery, cooldowns and movement still tick.
@@ -665,6 +683,9 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
+	if _gameplay_pressed("corpse_drag") and carrying == null and not is_throwing and hook_gesture_left <= 0.0 and not rose_hook.is_pulling_player():
+		if try_drag_corpse_v351():
+			return
 	if _gameplay_pressed("interact") and hook_gesture_left <= 0.0 and not is_throwing:
 		world.interact()
 	if _gameplay_pressed("drop") and not is_throwing:
@@ -697,11 +718,14 @@ func _physics_process(delta: float) -> void:
 	# Deliberate grounded movement: controlled acceleration, firm braking, and
 	# a slight cost for turning sharply instead of instantly floating sideways.
 	var moving: bool = direction.length_squared() > 0.01
-	var sprinting: bool = moving and not menu_open and Input.is_action_pressed("sprint") and stamina > 12.0
+	sneaking_v351 = not menu_open and carrying == null and Input.is_action_pressed("sneak")
+	var sprinting: bool = moving and not menu_open and not sneaking_v351 and Input.is_action_pressed("sprint") and stamina > 12.0
 	var speed_bonus: float = world.inventory.get_stat_total("move_speed_pct") if world.inventory != null else 0.0
 	var desired_speed: float = (SPRINT_SPEED if sprinting else WALK_SPEED) * (1.0 + speed_bonus / 100.0) * weapon_weight_speed(_weapon_style())
 	var travel_facing: Vector2=(direction.normalized() if moving else facing) if menu_open else _free_facing_direction(direction)
 	desired_speed*=GROUNDED.facing_speed_factor(direction,travel_facing)
+	if sneaking_v351:
+		desired_speed *= 0.48
 	# Shallow moor water impedes grounded movement; Moonfall's temporary ice
 	# restores normal footing. Jumping, dodging and the rose hook are unaffected.
 	desired_speed = GROUNDED.terrain_speed(self,desired_speed)
@@ -738,6 +762,14 @@ func _physics_process(delta: float) -> void:
 			_play_if_changed(rest_prefix + facing_name)
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
+	if sneaking_v351:
+		var sneak_clip: String = _resolve_skin_clip("dodge_" + facing_name)
+		if body_art.sprite_frames.has_animation(sneak_clip):
+			if str(body_art.animation) != sneak_clip:
+				body_art.animation = sneak_clip
+			body_art.pause()
+			var frame_count: int = body_art.sprite_frames.get_frame_count(sneak_clip)
+			body_art.frame = clampi(2 + (int(visual_time * 4.0) % 2 if moving else 0), 0, frame_count - 1)
 	move_and_slide()
 
 func can_leave_footprints() -> bool:
@@ -1255,6 +1287,8 @@ func reset_action_state() -> void:
 	_play_if_changed(_weapon_motion_prefix(false) + facing_name)
 
 func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO, element: int = -1) -> void:
+	if amount > 0.0 and invulnerable_time <= 0.0:
+		release_corpse_v351()
 	# I-frame contacts must not cancel a bow charge or punish valid dodges.
 	if invulnerable_time > 0.0:
 		return
@@ -2636,7 +2670,11 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 		var edge_poise: float=power_multiplier/(1.25 if active_finisher else 1.0) if twin_edge else 1.0
 		var afflictions=preload("res://scripts/combat/afflictions_v331.gd")
 		var before: float=afflictions.health_of(candidate) if sword!=null else 0.0
-		candidate.call("hit", power, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0))
+		var defense_factor_v352: float = float(candidate.call("defend_melee_v352", self, heavy_attack)) if candidate.has_method("defend_melee_v352") else 1.0
+		if defense_factor_v352 <= 0.0:
+			world.ui.show_pickup("PARRIED · WATCH THE RIPOSTE")
+			continue
+		candidate.call("hit", power * defense_factor_v352, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0) * defense_factor_v352)
 		if before>0.0 and is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
 			afflictions.apply_confirmed(candidate,sword,before,heavy_attack,target_surface)
 		if sword != null and sword.active_weapon_mod(world.room == "lanternhaven") == "frostbite" and is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and candidate.has_method("apply_frost_slow"):
@@ -3144,3 +3182,29 @@ static func twinblade_third_due(pending: bool,remaining: float,duration: float) 
 # the Eclipse unique technique, relic channels, jumps, or a replaced weapon.
 func twinblade_combo_active() -> bool:
 	return active_finisher and heavy_attack and not jump_attack_active and active_special_v261.is_empty() and relic_channel_v288.is_empty() and attack_time_left>0.0 and twinblade_weapon_v272!=null and not twinblade_weapon_v272.is_broken() and world!=null and world.inventory!=null and world.inventory.get_equipped("sword")==twinblade_weapon_v272
+
+func try_drag_corpse_v351() -> bool:
+	var closest: Node2D
+	var best: float = 94.0
+	for candidate in get_tree().get_nodes_in_group("human_corpse_v351"):
+		if not is_instance_valid(candidate) or not candidate is Node2D or candidate.is_queued_for_deletion():
+			continue
+		var distance: float = global_position.distance_to(candidate.global_position)
+		if distance >= best:
+			continue
+		var ray := PhysicsRayQueryParameters2D.create(global_position, candidate.global_position, 2, [get_rid()])
+		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			continue
+		closest = candidate
+		best = distance
+	if closest == null:
+		return false
+	dragged_corpse_v351 = closest
+	closest.call("attach_dragger", self)
+	world.ui.show_pickup("DRAGGING BODY · " + preload("res://scripts/input/keybindings_v351.gd").label("corpse_drag") + " TO RELEASE")
+	return true
+
+func release_corpse_v351() -> void:
+	if is_instance_valid(dragged_corpse_v351):
+		dragged_corpse_v351.call("release_dragger")
+	dragged_corpse_v351 = null
