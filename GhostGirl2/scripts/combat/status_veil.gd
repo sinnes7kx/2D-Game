@@ -34,7 +34,7 @@ static func sync(actor: Node2D,active: Dictionary,height: float,radius: float) -
     if active.values().has(true):
         fx.set_process(true)
 
-# Public presentation hook for actual future poison/bleed/shock/frenzy logic.
+# Optional timed presentation hook for previews; real afflictions use flags.
 # Do not call on unconfirmed hits or substitute it for gameplay state.
 static func show_timed(actor: Node2D,kind: String,seconds: float,height: float=70.0,radius: float=25.0) -> bool:
     if not KINDS.has(kind) or seconds<=0.0 or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.is_queued_for_deletion():

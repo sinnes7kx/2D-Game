@@ -227,6 +227,9 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	if not elemental.is_empty():
 		out.append(_hover_center("[font_size=15][color=#%s]+%d%% %s damage[/color][/font_size]" % [elemental["ink"],roundi(float(elemental["bonus"])*100.0),escape(str(elemental["name"]))],hover_layout))
 		out.append(_hover_center("[font_size=13][color=#%s]%s[/color][/font_size]" % [elemental["ink"],escape(str(elemental["effect"]))],hover_layout))
+	var affliction: Dictionary=preload("res://scripts/combat/afflictions_v331.gd").profile(item)
+	if not affliction.is_empty():
+		out.append(_hover_center("[font_size=13][color=#%s]%s[/color][/font_size]" % [affliction["ink"],escape(str(affliction["label"]))],hover_layout))
 	if item.ethereal:
 		out.append("[font_size=13][color=#c1d8e4]ETHEREAL · %s[/color][/font_size]" % ("BROKEN" if item.is_broken() else "%d/%d durability" % [item.durability, item.max_durability]))
 		out.append(_label("Cannot be repaired · " + ("Display only" if item.is_broken() else "Enhanced power")))
