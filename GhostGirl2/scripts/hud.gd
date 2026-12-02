@@ -35,6 +35,7 @@ const EMOTIONS: Dictionary = {
 @onready var help_panel: Label = $Overlay/ControlsGuide
 var controls_window: PanelContainer
 var vesper_dialog_v323: ConfirmationDialog
+var artisan_v340: Window
 var town_remark: PanelContainer
 var inventory_panel: PanelContainer
 var equipment_panel: PanelContainer
@@ -562,11 +563,11 @@ func _typing_in_ui() -> bool:
 	return is_instance_valid(focus) and (focus is LineEdit or focus is TextEdit)
 
 func _native_modal_open() -> bool:
-	return INPUT_POLICY.window_open(vesper_dialog_v323) or INPUT_POLICY.window_open(debug_admin) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal")))
+	return INPUT_POLICY.window_open(artisan_v340) or INPUT_POLICY.window_open(vesper_dialog_v323) or INPUT_POLICY.window_open(debug_admin) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal")))
 
 func _input(event: InputEvent) -> void:
 	# A native inventory/market dialog owns Escape/Enter and all pointer input.
-	if INPUT_POLICY.window_open(vesper_dialog_v323) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal"))):
+	if INPUT_POLICY.window_open(artisan_v340) or INPUT_POLICY.window_open(vesper_dialog_v323) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal"))):
 		return
 	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F10:
 		_toggle_debug_admin()
@@ -1075,3 +1076,19 @@ func close_vesper_market_v323() -> void:
 	if is_instance_valid(vesper_dialog_v323):
 		vesper_dialog_v323.call("invalidate")
 		vesper_dialog_v323.hide()
+
+func open_artisan_v340(target: Node2D, stock: Node) -> void:
+	if not is_instance_valid(artisan_v340):
+		artisan_v340 = preload("res://scripts/ui/artisan_dialog_v340.gd").new()
+		artisan_v340.name = "ArtisanV340"
+		add_child(artisan_v340)
+	close_town_remark()
+	dismiss_item_hover()
+	artisan_v340.call("configure", get_parent(), target, stock)
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	artisan_v340.popup_centered(Vector2i(clampf(screen.x - 24, 280, 580), clampf(screen.y - 32, 240, 480)))
+
+func close_artisan_v340() -> void:
+	if is_instance_valid(artisan_v340):
+		artisan_v340.call("invalidate")
+		artisan_v340.hide()
