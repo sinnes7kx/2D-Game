@@ -248,7 +248,7 @@ func _draw_seeded_layers_v273(core: Vector2,hue: Color,accent: Color,tier: int) 
 			4: draw_arc(at,2.4,phase,phase+PI,10,ink,1.0,true)
 			_: draw_line(at,at+Vector2(side*3,-4),ink,1.0,true)
 	var orbit: int = int(fx_profile.get("orbit",0))
-	var motif: int = int(fx_profile.get("motif",0))
+	var motif: int = 0 if familiar.visual_effect_category()==4 else int(look.get("glow_motif",fx_profile.get("motif",0)))
 	for j in range(2+mini(tier,3)):
 		var a: float = phase*(1.0+float(orbit)*0.15)+float(j)*TAU/float(2+mini(tier,3))
 		var p: Vector2 = core+Vector2(cos(a)*radius*0.78,8.0+absf(sin(a*(2.0 if orbit==2 else 1.0)))*radius*0.95)
@@ -264,7 +264,7 @@ func _draw_seeded_layers_v273(core: Vector2,hue: Color,accent: Color,tier: int) 
 			6: draw_line(p,p+Vector2.from_angle(a)*4.0,c,1.0,true)
 			_: draw_circle(p,2.2,Color(c.r,c.g,c.b,c.a*0.4))
 	if tier>=1:
-		var trail_style: int = int(fx_profile.get("trail",0))
+		var trail_style: int = 1 if familiar.visual_effect_category()==4 else int(fx_profile.get("trail",0))
 		for j in range(1,wake.size()):
 			var p: Vector2 = to_local(wake[j])
 			var a: float = strength*(1.0-float(j)/float(wake.size()))*0.62

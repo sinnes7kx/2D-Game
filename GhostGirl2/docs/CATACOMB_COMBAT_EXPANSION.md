@@ -50,3 +50,7 @@ User request, 2026-12-02: replace the tilted inventory-card presentation of drop
 - Validate multiple overlapping drops, every quality, readability on light and dark floors, FX disabled, and real weapon appearance across families in Godot before marking this complete.
 
 This is a queued presentation task, not yet implemented. Finish the active animation, equipment attachment, wearable effect and dungeon reliability work first; retain the separately requested original slower piano soundtrack phase.
+
+
+## v358 presentation integration and first ground-loot slice
+Dress effects refresh from full presentation identity; enabled seeded effects reach the protected lower-skirt shader on supported poses and use more visible skirt-local particles. Removed duplicated fixed head particles and synchronized halo/familiar motifs, including Motes. Ground drops show actual genuine quality on the active nearby pickup target, with an unobtrusive color-matched contact glow and Alt name expansion. Four modular sword bases use their existing seeded physical blade renderer; supported painted rapier/axe held assets are preferred where installed, and other items use existing icons or the ten transparent replacement blade illustrations. Other weapon families still need dedicated ground artwork. Ground identity and pickup transactions remain unchanged. Converted world_drop.gd to tabs. Godot runtime and visual validation not performed; current combat art scope remains open.

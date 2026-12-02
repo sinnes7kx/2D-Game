@@ -478,8 +478,9 @@ func _draw_halo_fx(item: GhostItemInstance, center: Vector2, radius: Vector2) ->
 	if halo_fx_key != key:
 		halo_fx_key = key
 		halo_fx_look = HALO_ROLL.roll(item.cosmetic_uid, item.visual_seed(), item.gradient_version)
-	var tier: int = int(halo_fx_look.get("particle_tier", 0))
-	var motif: int = int(halo_fx_look.get("glow_motif", 0))
+	var wearable: Dictionary=WEARABLE_V357.profile(item)
+	var tier: int=int(wearable.get("tier",halo_fx_look.get("particle_tier",0)))
+	var motif: int=int(wearable.get("motif",halo_fx_look.get("glow_motif",0)))
 	if OS.is_debug_build() and item.debug_collector_tier >= 0:
 		tier = item.debug_collector_tier
 	if OS.is_debug_build() and item.debug_glow_motif >= 0:

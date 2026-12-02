@@ -26,6 +26,7 @@ uniform float ethereal_weapon_width = 0.0;
 uniform int attached_cloth_finish = 0;
 uniform float attached_cloth_gain : hint_range(0.0, 1.5) = 0.0;
 uniform float attached_cloth_time = 0.0;
+uniform float attached_cloth_seed_v358 = 0.0;
 uniform vec4 attached_cloth_ink : source_color = vec4(0.86,0.79,1.0,1.0);
 uniform float cardinal_finish : hint_range(0.0, 1.0) = 0.0;
 uniform float silk_enabled : hint_range(0.0, 1.0) = 0.0;
@@ -115,7 +116,7 @@ void fragment() {
     if (attached_cloth_finish > 0 && attached_cloth_gain > 0.001 && COLOR.a > 0.85) {
         vec2 p = silk_local;
         float cloth = (1.0-smoothstep(29.0,42.0,abs(p.x)))*smoothstep(54.0,65.0,p.y)*(1.0-smoothstep(92.0,103.0,p.y));
-        float t = attached_cloth_time;
+        float t = attached_cloth_time + attached_cloth_seed_v358 * 6.283;
         float light = 0.0;
         if (attached_cloth_finish == 1) {
             light = 0.13 + 0.17*pow(0.5+0.5*sin(p.x*0.085-p.y*0.04-t*0.6),4.0);
@@ -124,7 +125,7 @@ void fragment() {
             float h = fract(sin(dot(tile,vec2(12.9898,78.233)))*43758.5453);
             vec2 offset = fract(p/7.0)-vec2(0.5);
             float star = max(0.0,1.0-(abs(offset.x)+abs(offset.y))*5.0);
-            light = star*pow(0.5+0.5*sin(t*2.1+h*6.283),9.0)*step(0.65,h)*0.85;
+            light = star*(0.22+0.78*pow(0.5+0.5*sin(t*2.1+h*6.283),4.0))*step(0.42,h)*0.95;
         } else if (attached_cloth_finish == 3) {
             light = 0.22+0.09*sin(t*1.2+p.y*0.06);
         } else if (attached_cloth_finish == 4) {
