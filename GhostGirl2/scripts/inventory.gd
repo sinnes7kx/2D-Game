@@ -8,6 +8,116 @@ signal equipment_changed
 const CODEX = preload("res://scripts/codex_discoveries.gd")
 var codex_discoveries: Array = []
 var rainbow_balance: int = 0
+# Crafting balances are separate from collectible cosmetic currency.
+var iron_v340: int = 0
+var ash_v340: int = 0
+const MATERIAL_CAP_V340: int = 9999
+
+func claim_material_cache_v340(key: String) -> bool:
+	const CACHES = {"v340_cellar_iron": Vector2i(3, 0), "v340_loft_ash": Vector2i(0, 2), "v340_workshop_iron": Vector2i(2, 1), "v340_undercroft_iron": Vector2i(4, 1), "v340_cistern_ash": Vector2i(2, 3), "v340_chapel_iron": Vector2i(3, 2), "v340_foundry_ash": Vector2i(5, 4)}
+	if not CACHES.has(key) or has_collected(key):
+		return false
+	var amount: Vector2i = CACHES[key]
+	if iron_v340 + amount.x > MATERIAL_CAP_V340 or ash_v340 + amount.y > MATERIAL_CAP_V340:
+		return false
+	iron_v340 += amount.x
+	ash_v340 += amount.y
+	collected_pickups[key] = true
+	if not _commit_inventory_edit():
+		iron_v340 -= amount.x
+		ash_v340 -= amount.y
+		collected_pickups.erase(key)
+		return false
+	contents_changed.emit()
+	return true
+
+# Only plain, unequipped, unprotected spare weapons can be dismantled.
+func salvage_yield_v340(index: int) -> Vector2i:
+	var item: GhostItemInstance = get_item(index)
+	if item == null or item.definition == null or is_equipped_index(index):
+		return Vector2i.ZERO
+	if item.get_slot() != "sword" or item.definition.unique or item.quality not in ["normal", "magic"]:
+		return Vector2i.ZERO
+	if item.collector_locked or item.collector_favorite or item.exhibition_slot >= 0 or item.ethereal or item.rainbow_skin or item.has_chrome() or item.forge_rank_v334 > 0 or item.special_effect_v303 != 0:
+		return Vector2i.ZERO
+	if not item.socketed.is_empty() or not item.saved_cosmetic_looks.is_empty() or not item.weapon_mod.is_empty():
+		return Vector2i.ZERO
+	return Vector2i(2, 1) if item.quality == "magic" else Vector2i(1, 0)
+
+func salvage_quote_v340() -> Dictionary:
+	for index in range(contents.size()):
+		var amount: Vector2i = salvage_yield_v340(index)
+		if amount != Vector2i.ZERO and iron_v340 + amount.x <= MATERIAL_CAP_V340 and ash_v340 + amount.y <= MATERIAL_CAP_V340:
+			return {"item": contents[index], "yield": amount}
+	return {}
+
+func salvage_weapon_v340(expected: GhostItemInstance) -> bool:
+	var index: int = contents.find(expected)
+	if index < 0:
+		return false
+	var amount: Vector2i = salvage_yield_v340(index)
+	if amount == Vector2i.ZERO or iron_v340 + amount.x > MATERIAL_CAP_V340 or ash_v340 + amount.y > MATERIAL_CAP_V340:
+		return false
+	var pos: Vector2i = grid_positions[index]
+	var previous_equipment: Dictionary = equipment.duplicate()
+	_remove_item_at(index)
+	iron_v340 += amount.x
+	ash_v340 += amount.y
+	if not _commit_inventory_edit():
+		contents.insert(index, expected)
+		grid_positions.insert(index, pos)
+		equipment = previous_equipment
+		iron_v340 -= amount.x
+		ash_v340 -= amount.y
+		return false
+	contents_changed.emit()
+	equipment_changed.emit()
+	return true
+
+# Vesper exchanges cosmetic currency for scarce tempering ash, on demand.
+func buy_ash_v340() -> bool:
+	if rainbow_balance < 1 or ash_v340 >= MATERIAL_CAP_V340:
+		return false
+	rainbow_balance -= 1
+	ash_v340 += 1
+	if not _commit_inventory_edit():
+		rainbow_balance += 1
+		ash_v340 -= 1
+		return false
+	contents_changed.emit()
+	return true
+
+func material_quote_v340() -> Dictionary:
+	var item: GhostItemInstance = get_equipped("sword")
+	if item == null or not contents.has(item):
+		return {"error": "EQUIP A WEAPON FIRST"}
+	if item.collector_locked or item.is_broken():
+		return {"error": "WEAPON IS LOCKED OR BROKEN"}
+	var rank: int = item.forge_rank_v334
+	if rank >= item.MAX_FORGE_RANK_V334:
+		return {"error": "WEAPON IS FULLY TEMPERED"}
+	var cost := Vector2i(2 * (rank + 1), rank + 1)
+	if iron_v340 < cost.x or ash_v340 < cost.y:
+		return {"error": "NEED %d IRON + %d ASH · OWN %d / %d" % [cost.x, cost.y, iron_v340, ash_v340]}
+	return {"item": item, "rank": rank, "cost": cost, "before": item.weapon_damage(), "after": item.weapon_damage_at_forge_rank_v334(rank + 1)}
+
+func temper_materials_v340(expected: GhostItemInstance, expected_rank: int) -> bool:
+	var quote: Dictionary = material_quote_v340()
+	if quote.has("error") or quote.get("item") != expected or int(quote.get("rank", -1)) != expected_rank:
+		return false
+	var cost: Vector2i = quote["cost"]
+	iron_v340 -= cost.x
+	ash_v340 -= cost.y
+	expected.forge_rank_v334 += 1
+	if not _commit_inventory_edit():
+		iron_v340 += cost.x
+		ash_v340 += cost.y
+		expected.forge_rank_v334 = expected_rank
+		return false
+	contents_changed.emit()
+	equipment_changed.emit()
+	return true
+
 
 # One Rainbow buys a permanent skin on this owned item. Transaction is saved atomically.
 func spend_rainbow(item: GhostItemInstance) -> bool:
@@ -1037,6 +1147,8 @@ func _build_save_data() -> Dictionary:
 		saved_vault.append(_serialize_item(item, stash_position_v284(item)))
 	var data: Dictionary={"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "grid_columns": GRID_COLUMNS, "grid_pages": GRID_PAGES, "backpack_layout_v1": BACKPACK_LAYOUT_VERSION, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
 	data["moonrose_hook_finish_v325"]=hook_finish
+	data["iron_v340"] = iron_v340
+	data["ash_v340"] = ash_v340
 	if ground_initialized:
 		data["ground_drops"]=ground_drops.duplicate(true)
 	return data
@@ -1195,6 +1307,8 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 		ground_drops.append(record.duplicate(true))
 	codex_discoveries = CODEX.restore(data.get("codex_discoveries", []))
 	rainbow_balance = clampi(int(data.get("rainbow_balance", 0)), 0, 1000000)
+	iron_v340 = clampi(int(data.get("iron_v340", 0)), 0, MATERIAL_CAP_V340)
+	ash_v340 = clampi(int(data.get("ash_v340", 0)), 0, MATERIAL_CAP_V340)
 	contents.clear()
 	grid_positions.clear()
 	for slot in equipment.keys():

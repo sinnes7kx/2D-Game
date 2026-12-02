@@ -84,3 +84,10 @@ script = ExtResource("home_interaction")
 action = "inspect"
 prompt = "Look out the window"
 description = "Lanternhaven sleeps beneath the moon."
+
+[node name="AshParcelV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(850, 495)
+script = ExtResource("home_interaction")
+action = "cache"
+prompt = "Open smith's parcel"
+cache_key = "v340_loft_ash"
