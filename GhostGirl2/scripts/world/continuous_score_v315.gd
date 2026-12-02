@@ -66,8 +66,6 @@ func set_room(key: String) -> void:
 	# Town interiors keep the same song and playback position.
 	if (requested_track!=current_track and (requested_town or current_town)) or stream!=track_stream(current_track):
 		_switch_track()
-	elif requested_track==current_track and not playing and SETTINGS.music_strength()>0.0:
-		_switch_track(false)
 
 func _switch_track(remember_previous: bool=true) -> void:
 	if remember_previous and playing and stream!=null:
@@ -97,9 +95,6 @@ func _process(delta: float) -> void:
 		if gain<=0.005:
 			_switch_track()
 		return
-	# Recover if the audio server ended or stopped a stream while paused.
-	if target>0.0 and not playing:
-		_switch_track(false)
 	if target>0.0 and stream_paused:
 		stream_paused=false
 	gain=AUDIO.approach_gain(gain,target,delta)
