@@ -38,10 +38,30 @@ func _verify() -> void:
     veil.call("_process",0.15)
     for kind in FX.KINDS:
         assert(float(veil.get("levels")[kind])>0.0)
+    for kind in FX.KINDS:
+        var texture: Texture2D=FX.TEXTURES[kind]
+        assert(texture!=null and texture.get_size()==Vector2(96,96))
+        var sprites: Array=veil.get("layers")[kind]
+        assert(sprites.size()>0)
+        for sprite in sprites:
+            assert(sprite is Sprite2D and sprite.texture!=null)
     veil.call("_process",1.0)
     for kind in FX.KINDS:
         assert(float(veil.get("levels")[kind])==0.0)
+    for group in veil.get("layers").values():
+        for sprite in group:
+            assert(not sprite.visible)
     actor.free()
+    var feedback: Script=preload("res://scripts/combat_response_v157.gd")
+    for kind in ["evade","perfect_dodge","parry","perfect_parry","riposte","ready","release"]:
+        var node: Node2D=feedback.new()
+        node.set("kind",kind)
+        root.add_child(node)
+        node.call("_process",0.08)
+        assert(node.get_child_count()>0)
+        for sprite in node.get_children():
+            assert(sprite is Sprite2D and sprite.texture!=null)
+        node.free()
     AUDIO.ensure_loaded()
     var old: int=AUDIO.audio_preset
     AUDIO.audio_preset=3
