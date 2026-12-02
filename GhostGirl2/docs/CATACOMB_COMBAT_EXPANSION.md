@@ -1,5 +1,11 @@
 # Catacomb Combat Expansion — active scope
 
+## Mandatory coding conventions (all future Ghost Girl updates)
+
+- Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
+- Never declare a variable, parameter, or local named `mods`. The user encountered a problem with that identifier and temporarily renamed it to `a_mode`. Use `a_mode` or a more descriptive non-conflicting identifier, updating all references consistently.
+- Before committing, inspect changed GDScript files for leading-space indentation, mixed indentation, and forbidden `mods` identifiers. These are mandatory project-wide rules, not just catacomb conventions. Do not claim validation was performed unless it was actually run.
+
 ## Current committed slice
 - Warden and captain roles for the existing enemy rig, reusable in any room. Three initial placements in Kingdom rooms. Optional painted four-direction 4x4 atlas at assets/enemies/warden_v352/warden_atlas.png (install supplied art pack). Without PNG, existing Blade Hunter art remains available. Art has idle, two walk phases, shield pose; attack, dodge, hit and death need dedicated authored animation. No greatblade or pike art yet.
 - Telegraphed frontal block, captain parry with a finite contact window, physical evasion, heal pursuit and riposte, existing awareness and corpse systems. Parry only on validated player melee contact. Existing guard and damage paths preserved for other enemies.
