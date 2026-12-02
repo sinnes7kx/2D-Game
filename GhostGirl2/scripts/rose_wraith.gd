@@ -38,6 +38,8 @@ func _ready() -> void:
 
 const ELEMENTAL_BURN=preload("res://scripts/combat/elemental_burn.gd")
 var elemental_burn: RefCounted
+const AFFLICTIONS=preload("res://scripts/combat/afflictions_v331.gd")
+var afflictions: RefCounted
 const LIGHT_BLIND=preload("res://scripts/combat/light_blindness.gd")
 var light_blind_clock: float=0.0
 
@@ -49,6 +51,8 @@ func _physics_process(delta: float) -> void:
         velocity = Vector2.ZERO
         return
     if elemental_burn!=null and _advance_elemental_burn(delta):
+        return
+    if afflictions!=null and _apply_periodic_damage(float(afflictions.call("advance",delta))):
         return
     light_blind_clock=LIGHT_BLIND.advance(light_blind_clock,delta)
     frost_slow_left = maxf(0.0, frost_slow_left - delta)
@@ -127,7 +131,7 @@ func on_world_disturbance(world_point: Vector2, seconds: float) -> void:
 
 func _process(delta: float) -> void:
     time_counter += delta
-    preload("res://scripts/combat/status_veil.gd").sync(self,{"burning":elemental_burn!=null and health>0.0,"staggered":stagger_left>0.0 and health>0.0},54.0,24.0)
+    preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and health>0.0,"staggered":stagger_left>0.0 and health>0.0}),54.0,24.0)
     queue_redraw()
 
 func offers_backstep_counter(player_position: Vector2) -> bool:
@@ -181,7 +185,20 @@ func _advance_elemental_burn(delta: float) -> bool:
     var damage: float=elemental_burn.call("advance",delta)
     if int(elemental_burn.get("ticks_left"))<=0:
         elemental_burn=null
-    if damage<=0.0:
+    return _apply_periodic_damage(damage)
+
+func affliction_health() -> float:
+    return health if health>0.0 and not is_queued_for_deletion() else 0.0
+
+func apply_affliction(kind: String,total: float) -> bool:
+    if Engine.is_editor_hint() or affliction_health()<=0.0:
+        return false
+    if afflictions==null:
+        afflictions=AFFLICTIONS.new()
+    return bool(afflictions.call("apply",kind,total,1.0))
+
+func _apply_periodic_damage(damage: float) -> bool:
+    if damage<=0.0 or affliction_health()<=0.0:
         return false
     health=maxf(0.0,health-damage)
     if health<=0.0:

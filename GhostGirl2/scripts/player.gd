@@ -2634,7 +2634,11 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			contact_surface=target_surface
 		# Split the original twinblade poise budget along with its power.
 		var edge_poise: float=power_multiplier/(1.25 if active_finisher else 1.0) if twin_edge else 1.0
+		var afflictions=preload("res://scripts/combat/afflictions_v331.gd")
+		var before: float=afflictions.health_of(candidate) if sword!=null else 0.0
 		candidate.call("hit", power, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0))
+		if before>0.0 and is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
+			afflictions.apply_confirmed(candidate,sword,before,heavy_attack,target_surface)
 		if sword != null and sword.active_weapon_mod(world.room == "lanternhaven") == "frostbite" and is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and candidate.has_method("apply_frost_slow"):
 			candidate.call("apply_frost_slow", 1.5, 0.78)
 			_spawn_spectacle("strike", candidate.global_position + Vector2(0,-27), Color("9ed5f6"), fx_motif, fx_tier, Color("c9e8ff"), fx_trail)
