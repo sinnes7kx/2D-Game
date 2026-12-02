@@ -9,8 +9,8 @@ signal item_context_requested(index: int)
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
 const INPUT = preload("res://scripts/ui/input_policy.gd")
-const CELL: float = 40.0
-const ITEM_GUTTER: float = 4.0
+const CELL: float = 46.0
+const ITEM_GUTTER: float = 3.0
 const COLS: int = 11
 const ROWS: int = 6
 var inventory = null
@@ -285,7 +285,7 @@ func _draw() -> void:
 		MATERIAL.draw_item_well(self,bounds,rarity,0.67 if held else 1.0,selected)
 		if not held and item.definition != null and item.definition.icon != null:
 			var shown_icon: Texture2D = _display_icon(item)
-			MATERIAL.draw_item_icon(self,shown_icon,bounds.grow(-3.0))
+			MATERIAL.draw_item_icon(self,shown_icon,bounds.grow(-1.5))
 		if held:
 			draw_string(get_theme_default_font(), bounds.position + Vector2(5, bounds.size.y * 0.5), "HELD", HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x - 8, 12, Color(0.96, 0.82, 0.66))
 		# Names remain in the full hover tooltip; the grid prioritizes art.

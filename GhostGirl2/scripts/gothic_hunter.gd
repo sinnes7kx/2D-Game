@@ -49,6 +49,7 @@ var warden_defense_cooldown_v352: float = 0.0
 var warden_defense_age_v352: float = 0.0
 var warden_evade_v352: Vector2 = Vector2.ZERO
 var warden_riposte_v352: bool = false
+var warden_slash_recovery_v355: bool = false
 var warden_last_attack_v352: float = -1.0
 var warden_heal_charge_v352: float = 0.0
 @export var ceiling_ambush_v353: bool = false
@@ -318,6 +319,7 @@ func _physics_process(delta: float) -> void:
 				strike_done = true
 			if remaining <= 0.0:
 				state = RECOVER
+				warden_slash_recovery_v355 = warden_role_v352 > 0
 				if archetype == "blade_hunter" and not strike_done:
 					# A whiffed lunge has a clearly exposed recovery; players can
 					# exploit it using the pre-existing counter/damage system.
@@ -335,6 +337,7 @@ func _physics_process(delta: float) -> void:
 					recover_drift = (recover_drift * 0.55 - offset.normalized() * 0.55).normalized()
 				velocity = _pursuit_heading(recover_drift) * move_speed * 0.43
 			if remaining <= 0.0:
+				warden_slash_recovery_v355 = false
 				state = PURSUE
 		STAGGER:
 			velocity = -last_target * 55.0
@@ -704,6 +707,8 @@ func _begin_enemy_death() -> void:
 		var corpse: CharacterBody2D = preload("res://scripts/world/human_corpse_v351.gd").new()
 		if warden_role_v352 > 0:
 			corpse.corpse_art = WARDEN_ART_V352.crop(last_target)
+			corpse.death_atlas_v355 = WARDEN_ART_V352.action_texture("death")
+			corpse.death_facing_v355 = last_target
 		elif _illustrated_enemy():
 			corpse.corpse_art = illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation, illustrated_body.frame)
 		root.add_child(corpse)
@@ -758,8 +763,28 @@ func _draw() -> void:
 		var defensive: bool = state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARN]
 		var region: Rect2 = WARDEN_ART_V352.pose(last_target, velocity.length_squared() > 260.0, defensive, scene_time)
 		var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
-		var sway: Vector2 = last_target * 7.0 if attack_visual_hold > 0.0 else Vector2.ZERO
-		draw_texture_rect_region(WARDEN_ART_V352.texture(), Rect2(Vector2(-65,-124) + sway, Vector2(130,130)), region, tint, false, true)
+		var atlas: Texture2D = WARDEN_ART_V352.texture()
+		var action: String = ""
+		var action_frame: int = 0
+		if state == WARN:
+			action = "slash"
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
+		elif state == LUNGE:
+			action = "slash"
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.23,4,5)
+		elif state == RECOVER and warden_slash_recovery_v355:
+			action = "slash"
+			var duration: float = 1.20 if opening_left > 0.0 else 0.94
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/duration,6,7)
+		elif state == WARDEN_TACTICS_V352.EVADE:
+			action = "evade"
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.32,0,7)
+		if not action.is_empty():
+			var painted: Texture2D = WARDEN_ART_V352.action_texture(action)
+			if painted != null:
+				atlas = painted
+				region = WARDEN_ART_V352.action_region(last_target,action_frame)
+		draw_texture_rect_region(atlas,Rect2(-65,-124,130,130),region,tint,false,true)
 		if state == WARDEN_TACTICS_V352.PARRY:
 			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
 	elif archetype=="graveguard":

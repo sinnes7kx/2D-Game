@@ -255,9 +255,21 @@ static func icon_region(tex: Texture2D) -> Rect2:
 		if img.is_compressed():
 			img.decompress()
 		if not img.is_compressed():
-			var used: Rect2i=img.get_used_rect()
-			if used.has_area():
-				region=Rect2(used).grow(2.0).intersection(region)
+			# Ignore faint stray alpha pixels and haze that make the real weapon
+			# appear tiny. Scan a bounded thumbnail once per cached texture.
+			var original: Vector2=Vector2(img.get_size())
+			var factor: float=minf(1.0,128.0/maxf(original.x,original.y))
+			var sample: Image=img.duplicate() as Image
+			if factor<1.0:
+				sample.resize(maxi(1,roundi(original.x*factor)),maxi(1,roundi(original.y*factor)),Image.INTERPOLATE_LANCZOS)
+			var tight: Rect2i=visible_alpha_bounds_v355(sample)
+			if tight.has_area():
+				var ratio: Vector2=original/Vector2(sample.get_size())
+				region=Rect2(Vector2(tight.position)*ratio,Vector2(tight.size)*ratio).grow(2.0).intersection(region)
+			else:
+				var used: Rect2i=img.get_used_rect()
+				if used.has_area():
+					region=Rect2(used).grow(2.0).intersection(region)
 	if _icon_regions.size()>=256:
 		_icon_regions.erase(_icon_regions.keys()[0])
 	_icon_regions[id]=region
@@ -266,7 +278,7 @@ static func icon_region(tex: Texture2D) -> Rect2:
 static func icon_fit(bounds: Rect2,source: Rect2) -> Rect2:
 	if not source.has_area():
 		return Rect2()
-	var available: Vector2=(bounds.size-Vector2(3,4)).max(Vector2.ONE)
+	var available: Vector2=(bounds.size-Vector2(2,2)).max(Vector2.ONE)
 	var factor: float=minf(available.x/source.size.x,available.y/source.size.y)
 	var dimensions: Vector2=source.size*factor
 	return Rect2(bounds.get_center()-dimensions*0.5,dimensions)
@@ -281,7 +293,7 @@ static func icon_rotation(bounds: Rect2,source: Rect2) -> float:
 	var wide_slot := bounds.size.x >= bounds.size.y * 1.35 and source.size.y >= source.size.x * 1.20
 	if not (tall_slot or wide_slot):
 		return 0.0
-	var available: Vector2=(bounds.size-Vector2(3,4)).max(Vector2.ONE)
+	var available: Vector2=(bounds.size-Vector2(2,2)).max(Vector2.ONE)
 	var normal: float=minf(available.x/source.size.x,available.y/source.size.y)
 	var turned: float=minf(available.x/source.size.y,available.y/source.size.x)
 	return (-PI if tall_slot else PI) * 0.5 if turned > normal * 1.20 else 0.0
@@ -297,9 +309,23 @@ static func draw_item_icon(canvas: CanvasItem,tex: Texture2D,bounds: Rect2,opaci
 	if is_zero_approx(angle):
 		canvas.draw_texture_rect_region(tex,icon_fit(bounds,source),source,ink,false,true)
 	else:
-		var available: Vector2=(bounds.size-Vector2(3,4)).max(Vector2.ONE)
+		var available: Vector2=(bounds.size-Vector2(2,2)).max(Vector2.ONE)
 		var factor: float=minf(available.x/source.size.y,available.y/source.size.x)
 		var dimensions: Vector2=source.size*factor
 		canvas.draw_set_transform(bounds.get_center(),angle)
 		canvas.draw_texture_rect_region(tex,Rect2(-dimensions*0.5,dimensions),source,ink,false,true)
 		canvas.draw_set_transform(Vector2.ZERO)
+
+static func visible_alpha_bounds_v355(image: Image) -> Rect2i:
+	if image==null or image.is_empty():
+		return Rect2i()
+	var low: Vector2i=image.get_size()
+	var high: Vector2i=Vector2i(-1,-1)
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			if image.get_pixel(x,y).a>=0.15:
+				low=low.min(Vector2i(x,y))
+				high=high.max(Vector2i(x,y))
+	if high.x<low.x or high.y<low.y:
+		return Rect2i()
+	return Rect2i(low,high-low+Vector2i.ONE)
