@@ -196,6 +196,8 @@ func _process(_delta: float) -> void:
 		var rear_diagonal: bool = preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(animation_now).begins_with("back")
 		z_index = -1 if animation_now.ends_with("back") or rear_bow or rear_diagonal else 5 # Keep rear bow behind the body.
 		queue_redraw()
+	if animation_now.contains("forge_bow_") and is_instance_valid(player):
+		z_index=-1 if FORGE_V238.bow_behind_body(animation_now,str(player.get("facing_eight_name"))) else 5
 
 func _is_equipped(animation_name: String) -> bool:
 	if player == null or player.get("world") == null:
@@ -362,6 +364,8 @@ func _base_weapon_span_v288(animation_name: String, frame_index: int) -> PackedV
 				var current: PackedVector2Array = diagonal.melee_span(animation_name,frame_index,length)
 				var fraction: float = GENTLE.attack_fraction(body,animation_name,frame_index)
 				return GENTLE.subframe_span(current,diagonal.melee_span(animation_name,frame_index+1,length),fraction) if fraction>0.0 else current
+		if not diagonal.diagonal_name(animation_name).is_empty() and animation_name.begins_with("forge_bow_"):
+			return FORGE_V238.bow_span(body,animation_name,diagonal.cardinal_for_clip(animation_name),frame_index,Vector2.ZERO)
 		if not diagonal.diagonal_name(animation_name).is_empty() and animation_name.begins_with("crossbow_"):
 			return diagonal.crossbow_span(animation_name,frame_index)
 		if not diagonal.diagonal_name(animation_name).is_empty() and (animation_name.begins_with("spear_") or animation_name.begins_with("briarwake_spear_")):
