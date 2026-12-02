@@ -15,6 +15,7 @@ var bench_shadows: Array[Sprite2D] = []
 var clock: float = 0.0
 var pending: float = 0.0
 var revision: int = -1
+var old_audio_strength: float=-1.0
 
 static func ambient_color(strength: float) -> Color:
 	return Color.WHITE.lerp(Color("b9aabe"),clampf(strength,0.0,1.0)*0.66)
@@ -103,6 +104,7 @@ func _ready() -> void:
 func _refresh() -> void:
 	revision=SETTINGS.revision
 	var strength: float = SETTINGS.strength()
+	old_audio_strength=SETTINGS.audio_strength()
 	for shadow in bench_shadows:
 		shadow.visible=strength>0.0
 		shadow.modulate=Color(0.13,0.08,0.12,0.30*strength)
@@ -110,10 +112,10 @@ func _refresh() -> void:
 		shade.color=ambient_color(strength)
 		shade.visible=strength>0.0
 	if is_instance_valid(fire):
-		if strength>0.0:
+		if strength>0.0 and old_audio_strength>0.0:
 			if fire.stream==null:
 				fire.stream=fire_stream()
-			fire.volume_db=-17.0+linear_to_db(strength)
+			fire.volume_db=-29.0+linear_to_db(maxf(0.001,old_audio_strength))
 			if not fire.playing:
 				fire.play()
 		elif fire.playing:
@@ -123,7 +125,7 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	clock+=delta
 	pending+=delta
-	if revision!=SETTINGS.revision:
+	if revision!=SETTINGS.revision or not is_equal_approx(old_audio_strength,SETTINGS.audio_strength()):
 		_refresh()
 	if PERF.due(pending,PERF.ambient_hz()):
 		pending=PERF.remainder(pending,PERF.ambient_hz())

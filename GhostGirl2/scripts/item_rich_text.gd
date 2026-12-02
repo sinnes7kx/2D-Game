@@ -223,6 +223,8 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 			out.append("[center][color=%s][font_size=26]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]  ·  %s[/color][/font_size][/center]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,escape(category.to_upper())])
 		else:
 			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %s[/color][/font_size]" % [item.weapon_damage(), MUTED, escape(category.to_upper())])
+	if slot == "sword" and item.forge_rank_v334 > 0:
+		out.append(_hover_center("[font_size=14][color=#e6ccac]Tempered +%d[/color][/font_size]" % item.forge_rank_v334, hover_layout))
 	var elemental: Dictionary=preload("res://scripts/combat/unique_elements.gd").tooltip_profile(item)
 	if not elemental.is_empty():
 		out.append(_hover_center("[font_size=15][color=#%s]+%d%% %s damage[/color][/font_size]" % [elemental["ink"],roundi(float(elemental["bonus"])*100.0),escape(str(elemental["name"]))],hover_layout))

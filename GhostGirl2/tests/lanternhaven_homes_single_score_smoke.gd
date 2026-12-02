@@ -1,0 +1,88 @@
+extends SceneTree
+const SCORE=preload("res://scripts/world/continuous_score_v315.gd")
+const AUDIO=preload("res://scripts/world/room_soundscape.gd")
+const DETAIL=preload("res://scripts/lanternhaven_atmosphere_v290.gd")
+const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
+const GAME=preload("res://scripts/game.gd")
+const FORGE=preload("res://scripts/world/living_forge_v335.gd")
+class TestInventory extends "res://scripts/inventory.gd":
+	var allow_commit: bool = true
+	func _commit_inventory_edit() -> bool:
+		return allow_commit
+
+func _test_forge() -> void:
+	var inv = TestInventory.new()
+	var weapon: GhostItemInstance = GhostItemGenerator.create(load("res://items/dusk_needle.tres") as GhostItemData, 42, "rare")
+	inv.contents.append(weapon)
+	inv.equipment["sword"] = 0
+	inv.rainbow_balance = 6
+	var before: Dictionary = inv._serialize_item(weapon, Vector2i(-1, -1))
+	before.erase("forge_rank_v334")
+	var damage: float = weapon.weapon_damage()
+	inv.allow_commit = false
+	assert(not inv.temper_equipped_v334(weapon, 0))
+	assert(inv.rainbow_balance == 6 and weapon.forge_rank_v334 == 0)
+	inv.allow_commit = true
+	for rank in range(3):
+		assert(inv.temper_equipped_v334(weapon, rank))
+	assert(inv.rainbow_balance == 0 and weapon.forge_rank_v334 == 3)
+	assert(weapon.weapon_damage() >= damage and weapon.weapon_damage() == weapon.weapon_damage_at_forge_rank_v334(3))
+	assert(not inv.temper_equipped_v334(weapon, 3))
+	var after: Dictionary = inv._serialize_item(weapon, Vector2i(-1, -1))
+	var restored: GhostItemInstance = inv._deserialize_item(after)
+	assert(restored.forge_rank_v334 == 3 and restored.weapon_damage() == weapon.weapon_damage())
+	after.erase("forge_rank_v334")
+	assert(before == after)
+	assert(inv._deserialize_item(before).forge_rank_v334 == 0)
+	inv.free()
+
+func _initialize() -> void:
+	call_deferred("_verify")
+func _verify() -> void:
+	_test_forge()
+	var impact: AudioStreamWAV = FORGE.strike_stream()
+	assert(impact.loop_mode == AudioStreamWAV.LOOP_DISABLED and impact.get_length() > 0.25 and impact.get_length() < 0.4)
+	SETTINGS.loaded=true
+	SETTINGS.music_preset=4
+	var first: AudioStreamPlayer=SCORE.new()
+	root.add_child(first)
+	var second: AudioStreamPlayer=SCORE.new()
+	second.call("set_room","lanternhaven")
+	root.add_child(second)
+	assert(first.get("retired") and not first.playing and not first.is_processing())
+	assert(get_nodes_in_group("continuous_score_v315").size()==1)
+	assert(second.stream==second.get("town"))
+	var town: Node2D=load(GAME.ROOMS["lanternhaven"]).instantiate()
+	var east: Node2D=load(GAME.ROOMS["lanternhaven_east_house"]).instantiate()
+	assert(east.has_node("Gameplay/ResidentsV317/Mirelle") and east.has_node("Gameplay/ResidentsV317/Yselle"))
+	var art_paths: Dictionary={}
+	for id in ["lanternhaven_west_workshop","lanternhaven_merchant_home"]:
+		assert(SCORE.track_for(id)=="town")
+		assert(town.has_node("Portals/"+id) and town.has_node("SpawnPoints/From_"+id))
+		var home: Node2D=load(GAME.ROOMS[id]).instantiate()
+		assert(home.has_node("Portals/lanternhaven") and home.has_node("SpawnPoints/From_lanternhaven"))
+		assert(home.get_node("Gameplay/ResidentsV317").get_child_count()==1)
+		if id == "lanternhaven_west_workshop":
+			var forge: Node2D = home.get_node("Gameplay/LivingForgeV335")
+			assert(forge.get_node(forge.smith_path).name == "Edrin")
+		var art: Sprite2D=home.get_node("PaintedRoom")
+		assert(art.texture!=null and art.texture.get_size()==Vector2(600,400))
+		art_paths[art.texture.resource_path]=true
+		second.call("set_room",id)
+		assert(second.stream==second.get("town"))
+		home.free()
+	assert(art_paths.size()==2)
+	town.free()
+	east.free()
+	second.free()
+	first.free()
+	# Without a score or imported crypt ambience, silence is intentional.
+	var empty_room: Node2D=Node2D.new()
+	root.add_child(empty_room)
+	var soundscape: Node=AUDIO.new()
+	soundscape.call("setup","moonwake_crypt",empty_room)
+	empty_room.add_child(soundscape)
+	assert(not soundscape.get("using_fallback_score"))
+	empty_room.free()
+	print("PASS: single score owner, populated home scenes, distinct interior textures and town links")
+	quit(0)

@@ -38,6 +38,7 @@ func _verify() -> void:
 	assert(audio==COZY.fire_stream())
 	SETTINGS.loaded=true
 	SETTINGS.preset=2
+	SETTINGS.audio_preset=3
 	SETTINGS.revision+=1
 	var room: Node2D = Node2D.new()
 	root.add_child(room)
@@ -52,6 +53,9 @@ func _verify() -> void:
 	var cozy: Node2D = ambience.get_node("LanternhavenCozyV291")
 	assert(cozy.get("fire").playing)
 	assert(cozy.get("shade").visible)
+	SETTINGS.audio_preset=0
+	cozy.call("_refresh")
+	assert(not cozy.get("fire").playing and cozy.get("shade").visible)
 	SETTINGS.preset=0
 	SETTINGS.revision+=1
 	cozy.call("_refresh")

@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/interiors/lanternhaven_south_merchant_home_v333.png" id="painting"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/lanternhaven_relic_workstation.png" id="station"]
+[ext_resource type="Texture2D" path="res://assets/world/lanternhaven_hearth_bench.png" id="bench"]
+[ext_resource type="Texture2D" path="res://assets/props/moon_chest.png" id="storage"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home_interaction"]
+[ext_resource type="Script" path="res://scripts/town_resident_v317.gd" id="resident"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/vesper_v317.svg" id="vesper_front"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/vesper_side_v318.svg" id="vesper_side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/vesper_back_v318.svg" id="vesper_back"]
+
+[sub_resource type="CapsuleShape2D" id="ResidentFeet"]
+radius = 13.0
+height = 30.0
+
+[node name="MerchantHome" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+z_index = -50
+texture = ExtResource("painting")
+centered = false
+scale = Vector2(2, 2)
+metadata/logical_room_size = Vector2(1200, 800)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 660)
+
+[node name="From_lanternhaven" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 660)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Boundary" type="CollisionPolygon2D" parent="Collisions/Walls"]
+build_mode = 1
+polygon = PackedVector2Array(43, 302, 1157, 302, 1157, 766, 43, 766)
+
+[node name="WorkSurface" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(790,302,1085,302,1085,385,790,385)
+
+[node name="Bench" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(106,315,320,315,320,354,106,354)
+
+[node name="Storage" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1030,550,1120,550,1120,609,1030,609)
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="lanternhaven" type="Node2D" parent="Portals"]
+position = Vector2(600, 740)
+script = ExtResource("portal")
+interaction_name = "Return to Lanternhaven"
+destination = "lanternhaven"
+opened = true
+draw_portal_effect = false
+
+[node name="Gameplay" type="Node2D" parent="."]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="Furniture" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="WorkSurface" type="Sprite2D" parent="Gameplay/Furniture"]
+position = Vector2(937, 385)
+texture = ExtResource("station")
+scale = Vector2(0.85, 0.85)
+offset = Vector2(0, -65)
+
+[node name="Bench" type="Sprite2D" parent="Gameplay/Furniture"]
+position = Vector2(213, 354)
+texture = ExtResource("bench")
+offset = Vector2(0, -22)
+
+[node name="Storage" type="Sprite2D" parent="Gameplay/Furniture"]
+position = Vector2(1075, 609)
+texture = ExtResource("storage")
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -45)
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="WorkSurface" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(937, 411)
+script = ExtResource("home_interaction")
+action = "inspect"
+prompt = "Examine the relic desk"
+description = "A collection of small relics, wrapped in velvet and carefully catalogued."
+
+[node name="ResidentsV317" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Vesper" type="CharacterBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(714, 419)
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("resident")
+resident_name = "Vesper"
+occupation = "Relic merchant"
+remarks = PackedStringArray("There is a story behind every relic.")
+side_art = ExtResource("vesper_side")
+back_art = ExtResource("vesper_back")
+route_offsets = PackedVector2Array(0, 0, 65, 0, 65, 85, 0, 85)
+walking_speed = 22.0
+initial_dwell = 6.0
+dwell_seconds = 9.0
+stop_directions = PackedStringArray("front", "right", "front", "left")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Vesper"]
+texture = ExtResource("vesper_front")
+offset = Vector2(0, -58)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Vesper"]
+position = Vector2(0, -8)
+shape = SubResource("ResidentFeet")
+

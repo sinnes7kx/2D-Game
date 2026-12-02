@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/interiors/lanternhaven_west_workshop_v333.png" id="painting"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/lanternhaven_forge_workstation.png" id="station"]
+[ext_resource type="Texture2D" path="res://assets/world/lanternhaven_hearth_bench.png" id="bench"]
+[ext_resource type="Texture2D" path="res://assets/props/westwood_crate.png" id="storage"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home_interaction"]
+[ext_resource type="Script" path="res://scripts/town_resident_v317.gd" id="resident"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/edrin_v317.svg" id="edrin_front"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/edrin_side_v318.svg" id="edrin_side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/edrin_back_v318.svg" id="edrin_back"]
+
+[ext_resource type="Script" path="res://scripts/world/living_forge_v335.gd" id="living_forge"]
+
+[sub_resource type="CapsuleShape2D" id="ResidentFeet"]
+radius = 13.0
+height = 30.0
+
+[node name="WestWorkshop" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+z_index = -50
+texture = ExtResource("painting")
+centered = false
+scale = Vector2(2, 2)
+metadata/logical_room_size = Vector2(1200, 800)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 660)
+
+[node name="From_lanternhaven" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 660)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Boundary" type="CollisionPolygon2D" parent="Collisions/Walls"]
+build_mode = 1
+polygon = PackedVector2Array(43, 302, 1157, 302, 1157, 766, 43, 766)
+
+[node name="WorkSurface" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(98,302,355,302,355,385,98,385)
+
+[node name="Bench" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(866,311,1080,311,1080,350,866,350)
+
+[node name="Storage" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(75,527,155,527,155,590,75,590)
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="lanternhaven" type="Node2D" parent="Portals"]
+position = Vector2(600, 740)
+script = ExtResource("portal")
+interaction_name = "Return to Lanternhaven"
+destination = "lanternhaven"
+opened = true
+draw_portal_effect = false
+
+[node name="Gameplay" type="Node2D" parent="."]
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="Furniture" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="WorkSurface" type="Sprite2D" parent="Gameplay/Furniture"]
+position = Vector2(227, 385)
+texture = ExtResource("station")
+scale = Vector2(0.85, 0.85)
+offset = Vector2(0, -65)
+
+[node name="Bench" type="Sprite2D" parent="Gameplay/Furniture"]
+position = Vector2(973, 350)
+texture = ExtResource("bench")
+offset = Vector2(0, -22)
+
+[node name="Storage" type="Sprite2D" parent="Gameplay/Furniture"]
+position = Vector2(115, 590)
+texture = ExtResource("storage")
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -45)
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="WorkSurface" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(225, 411)
+script = ExtResource("home_interaction")
+action = "forge"
+prompt = "Temper equipped weapon"
+description = "Edrin tempers weapons without changing their original character."
+
+[node name="ResidentsV317" type="Node2D" parent="Gameplay"]
+y_sort_enabled = true
+
+[node name="Edrin" type="CharacterBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(367, 402)
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("resident")
+resident_name = "Edrin"
+occupation = "Smith"
+remarks = PackedStringArray("Bring your equipped weapon to the forge. A little tempering goes a long way.", "Steel remembers every blow. I can strengthen it three times.")
+side_art = ExtResource("edrin_side")
+back_art = ExtResource("edrin_back")
+route_offsets = PackedVector2Array(0, 0, 110, 0, 110, 95, 0, 95)
+walking_speed = 22.0
+initial_dwell = 15.0
+dwell_seconds = 6.0
+stop_seconds = PackedFloat32Array(15, 5, 6, 5)
+stop_directions = PackedStringArray("left", "right", "front", "left")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Edrin"]
+texture = ExtResource("edrin_front")
+offset = Vector2(0, -58)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Edrin"]
+position = Vector2(0, -8)
+shape = SubResource("ResidentFeet")
+
+
+[node name="LivingForgeV335" type="Node2D" parent="Gameplay"]
+position = Vector2(225, 330)
+script = ExtResource("living_forge")
+smith_path = NodePath("../ResidentsV317/Edrin")
+anvil_offset = Vector2(95, 30)
