@@ -85,7 +85,7 @@ func _cast(new_mode: int) -> bool:
 		var collider: Object = hit.get("collider")
 		if _blocked(collider as Node):
 			return false
-		if not collider is RigidBody2D and not (collider is CharacterBody2D and (collider as Node).is_in_group("enemies")):
+		if not collider is RigidBody2D and not (collider is CharacterBody2D and ((collider as Node).is_in_group("enemies") or (collider as Node).is_in_group("human_corpse_v351"))):
 			return false
 		picked = collider as Node2D
 		if picked.is_in_group("carryable") and bool(picked.get("held")):
@@ -223,6 +223,20 @@ func _physics_process(delta: float) -> void:
 			elif mode == MODE_OBJECT:
 				if target.is_in_group("enemies"):
 					_start_retract()
+					return
+				if target.is_in_group("human_corpse_v351"):
+					end_point = target.global_position
+					hook_tip.global_position = end_point
+					if target.global_position.distance_to(girl.global_position) <= object_settle_distance:
+						_start_retract()
+					else:
+						var obstruction: Dictionary = _raycast(girl.get_node("Hand").global_position, end_point)
+						if not obstruction.is_empty() and obstruction.get("collider") != target:
+							_start_retract()
+						else:
+							target.call("pull_hook_v352", girl.global_position, object_pull_speed * (1.0 + _stat("hook_pull_pct") / 100.0), delta)
+					if clock > max_hold_time:
+						_start_retract()
 					return
 				var body: RigidBody2D = target as RigidBody2D
 				if body == null or (body.is_in_group("carryable") and bool(body.get("held"))):

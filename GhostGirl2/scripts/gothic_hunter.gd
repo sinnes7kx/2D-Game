@@ -42,6 +42,15 @@ const STAGGER: int = 4
 const LUNGE: int = 5
 const FEINT: int = 6 # v1.59: visible, non-damaging blade-hunter fake-out
 const CIRCLE: int = 7 # v1.61: deliberate, non-attacking flanking approach
+const WARDEN_ART_V352 = preload("res://scripts/combat/warden_art_v352.gd")
+const WARDEN_TACTICS_V352 = preload("res://scripts/combat/warden_tactics_v352.gd")
+@export_enum("None", "Warden", "Captain") var warden_role_v352: int = 0
+var warden_defense_cooldown_v352: float = 0.0
+var warden_defense_age_v352: float = 0.0
+var warden_evade_v352: Vector2 = Vector2.ZERO
+var warden_riposte_v352: bool = false
+var warden_last_attack_v352: float = -1.0
+var warden_heal_charge_v352: float = 0.0
 var state: int = REST
 const AWARENESS_V351 = preload("res://scripts/combat/human_awareness_v351.gd")
 var awareness_v351: float = 0.0
@@ -155,6 +164,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var offset: Vector2 = girl.global_position - global_position
 	var distance: float = offset.length()
+	warden_defense_cooldown_v352 = maxf(0.0, warden_defense_cooldown_v352 - delta)
+	if warden_role_v352 > 0 and _advance_warden_v352(girl, delta):
+		return
 	if _human_awareness_enabled_v351() and _advance_awareness_v351(girl, delta):
 		return
 	if state in [REST, PURSUE] and distance > 1.0:
@@ -175,6 +187,12 @@ func _physics_process(delta: float) -> void:
 			if distance > notice_range * 1.55 or global_position.distance_to(home_position) > notice_range * 1.9:
 				state = REST
 				velocity = Vector2.ZERO
+			elif warden_role_v352 > 0 and warden_heal_charge_v352 > 0.0 and _can_see_player(girl):
+				if distance <= warning_reach():
+					warden_heal_charge_v352 = 0.0
+					_start_warning(offset, maxf(0.46, windup_duration * 0.78))
+				else:
+					velocity = _pursuit_heading(offset.normalized()) * move_speed * 1.4
 			elif _human_awareness_enabled_v351() and heal_react_v351 <= 0.0 and float(girl.get("healing_time_left")) > 0.12 and distance < attack_distance + 150.0 and _can_see_player(girl):
 				heal_react_v351 = 4.5
 				if distance <= warning_reach():
@@ -598,6 +616,9 @@ func _update_enemy_animation(force: bool = false) -> void:
 	# Runs in the editor as well, so placed enemies have an editable art preview.
 	if illustrated_body == null:
 		return
+	if warden_role_v352 > 0 and WARDEN_ART_V352.texture() != null:
+		illustrated_body.visible = false
+		return
 	var wants_art: bool = archetype in ["blade_hunter", "occultist"]
 	if not wants_art:
 		illustrated_body.visible = false
@@ -656,11 +677,17 @@ func _begin_enemy_death() -> void:
 		death_flash.global_position = global_position
 	if _human_awareness_enabled_v351() and root != null and root.has_method("track_room_effect"):
 		var corpse: CharacterBody2D = preload("res://scripts/world/human_corpse_v351.gd").new()
-		if _illustrated_enemy():
+		if warden_role_v352 > 0:
+			corpse.corpse_art = WARDEN_ART_V352.crop(last_target)
+		elif _illustrated_enemy():
 			corpse.corpse_art = illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation, illustrated_body.frame)
 		root.add_child(corpse)
 		corpse.global_position = global_position
 		root.call("track_room_effect", corpse)
+		var stain: Node2D = preload("res://scripts/world/blood_evidence_v352.gd").new()
+		root.add_child(stain)
+		stain.global_position = global_position
+		root.call("track_room_effect", stain)
 	# Physical bodies leave a low, muted puddle; spectral foes leave dark ichor.
 	PHYSICAL_FEEL.pool(get_parent(), global_position, loot_seed, 1.43 if is_elite else 0.92, Color("342039") if archetype == "occultist" else Color("491e2b"))
 	PHYSICAL_FEEL.burst(get_parent(), global_position + Vector2(0, -16), "flesh", 1.1 if is_elite else 0.75, last_target, loot_seed)
@@ -670,7 +697,7 @@ func _begin_enemy_death() -> void:
 	drop_rng.seed = absi(loot_seed) + 51979 + absi(str(name).hash())
 	if not foundry_guardian_v340 and kingdom_guardian_v350 == 0 and root != null and loot_template != null and root.has_method("spawn_world_loot") and drop_rng.randf() < (0.42 if is_elite else 0.14):
 		root.call("spawn_world_loot", loot_template, loot_seed + drop_rng.randi_range(1, 99999), "random", global_position)
-	if illustrated_body == null or not (archetype in ["blade_hunter", "occultist"]):
+	if warden_role_v352 > 0 or illustrated_body == null or not (archetype in ["blade_hunter", "occultist"]):
 		queue_free()
 		return
 	death_in_progress = true
@@ -695,7 +722,15 @@ func _draw() -> void:
 	# Legacy silhouettes remain only for mourner/warder/bell_keeper.
 	# New AnimatedSprite2D frames replace them for blade_hunter and occultist.
 	draw_circle(Vector2(0, 11), 18.0, Color(0, 0, 0, 0.20))
-	if archetype=="graveguard":
+	if warden_role_v352 > 0 and WARDEN_ART_V352.texture() != null:
+		var defensive: bool = state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARN]
+		var region: Rect2 = WARDEN_ART_V352.pose(last_target, velocity.length_squared() > 260.0, defensive, scene_time)
+		var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
+		var sway: Vector2 = last_target * 7.0 if attack_visual_hold > 0.0 else Vector2.ZERO
+		draw_texture_rect_region(WARDEN_ART_V352.texture(), Rect2(Vector2(-65,-124) + sway, Vector2(130,130)), region, tint, false, true)
+		if state == WARDEN_TACTICS_V352.PARRY:
+			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
+	elif archetype=="graveguard":
 		var lean: float = last_target.x*(5.0 if state==WARN else 1.0)
 		var tint: Color = Color("e6c6b7") if stagger_flash>0.0 else Color.WHITE
 		if frost_slow_left>0.0 and stagger_flash<=0.0:
@@ -796,7 +831,7 @@ func spell_aim_point() -> Vector2:
 	return $SpellHurtbox/Body.global_position if has_node("SpellHurtbox/Body") else global_position + Vector2(0, -27)
 
 func _human_awareness_enabled_v351() -> bool:
-	return not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper"]
+	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper"])
 
 func _visible_point_v351(point: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(global_position, point, 2, [get_rid()])
@@ -834,6 +869,15 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 			var noise_range: float = 45.0 if bool(girl.get("sneaking_v351")) else 125.0
 			if girl.velocity.length() > 15.0 and distance < noise_range and _visible_point_v351(girl.global_position):
 				receive_suspicion_v351(girl.global_position)
+			for stain in get_tree().get_nodes_in_group("blood_evidence_v352"):
+				if not is_instance_valid(stain) or stain.is_queued_for_deletion() or stain.noticed.has(get_instance_id()) or float(stain.age) > 125.0:
+					continue
+				var evidence_offset: Vector2 = stain.global_position - global_position
+				if evidence_offset.length() > 170.0 or awareness_facing_v351.dot(evidence_offset.normalized()) < 0.30 or not _visible_point_v351(stain.global_position):
+					continue
+				stain.noticed[get_instance_id()] = true
+				receive_suspicion_v351(stain.global_position)
+				break
 			for body in get_tree().get_nodes_in_group("human_corpse_v351"):
 				if not is_instance_valid(body) or body.is_queued_for_deletion() or global_position.distance_to(body.global_position) > notice_range * 0.65 or body.discovered_by.has(get_instance_id()):
 					continue
@@ -893,3 +937,58 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 		last_target = awareness_facing_v351
 		move_and_slide()
 	return true
+
+func _advance_warden_v352(girl: CharacterBody2D, delta: float) -> bool:
+	warden_heal_charge_v352 = maxf(0.0, warden_heal_charge_v352 - delta)
+	if state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARDEN_TACTICS_V352.EVADE]:
+		warden_defense_age_v352 += delta
+		velocity = warden_evade_v352 * move_speed * 2.0 if state == WARDEN_TACTICS_V352.EVADE else Vector2.ZERO
+		move_and_slide()
+		if remaining <= 0.0:
+			if warden_riposte_v352 and _can_see_player(girl) and global_position.distance_to(girl.global_position) < warning_reach() + 25.0:
+				_start_warning(girl.global_position - global_position, 0.50)
+			else:
+				state = RECOVER
+				remaining = 0.62
+			warden_riposte_v352 = false
+		return true
+	if state != PURSUE or awareness_v351 < 1.0 or not _can_see_player(girl):
+		return false
+	var offset: Vector2 = girl.global_position - global_position
+	if heal_react_v351 <= 0.0 and float(girl.get("healing_time_left")) > 0.12 and offset.length() < attack_distance + 150.0:
+		heal_react_v351 = 4.5
+		warden_heal_charge_v352 = 0.9
+		return false
+	var player_attack: float = float(girl.get("attack_time_left"))
+	var began_attack: bool = player_attack > 0.12 and player_attack > warden_last_attack_v352 + 0.04
+	warden_last_attack_v352 = player_attack
+	if not began_attack or warden_defense_cooldown_v352 > 0.0:
+		return false
+	var choice: int = WARDEN_TACTICS_V352.choose(warden_role_v352, loot_seed + attack_pattern_count + floori(scene_time), bool(girl.get("heavy_attack")), offset.length())
+	if choice == 0:
+		return false
+	last_target = offset.normalized()
+	warden_defense_age_v352 = 0.0
+	warden_riposte_v352 = false
+	warden_defense_cooldown_v352 = 3.6
+	state = choice
+	remaining = 0.56 if choice == WARDEN_TACTICS_V352.PARRY else (0.32 if choice == WARDEN_TACTICS_V352.EVADE else 0.70)
+	if choice == WARDEN_TACTICS_V352.EVADE:
+		var side: Vector2 = last_target.rotated(PI * 0.5)
+		warden_evade_v352 = _pursuit_heading(side if posmod(loot_seed + attack_pattern_count,2) == 0 else -side)
+		if warden_evade_v352.is_zero_approx():
+			state = RECOVER
+			remaining = 0.42
+	return true
+
+# Invoked ONLY by the player's actual melee contact, after reach/arc/LOS.
+func defend_melee_v352(attacker: Node2D, heavy: bool) -> float:
+	if warden_role_v352 <= 0 or not is_instance_valid(attacker):
+		return 1.0
+	var factor: float = WARDEN_TACTICS_V352.defense_multiplier(state, warden_defense_age_v352, WARDEN_TACTICS_V352.front_contact(last_target, attacker.global_position - global_position), heavy)
+	if factor < 1.0:
+		COMBAT_JUICE.play(get_tree().current_scene, global_position, "parry", -13.0)
+		PHYSICAL_FEEL.burst(get_parent(),global_position+Vector2(0,-32),"metal",0.7,last_target,loot_seed)
+		if factor == 0.0:
+			warden_riposte_v352 = true
+	return factor

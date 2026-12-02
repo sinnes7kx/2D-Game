@@ -99,7 +99,8 @@ opened = false
 
 [node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(380, 540)
-archetype = "warder"
+archetype = "blade_hunter"
+warden_role_v352 = 2
 patrol_offsets_v351 = PackedVector2Array(0,0,0,150,85,150,85,0)
 maximum_health = 68.0
 notice_range = 300.0

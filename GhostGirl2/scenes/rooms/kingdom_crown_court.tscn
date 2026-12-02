@@ -113,6 +113,7 @@ loot_quality = "random"
 [node name="Encounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(380, 1040)
 archetype = "blade_hunter"
+warden_role_v352 = 1
 patrol_offsets_v351 = PackedVector2Array(0,0,0,-150,85,-150,85,0)
 maximum_health = 68.0
 notice_range = 300.0

@@ -2670,7 +2670,11 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 		var edge_poise: float=power_multiplier/(1.25 if active_finisher else 1.0) if twin_edge else 1.0
 		var afflictions=preload("res://scripts/combat/afflictions_v331.gd")
 		var before: float=afflictions.health_of(candidate) if sword!=null else 0.0
-		candidate.call("hit", power, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0))
+		var defense_factor_v352: float = float(candidate.call("defend_melee_v352", self, heavy_attack)) if candidate.has_method("defend_melee_v352") else 1.0
+		if defense_factor_v352 <= 0.0:
+			world.ui.show_pickup("PARRIED · WATCH THE RIPOSTE")
+			continue
+		candidate.call("hit", power * defense_factor_v352, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0) * defense_factor_v352)
 		if before>0.0 and is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
 			afflictions.apply_confirmed(candidate,sword,before,heavy_attack,target_surface)
 		if sword != null and sword.active_weapon_mod(world.room == "lanternhaven") == "frostbite" and is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and candidate.has_method("apply_frost_slow"):

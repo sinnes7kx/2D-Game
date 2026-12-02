@@ -1,0 +1,19 @@
+extends Node2D
+## Bounded per-corpse trails; decay without tracking a hidden player or body.
+var heading: Vector2 = Vector2.RIGHT
+var age: float = 0.0
+var noticed: Dictionary = {}
+func _ready() -> void:
+	add_to_group("blood_evidence_v352")
+	z_index = -1
+func _process(delta: float) -> void:
+	age += delta
+	if age >= 160.0:
+		queue_free()
+	else:
+		modulate.a = lerpf(0.9,0.12,clampf(age/160.0,0.0,1.0))
+func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, heading.angle(), Vector2(1.0,0.38))
+	draw_circle(Vector2.ZERO, 12.0, Color("592835"))
+	draw_circle(Vector2(-9,6), 5.0, Color("4a2530"))
+	draw_circle(Vector2(12,-5), 3.0, Color("652d38"))

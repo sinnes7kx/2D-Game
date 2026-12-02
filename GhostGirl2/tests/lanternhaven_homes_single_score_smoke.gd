@@ -46,6 +46,7 @@ func _verify() -> void:
 	_test_schedule_v340()
 	_test_kingdom_v350()
 	_test_awareness_v351()
+	_test_warden_v352()
 	_test_recipes_v340()
 	_test_depths_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
@@ -241,3 +242,13 @@ func _test_awareness_v351() -> void:
 	assert(awareness.sight_gain(100.0, 400.0, 1.0, true) < awareness.sight_gain(100.0, 400.0, 1.0, false))
 	assert(awareness.sight_gain(100.0, 400.0, -0.5, false) == 0.0)
 	assert(awareness.sight_gain(450.0, 400.0, 1.0, false) == 0.0)
+
+func _test_warden_v352() -> void:
+	var art = preload("res://scripts/combat/warden_art_v352.gd")
+	var tactics = preload("res://scripts/combat/warden_tactics_v352.gd")
+	assert(art.direction_row(Vector2.DOWN) == 0 and art.direction_row(Vector2.RIGHT) == 1 and art.direction_row(Vector2.UP) == 2 and art.direction_row(Vector2.LEFT) == 3)
+	assert(art.pose(Vector2.RIGHT,false,true,0.0) == Rect2(768,256,256,256))
+	assert(tactics.defense_multiplier(tactics.PARRY,0.24,true,false) == 0.0)
+	assert(tactics.defense_multiplier(tactics.PARRY,0.24,true,true) == 1.0)
+	assert(tactics.defense_multiplier(tactics.GUARD,0.2,false,false) == 1.0)
+	assert(tactics.defense_multiplier(tactics.GUARD,0.2,true,false) < 1.0)

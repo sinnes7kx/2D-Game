@@ -4,9 +4,11 @@ var dragger: Node2D
 var corpse_art: Texture2D
 var direction: Vector2 = Vector2.RIGHT
 var discovered_by: Dictionary = {}
+var last_blood_point_v352: Vector2
+var blood_budget_v352: int = 18
 
 func _ready() -> void:
-	collision_layer = 0
+	collision_layer = 16
 	collision_mask = 2
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	var shape := CollisionShape2D.new()
@@ -38,6 +40,7 @@ func _physics_process(delta: float) -> void:
 		direction = offset.normalized()
 		velocity = direction * minf(170.0, (offset.length() - 48.0) / maxf(delta, 0.001))
 		move_and_slide()
+		_leave_blood_v352()
 		queue_redraw()
 	else:
 		velocity = Vector2.ZERO
@@ -75,3 +78,33 @@ func try_conceal_v351() -> bool:
 		queue_free()
 		return true
 	return false
+
+func pull_hook_v352(point: Vector2, speed: float, delta: float) -> void:
+	if not is_inside_tree() or is_queued_for_deletion() or is_instance_valid(dragger):
+		return
+	var offset: Vector2 = point - global_position
+	if offset.length() <= 82.0:
+		return
+	direction = offset.normalized()
+	var motion: Vector2 = direction * minf(offset.length() - 82.0, speed * 0.62 * delta)
+	move_and_collide(motion)
+	_leave_blood_v352()
+	queue_redraw()
+
+func _leave_blood_v352() -> void:
+	if blood_budget_v352 <= 0:
+		return
+	if last_blood_point_v352 == Vector2.ZERO:
+		last_blood_point_v352 = global_position
+	if last_blood_point_v352.distance_to(global_position) < 38.0:
+		return
+	last_blood_point_v352 = global_position
+	blood_budget_v352 -= 1
+	var root: Node = get_tree().current_scene
+	if root == null or not root.has_method("track_room_effect"):
+		return
+	var stain: Node2D = preload("res://scripts/world/blood_evidence_v352.gd").new()
+	root.add_child(stain)
+	stain.global_position = global_position
+	stain.heading = direction
+	root.call("track_room_effect", stain)
