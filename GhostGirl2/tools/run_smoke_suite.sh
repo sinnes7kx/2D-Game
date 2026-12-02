@@ -128,6 +128,7 @@ full_tests=(
   portrait_halo_tree_smoke.gd
   collector_admin_effects_smoke.gd
   mirrored_melee_bow_smoke.gd
+  lanternhaven_score_transition_smoke.gd
   v286_duelists_smoke.gd
   v287_painted_relic_smoke.gd
   v288_true_relics_smoke.gd
@@ -154,6 +155,7 @@ ui_selection=(
   portrait_halo_tree_smoke.gd
   collector_admin_effects_smoke.gd
   mirrored_melee_bow_smoke.gd
+  lanternhaven_score_transition_smoke.gd
   v196_compact_tooltip_smoke.gd
   v193_quality_tooltip_smoke.gd
   v1924_live_preview_smoke.gd

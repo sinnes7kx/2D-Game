@@ -326,6 +326,7 @@ func _ready() -> void:
 	add_child(light_feedback)
 	var score: AudioStreamPlayer=preload("res://scripts/world/continuous_score_v315.gd").new()
 	score.name="ContinuousScoreV315"
+	score.call("set_room",room)
 	add_child(score)
 	player.world = self
 	player.add_to_group("town_resident_visitor_v318")
