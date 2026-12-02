@@ -37,3 +37,16 @@ F10 debug admin: preview six white, Godlike and Motes on all equipped usable ite
 
 ## v357 resumed inventory and combat integration
 Ten new individually keyed high-contrast SVG blade inventory illustrations, drawn on tall transparent canvases, used consistently in backpack, equipment and cursor views without changing item definitions, physical weapons, stats or footprints. Missing inventory art has a short text fallback. Sneak + hold Interact for 1.15 s near visible blood evidence cleans one trace, with contextual progress and cancellation on movement/damage/menu/room changes. Warden normal attack lane checks discourage stacked attacks near an already attacking visible ally. Optional eight-frame idle/walk/guard/hit atlas paths and state playback added; new PNG sheets for these actions are not supplied yet. Existing PNGs remain fallback. Godot runtime and visual validation not performed.
+
+
+## Queued ground-loot presentation pass (after current combat/equipment scope)
+
+User request, 2026-12-02: replace the tilted inventory-card presentation of dropped weapons with recognizable physical weapon artwork lying on the ground. Keep the dark painterly Ghost Girl aesthetic and actual item silhouettes; no square inventory frames or floating card backgrounds for weapons. Use dedicated ground poses or verified transparent weapon-only textures, with an appropriate size, angle, contact shadow and depth ordering. Preserve the actual item model wherever supported; do not substitute a generic sword for a different weapon family.
+
+- Display genuine item rarity on the ground, using the existing quality palette (normal pale gray, magic blue, rare gold, set green, unique copper/amber). Keep text compact, legible and unobtrusive; prioritize nearby/hovered loot and avoid overlapping labels.
+- Give each drop a faint, localized rarity-colored glow, not an oversized beam or constant bright aura. Respect the existing global FX preference. Keep genuine special-effect/collector cosmetics separate from quality, and never let a debug preview imply a genuine higher rarity.
+- For non-weapon loot, use recognizable physical silhouettes when available and a clean frameless fallback otherwise.
+- Preserve pickup range, collision, item identity, stats, seeds, quality, persistence, inventory footprints and pickup/save transactions. No loot-rate or balance changes.
+- Validate multiple overlapping drops, every quality, readability on light and dark floors, FX disabled, and real weapon appearance across families in Godot before marking this complete.
+
+This is a queued presentation task, not yet implemented. Finish the active animation, equipment attachment, wearable effect and dungeon reliability work first; retain the separately requested original slower piano soundtrack phase.
