@@ -4,6 +4,7 @@ const AUDIO=preload("res://scripts/world/room_soundscape.gd")
 const DETAIL=preload("res://scripts/lanternhaven_atmosphere_v290.gd")
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const GAME=preload("res://scripts/game.gd")
+const FORGE=preload("res://scripts/world/living_forge_v335.gd")
 class TestInventory extends "res://scripts/inventory.gd":
 	var allow_commit: bool = true
 	func _commit_inventory_edit() -> bool:
@@ -39,6 +40,8 @@ func _initialize() -> void:
 	call_deferred("_verify")
 func _verify() -> void:
 	_test_forge()
+	var impact: AudioStreamWAV = FORGE.strike_stream()
+	assert(impact.loop_mode == AudioStreamWAV.LOOP_DISABLED and impact.get_length() > 0.25 and impact.get_length() < 0.4)
 	SETTINGS.loaded=true
 	SETTINGS.music_preset=4
 	var first: AudioStreamPlayer=SCORE.new()
@@ -59,6 +62,9 @@ func _verify() -> void:
 		var home: Node2D=load(GAME.ROOMS[id]).instantiate()
 		assert(home.has_node("Portals/lanternhaven") and home.has_node("SpawnPoints/From_lanternhaven"))
 		assert(home.get_node("Gameplay/ResidentsV317").get_child_count()==1)
+		if id == "lanternhaven_west_workshop":
+			var forge: Node2D = home.get_node("Gameplay/LivingForgeV335")
+			assert(forge.get_node(forge.smith_path).name == "Edrin")
 		var art: Sprite2D=home.get_node("PaintedRoom")
 		assert(art.texture!=null and art.texture.get_size()==Vector2(600,400))
 		art_paths[art.texture.resource_path]=true

@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" path="res://assets/world/residents/edrin_side_v318.svg" id="edrin_side"]
 [ext_resource type="Texture2D" path="res://assets/world/residents/edrin_back_v318.svg" id="edrin_back"]
 
+[ext_resource type="Script" path="res://scripts/world/living_forge_v335.gd" id="living_forge"]
+
 [sub_resource type="CapsuleShape2D" id="ResidentFeet"]
 radius = 13.0
 height = 30.0
@@ -105,7 +107,7 @@ description = "Edrin tempers weapons without changing their original character."
 y_sort_enabled = true
 
 [node name="Edrin" type="CharacterBody2D" parent="Gameplay/ResidentsV317"]
-position = Vector2(402, 425)
+position = Vector2(367, 402)
 collision_layer = 2
 collision_mask = 7
 motion_mode = 1
@@ -117,9 +119,10 @@ side_art = ExtResource("edrin_side")
 back_art = ExtResource("edrin_back")
 route_offsets = PackedVector2Array(0, 0, 110, 0, 110, 95, 0, 95)
 walking_speed = 22.0
-initial_dwell = 6.0
-dwell_seconds = 9.0
-stop_directions = PackedStringArray("front", "right", "front", "left")
+initial_dwell = 15.0
+dwell_seconds = 6.0
+stop_seconds = PackedFloat32Array(15, 5, 6, 5)
+stop_directions = PackedStringArray("left", "right", "front", "left")
 
 [node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Edrin"]
 texture = ExtResource("edrin_front")
@@ -129,3 +132,9 @@ offset = Vector2(0, -58)
 position = Vector2(0, -8)
 shape = SubResource("ResidentFeet")
 
+
+[node name="LivingForgeV335" type="Node2D" parent="Gameplay"]
+position = Vector2(225, 330)
+script = ExtResource("living_forge")
+smith_path = NodePath("../ResidentsV317/Edrin")
+anvil_offset = Vector2(95, 30)
