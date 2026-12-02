@@ -196,6 +196,8 @@ func _process(_delta: float) -> void:
 		var rear_diagonal: bool = preload("res://scripts/ghost_diagonal_art_v247.gd").diagonal_name(animation_now).begins_with("back")
 		z_index = -1 if animation_now.ends_with("back") or rear_bow or rear_diagonal else 5 # Keep rear bow behind the body.
 		queue_redraw()
+	if animation_now.contains("forge_bow_") and is_instance_valid(player):
+		z_index=-1 if FORGE_V238.bow_behind_body(animation_now,str(player.get("facing_eight_name"))) else 5
 
 func _is_equipped(animation_name: String) -> bool:
 	if player == null or player.get("world") == null:

@@ -62,6 +62,18 @@ static func span(name: String, face: String, frame: int) -> PackedVector2Array:
 # All diagonal carry uses the visible measured wrist. The bow axis is
 # approximately lateral, keeping the limbs upright rather than lying
 # sideways across the dress as with a generic sword carry span.
+static func bow_behind_body(clip: String,eight: String) -> bool:
+	var diagonal=preload("res://scripts/ghost_diagonal_art_v247.gd")
+	var face: String=diagonal.diagonal_name(clip)
+	if not face.is_empty():
+		return face.begins_with("back")
+	if clip.ends_with("_back"):
+		return true
+	# A reused side shooting or guard row can represent a rear diagonal.
+	# Keep its physical bow behind the body, even when retargeting within
+	# the same side clip and its frame number has not changed yet.
+	return (clip.begins_with("attack_") or diagonal.is_guard_clip(clip)) and eight in ["back_left","back_right"]
+
 static func diagonal_bow_carry_span(clip: String,frame: int,subframe: float=0.0) -> PackedVector2Array:
 	var diagonal=preload("res://scripts/ghost_diagonal_art_v247.gd")
 	var direction: String=diagonal.diagonal_name(clip)

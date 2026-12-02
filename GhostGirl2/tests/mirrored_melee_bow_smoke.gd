@@ -3,6 +3,7 @@ const ART=preload("res://scripts/ghost_diagonal_art_v247.gd")
 const PLAY=preload("res://scripts/animation/directional_playback.gd")
 const FORGE=preload("res://scripts/bow_dagger_forge_v238.gd")
 const RANGED=preload("res://scripts/cardinal_ranged_frames_v302.gd")
+const MELEE=preload("res://scripts/cardinal_melee_frames_v298.gd")
 func _initialize() -> void:
 	call_deferred("_verify")
 func _add(frames: SpriteFrames,clip: String,tile: Texture2D) -> void:
@@ -60,11 +61,44 @@ func _verify() -> void:
 	for face in ["front","back","left","right"]:
 		assert(ART.guard_clip("forge_bow_idle_",face,face,frames)=="forge_bow_parry_"+face)
 	assert(RANGED.face_for("attack_forge_bow_heavy_air_left")=="left")
+	assert(FORGE.bow_behind_body("attack_forge_bow_heavy_left","back_left"))
+	assert(not FORGE.bow_behind_body("attack_forge_bow_heavy_left","front_left"))
+	assert(FORGE.bow_behind_body("forge_bow_walk_back_right","back_right"))
+	assert(not FORGE.bow_behind_body("forge_bow_parry_right","right"))
 	var sprite: AnimatedSprite2D=AnimatedSprite2D.new()
 	sprite.sprite_frames=frames
 	root.add_child(sprite)
 	sprite.play("attack_forge_bow_light_right")
 	assert(PLAY.play_quick_bow_release(sprite,0.22)>0.0 and sprite.frame==6)
 	sprite.free()
+	_verify_original_attack_art()
 	print("PASS: exact mirrored light pixels and spans, bow side pose fallback and upright carry, cardinal parries")
 	quit(0)
+
+
+func _verify_original_attack_art() -> void:
+	var real: SpriteFrames=SpriteFrames.new()
+	var stem: String="attack_sword_modular_light_"
+	var south: String=stem+"front"
+	var east: String=stem+"front_right"
+	var west: String=stem+"front_left"
+	for clip in [south,east]:
+		real.add_animation(clip)
+		real.set_animation_speed(clip,12.0)
+		for i in range(8):
+			var source: Texture2D=load(MELEE.source_path("front",i)) as Texture2D
+			assert(source!=null and source.get_size()==Vector2(256,220))
+			real.add_frame(clip,source)
+	real.set_meta("v294_reused_"+east,true)
+	MELEE.install(real)
+	assert(real.get_meta(MELEE.META,{}).has(south))
+	assert(ART.install_southern_light_mirrors(real)==1)
+	for i in range(8):
+		assert(real.get_frame_texture(east,i)==real.get_frame_texture(south,i))
+		var expected: Image=real.get_frame_texture(east,i).get_image()
+		if expected.is_compressed():
+			assert(expected.decompress()==OK)
+		expected.flip_x()
+		var actual: Image=real.get_frame_texture(west,i).get_image()
+		assert(actual.get_size()==expected.get_size() and actual.get_data()==expected.get_data())
+		assert(ART.wrist(west,i)==ART.mirror_point(ART.wrist(east,i)))

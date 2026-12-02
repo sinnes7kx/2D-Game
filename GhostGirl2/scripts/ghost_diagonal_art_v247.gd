@@ -925,6 +925,9 @@ static func install_authored_row(frames: SpriteFrames, sheet: Texture2D, row: in
 		tile.filter_clip=true
 		frames.add_frame(clip,tile,durations[i])
 	_authored_guides[clip]=record.duplicate(true)
+	_mirrored_light_sources.erase(clip)
+	_southern_light_guides.erase(clip)
+	frames.set_meta("v330_light_pair_"+clip,false)
 	frames.set_meta("v294_reused_"+clip,false)
 	frames.set_meta("reused_guard_"+clip,false)
 	frames.set_meta("authored_combat_"+clip,true)

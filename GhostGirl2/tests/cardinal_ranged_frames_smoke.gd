@@ -37,6 +37,11 @@ func _verify() -> void:
 			for tile in tiles:
 				frames.add_frame(clip,tile)
 			untouched[clip]=tiles[4]
+	var airborne: String="attack_forge_bow_light_air_left"
+	frames.add_animation(airborne)
+	for i in range(8):
+		frames.add_frame(airborne,load(RANGED.path_for("left",i)) as Texture2D,0.9)
+	expected+=1
 	var diagonal: String = "wand_cast_front_left"
 	frames.add_animation(diagonal)
 	for i in range(8):
@@ -50,6 +55,8 @@ func _verify() -> void:
 	untouched[wrong_source]=frames.get_frame_texture(wrong_source,4)
 	assert(RANGED.install(frames)==expected-2)
 	assert(RANGED.install(frames)==0)
+	assert(RANGED.sample_for(body,airborne,4)==5)
+	assert(is_equal_approx(frames.get_frame_duration(airborne,4),0.9))
 	for name in untouched:
 		assert(frames.get_frame_texture(name,4)==untouched[name])
 		assert(RANGED.sample_for(body,name,4)==-1)
