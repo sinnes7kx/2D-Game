@@ -98,7 +98,9 @@ loot_quality = "random"
 [node name="Encounter2" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1510, 520)
 archetype = "graveguard"
-maximum_health = 165.0
+maximum_health = 240.0
+thorn_sentinel = true
+foundry_guardian_v340 = true
 notice_range = 310.0
 move_speed = 78.0
 windup_duration = 0.98
@@ -135,5 +137,6 @@ position = Vector2(1530, 390)
 script = ExtResource("puzzle")
 puzzle_kind = "root_knot"
 discovery_id = "haven_ancient_forge_seal_v340"
+required_discovery_v340 = "v340_foundry_guardian_defeated"
 reward_chest_path = NodePath("../../TreasureChests/HiddenCoffer")
 puzzle_art = ExtResource("bell")

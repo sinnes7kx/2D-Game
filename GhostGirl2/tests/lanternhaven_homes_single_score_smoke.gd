@@ -41,6 +41,7 @@ func _initialize() -> void:
 func _verify() -> void:
 	_test_forge()
 	_test_materials_v340()
+	_test_guardian_v340()
 	_test_recipes_v340()
 	_test_depths_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
@@ -168,3 +169,12 @@ func _test_recipes_v340() -> void:
 	assert(inv.distill_ash_v340())
 	assert(inv.iron_v340 == 7 and inv.ash_v340 == 5)
 	inv.free()
+
+func _test_guardian_v340() -> void:
+	var hunter = preload("res://scripts/gothic_hunter.gd")
+	assert(hunter.foundry_pattern_v340(1, 240.0, 240.0) == "cleave")
+	assert(hunter.foundry_pattern_v340(2, 60.0, 240.0) == "line")
+	var foundry: Node2D = load(GAME.ROOMS["haven_ancient_forge"]).instantiate()
+	assert(foundry.get_node("Gameplay/Enemies/Encounter2").foundry_guardian_v340)
+	assert(foundry.get_node("Gameplay/V202WorldPuzzles/Seal").required_discovery_v340 == "v340_foundry_guardian_defeated")
+	foundry.free()
