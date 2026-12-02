@@ -8,7 +8,7 @@ signal item_hovered(index: int)
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
 const INPUT = preload("res://scripts/ui/input_policy.gd")
-const CELL: float = 64.0
+const CELL: float = 48.0
 const ITEM_GUTTER: float = 4.0
 const COLS: int = 11
 const ROWS: int = 6

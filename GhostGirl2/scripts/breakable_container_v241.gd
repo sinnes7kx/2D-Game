@@ -49,7 +49,8 @@ func break_cue() -> String:
         "urn": return "ceramic_shatter"
         "bottle": return "glass_shatter"
         "rubble": return "masonry_heavy_hit"
-        _: return "wood_container_break"
+        "barrel": return "wood_barrel_break"
+        _: return "wood_crate_break"
 
 func ignite_from_environment() -> void:
     # Flame alone cannot destroy masonry; physical contact still can.
@@ -69,7 +70,7 @@ func receive_damage(amount: float, source: Vector2 = Vector2.ZERO) -> void:
         remove_from_group("breakable_container")
         set_deferred("collision_layer", 0)
         FEEL.burst(get_parent(), global_position, debris_kind(), 0.85 if kind == "bottle" else 1.1, burst_direction, prop_seed)
-        AUDIO.play(get_parent(), global_position, break_cue(), -16.0 if kind == "bottle" else -13.0)
+        AUDIO.play(get_parent(), global_position, break_cue(), -17.0 if kind in ["crate","barrel"] else (-16.0 if kind == "bottle" else -13.0))
         set_physics_process(true)
     queue_redraw()
 

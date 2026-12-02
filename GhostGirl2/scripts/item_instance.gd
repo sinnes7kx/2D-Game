@@ -11,6 +11,8 @@ var item_seed: int = 0
 var cosmetic_seed: int = -1
 # Opaque 128-bit appearance ID; intentionally never shown in tooltips.
 var cosmetic_uid: String = ""
+var dress_finish_unlocks: int = 0
+var dress_finish_active: int = 0
 # V1 reproduces the exact historic ramp. Only new drops/re-rolled looks opt in.
 var gradient_version: int = 1
 # Recorded once for new finds; empty on legacy items with unknown birth appearance.
@@ -332,6 +334,24 @@ func _cosmetic_fields() -> Array[String]:
 		"bow_glow_index", "bow_trail_index", "bow_detail_index",
 		"eye_style_override", "eye_palette_override",
 		"glow_level_override", "bow_glow_mode_override", "bow_projectile_style_override"]
+
+const DRESS_FINISH_NAMES: Array[String] = ["None","Shine","Sparkle","Glow","Shimmer"]
+
+static func dress_finish_for(data: GhostItemData) -> int:
+	if data == null or data.item_class != "material":
+		return 0
+	match data.item_id:
+		"silk_shine_essence": return 1
+		"silk_sparkle_essence": return 2
+		"silk_glow_essence": return 3
+		"silk_shimmer_essence": return 4
+	return 0
+
+func has_dress_finish(mode: int) -> bool:
+	return get_slot()=="dress" and (mode==0 or (mode>=1 and mode<=4 and (dress_finish_unlocks & (1 << (mode-1)))!=0))
+
+func dress_finish() -> int:
+	return dress_finish_active if has_dress_finish(dress_finish_active) else 0
 
 func cosmetic_snapshot() -> Dictionary:
 	var look: Dictionary = {"seed": cosmetic_seed_number(), "cosmetic_seed": cosmetic_seed,

@@ -274,10 +274,11 @@ static func _render_arrow(kind: String) -> AudioStreamWAV:
         elif kind == "arrow_flesh":
             pitch *= 1.0 - t * 0.48
         phase += TAU * pitch / RATE
-        var ring: float = (sin(phase) + 0.30 * sin(phase * (1.48 if kind == "arrow_metal" else 2.01))) * resonance * exp(-decay * t)
+        var ring: float = (sin(phase) + 0.18 * sin(phase * (1.48 if kind == "arrow_metal" else 2.01))) * resonance * exp(-decay * t) * (0.75 if kind == "arrow_metal" or kind == "arrow_magic" else 0.42)
+        transient += (band-low)*0.38*exp(-42.0*t)
         if kind == "arrow_magic":
             ring += sin(phase * 2.73) * 0.09 * exp(-4.0 * t)
-        var envelope: float = minf(1.0, t / 0.012) * pow(1.0 - t, 1.3)
+        var envelope: float = minf(1.0, t / 0.008) * pow(1.0 - t, 1.8)
         var sample: int = clampi(roundi((transient + ring) * envelope * 19500.0), -32768, 32767)
         var packed: int = sample & 0xffff
         pcm[i * 2] = packed & 255
@@ -398,6 +399,50 @@ static func _render_shatter(kind: String) -> AudioStreamWAV:
     wav.data = data
     return wav
 
+# Short, damped wooden impacts and string release, not a long synthesized buzz.
+static func _render_wood_and_string(kind: String) -> AudioStreamWAV:
+    var bow: bool = kind.begins_with("bow_release")
+    var barrel: bool = kind == "wood_barrel_break"
+    var heavy: bool = kind == "bow_release_heavy"
+    var duration: float = (0.24 if heavy else 0.145) if bow else (0.34 if barrel else 0.27)
+    var count: int = roundi(duration * RATE)
+    var pcm: PackedByteArray = PackedByteArray()
+    pcm.resize(count * 2)
+    var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+    rng.seed = 57211 + kind.hash()
+    var low: float = 0.0
+    var mid: float = 0.0
+    for i in range(count):
+        var t: float = float(i) / RATE
+        var white: float = rng.randf_range(-1.0,1.0)
+        low = lerpf(low,white,0.045)
+        mid = lerpf(mid,white,0.31)
+        var v: float = 0.0
+        if bow:
+            # Very short natural string harmonics plus arrow feather/air release.
+            var f: float = 142.0 if heavy else 198.0
+            v = (sin(TAU*f*t)*0.20 + sin(TAU*f*2.013*t)*0.13 + sin(TAU*f*3.06*t)*0.055)*exp(-t*48.0)
+            v += (mid-low)*0.72*exp(-t*24.0)
+            v += (mid-low)*0.31*exp(-pow((t-0.045)/0.026,2.0))
+        else:
+            # Individual overlapping splinter snaps and a muted hollow body.
+            for j in range(5):
+                var age: float = t - float(j)*0.022 - float(posmod(j*13,7))*0.003
+                if age >= 0.0:
+                    var env: float = minf(1.0,age/0.0015)*exp(-age*(63.0+float(j)*8.0))
+                    v += (mid-low)*env*(0.66-float(j)*0.08)
+            var f: float = 105.0 if barrel else 172.0
+            v += (sin(TAU*f*t)*0.19+sin(TAU*f*1.76*t)*0.09+low*0.52)*exp(-t*32.0)
+            v += (mid-low)*0.18*exp(-pow((t-0.13)/0.042,2.0))
+        v *= minf(1.0,t/0.002)*minf(1.0,(duration-t)/0.018)
+        pcm.encode_s16(i*2,roundi(clampf(v*0.70,-0.88,0.88)*32767.0))
+    var stream: AudioStreamWAV = AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = RATE
+    stream.stereo = false
+    stream.data = pcm
+    return stream
+
 static func _render(kind: String) -> AudioStreamWAV:
     if kind in ["ceramic_shatter", "glass_shatter"]:
         return _render_shatter(kind)
@@ -405,8 +450,8 @@ static func _render(kind: String) -> AudioStreamWAV:
         return preload("res://assets/audio/level_up_bell.wav")
     if kind == "healing_glass":
         return preload("res://assets/audio/healing_glass.wav")
-    if kind == "wood_container_break":
-        return preload("res://assets/audio/wood_container_break.wav")
+    if kind in ["wood_container_break","wood_crate_break","wood_barrel_break","bow_release","bow_release_heavy"]:
+        return _render_wood_and_string(kind)
     if kind in ["bow_draw","bow_nock"]:
         return _render_bow_tension(kind)
     if kind in ["player_hurt","player_hurt_heavy"]:

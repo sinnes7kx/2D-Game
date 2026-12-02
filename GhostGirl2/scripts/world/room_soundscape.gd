@@ -21,6 +21,7 @@ var cue_index: int=0
 var bed: AudioStreamPlayer
 var drip: AudioStreamPlayer2D
 var gain: float=0.0
+var fallback_music_gain: float=0.0
 var using_fallback_score: bool=false
 
 static func bed_kind(key: String) -> String:
@@ -174,13 +175,20 @@ func _process(delta: float) -> void:
 	var volume: float=linear_to_db(maxf(0.001,gain))
 	_update_woodland_cue(delta,target,volume)
 	if bed!=null:
-		bed.volume_db=(-12.0 if using_fallback_score else -14.0)+volume
-		if audible and not bed.playing:
+		var bed_audible: bool=audible
+		if using_fallback_score:
+			var music_target: float=SETTINGS.music_strength() if not _has_scene_score() else 0.0
+			fallback_music_gain=approach_gain(minf(fallback_music_gain,music_target),music_target,delta)
+			bed.volume_db=-24.0+linear_to_db(maxf(0.001,fallback_music_gain))
+			bed_audible=music_target>0.0 and fallback_music_gain>0.001
+		else:
+			bed.volume_db=-17.0+volume
+		if bed_audible and not bed.playing:
 			bed.play()
-		elif not audible and bed.playing:
+		elif not bed_audible and bed.playing:
 			bed.stop()
 	if drip!=null:
-		drip.volume_db=-3.0+volume
+		drip.volume_db=-12.0+volume
 		if audible and not drip.playing:
 			drip.play()
 		elif not audible and drip.playing:

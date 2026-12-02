@@ -246,6 +246,15 @@ func _process(delta: float) -> void:
 	var spectral_material: ShaderMaterial = player_art.material as ShaderMaterial
 	if spectral_material != null:
 		_apply_ethereal_body(spectral_material)
+		var clip: String=str(player_art.animation)
+		var pose: Node=player_art.get_node_or_null("WeaponPoseV172")
+		var safe: bool=clip.begins_with("idle") or clip.begins_with("walk") or clip.begins_with("forge_") or (pose!=null and bool(pose.call("_is_equipped",clip)))
+		var frame_tex: Texture2D=player_art.sprite_frames.get_frame_texture(player_art.animation,player_art.frame) if player_art.sprite_frames!=null else null
+		safe=safe and frame_tex!=null and frame_tex.get_size().is_equal_approx(Vector2(256,220))
+		spectral_material.set_shader_parameter("attached_cloth_finish",dress_now.dress_finish() if dress_now!=null and safe else 0)
+		spectral_material.set_shader_parameter("attached_cloth_gain",ETHEREAL_FX.intensity)
+		spectral_material.set_shader_parameter("attached_cloth_time",aura_time)
+		spectral_material.set_shader_parameter("attached_cloth_ink",dress_glow_color.lerp(Color.WHITE,0.35))
 
 		spectral_material.set_shader_parameter("ethereal_ink", dress_ethereal_ink)
 		spectral_material.set_shader_parameter("ethereal_phase", aura_time * 1.6)

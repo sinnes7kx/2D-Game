@@ -680,6 +680,48 @@ func destroy_item_at(index: int) -> bool:
 	last_add_failure=""
 	return can_destroy(index) and _commit_removal(index)!=null
 
+# A finish is ownership, not a reroll or a socket. Consume only after the
+# exact dress and exact material can be recorded in the same transaction.
+func attach_dress_finish(dress_index: int, component_index: int) -> bool:
+	last_add_failure=""
+	var dress: GhostItemInstance=get_item(dress_index)
+	var component: GhostItemInstance=get_item(component_index)
+	if dress==null or dress.get_slot()!="dress" or component==null or dress==component or not is_backpack_index(component_index) or component.collector_locked:
+		last_add_failure="SELECT A DRESS AND AN UNLOCKED ESSENCE"
+		return false
+	var mode: int=GhostItemInstance.dress_finish_for(component.definition)
+	if mode==0:
+		last_add_failure="THIS ITEM IS NOT A DRESS ESSENCE"
+		return false
+	if dress.has_dress_finish(mode):
+		last_add_failure="FINISH ALREADY ATTACHED · ESSENCE KEPT"
+		return false
+	var previous: int=dress.dress_finish_unlocks
+	var active: int=dress.dress_finish_active
+	dress.dress_finish_unlocks |= 1 << (mode-1)
+	dress.dress_finish_active=mode
+	if _commit_removal(component_index)==null:
+		dress.dress_finish_unlocks=previous
+		dress.dress_finish_active=active
+		return false
+	return true
+
+func select_dress_finish(index: int, mode: int) -> bool:
+	last_add_failure=""
+	var dress: GhostItemInstance=get_item(index)
+	if dress==null or not dress.has_dress_finish(mode):
+		last_add_failure="FINISH NOT ATTACHED"
+		return false
+	var previous: int=dress.dress_finish_active
+	dress.dress_finish_active=mode
+	if not _commit_inventory_edit():
+		dress.dress_finish_active=previous
+		last_add_failure="SAVE UNAVAILABLE · FINISH UNCHANGED"
+		return false
+	contents_changed.emit()
+	equipment_changed.emit()
+	return true
+
 func socket_at(gear_index: int, component_index: int) -> bool:
 	last_add_failure=""
 	var gear: GhostItemInstance = get_item(gear_index)
@@ -912,6 +954,8 @@ func _serialize_item(item: GhostItemInstance, pos: Vector2i) -> Dictionary:
 	return {
 		"resource": item.definition.resource_path, "seed": item.item_seed,
 		"quality": item.quality, "socketed": item.socketed.duplicate(true),
+		"dress_finish_unlocks": item.dress_finish_unlocks if item.get_slot()=="dress" else 0,
+		"dress_finish_active": item.dress_finish(),
 		"grid_x": pos.x, "grid_y": pos.y,
 		"palette_index": item.palette_index,
 		"decoration_index": item.decoration_index,
@@ -1144,6 +1188,10 @@ func _deserialize_item(saved: Dictionary) -> GhostItemInstance:
 	if definition == null:
 		return null
 	var item: GhostItemInstance = GhostItemGenerator.create(definition, int(saved.get("seed", 0)), str(saved.get("quality", "normal")))
+	if item.get_slot()=="dress":
+		item.dress_finish_unlocks=int(saved.get("dress_finish_unlocks",0)) & 15
+		item.dress_finish_active=int(saved.get("dress_finish_active",0))
+		item.dress_finish_active=item.dress_finish()
 	item.weapon_mod = preload("res://scripts/weapon_mods_v250.gd").sanitize(str(saved.get("weapon_mod_v250", "")), definition.equip_slot, definition.weapon_style, item.quality)
 	# v1/v2 saves lack these keys: retain deterministic roll defaults.
 	item.palette_index = clampi(int(saved.get("palette_index", item.palette_index)), 0, 5)

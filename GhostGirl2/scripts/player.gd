@@ -2264,7 +2264,7 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 		shot.global_position = shot_origin
 	# Exactly one authentic released arrow per scored range shot; cosmetic
 	# formation wisps never report extra shots to the optional fletcher trial.
-	COMBAT_JUICE.play(root, shot_origin, "bow_release", -17.0)
+	COMBAT_JUICE.play(root, shot_origin, "bow_release_heavy" if charged else "bow_release", -17.5 if charged else -19.0)
 	get_tree().call_group("v202_archery_range", "on_player_arrow_launched", global_position)
 
 func _reset_combo_v239() -> void:

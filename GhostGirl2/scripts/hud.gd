@@ -271,7 +271,7 @@ func _on_presentation_setting(action: String) -> void:
 		"graphics":PERF_V230.label(),
 		"atmosphere":ATMOSPHERE_MENU.NAMES[ATMOSPHERE_MENU.preset],
 		"ambience":ATMOSPHERE_MENU.AUDIO_NAMES[ATMOSPHERE_MENU.audio_preset],
-		"music":ATMOSPHERE_MENU.AUDIO_NAMES[ATMOSPHERE_MENU.music_preset],
+		"music":ATMOSPHERE_MENU.MUSIC_NAMES[ATMOSPHERE_MENU.music_preset],
 		"cloth":"On" if SILK_V226.enabled else "Off",
 		"shake":"%d%%"%roundi(COMBAT_JUICE.shake_level*100.0),
 		"sound":"%d%%"%roundi(COMBAT_JUICE.sound_level*100.0),
