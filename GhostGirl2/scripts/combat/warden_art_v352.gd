@@ -33,3 +33,26 @@ static func crop(facing: Vector2) -> Texture2D:
 	region.region = pose(facing, false, false, 0.0)
 	region.filter_clip = true
 	return region
+
+# The action atlases use 8 columns and 4 cardinal rows; the old atlas remains
+# the safe locomotion/guard fallback for source-only installations.
+const ACTION_ROOT: String = "res://assets/enemies/warden_v352/"
+const ACTION_FILES = {"slash":"warden_slash_8.png","evade":"warden_evade_8.png","death":"warden_death_8.png","guard":"warden_guard_8.png","hit":"warden_hit_8.png","walk":"warden_walk_8.png","idle":"warden_idle_8.png"}
+static var action_cache: Dictionary = {}
+
+static func action_texture(action: String) -> Texture2D:
+	if not ACTION_FILES.has(action):
+		return null
+	if not action_cache.has(action):
+		var path: String = ACTION_ROOT + str(ACTION_FILES[action])
+		var atlas: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path,"Texture2D") else null
+		if atlas != null and atlas.get_size() != Vector2(2048,1024):
+			atlas = null
+		action_cache[action] = atlas
+	return action_cache[action] as Texture2D
+
+static func action_region(facing: Vector2, frame: int) -> Rect2:
+	return Rect2(clampi(frame,0,7)*CELL,direction_row(facing)*CELL,CELL,CELL)
+
+static func phase_frame(progress: float, first: int, last: int) -> int:
+	return clampi(first+floori(clampf(progress,0.0,0.99999)*float(last-first+1)),first,last)

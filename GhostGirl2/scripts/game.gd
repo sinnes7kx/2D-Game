@@ -835,6 +835,12 @@ func _process(_delta: float) -> void:
 	_tick_village_schedule_v340(_delta)
 	_tick_room_warm(_delta)
 	current_target = _choose_target()
+	if not ui.is_menu_open() and is_instance_valid(player.cleaning_blood_v357):
+		ui.set_prompt("CLEANING BLOOD · %d%%"%roundi(100.0*player.cleaning_fraction_v357()))
+		return
+	if not ui.is_menu_open() and player.nearby_blood_v357()!=null:
+		ui.set_prompt("HOLD "+preload("res://scripts/input/keybindings_v351.gd").label("interact")+" · CLEAN BLOOD")
+		return
 	if current_target == null or current_target.is_in_group("quiet_world_detail"):
 		var switch_hint: String = _rose_switch_hint()
 		if switch_hint.is_empty() and player.carrying == null:
@@ -1127,6 +1133,9 @@ func interact() -> void:
 		if not saved_drop_id.is_empty():
 			found=inventory.collect_ground(saved_drop_id,room)
 		elif original!=null:
+			if original.definition!=null and original.definition.unique and inventory.has_item(original.definition.item_id):
+				ui.show_pickup("UNIQUE ITEM ALREADY OWNED")
+				return
 			found=inventory.add_existing_item(original)
 		else:
 			found=inventory.add_loot(target.get("item_data") as GhostItemData,int(target.get("loot_seed")),"" if str(target.get("guaranteed_quality"))=="random" else str(target.get("guaranteed_quality")),room)
@@ -1310,6 +1319,7 @@ func _enter_room(next_room: String) -> bool:
 	ui.call("close_town_remark")
 	var previous_room: String = room
 	player.call("release_corpse_v351")
+	player.call("cancel_cleaning_v357")
 	if player.carrying != null:
 		var held_item = player.carrying
 		player.carrying = null
@@ -1634,8 +1644,9 @@ func spawn_world_loot(data: GhostItemData, seed_value: int, quality: String, poi
 	var drop: Node2D = WORLD_DROP_SCENE.instantiate() as Node2D
 	var template: GhostItemData = _roll_sword_drop(data, seed_value)
 	drop.set("item_data", template)
-	# Natural non-unique weapons are rolled once, before any floor heraldry.
-	if template != null and not template.unique and template.equip_slot in ["sword", "wand"]:
+	# All equipment is rolled once, before any floor heraldry; pickup uses
+	# the exact instance. Socketable substitution retains its original path.
+	if template != null and template.item_class=="equipment" and template.equip_slot not in ["none","hook"]:
 		drop.set("dropped_instance", inventory.generate_find(template, seed_value, "" if quality == "random" else quality, room))
 	drop.set("loot_seed", seed_value)
 	drop.set("guaranteed_quality", quality)

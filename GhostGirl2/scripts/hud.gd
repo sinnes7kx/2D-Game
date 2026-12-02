@@ -179,6 +179,14 @@ func _build_debug_admin() -> void:
 	level_preview.focus_mode=Control.FOCUS_NONE
 	level_preview.pressed.connect(_preview_level_up_fx)
 	controls.add_child(level_preview)
+	var top_fx: Button=Button.new()
+	top_fx.text="Preview all equipped · 6 White / Godlike / Motes"
+	top_fx.pressed.connect(_preview_all_wearables_v357.bind(true))
+	controls.add_child(top_fx)
+	var reset_fx: Button=Button.new()
+	reset_fx.text="Clear all equipped effect previews"
+	reset_fx.pressed.connect(_preview_all_wearables_v357.bind(false))
+	controls.add_child(reset_fx)
 	debug_admin.close_requested.connect(debug_admin.hide)
 	debug_admin.window_input.connect(func(event: InputEvent):
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_F10]:
@@ -448,7 +456,7 @@ func _take_cursor_item(index: int) -> void:
 	cursor_item_index = index
 	cursor_identity_v284=item
 	inventory_panel.call("set_cursor_item", index)
-	held_icon.texture = UI_SKIN.cropped_icon(item.definition.icon) if item.definition != null else null
+	held_icon.texture = UI_SKIN.cropped_icon(preload("res://scripts/ui/weapon_icon_v357.gd").texture(item.definition)) if item.definition != null else null
 	if is_instance_valid(held_fade):
 		held_fade.kill()
 	var bounds: Vector2 = (get_viewport().get_visible_rect().size - held_treasure.size).max(Vector2.ZERO)
@@ -1103,3 +1111,21 @@ func _open_keybindings_v351() -> void:
 		keybindings_v351 = preload("res://scripts/ui/keybindings_window_v351.gd").new()
 		add_child(keybindings_v351)
 	keybindings_v351.popup_centered(Vector2i(640, 590))
+
+func _preview_all_wearables_v357(enabled: bool) -> void:
+	if not OS.is_debug_build() or inventory_data==null:
+		return
+	var changed: int=0
+	for slot in ["dress","wings","helm","trinket","charm","sword","wand","companion","hook"]:
+		var item: GhostItemInstance=inventory_data.get_equipped(slot)
+		if item==null:
+			continue
+		if enabled:
+			if item.preview_top_effects_v357():
+				changed+=1
+		elif item.clear_debug_appearance_v329():
+			changed+=1
+	inventory_data.contents_changed.emit()
+	inventory_data.equipment_changed.emit()
+	debug_admin.hide()
+	show_pickup(("TOP EFFECTS PREVIEW · %d EQUIPPED"%changed) if enabled else "EFFECT PREVIEWS CLEARED")

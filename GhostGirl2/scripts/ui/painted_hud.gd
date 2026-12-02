@@ -36,11 +36,11 @@ var room_bound: bool=false
 # Always keep both views on the same screen, including small windows.
 # Natural unequal widths preserve the character column instead of stretching it.
 static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vector2,_tab: int=0) -> Dictionary:
-	var gap: float=6.0
+	var gap: float=10.0
 	var margin: float=12.0
-	var top: float=16.0
+	var top: float=20.0
 	var high: float=maxf(left_size.y,right_size.y)
-	var fit: float=minf(1.0,minf(maxf(1.0,screen.x-2.0*margin-gap)/maxf(1.0,left_size.x+right_size.x),maxf(1.0,screen.y-top-margin)/maxf(1.0,high)))
+	var fit: float=minf(1.18,minf(maxf(1.0,screen.x-2.0*margin-gap)/maxf(1.0,left_size.x+right_size.x),maxf(1.0,screen.y-top-margin)/maxf(1.0,high)))
 	var x: float=screen.x-margin-right_size.x*fit
 	return {"scale":fit,"left":Vector2(x-gap-left_size.x*fit,top),"right":Vector2(x,top),"compact":false}
 

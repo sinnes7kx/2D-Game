@@ -9,8 +9,8 @@ signal item_context_requested(index: int)
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const SLOT_FRAME=preload("res://scripts/ui/prismatic_slot_frame.gd")
 const INPUT = preload("res://scripts/ui/input_policy.gd")
-const CELL: float = 40.0
-const ITEM_GUTTER: float = 4.0
+const CELL: float = 46.0
+const ITEM_GUTTER: float = 3.0
 const COLS: int = 11
 const ROWS: int = 6
 var inventory = null
@@ -28,12 +28,12 @@ var move_fade: Tween
 var key_cell: Vector2i = Vector2i.ZERO
 
 func _display_icon(item: Variant) -> Texture2D:
-	if item == null or item.definition == null or item.definition.icon == null:
+	if item == null or item.definition == null:
 		return null
 	# Keep the real icon in inventory slots. The mythic flipped-icon indicator
 	# remains available in the details/appearance UI instead of replacing the
 	# source art and turning some imported icons into white boxes.
-	return item.definition.icon
+	return preload("res://scripts/ui/weapon_icon_v357.gd").texture(item.definition)
 
 
 func _ready() -> void:
@@ -283,9 +283,13 @@ func _draw() -> void:
 		var selected: bool = index == selected_index
 		var held: bool = index == cursor_index
 		MATERIAL.draw_item_well(self,bounds,rarity,0.67 if held else 1.0,selected)
-		if not held and item.definition != null and item.definition.icon != null:
+		if not held and item.definition != null:
 			var shown_icon: Texture2D = _display_icon(item)
-			MATERIAL.draw_item_icon(self,shown_icon,bounds.grow(-3.0))
+			if shown_icon!=null:
+				MATERIAL.draw_item_icon(self,shown_icon,bounds.grow(-1.5))
+			else:
+				var label: String=str(item.definition.display_name).left(12)
+				draw_string(get_theme_default_font(),bounds.position+Vector2(3,bounds.size.y*0.5),label,HORIZONTAL_ALIGNMENT_CENTER,bounds.size.x-6,10,Color("d9c7bc"))
 		if held:
 			draw_string(get_theme_default_font(), bounds.position + Vector2(5, bounds.size.y * 0.5), "HELD", HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x - 8, 12, Color(0.96, 0.82, 0.66))
 		# Names remain in the full hover tooltip; the grid prioritizes art.

@@ -60,8 +60,8 @@ func _ready() -> void:
 		control.hide()
 	var material = preload("res://scripts/gothic_material_v274.gd")
 	add_theme_stylebox_override("panel",material.plate(Color("17111b"),Color("947650"),8,false))
-	$Layout/Header/Title.add_theme_font_size_override("font_size",17)
-	notice.add_theme_font_size_override("font_size",12)
+	$Layout/Header/Title.add_theme_font_size_override("font_size",19)
+	notice.add_theme_font_size_override("font_size",13)
 	for well in [$Layout/SlotsWell,$Layout/DetailsWell]:
 		well.add_theme_stylebox_override("panel",material.plate(Color("100e15"),Color("6d553c"),12,true))
 	$Layout/SlotsWell.add_theme_stylebox_override("panel",material.clean_grid_frame())
@@ -1188,10 +1188,10 @@ func _setup_effect_menu() -> void:
 		test_looks.add_item(["Leather wrap", "Metal collars", "Silk lacing", "Inlaid", "Riveted", "Carved"][i], 80 + i)
 	test_looks.add_separator("Unique modifiers · Lanternhaven practice only")
 	test_looks.add_item("Restore genuine modifier", 90)
-	var mods = preload("res://scripts/weapon_mods_v250.gd")
-	var keys: Array = mods.LABELS.keys()
+	var a_mode = preload("res://scripts/weapon_mods_v250.gd")
+	var keys: Array = a_mode.LABELS.keys()
 	for i in range(keys.size()):
-		test_looks.add_item(str(mods.LABELS[keys[i]]), 100 + i)
+		test_looks.add_item(str(a_mode.LABELS[keys[i]]), 100 + i)
 	test_looks.select(0)
 
 func _preview_look(index: int) -> void:
@@ -1287,9 +1287,9 @@ func _effect_support(item: GhostItemInstance, id: int) -> Dictionary:
 	if id == 90:
 		return {"enabled": weapon, "hint": "Restore genuine combat modifier."}
 	if id >= 100:
-		var mods = preload("res://scripts/weapon_mods_v250.gd")
-		var keys: Array = mods.LABELS.keys()
-		return {"enabled": id-100 < keys.size() and str(keys[id-100]) in mods.allowed(slot,style), "hint": "Unsaved combat test; active only in Lanternhaven."}
+		var a_mode = preload("res://scripts/weapon_mods_v250.gd")
+		var keys: Array = a_mode.LABELS.keys()
+		return {"enabled": id-100 < keys.size() and str(keys[id-100]) in a_mode.allowed(slot,style), "hint": "Unsaved combat test; active only in Lanternhaven."}
 	if id >= 10 and id <= 15:
 		return {"enabled": true, "hint": ("Weapon signature; no natural rarity required in debug." if weapon else ("Dress aura for Prismatic/Moonfall; other signatures in Inspect." if slot == "dress" else "Inspect preview; accessories have limited in-world effects.")) + " Anomaly rarity can override the signature shape." + context}
 	if id >= 20 and id <= 23:

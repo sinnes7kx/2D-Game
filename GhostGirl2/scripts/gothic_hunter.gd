@@ -49,6 +49,7 @@ var warden_defense_cooldown_v352: float = 0.0
 var warden_defense_age_v352: float = 0.0
 var warden_evade_v352: Vector2 = Vector2.ZERO
 var warden_riposte_v352: bool = false
+var warden_slash_recovery_v355: bool = false
 var warden_last_attack_v352: float = -1.0
 var warden_heal_charge_v352: float = 0.0
 @export var ceiling_ambush_v353: bool = false
@@ -237,6 +238,8 @@ func _physics_process(delta: float) -> void:
 				flank_cooldown = 5.9
 				flank_side = -1.0 if posmod(loot_seed + attack_pattern_count, 2) == 0 else 1.0
 				last_target = offset.normalized()
+			elif warden_role_v352>0 and distance<warning_reach()+38.0 and not _warden_attack_lane_v357(girl):
+				velocity=_pursuit_heading(-offset.normalized())*move_speed*0.30 if distance<attack_distance*0.85 else Vector2.ZERO
 			elif distance < warning_reach() and _can_see_player(girl):
 				if archetype == "blade_hunter" and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
 					_start_feint(offset)
@@ -318,6 +321,7 @@ func _physics_process(delta: float) -> void:
 				strike_done = true
 			if remaining <= 0.0:
 				state = RECOVER
+				warden_slash_recovery_v355 = warden_role_v352 > 0
 				if archetype == "blade_hunter" and not strike_done:
 					# A whiffed lunge has a clearly exposed recovery; players can
 					# exploit it using the pre-existing counter/damage system.
@@ -335,6 +339,7 @@ func _physics_process(delta: float) -> void:
 					recover_drift = (recover_drift * 0.55 - offset.normalized() * 0.55).normalized()
 				velocity = _pursuit_heading(recover_drift) * move_speed * 0.43
 			if remaining <= 0.0:
+				warden_slash_recovery_v355 = false
 				state = PURSUE
 		STAGGER:
 			velocity = -last_target * 55.0
@@ -407,6 +412,7 @@ static func thorn_line_contact(offset: Vector2,axis: Vector2,airborne: bool) -> 
 	return along>=0.0 and along<=THORN_LINE_REACH and absf(offset.cross(unit))<=THORN_LINE_HALF
 
 func _start_warning(offset: Vector2, windup: float) -> void:
+	warden_slash_recovery_v355=false
 	attack_pattern_count += 1
 	var pattern: String=thorn_pattern(attack_pattern_count,hp,maximum_health) if thorn_sentinel and archetype=="graveguard" else "cleave"
 	if foundry_guardian_v340:
@@ -704,6 +710,8 @@ func _begin_enemy_death() -> void:
 		var corpse: CharacterBody2D = preload("res://scripts/world/human_corpse_v351.gd").new()
 		if warden_role_v352 > 0:
 			corpse.corpse_art = WARDEN_ART_V352.crop(last_target)
+			corpse.death_atlas_v355 = WARDEN_ART_V352.action_texture("death")
+			corpse.death_facing_v355 = last_target
 		elif _illustrated_enemy():
 			corpse.corpse_art = illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation, illustrated_body.frame)
 		root.add_child(corpse)
@@ -758,8 +766,40 @@ func _draw() -> void:
 		var defensive: bool = state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARN]
 		var region: Rect2 = WARDEN_ART_V352.pose(last_target, velocity.length_squared() > 260.0, defensive, scene_time)
 		var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
-		var sway: Vector2 = last_target * 7.0 if attack_visual_hold > 0.0 else Vector2.ZERO
-		draw_texture_rect_region(WARDEN_ART_V352.texture(), Rect2(Vector2(-65,-124) + sway, Vector2(130,130)), region, tint, false, true)
+		var atlas: Texture2D = WARDEN_ART_V352.texture()
+		var action: String = ""
+		var action_frame: int = 0
+		if state == WARN:
+			action = "slash"
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
+		elif state == LUNGE:
+			action = "slash"
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.23,4,5)
+		elif state == RECOVER and warden_slash_recovery_v355:
+			action = "slash"
+			var duration: float = 1.20 if opening_left > 0.0 else 0.94
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/duration,6,7)
+		elif state == WARDEN_TACTICS_V352.EVADE:
+			action = "evade"
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.32,0,7)
+		elif state in [WARDEN_TACTICS_V352.GUARD,WARDEN_TACTICS_V352.PARRY]:
+			action = "guard"
+			action_frame = WARDEN_ART_V352.phase_frame(warden_defense_age_v352/(0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70),0,7)
+		elif state == STAGGER:
+			action = "hit"
+			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.25,0,7)
+		elif velocity.length_squared()>260.0:
+			action = "walk"
+			action_frame = posmod(floori(scene_time*9.0),8)
+		else:
+			action = "idle"
+			action_frame = posmod(floori(scene_time*5.0),8)
+		if not action.is_empty():
+			var painted: Texture2D = WARDEN_ART_V352.action_texture(action)
+			if painted != null:
+				atlas = painted
+				region = WARDEN_ART_V352.action_region(last_target,action_frame)
+		draw_texture_rect_region(atlas,Rect2(-65,-124,130,130),region,tint,false,true)
 		if state == WARDEN_TACTICS_V352.PARRY:
 			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
 	elif archetype=="graveguard":
@@ -1117,3 +1157,15 @@ func hit_environment_v354(amount: float, point: Vector2) -> void:
 		return
 	hear_noise_v354(point,1.0)
 	hit(amount,1.4,true)
+
+func _warden_attack_lane_v357(girl: Node2D) -> bool:
+	for ally in get_tree().get_nodes_in_group("enemies"):
+		if ally==self or not is_instance_valid(ally) or ally.is_queued_for_deletion() or not ally.has_method("_warden_attack_lane_v357"):
+			continue
+		if float(ally.get("hp"))<=0.0 or global_position.distance_to(ally.global_position)>180.0:
+			continue
+		if ally.global_position.distance_to(girl.global_position)>150.0:
+			continue
+		if int(ally.get("state")) in [WARN,LUNGE,FEINT] and _visible_point_v351(ally.global_position):
+			return false
+	return true

@@ -218,18 +218,15 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 		var category_line: String = "UNIQUE JEWEL" if unique_socketable else escape(category.to_upper())
 		out.append(_hover_center("[font_size=14][color=%s]%s[/color][/font_size]" % [GOLD if unique_socketable else MUTED,category_line],hover_layout))
 	var ability: String = SKILLS.label(item)
+	var elemental: Dictionary=preload("res://scripts/combat/unique_elements.gd").tooltip_profile(item)
+	var affliction: Dictionary=preload("res://scripts/combat/afflictions_v331.gd").profile(item)
 	if slot == "sword":
-		if hover_layout:
-			out.append("[center][color=%s][font_size=26]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]  ·  %s[/color][/font_size][/center]" % [HOVER_DAMAGE,item.weapon_damage(),MUTED,escape(category.to_upper())])
-		else:
-			out.append("[color=#ffffff][font_size=25]%.1f[/font_size][font_size=14] Damage[/font_size][/color][font_size=14][color=%s]   ·   %s[/color][/font_size]" % [item.weapon_damage(), MUTED, escape(category.to_upper())])
+		out.append(damage_header_v356(item.weapon_damage(),category,hover_layout,elemental,affliction))
 	if slot == "sword" and item.forge_rank_v334 > 0:
 		out.append(_hover_center("[font_size=14][color=#e6ccac]Tempered +%d[/color][/font_size]" % item.forge_rank_v334, hover_layout))
-	var elemental: Dictionary=preload("res://scripts/combat/unique_elements.gd").tooltip_profile(item)
 	if not elemental.is_empty():
 		out.append(_hover_center("[font_size=15][color=#%s]+%d%% %s damage[/color][/font_size]" % [elemental["ink"],roundi(float(elemental["bonus"])*100.0),escape(str(elemental["name"]))],hover_layout))
 		out.append(_hover_center("[font_size=13][color=#%s]%s[/color][/font_size]" % [elemental["ink"],escape(str(elemental["effect"]))],hover_layout))
-	var affliction: Dictionary=preload("res://scripts/combat/afflictions_v331.gd").profile(item)
 	if not affliction.is_empty():
 		out.append(_hover_center("[font_size=13][color=#%s]%s[/color][/font_size]" % [affliction["ink"],escape(str(affliction["label"]))],hover_layout))
 	if item.ethereal:
@@ -346,3 +343,24 @@ static func changes(candidate: Variant, worn: Variant, hover_layout: bool = fals
 	if count == 0:
 		lines.append(_label("No stat difference"))
 	return "\n".join(lines)
+
+# Presentation only: use the same gameplay profiles as the effect descriptions.
+# Cosmetic projectile colours and ordinary physical subtypes never change ink.
+static func damage_header_v356(amount: float,category: String,hover: bool,elemental: Dictionary,affliction: Dictionary) -> String:
+	var ordinary_ink: String=HOVER_DAMAGE if hover else "#ffffff"
+	var number_ink: String=ordinary_ink
+	var symbols: String=""
+	var element_key: String=str({1:"fire",2:"cold",3:"light"}.get(int(elemental.get("element",-1)),""))
+	var affliction_key: String=str({"poisoned":"poison","bleeding":"bleed","electrocuted":"shock"}.get(str(affliction.get("kind","")),""))
+	if not element_key.is_empty():
+		number_ink="#"+str(elemental["ink"])
+		symbols+="[img=15x15]res://assets/ui/damage_types_v356/"+element_key+".svg[/img]"
+	if not affliction_key.is_empty():
+		if element_key.is_empty():
+			number_ink="#"+str(affliction["ink"])
+		symbols+="[img=15x15]res://assets/ui/damage_types_v356/"+affliction_key+".svg[/img]"
+	if not symbols.is_empty():
+		symbols=" "+symbols
+	var value: String="[color=%s][font_size=%d]%.1f[/font_size][/color]%s[color=%s][font_size=14] Damage[/font_size][/color]"%[number_ink,26 if hover else 25,amount,symbols,ordinary_ink]
+	var suffix: String="[font_size=14][color=%s]%s%s[/color][/font_size]"%[MUTED,"  ·  " if hover else "   ·   ",escape(category.to_upper())]
+	return "[center]"+value+suffix+"[/center]" if hover else value+suffix

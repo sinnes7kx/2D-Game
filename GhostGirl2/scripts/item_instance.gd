@@ -774,7 +774,7 @@ func collector_appearance() -> Dictionary:
 	var mythic: bool = is_prismatic() or (OS.is_debug_build() and (debug_visual_override==4 or debug_collector_tier==6))
 	look["prism"] = mythic or (rainbow_skin and not has_special_effect())
 	look["rainbow"] = rainbow_skin and not has_special_effect()
-	look["six_white"] = has_six_white_glow()
+	look["six_white"] = has_six_white_glow() or (has_debug_palette_preview() and debug_palette_code=="000000")
 	if mythic or rainbow_skin:
 		look["prism_colors"] = glow_gradient_colors()
 		look["palette_curve"] = 0
@@ -975,3 +975,16 @@ func effect_palette_motion() -> Dictionary:
 	motion["prism"] = custom_rainbow or visual_signature() == 4
 	motion["rainbow"] = custom_rainbow
 	return motion
+
+# Session-only visual preset. Never change the actual cosmetic UID, drop
+# classification, six-dot roll, combat seed, affixes or serialized fields.
+func preview_top_effects_v357() -> bool:
+	if not OS.is_debug_build() or definition==null or get_slot()=="none" or is_broken():
+		return false
+	set_debug_palette_preview("000000",2)
+	set_debug_effect_category(4)
+	debug_collector_tier=6
+	debug_glow_motif=3
+	debug_visual_override=4
+	debug_lens_border_v329=2
+	return true

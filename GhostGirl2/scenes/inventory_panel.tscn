@@ -34,7 +34,7 @@ content_margin_right = 10.0
 content_margin_bottom = 8.0
 
 [node name="InventoryPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(466, 0)
+custom_minimum_size = Vector2(532, 0)
 mouse_filter = 0
 script = ExtResource("1_controller")
 theme_override_styles/panel = SubResource("GothicFrame")
@@ -88,7 +88,7 @@ size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("ItemWell")
 
 [node name="Slots" type="Control" parent="Layout/SlotsWell"]
-custom_minimum_size = Vector2(440, 240)
+custom_minimum_size = Vector2(506, 276)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 0

@@ -2,6 +2,12 @@ extends CharacterBody2D
 ## Room-local body, physical drag against the world, no loot or combat collider.
 var dragger: Node2D
 var corpse_art: Texture2D
+const WARDEN_ART_V355 = preload("res://scripts/combat/warden_art_v352.gd")
+var death_atlas_v355: Texture2D
+var death_facing_v355: Vector2 = Vector2.DOWN
+var death_age_v355: float = 0.0
+var moved_v355: bool = false
+const DEATH_DURATION_V355: float = 0.88
 var direction: Vector2 = Vector2.RIGHT
 var discovered_by: Dictionary = {}
 var last_blood_point_v352: Vector2
@@ -16,7 +22,10 @@ func _ready() -> void:
 	circle.radius = 13.0
 	shape.shape = circle
 	add_child(shape)
-	add_to_group("human_corpse_v351")
+	if death_atlas_v355 != null:
+		collision_layer = 0
+	else:
+		add_to_group("human_corpse_v351")
 	queue_redraw()
 
 func attach_dragger(player: Node2D) -> void:
@@ -27,10 +36,17 @@ func release_dragger() -> void:
 	velocity = Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(dragger):
-		return
 	var root: Node = get_tree().current_scene
 	if root != null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
+		return
+	if death_atlas_v355 != null and death_age_v355 < DEATH_DURATION_V355:
+		death_age_v355 = minf(DEATH_DURATION_V355,death_age_v355+delta)
+		if death_age_v355 >= DEATH_DURATION_V355:
+			collision_layer = 16
+			add_to_group("human_corpse_v351")
+		queue_redraw()
+		return
+	if not is_instance_valid(dragger):
 		return
 	var offset: Vector2 = dragger.global_position - global_position
 	if offset.length() > 165.0:
@@ -40,6 +56,7 @@ func _physics_process(delta: float) -> void:
 		direction = offset.normalized()
 		velocity = direction * minf(170.0, (offset.length() - 48.0) / maxf(delta, 0.001))
 		move_and_slide()
+		moved_v355 = true
 		_leave_blood_v352()
 		queue_redraw()
 	else:
@@ -48,7 +65,12 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE)
 	draw_ellipse_shadow()
-	if corpse_art != null:
+	if death_atlas_v355 != null:
+		var frame: int = WARDEN_ART_V355.phase_frame(death_age_v355/DEATH_DURATION_V355,0,7)
+		var heading: Vector2 = direction if moved_v355 else death_facing_v355
+		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+		draw_texture_rect_region(death_atlas_v355,Rect2(-65,-124,130,130),WARDEN_ART_V355.action_region(heading,frame),Color.WHITE,false,true)
+	elif corpse_art != null:
 		draw_set_transform(Vector2.ZERO, direction.angle() + PI * 0.5, Vector2.ONE)
 		draw_texture_rect(corpse_art, Rect2(-37,-46,74,92), false, Color(0.65,0.60,0.62,1))
 	else:
@@ -88,6 +110,7 @@ func pull_hook_v352(point: Vector2, speed: float, delta: float) -> void:
 	direction = offset.normalized()
 	var motion: Vector2 = direction * minf(offset.length() - 82.0, speed * 0.62 * delta)
 	var impact: KinematicCollision2D = move_and_collide(motion)
+	moved_v355 = true
 	if impact != null:
 		preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,140.0,0.65)
 	_leave_blood_v352()

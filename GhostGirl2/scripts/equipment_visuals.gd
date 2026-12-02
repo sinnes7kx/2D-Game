@@ -5,6 +5,7 @@ extends Node2D
 var inventory
 const GENTLE = preload("res://scripts/gentle_weapon_motion_v191.gd")
 const ETHEREAL_FX = preload("res://scripts/fx_intensity_v1924.gd")
+const WEARABLE_V357=preload("res://scripts/cosmetics/wearable_glow_v357.gd")
 const WEAPON_SURFACE = preload("res://scripts/weapon_surface_v190.gd")
 const HEAD_COSMETICS_V202 = preload("res://scripts/head_cosmetics_v202.gd")
 const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
@@ -29,6 +30,7 @@ var last_wand_frame: int = -1
 var last_wand_sprite_index: int = -1
 var last_dress: GhostItemInstance = null
 var last_dress_palette: int = -999
+var dress_presentation_v358: String=""
 var dress_ethereal_key: String = ""
 var dress_ethereal_alpha: float = 1.0
 var dress_ethereal_ink: Color = Color("d6dfff")
@@ -62,18 +64,15 @@ func _rebuild_ambient_sources(feather: GhostItemInstance, amulet: GhostItemInsta
 	ambient_particle_sources.clear()
 	# Fabric has its own restrained seeded glints. Do not duplicate them
 	# with the generic floating ambient particle cluster.
-	if _item_has_ambient_particles(feather):
+	if _item_has_ambient_particles(feather) and feather.definition!=null and str(feather.definition.item_id)=="rosewing_mantle":
 		ambient_particle_sources.append({"anchor": Vector2(0, -76), "radius": Vector2(16, 10), "color": _item_ambient_color(feather), "palette": feather.effect_dot_colors(), "category": feather.special_effect_v303, "count": 3})
-	if _item_has_ambient_particles(amulet):
-		ambient_particle_sources.append({"anchor": Vector2.ZERO, "halo": true, "radius": Vector2(20, 7), "color": _item_ambient_color(amulet), "palette": amulet.effect_dot_colors(), "category": amulet.special_effect_v303, "count": 2})
+	# Halo effects are owned exclusively by the measured head layer.
 	if _item_has_ambient_particles(wand_item):
 		ambient_particle_sources.append({"anchor": Vector2(8, -8), "radius": Vector2(15, 12.5), "color": _item_ambient_color(wand_item), "palette": wand_item.effect_dot_colors(), "category": wand_item.special_effect_v303, "count": 3})
 	var sword_item: GhostItemInstance = inventory.get_equipped("sword") if inventory != null else null
 	if _item_has_ambient_particles(sword_item):
 		ambient_particle_sources.append({"anchor": Vector2(10, -8), "radius": Vector2(17.5, 15), "color": _item_ambient_color(sword_item), "palette": sword_item.effect_dot_colors(), "category": sword_item.special_effect_v303, "count": 3})
-	var helm: GhostItemInstance = inventory.get_equipped("helm") if inventory!=null else null
-	if _item_has_ambient_particles(helm):
-		ambient_particle_sources.append({"anchor":Vector2(0,-76),"radius":Vector2(13,9),"color":_item_ambient_color(helm),"palette":helm.effect_dot_colors(),"category":helm.special_effect_v303,"count":3})
+	# Crown and horn effects follow their measured attachment instead.
 	# A named socketable gives the dress/accessory a *tiny* distinct light.
 	# Weapon jewels are handled by EquippedPrestigeFX to avoid duplicates.
 	for slot in ["dress", "wings", "helm", "trinket", "charm"]:
@@ -84,8 +83,8 @@ func _rebuild_ambient_sources(feather: GhostItemInstance, amulet: GhostItemInsta
 		if slot in ["wings", "helm"]:
 			anchor = Vector2(0, -76)
 		var halo_particle: bool = slot=="trinket"
-		if slot=="charm":
-			continue # Never put ring/jewel particles above her head.
+		if slot in ["charm","helm","wings","trinket"]:
+			continue # Head and hand renderers own wearable effects.
 		if halo_particle and gear != amulet:
 			continue
 		for jewel in gear.socketed:
@@ -182,11 +181,17 @@ func refresh() -> void:
 		return
 	var fabric: GhostItemInstance = inventory.get_equipped("dress")
 	last_dress = fabric
+	dress_presentation_v358=fabric.presentation_key() if fabric!=null else ""
 	last_dress_palette = fabric.palette_index if fabric != null else -1
 	dress_signature = fabric.visual_signature() if fabric != null else 0
 	dress_aura_enabled = false # Seeded fabric glints, not overhead dress halos.
 	if fabric != null:
-		var cloth_gradient: Array[Color] = fabric.glow_gradient_colors()
+		var look: Dictionary=WEARABLE_V357.profile(fabric)
+		var cloth_gradient: Array[Color]=fabric.glow_gradient_colors()
+		if not look.is_empty():
+			cloth_gradient.assign(look["palette"])
+		if cloth_gradient.is_empty():
+			cloth_gradient.append(fabric.palette_color())
 		dress_glow_color = cloth_gradient[0]
 		dress_glow_color_b = cloth_gradient[-1]
 		dress_palette = cloth_gradient
@@ -206,7 +211,7 @@ func refresh() -> void:
 	wings.visible = feather != null and feather.definition != null and str(feather.definition.item_id) == "rosewing_mantle"
 	if feather != null:
 		wings.modulate = feather.palette_color()
-	accessories_glow = feather != null and feather.has_special_effect()
+	accessories_glow = feather != null and feather.definition!=null and str(feather.definition.item_id)=="rosewing_mantle" and feather.has_special_effect()
 	if accessories_glow:
 		accessory_color = feather.glow_gradient_colors()[1]
 	var amulet: GhostItemInstance = inventory.get_equipped("trinket")
@@ -236,7 +241,7 @@ func _process(delta: float) -> void:
 			wand_held_light.hide()
 		return
 	var dress_now: GhostItemInstance = inventory.get_equipped("dress")
-	if dress_now != last_dress or (dress_now != null and dress_now.palette_index != last_dress_palette):
+	if dress_now != last_dress or (dress_now!=null and dress_now.presentation_key()!=dress_presentation_v358):
 		refresh()
 	var dress_key: String = "%s:%d" % [dress_now.cosmetic_uid, dress_now.visual_seed()] if dress_now != null else "none"
 	if dress_key != dress_ethereal_key:
@@ -251,7 +256,12 @@ func _process(delta: float) -> void:
 		var safe: bool=clip.begins_with("idle") or clip.begins_with("walk") or clip.begins_with("forge_") or (pose!=null and bool(pose.call("_is_equipped",clip)))
 		var frame_tex: Texture2D=player_art.sprite_frames.get_frame_texture(player_art.animation,player_art.frame) if player_art.sprite_frames!=null else null
 		safe=safe and frame_tex!=null and frame_tex.get_size().is_equal_approx(Vector2(256,220))
-		spectral_material.set_shader_parameter("attached_cloth_finish",dress_now.dress_finish() if dress_now!=null and safe else 0)
+		var finish: int=dress_now.dress_finish() if dress_now!=null else 0
+		var dress_look: Dictionary=WEARABLE_V357.profile(dress_now)
+		if finish==0 and WEARABLE_V357.active(dress_look):
+			finish=2 if int(dress_look.get("category",0))==4 else 4
+		spectral_material.set_shader_parameter("attached_cloth_finish",finish if safe else 0)
+		spectral_material.set_shader_parameter("attached_cloth_seed_v358",float(posmod(dress_now.visual_seed(),997))/997.0 if dress_now!=null else 0.0)
 		spectral_material.set_shader_parameter("attached_cloth_gain",ETHEREAL_FX.intensity)
 		spectral_material.set_shader_parameter("attached_cloth_time",aura_time)
 		spectral_material.set_shader_parameter("attached_cloth_ink",dress_glow_color.lerp(Color.WHITE,0.35))
@@ -343,7 +353,7 @@ func _draw() -> void:
 		for i in range(3):
 			var p: Vector2 = Vector2(cos(aura_time * 0.8 + i * 2.1) * 14.0, -31.0 + sin(aura_time + i * 2.1) * 10.0)
 			draw_circle(p, 1.5, Color(accessory_color.r, accessory_color.g, accessory_color.b, 0.17))
-	if last_dress != null and (last_dress.has_special_effect() or dress_signature>=4 or dress_ethereal_alpha<1.0) and ETHEREAL_FX.intensity > 0.0:
+	if last_dress != null and (WEARABLE_V357.active(WEARABLE_V357.profile(last_dress)) or dress_signature>=4 or dress_ethereal_alpha<1.0 or last_dress.dress_finish()>0) and ETHEREAL_FX.intensity > 0.0:
 		_draw_dress_sparkles()
 	if not dress_aura_enabled:
 		return
@@ -427,25 +437,30 @@ func _draw_ethereal_shine() -> void:
 func _draw_dress_sparkles() -> void:
 	# Tiny seeded threads stay on the bodice/skirt, never recolor the dress.
 	var seed_value: int=last_dress.visual_seed()
-	var count: int=10 if last_dress.has_special_effect() else 6
-	var variant: int=posmod(seed_value,3)
+	var look: Dictionary=WEARABLE_V357.profile(last_dress)
+	var tier: int=int(look.get("tier",0))
+	var count: int=16 if tier>=6 else (11 if WEARABLE_V357.active(look) else 7)
+	var variant: int=posmod(int(look.get("motif",seed_value)),3)
 	# The saved seed selects a sparse glint, cross-star or rolling shimmer.
 	# Avoid the old broad body aura; keep the existing small overlay budget.
 	for i in range(count):
 		var place: float=float(posmod(seed_value+7919*i,997))/997.0
 		var across: float=float(posmod(seed_value+104729*i,991))/990.0*2.0-1.0
-		var y: float=5.0+place*49.0
-		var width: float=lerpf(9.0,20.0,place)
+		# Ghost-local lower skirt rather than the upper torso. Offset follows
+		# the rendered sprite transform; do not alter original pixels.
+		var y: float=40.0+place*48.0
+		var width: float=lerpf(12.0,30.0,place)
 		var point: Vector2=Vector2(across*width,y)
 		var life: float=fposmod(aura_time*(0.25+float(i%3)*0.065)+float(posmod(seed_value+i*53,127))/127.0,1.0)
 		if variant==2:
 			life=fposmod(aura_time*0.36-place*0.52+float(posmod(seed_value,127))/127.0,1.0)
 		var exponent: float=10.0 if variant==0 else (5.0 if variant==1 else 2.5)
-		var gain: float=ETHEREAL_FX.alpha(pow(sin(life*PI),exponent)*0.76)
+		var gain: float=ETHEREAL_FX.alpha((0.22+0.78*pow(sin(life*PI),exponent))* (1.0 if tier>=6 else 0.86))
 		var ink: Color=GhostCosmeticRNGV152.sample_palette(dress_palette,place).lerp(Color.WHITE,0.65)
-		draw_circle(point,2.3,Color(ink.r,ink.g,ink.b,gain*0.15))
-		draw_circle(point,0.8,Color(ink.r,ink.g,ink.b,gain))
-		if variant==1 or (variant==2 and i%2==0):
+		draw_circle(point,4.0,Color(ink.r,ink.g,ink.b,gain*0.16))
+		draw_circle(point,2.1,Color(ink.r,ink.g,ink.b,gain*0.53))
+		draw_circle(point,1.25,Color(ink.r,ink.g,ink.b,gain))
+		if int(look.get("category",0))!=4 and (variant==1 or (variant==2 and i%2==0)):
 			draw_line(point-Vector2(1.8,0),point+Vector2(1.8,0),Color(ink.r,ink.g,ink.b,gain*0.7),0.6,true)
 			draw_line(point-Vector2(0,1.8),point+Vector2(0,1.8),Color(ink.r,ink.g,ink.b,gain*0.7),0.6,true)
 

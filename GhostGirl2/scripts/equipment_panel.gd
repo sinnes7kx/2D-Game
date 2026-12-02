@@ -19,13 +19,16 @@ var stats_window: PanelContainer
 const SLOT_NAMES = ["dress", "wings", "helm", "trinket", "charm", "wand", "sword", "companion", "hook"]
 
 func _display_icon(item: Variant) -> Texture2D:
-	if item == null or item.definition == null or item.definition.icon == null:
+	if item == null or item.definition == null:
 		return null
 	# Keep the authored icon intact in equipment slots. The mythic badge stays
 	# in the details UI instead of swapping the slot icon for a flipped texture.
+	var source: Texture2D=preload("res://scripts/ui/weapon_icon_v357.gd").texture(item.definition)
+	if source==null:
+		return null
 	var icon: AtlasTexture=AtlasTexture.new()
-	icon.atlas=item.definition.icon
-	icon.region=MATERIAL.icon_region(item.definition.icon)
+	icon.atlas=source
+	icon.region=MATERIAL.icon_region(source)
 	icon.filter_clip=true
 	return icon
 
@@ -41,7 +44,7 @@ func _ready() -> void:
 		panel_ink.set_content_margin(side,8.0)
 	add_theme_stylebox_override("panel",panel_ink)
 	UI.title($Layout/Title)
-	$Layout/Title.add_theme_font_size_override("font_size",15)
+	$Layout/Title.add_theme_font_size_override("font_size",18)
 	# Minimal quiet equipment surface: no extra decorative frame overlay.
 
 	visible = false
@@ -50,7 +53,7 @@ func _ready() -> void:
 	visibility_changed.connect(_close_auxiliary_if_hidden)
 	for i in range(SLOT_NAMES.size()):
 		var button: Button = slots.get_node(SLOT_NAMES[i].capitalize()) as Button
-		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE,2.0))
+		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE,1.5))
 		button.add_theme_stylebox_override("hover",MATERIAL.slot_style(Color("f3d9b8")))
 		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("d5b79b")))
 		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("a59a98")))
