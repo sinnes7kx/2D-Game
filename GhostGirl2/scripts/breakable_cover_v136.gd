@@ -2,6 +2,9 @@
 extends StaticBody2D
 ## Small waist-height barricade: blocks arrows/bolts, hookable and breakable.
 const PHYSICAL_FEEL: Script = preload("res://scripts/impact_spawner_v149.gd")
+const TIMBER_ART: Texture2D=preload("res://assets/world/props/weathered_barricade_v332.png")
+const EMBER: Texture2D=preload("res://assets/effects/status_v326/ember.png")
+const SOFT=preload("res://scripts/atmosphere_textures_v278.gd")
 ## It returns on revisiting the moor; the optional chain rewards remain saved.
 @export var display_name: String = "Withered barricade"
 @export var durability: float = 22.0
@@ -98,22 +101,18 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func _draw() -> void:
-    var timber: Color = Color("56424d")
-    if burning and not broken:
-        for i in range(5):
-            var p: Vector2 = Vector2(float(i - 2) * 16.0, -16.0 - float(i % 3) * 12.0)
-            draw_circle(p + Vector2(sin(age * 4.0 + float(i)) * 4.0, 0.0), 5.0, Color(1.0, 0.42, 0.22, 0.35))
     if broken:
-        for i in range(7):
-            var p: Vector2 = Vector2(-44.0 + float(i) * 14.0, 15.0 + float(i % 3) * 7.0)
-            draw_line(p, p + Vector2(13, -4), Color(0.69, 0.50, 0.62, maxf(0.0, 1.0 - broken_age / 1.2)), 3.0, true)
+        # The existing impact emitter owns debris; the remaining timber
+        # fades into the ground instead of duplicating primitive splinters.
+        var fade: float=1.0-smoothstep(0.0,1.2,broken_age)
+        draw_texture_rect(TIMBER_ART,Rect2(-60,4,120,24),false,Color(0.70,0.60,0.59,fade*0.85))
         return
-    draw_circle(Vector2(0, 18), 58, Color(0.02, 0.02, 0.04, 0.27))
-    for i in range(3):
-        var y: float = -18.0 + float(i) * 15.0
-        draw_line(Vector2(-55, y), Vector2(55, y + 5), timber, 11.0, true)
-        draw_line(Vector2(-53, y - 3), Vector2(51, y + 2), Color("a18898"), 2.0, true)
-    for x in [-39.0, 39.0]:
-        draw_line(Vector2(x, -34), Vector2(x, 25), Color("3f343c"), 9.0, true)
-    var p: float = 0.5 + 0.5 * sin(age * 1.8)
-    draw_arc(Vector2.ZERO, 47.0, 0.0, TAU, 40, Color(0.84, 0.66, 0.80, 0.10 + p * 0.11), 1.5, true)
+    draw_texture_rect(SOFT.shadow(),Rect2(-66,-1,132,44),false,Color(0.025,0.02,0.035,0.55))
+    var tint: Color=Color.WHITE.lerp(Color("918079"),clampf(1.0-health/maxf(1.0,durability),0.0,1.0)*0.45)
+    draw_texture_rect(TIMBER_ART,Rect2(-60,-44,120,72),false,tint)
+    if burning:
+        for i in range(5):
+            var t: float=fposmod(age*1.1+float(i)*0.23,1.0)
+            var pos: Vector2=Vector2(float(i-2)*18.0+sin(age*4.0+float(i))*4.0,-13.0-t*37.0)
+            var size_px: Vector2=Vector2(24.0,38.0)*(1.0-t*0.45)
+            draw_texture_rect(EMBER,Rect2(pos-size_px*0.5,size_px),false,Color(1.0,0.95,0.86,sin(PI*t)*0.85))

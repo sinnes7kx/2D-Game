@@ -217,8 +217,8 @@ func display_name() -> String:
 	if definition == null:
 		return "Unknown"
 	var base: String = definition.display_name
-	if quality == "unique" and definition.item_class == "equipment":
-		base = WEAPON_MODS_V250.unique_name(definition.resource_path, base)
+	if quality == "unique" or definition.unique:
+		base = WEAPON_MODS_V250.unique_name(definition.resource_path, base, definition.item_id, definition.unique)
 	if ethereal:
 		base = ("Broken Ethereal " if is_broken() else "Ethereal ") + base
 	match quality:
@@ -228,7 +228,7 @@ func display_name() -> String:
 			return "Enchanted " + base
 		"rare": return "Glimmering " + base
 		"set": return "Vesper's " + base
-		"unique": return base if definition.item_class == "equipment" else "The Forgotten " + base
+		"unique": return base
 		_: return base
 
 func get_slot() -> String:

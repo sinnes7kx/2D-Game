@@ -130,6 +130,7 @@ full_tests=(
   mirrored_melee_bow_smoke.gd
   lanternhaven_score_transition_smoke.gd
   affliction_combat_smoke.gd
+  named_relics_textures_smoke.gd
   v286_duelists_smoke.gd
   v287_painted_relic_smoke.gd
   v288_true_relics_smoke.gd
@@ -158,6 +159,7 @@ ui_selection=(
   mirrored_melee_bow_smoke.gd
   lanternhaven_score_transition_smoke.gd
   affliction_combat_smoke.gd
+  named_relics_textures_smoke.gd
   v196_compact_tooltip_smoke.gd
   v193_quality_tooltip_smoke.gd
   v1924_live_preview_smoke.gd

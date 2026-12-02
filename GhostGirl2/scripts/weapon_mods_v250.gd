@@ -76,8 +76,39 @@ static func roll(slot: String, style: String, quality: String, seed_value: int) 
 static func sanitize(value: String, slot: String, style: String, quality: String) -> String:
 	return value if quality in ["rare", "unique"] and value in allowed(slot, style) else ""
 
-static func unique_name(path: String, fallback: String) -> String:
-	return str(NAMES.get(path.get_file().get_basename(), fallback))
+# Fixed quest relics retain their original authored identity. Use stable IDs
+# for legacy resources whose filename and item ID differ.
+const NAMED_RELICS: Dictionary={
+	"v132_fourth_bell_censer":"Censer of the Fourth Bell",
+	"v132_lament_moonbow":"Lament Moonbow",
+	"v132_veilkeeper_reaper":"Veilkeeper's Reaper",
+	"v133_bellglass_reliquary":"Bellglass Reliquary",
+	"v134_vesperglass_wand":"Vesperglass",
+	"v135_rafterfall_moonbow":"Rafterfall",
+	"v135_widows_knot":"Widow's Knot",
+	"v136_chainwake_amulet":"Chainwake",
+	"v136_mourning_girder_bow":"Mourning Girder",
+	"v137_chimekeeper_rosary":"The Chimekeeper's Prayer",
+	"v137_choral_moonbow":"The Last Chorale",
+	"v138_emberfrost_stave":"Emberfrost",
+	"v138_sunlace_longbow":"Sunlace",
+	"delirium_jewel":"Delirium","exile_jewel":"Exile","malady_jewel":"Malady"
+}
+
+static func unique_name(path: String, fallback: String, item_id: String="", authored: bool=false) -> String:
+	if NAMED_RELICS.has(item_id):
+		return str(NAMED_RELICS[item_id])
+	if NAMES.has(item_id):
+		return str(NAMES[item_id])
+	var basename: String=path.get_file().get_basename()
+	if NAMES.has(basename):
+		return str(NAMES[basename])
+	if authored:
+		return fallback
+	# Future unregistered ordinary bases still get a stable named title.
+	# Explicit titles should be added to NAMES when the base is authored.
+	return fallback+" of the Last Vow"
+
 
 static func projectile_count(mod: String, base_count: int) -> int:
 	return base_count + (2 if mod == EXTRA else 0)
