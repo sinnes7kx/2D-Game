@@ -66,6 +66,7 @@ func _begin_fade() -> void:
 	add_child(sound)
 	sound.finished.connect(sound.queue_free)
 	sound.play()
+	preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,265.0,0.9)
 	_feedback("A HIDDEN PASSAGE OPENS" if kind == "illusion" else "THE PASSAGE OPENS")
 
 func _process(delta: float) -> void:

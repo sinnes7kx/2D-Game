@@ -7,6 +7,7 @@ var trail_id: int = -1
 var sequence: int = 0
 func _ready() -> void:
 	add_to_group("blood_evidence_v352")
+	add_to_group("blood_cleanable_v354")
 	z_index = -1
 func _process(delta: float) -> void:
 	age += delta
@@ -19,3 +20,9 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 12.0, Color("592835"))
 	draw_circle(Vector2(-9,6), 5.0, Color("4a2530"))
 	draw_circle(Vector2(12,-5), 3.0, Color("652d38"))
+
+func clean_v354() -> void:
+	remove_from_group("blood_evidence_v352")
+	remove_from_group("blood_cleanable_v354")
+	hide()
+	queue_free()

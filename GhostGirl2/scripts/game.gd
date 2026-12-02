@@ -840,6 +840,8 @@ func _process(_delta: float) -> void:
 		if switch_hint.is_empty() and player.carrying == null:
 			switch_hint = _rose_weight_hint()
 		ui.set_prompt("G  DROP    T  THROW" if player.carrying != null else switch_hint)
+	elif current_target.is_in_group("dungeon_lever_v354"):
+		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact") + "  PULL LEVER")
 	elif current_target.is_in_group("arena_challenge_v279"):
 		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("sepulchre_v266"):
@@ -988,6 +990,12 @@ func _on_creative_river_notice(message: String) -> void:
 func interact() -> void:
 	var target = _choose_target()
 	if target == null:
+		return
+	if target.is_in_group("dungeon_lever_v354"):
+		var ray := PhysicsRayQueryParameters2D.create(player.global_position,target.global_position,2,[player.get_rid()])
+		var obstruction: Dictionary = get_world_2d().direct_space_state.intersect_ray(ray)
+		if obstruction.is_empty() or obstruction.get("collider") == target:
+			target.call("on_hook_latched")
 		return
 	if target.is_in_group("quiet_world_detail"):
 		var observation: String = str(target.call("interact"))
@@ -1615,6 +1623,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_enter_room("bellwether_court")
 
 func track_room_effect(effect: Node) -> void:
+	# Prune expired room effects rather than retaining stale references.
+	if removed_room_items.size() >= 128:
+		removed_room_items = removed_room_items.filter(func(item): return is_instance_valid(item))
 	removed_room_items.append(effect)
 
 func spawn_world_loot(data: GhostItemData, seed_value: int, quality: String, point: Vector2) -> void:

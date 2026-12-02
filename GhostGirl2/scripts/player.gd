@@ -2754,6 +2754,7 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			if surface in ["metal","stone"]:
 				PHYSICAL_FEEL.burst(get_tree().current_scene,wall["position"],surface,0.60 if heavy_attack else 0.35,-attack_direction,sword.visual_seed() if sword!=null else 1)
 	if struck or struck_world:
+		preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,250.0 if heavy_attack else 165.0,0.85 if heavy_attack else 0.62)
 		# Only confirmed creature or world contact holds the active frame;
 		# misses never incur hitstop or resource gain.
 		var contact: Dictionary=COMBAT_JUICE.melee_contact(active_attack_style,heavy_attack,jump_attack_active,counter_hit and struck,sword!=null and sword.physical_damage_kind()=="blunt")

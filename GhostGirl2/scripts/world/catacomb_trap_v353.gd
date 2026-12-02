@@ -4,6 +4,7 @@ extends Node2D
 @export var strike_damage: float = 34.0
 @export var trigger_radius: float = 31.0
 @export var warning_seconds: float = 0.62
+@export var manual_only_v354: bool = false
 var clock: float = 0.0
 var cooldown: float = 0.0
 var armed: bool = true
@@ -11,6 +12,12 @@ var warning: bool = false
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		set_physics_process(false)
+func trigger_manual_v354() -> bool:
+	if warning or cooldown > 0.0:
+		return false
+	armed = true
+	return trigger_v353()
+
 func trigger_v353() -> bool:
 	if warning or not armed or cooldown > 0.0:
 		return false
@@ -27,7 +34,8 @@ func _physics_process(delta: float) -> void:
 	for group in ["ghost_girl_player","enemies","human_corpse_v351"]:
 		for node in get_tree().get_nodes_in_group(group):
 			if is_instance_valid(node) and node is Node2D and not node.is_queued_for_deletion() and global_position.distance_to(node.global_position) <= trigger_radius:
-				occupied = true
+				if group != "ghost_girl_player" or float(node.get("jump_time_left")) <= 0.0:
+					occupied = true
 	if warning:
 		clock -= delta
 		if clock <= 0.0:
@@ -38,7 +46,7 @@ func _physics_process(delta: float) -> void:
 		cooldown = maxf(0.0,cooldown-delta)
 	elif not occupied:
 		armed = true
-	elif armed:
+	elif armed and not manual_only_v354:
 		trigger_v353()
 	queue_redraw()
 func _release() -> void:
@@ -50,8 +58,11 @@ func _release() -> void:
 			if group == "ghost_girl_player":
 				if float(actor.get("jump_time_left")) <= 0.0 and actor.has_method("receive_damage"):
 					actor.call("receive_damage",strike_damage,global_position)
+			elif actor.has_method("hit_environment_v354"):
+				actor.call("hit_environment_v354",strike_damage,global_position)
 			elif actor.has_method("hit"):
 				actor.call("hit",strike_damage,1.4)
+	preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,325.0,1.0)
 	preload("res://scripts/combat_juice_v194.gd").play(get_tree().current_scene,global_position,"surface_metal",-9.0)
 	preload("res://scripts/impact_spawner_v149.gd").burst(get_parent(),global_position,"stone",1.3,Vector2.UP,353)
 func _draw() -> void:

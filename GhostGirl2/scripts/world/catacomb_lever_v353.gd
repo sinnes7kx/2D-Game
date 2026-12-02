@@ -7,14 +7,22 @@ func _ready() -> void:
 	collision_mask = 0
 	if not Engine.is_editor_hint():
 		add_to_group("hook_switch")
+		add_to_group("interactable")
+		add_to_group("dungeon_lever_v354")
+func restore_from_inventory(_value: Node) -> void:
+	var target: Node = get_node_or_null(target_path)
+	if target != null and target.has_method("pull_open_v353"):
+		pulled = bool(target.get("opened"))
+	queue_redraw()
+
 func on_hook_latched() -> void:
 	var target: Node = get_node_or_null(target_path)
 	if target == null:
 		return
 	if target.has_method("pull_open_v353"):
 		pulled = bool(target.call("pull_open_v353")) or pulled
-	elif target.has_method("trigger_v353"):
-		pulled = bool(target.call("trigger_v353")) or pulled
+	elif target.has_method("trigger_manual_v354"):
+		pulled = bool(target.call("trigger_manual_v354")) or pulled
 	queue_redraw()
 func hook_prompt() -> String:
 	return "PULL THE RUSTED LEVER"
