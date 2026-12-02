@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/expansion_v340/lanternhaven_fletcher_lodge.svg" id="bg"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/home_interaction.gd" id="home"]
+[ext_resource type="Script" path="res://scripts/town_resident_v317.gd" id="resident"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/yselle_v317.svg" id="front"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/yselle_side_v318.svg" id="side"]
+[ext_resource type="Texture2D" path="res://assets/world/residents/yselle_back_v318.svg" id="back"]
+
+[sub_resource type="CapsuleShape2D" id="feet"]
+radius = 13.0
+height = 30.0
+
+[node name="lanternhaven_fletcher_lodge" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+texture = ExtResource("bg")
+centered = false
+z_index = -50
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 660)
+
+[node name="From_lanternhaven" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(600, 660)
+
+[node name="Collisions" type="Node2D" parent="."]
+
+[node name="Walls" type="StaticBody2D" parent="Collisions"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Boundary" type="CollisionPolygon2D" parent="Collisions/Walls"]
+build_mode = 1
+polygon = PackedVector2Array(45, 320, 1155, 320, 1155, 760, 45, 760)
+
+[node name="LeftBench" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(92,322,367,322,367,396,92,396)
+
+[node name="RightBench" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(775,332,1100,332,1100,392,775,392)
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="lanternhaven" type="Node2D" parent="Portals"]
+position = Vector2(600, 725)
+script = ExtResource("portal")
+destination = "lanternhaven"
+interaction_name = "Return to Lanternhaven"
+opened = true
+draw_portal_effect = false
+
+[node name="Gameplay" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="HomeInteractions" type="Node2D" parent="Gameplay"]
+
+[node name="ResidentsV317" type="Node2D" parent="Gameplay"]
+
+[node name="Service" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(230, 430)
+script = ExtResource("home")
+action = "fletcher"
+prompt = "Craft Moonbriar Bow"
+
+[node name="Supply" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(970, 440)
+script = ExtResource("home")
+action = "cache"
+prompt = "Search the artisan supplies"
+cache_key = "v340_lodge_wood"
+
+[node name="Detail" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(600, 350)
+script = ExtResource("home")
+action = "inspect"
+prompt = "Examine moonwood"
+description = "The old moonwood still bends. Bring me iron and ash from below."
+
+[node name="Yselle" type="CharacterBody2D" parent="Gameplay/ResidentsV317"]
+position = Vector2(420, 470)
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("resident")
+resident_name = "Yselle"
+occupation = "Fletcher"
+remarks = PackedStringArray("The old moonwood still bends. Bring me iron and ash from below.")
+side_art = ExtResource("side")
+back_art = ExtResource("back")
+route_offsets = PackedVector2Array(0,0,120,0,120,95,0,95)
+walking_speed = 21.0
+initial_dwell = 12.0
+dwell_seconds = 8.0
+stop_seconds = PackedFloat32Array(12,5,8,5)
+stop_directions = PackedStringArray("left","right","front","back")
+
+[node name="Art" type="Sprite2D" parent="Gameplay/ResidentsV317/Yselle"]
+texture = ExtResource("front")
+offset = Vector2(0, -58)
+
+[node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Yselle"]
+position = Vector2(0, -8)
+shape = SubResource("feet")

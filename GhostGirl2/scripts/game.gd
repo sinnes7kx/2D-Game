@@ -7,6 +7,8 @@ const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 
 const RELIQUARY_ART=preload("res://scripts/world/reliquary_painting.gd")
 const ROOMS = {
+	"lanternhaven_fletcher_lodge": "res://scenes/rooms/lanternhaven_fletcher_lodge.tscn",
+	"lanternhaven_apothecary": "res://scenes/rooms/lanternhaven_apothecary.tscn",
 	"haven_undercroft": "res://scenes/rooms/haven_undercroft.tscn",
 	"haven_cistern": "res://scenes/rooms/haven_cistern.tscn",
 	"haven_buried_chapel": "res://scenes/rooms/haven_buried_chapel.tscn",
@@ -253,6 +255,8 @@ const ROOM_TITLES = {
 	"lanternhaven_merchant_home": "LANTERNHAVEN · VESPER’S HOUSE",
 	"lanternhaven_east_loft": "HOME · BEDROOM",
 	"lanternhaven_east_cellar": "HOME · CELLAR",
+	"lanternhaven_fletcher_lodge": "LANTERNHAVEN · MOONWOOD LODGE",
+	"lanternhaven_apothecary": "LANTERNHAVEN · SILVERLEAF APOTHECARY",
 	"haven_undercroft": "THE FORGOTTEN UNDERCROFT",
 	"haven_cistern": "THE DROWNED CISTERN",
 	"haven_buried_chapel": "THE BURIED CHAPEL",
@@ -714,7 +718,7 @@ func _portal_unlocked(destination: String) -> bool:
 	if destination=="drowned_rose_reliquary":
 		return RELIQUARY_ART.available()
 	match room:
-		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum", "lanternhaven_east_house", "lanternhaven_west_workshop", "lanternhaven_merchant_home"]
+		"lanternhaven": return cloister_solved if destination == "sanctum" else destination in ["moonwake_crypt", "westwood_road", "sepulchre_ossuary", "colosseum", "lanternhaven_east_house", "lanternhaven_west_workshop", "lanternhaven_merchant_home", "lanternhaven_fletcher_lodge", "lanternhaven_apothecary"]
 		"sepulchre_ossuary", "sepulchre_thorn", "sepulchre_crownless": return destination == "lanternhaven"
 		"moonwake_crypt": return true
 		"garden": return garden_key_used if destination == "chapel" else true
@@ -1818,8 +1822,10 @@ func can_use_artisan_v340(target: Node2D) -> bool:
 		return action in ["forge", "materials", "salvage", "ledger"]
 	if room == "lanternhaven_merchant_home":
 		return action in ["ash_trade", "alchemist", "distill"]
-	if room == "lanternhaven_east_house":
+	if room in ["lanternhaven_east_house", "lanternhaven_fletcher_lodge"]:
 		return action == "fletcher"
+	if room == "lanternhaven_apothecary":
+		return action in ["distill", "alchemist"]
 	return false
 
 func record_foundry_guardian_v340(enemy: Node) -> bool:

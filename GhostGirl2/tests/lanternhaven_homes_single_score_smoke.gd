@@ -42,6 +42,7 @@ func _verify() -> void:
 	_test_forge()
 	_test_materials_v340()
 	_test_guardian_v340()
+	_test_neighborhood_v340()
 	_test_recipes_v340()
 	_test_depths_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
@@ -178,3 +179,14 @@ func _test_guardian_v340() -> void:
 	assert(foundry.get_node("Gameplay/Enemies/Encounter2").foundry_guardian_v340)
 	assert(foundry.get_node("Gameplay/V202WorldPuzzles/Seal").required_discovery_v340 == "v340_foundry_guardian_defeated")
 	foundry.free()
+
+func _test_neighborhood_v340() -> void:
+	var town: Node2D = load(GAME.ROOMS["lanternhaven"]).instantiate()
+	for id in ["lanternhaven_fletcher_lodge", "lanternhaven_apothecary"]:
+		assert(town.has_node("Portals/" + id) and town.has_node("SpawnPoints/From_" + id))
+		var room: Node2D = load(GAME.ROOMS[id]).instantiate()
+		assert(room.has_node("Portals/lanternhaven"))
+		assert(room.get_node("Gameplay/ResidentsV317").get_child_count() == 1)
+		assert(SCORE.track_for(id) == "town")
+		room.free()
+	town.free()
