@@ -10,9 +10,11 @@ const ROOT: String = "res://assets/ghost/combat_v14/attack_unarmed_light_"
 const META: String = "v302_ranged_body_samples"
 
 static func face_for(clip: String) -> String:
+	# Air bow frames use the same clean source with distinct time weights.
+	var canonical: String=clip.replace("_air_","_") if clip.contains("forge_bow_") else clip
 	for face in FACES:
 		for stem in STEMS:
-			if clip==stem+face:
+			if canonical==stem+face:
 				return face
 	return ""
 

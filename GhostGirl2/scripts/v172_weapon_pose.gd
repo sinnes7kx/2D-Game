@@ -362,6 +362,8 @@ func _base_weapon_span_v288(animation_name: String, frame_index: int) -> PackedV
 				var current: PackedVector2Array = diagonal.melee_span(animation_name,frame_index,length)
 				var fraction: float = GENTLE.attack_fraction(body,animation_name,frame_index)
 				return GENTLE.subframe_span(current,diagonal.melee_span(animation_name,frame_index+1,length),fraction) if fraction>0.0 else current
+		if not diagonal.diagonal_name(animation_name).is_empty() and animation_name.begins_with("forge_bow_"):
+			return FORGE_V238.bow_span(body,animation_name,diagonal.cardinal_for_clip(animation_name),frame_index,Vector2.ZERO)
 		if not diagonal.diagonal_name(animation_name).is_empty() and animation_name.begins_with("crossbow_"):
 			return diagonal.crossbow_span(animation_name,frame_index)
 		if not diagonal.diagonal_name(animation_name).is_empty() and (animation_name.begins_with("spear_") or animation_name.begins_with("briarwake_spear_")):

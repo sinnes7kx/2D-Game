@@ -43,6 +43,15 @@ static func gesture_clip(action: String,fallback: String,eight: String,cardinal:
 
 static func action_clip(requested: String,eight: String,frames: SpriteFrames) -> String:
 	var clip: String = ART.combat_clip_v294(requested,eight,frames)
+	if frames!=null and eight in ART.DIRECTIONS and ART.bow_family(requested) and requested.begins_with("attack_"):
+		var angled: String=retarget_request(requested,eight)
+		var side: String=retarget_request(requested,ART.bow_side_face(eight))
+		if has_clip(frames,angled) and not bool(frames.get_meta("v294_reused_"+angled,false)):
+			return angled
+		if has_clip(frames,side) and frames.get_frame_count(side)>=8:
+			return side
+	if frames!=null and bool(frames.get_meta("v330_light_pair_"+clip,false)):
+		return clip
 	# Grounded southern aliases made from dodge cells cannot express a real
 	# melee swing. Use the genuine south attack and its matching weapon rig.
 	# Never replace authored diagonal rows or change the eight-way combat aim.
@@ -132,3 +141,22 @@ static func apply_bow_release(body: AnimatedSprite2D,rate: float) -> void:
 		return
 	body.set_frame_and_progress(mini(6,body.sprite_frames.get_frame_count(body.animation)-1),0.0)
 	resume_action(body,rate)
+
+
+# An immediate diagonal light shot should not play its windup after the
+# arrow has already left the bow. Start at the real release beat and give
+# the remaining recovery poses the existing action window.
+static func play_quick_bow_release(body: AnimatedSprite2D,seconds: float) -> float:
+	if body==null or not has_clip(body.sprite_frames,str(body.animation)):
+		return 1.0
+	var frames: SpriteFrames=body.sprite_frames
+	var clip: String=str(body.animation)
+	var count: int=frames.get_frame_count(clip)
+	var start: int=mini(6,count-1)
+	var weight: float=0.0
+	for i in range(start,count):
+		weight+=frames.get_frame_duration(clip,i)
+	var rate: float=maxf(0.01,weight/maxf(0.01,frames.get_animation_speed(clip))/maxf(0.01,seconds))
+	body.play(clip,rate)
+	body.set_frame_and_progress(start,0.0)
+	return rate

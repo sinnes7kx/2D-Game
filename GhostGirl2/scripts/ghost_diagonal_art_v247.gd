@@ -216,6 +216,10 @@ static func _install_armed_aliases(frames: SpriteFrames) -> void:
 				frames.add_frame(clip,frames.get_frame_texture(source,i),frames.get_frame_duration(source,i))
 
 static func wrist(clip: String, frame: int) -> Vector2:
+	if _mirrored_light_sources.has(clip):
+		return mirror_point(wrist(str(_mirrored_light_sources[clip]),frame))
+	if _southern_light_guides.has(clip):
+		return southern_light_wrist(clip,frame,near_hand(clip))
 	if _authored_guides.has(clip):
 		return authored_wrist(clip,frame,int(_authored_guides[clip]["near_hand"]))
 	if is_guard_clip(clip):
@@ -289,11 +293,19 @@ static func carried_span(clip: String, frame: int, length: float, upright: bool 
 	return PackedVector2Array([anchor,anchor+axis*length])
 
 static func near_hand(clip: String) -> int:
+	if _mirrored_light_sources.has(clip):
+		return 1-near_hand(str(_mirrored_light_sources[clip]))
+	if _southern_light_guides.has(clip):
+		return 1
 	if _authored_guides.has(clip):
 		return int(_authored_guides[clip]["near_hand"])
 	return 0 if diagonal_name(clip).ends_with("left") else 1
 
 static func far_wrist(clip: String, frame: int) -> Vector2:
+	if _mirrored_light_sources.has(clip):
+		return mirror_point(far_wrist(str(_mirrored_light_sources[clip]),frame))
+	if _southern_light_guides.has(clip):
+		return southern_light_wrist(clip,frame,1-near_hand(clip))
 	if _authored_guides.has(clip):
 		return authored_wrist(clip,frame,1-int(_authored_guides[clip]["near_hand"]))
 	if is_guard_clip(clip):
@@ -351,6 +363,9 @@ static func paired_dagger_attack_spans(clip: String, frame: int, length: float) 
 	return paired_attack_spans(clip,frame,length)
 
 static func paired_attack_spans(clip: String, frame: int, length: float) -> Array:
+	if _mirrored_light_sources.has(clip):
+		var source: Array=paired_attack_spans(str(_mirrored_light_sources[clip]),frame,length)
+		return [mirror_span(source[1]),mirror_span(source[0])] if source.size()==2 else []
 	var result: Array = []
 	var direction: String = diagonal_name(clip)
 	var forward: Vector2 = heading_v294(direction)
@@ -518,6 +533,8 @@ static func is_modular_combat_v294(clip: String) -> bool:
 # Single-grip modular melee actions use measured wrists from the existing
 # angled body atlas. This is a staged pose, not a newly painted attack.
 static func melee_span(clip: String, frame: int, length: float) -> PackedVector2Array:
+	if _mirrored_light_sources.has(clip):
+		return mirror_span(melee_span(str(_mirrored_light_sources[clip]),frame,length))
 	var anchor: Vector2 = wrist(clip,frame)
 	var direction: String = diagonal_name(clip)
 	if anchor==Vector2.INF or direction.is_empty():
@@ -543,6 +560,8 @@ static func melee_span(clip: String, frame: int, length: float) -> PackedVector2
 # Weighted weapon-head arcs. Heavy recovery poses are deliberately distinct
 # from the shorter light sweep; only the rendered geometry is affected.
 static func heavy_attack_span(clip: String, frame: int, length: float) -> PackedVector2Array:
+	if _mirrored_light_sources.has(clip):
+		return mirror_span(heavy_attack_span(str(_mirrored_light_sources[clip]),frame,length))
 	var anchor: Vector2 = wrist(clip,frame)
 	var direction: String = diagonal_name(clip)
 	if anchor==Vector2.INF or direction.is_empty():
@@ -781,6 +800,13 @@ static func guard_clip(idle_prefix: String, eight: String, cardinal: String, fra
 	var prefix: String = idle_prefix.trim_suffix("idle_")
 	if prefix=="throw_empty_":
 		prefix="" # The thrown weapon remains absent during the guard.
+	if frames!=null and eight in DIRECTIONS and bow_family(prefix):
+		var angled: String=prefix+"parry_"+eight
+		var side: String=prefix+"parry_"+bow_side_face(eight)
+		if frames.has_animation(angled) and frames.get_frame_count(angled)==8 and not bool(frames.get_meta("reused_guard_"+angled,false)):
+			return angled
+		if frames.has_animation(side) and frames.get_frame_count(side)==8:
+			return side
 	# Southern diagonals used backwards dodge frames as a temporary guard.
 	# Use the actual front brace and matching wrist guides until a dedicated
 	# diagonal row is authored. The attack/parry heading itself stays eight-way.
@@ -948,4 +974,134 @@ static func missing_authored_guards(frames: SpriteFrames) -> PackedStringArray:
 
 # An explicitly guided pose may deliberately hide either hand.
 static func has_guided_pose(clip: String) -> bool:
-	return _authored_guides.has(clip)
+	return _authored_guides.has(clip) or _southern_light_guides.has(clip) or _mirrored_light_sources.has(clip)
+
+
+# v330: exact horizontal reflection of the real southeast body cell.
+# Cache the few shared source textures, not an entire duplicated atlas for
+# every weapon. These are transformed original pixels, NOT authored rows.
+static var _mirrored_light_sources: Dictionary={}
+static var _southern_light_guides: Dictionary={}
+static var _mirror_textures: Dictionary={}
+
+static func is_southern_light_stem(stem: String) -> bool:
+	return stem in MODULAR_COMBAT_V294 and (stem.contains("_light_") or stem.contains("_pierce_")) and not stem.contains("_heavy_") and not (stem.contains("bow_") or stem.contains("thornrose_") or stem.contains("moonveil_") or stem.contains("wand_"))
+
+static func mirror_point(point: Vector2) -> Vector2:
+	return Vector2(-point.x,point.y) if point.is_finite() else Vector2.INF
+
+static func mirror_span(span: PackedVector2Array) -> PackedVector2Array:
+	var result: PackedVector2Array=PackedVector2Array()
+	for point in span:
+		result.append(mirror_point(point))
+	return result
+
+static func mirror_light_texture(source: Texture2D) -> Texture2D:
+	if source==null or source.get_size()!=Vector2(CELL):
+		return null
+	var key: int=source.get_instance_id()
+	if _mirror_textures.has(key):
+		return _mirror_textures[key]
+	var image: Image
+	if source is AtlasTexture:
+		var atlas: AtlasTexture=source as AtlasTexture
+		if atlas.atlas==null:
+			return null
+		var backing: Image=atlas.atlas.get_image()
+		if backing==null or backing.is_empty():
+			return null
+		if backing.is_compressed() and backing.decompress()!=OK:
+			return null
+		image=backing.get_region(Rect2i(atlas.region))
+	else:
+		image=source.get_image()
+	if image==null or image.is_empty() or image.get_size()!=CELL:
+		return null
+	if image.is_compressed() and image.decompress()!=OK:
+		return null
+	image.flip_x()
+	var mirrored: ImageTexture=ImageTexture.create_from_image(image)
+	_mirror_textures[key]=mirrored
+	return mirrored
+
+static func southern_light_wrist(clip: String,frame: int,hand: int) -> Vector2:
+	var record: Dictionary=_southern_light_guides.get(clip,{})
+	var points: Array=record.get("left" if hand==0 else "right",[])
+	return points[clampi(frame,0,7)] if points.size()==8 else Vector2.INF
+
+# If the old southern fallback was a source-qualified eight-frame south
+# swing, keep those real attack pixels instead of going back to dodge art.
+# Otherwise use the existing southeast clip and its own calibrated guides.
+static func _southern_source_record(frames: SpriteFrames,south: String) -> Dictionary:
+	var melee=preload("res://scripts/cardinal_melee_frames_v298.gd")
+	var carry=preload("res://scripts/cardinal_paired_carry_v296.gd")
+	var installed: Dictionary=frames.get_meta(melee.META,{})
+	if not installed.has(south) or not frames.has_animation(south) or frames.get_frame_count(south)!=8:
+		return {}
+	var samples: Array=installed[south]
+	if samples.size()!=8:
+		return {}
+	var record: Dictionary={"left":[],"right":[]}
+	for i in range(8):
+		var sample: int=int(samples[i])
+		if melee.texture_sample(frames.get_frame_texture(south,i),"front")!=sample:
+			return {}
+		for hand in range(2):
+			var point: Vector2=carry.grip(melee.idle_clip(south,"front"),0,hand) if sample==-1 else melee.sample_wrist("front",sample,hand)
+			var key: String="left" if hand==0 else "right"
+			record[key].append(point)
+	return record
+
+static func install_southern_light_mirrors(frames: SpriteFrames) -> int:
+	if frames==null:
+		return 0
+	if bool(frames.get_meta("v330_southern_light_mirrors",false)):
+		return 0
+	var count: int=0
+	for stem in MODULAR_COMBAT_V294:
+		if not is_southern_light_stem(stem):
+			continue
+		var east: String=stem+"front_right"
+		var west: String=stem+"front_left"
+		var south: String=stem+"front"
+		if not frames.has_animation(east) or frames.get_frame_count(east)!=8 or bool(frames.get_meta("authored_combat_"+west,false)):
+			continue
+		var record: Dictionary={}
+		if not bool(frames.get_meta("authored_combat_"+east,false)):
+			record=_southern_source_record(frames,south)
+		var source: String=south if not record.is_empty() else east
+		var tiles: Array[Texture2D]=[]
+		for i in range(8):
+			var tile: Texture2D=mirror_light_texture(frames.get_frame_texture(source,i))
+			if tile==null:
+				break
+			tiles.append(tile)
+		if tiles.size()!=8:
+			continue
+		if source==south:
+			_southern_light_guides[east]=record
+			for i in range(8):
+				frames.set_frame(east,i,frames.get_frame_texture(south,i),frames.get_frame_duration(east,i))
+		if frames.has_animation(west):
+			frames.remove_animation(west)
+		frames.add_animation(west)
+		_set_loop_v293(frames,west,false)
+		frames.set_animation_speed(west,frames.get_animation_speed(east))
+		for i in range(8):
+			frames.add_frame(west,tiles[i],frames.get_frame_duration(east,i))
+		_mirrored_light_sources[west]=east
+		frames.set_meta("v330_light_pair_"+east,true)
+		frames.set_meta("v330_light_pair_"+west,true)
+		frames.set_meta("v294_reused_"+west,true)
+		count+=1
+	frames.set_meta("v330_southern_light_mirrors",true)
+	return count
+
+static func bow_family(clip: String) -> bool:
+	return clip.contains("forge_bow_") or clip.contains("thornrose_") or clip.contains("moonveil_")
+
+# Actual existing side-on guard/shooting poses are more coherent than
+# unrelated angled walk and dodge cells. Preserve the diagonal aim in
+# combat; dedicated authored diagonal shooting/guard rows take priority.
+static func bow_side_face(direction: String) -> String:
+	return "left" if direction.ends_with("left") else "right"

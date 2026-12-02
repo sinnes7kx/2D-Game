@@ -377,6 +377,7 @@ func _install_directional_frames() -> void:
 	MELEE_FRAMES_V298.install(body_art.sprite_frames)
 	MELEE_FRAMES_V298.install_recovered_heavy(body_art.sprite_frames)
 	preload("res://scripts/cardinal_ranged_frames_v302.gd").install(body_art.sprite_frames)
+	DIAGONAL_ART_V247.install_southern_light_mirrors(body_art.sprite_frames)
 
 # Reset interpolation AFTER a teleport so rooms and shrines never streak.
 func snap_render_after_teleport() -> void:
@@ -2094,6 +2095,8 @@ func _begin_bow_shot(charged: bool, airborne: bool) -> void:
 		bow_duration = 0.22
 		bow_time_left = bow_duration
 		_play_action_frames(animation, 0.30)
+		if facing_eight_name in DIAGONAL_ART_V247.DIRECTIONS:
+			action_animation_rate=PLAYBACK.play_quick_bow_release(body_art,bow_duration)
 		COMBAT_JUICE.play(get_tree().current_scene,global_position,"bow_nock",-24.0)
 		_launch_bow_arrow(bow_firing_direction, false)
 
@@ -2194,7 +2197,8 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 		if wrist != Vector2.INF:
 			relic_origin = body_art.to_global(wrist) + heading.normalized() * 4.0
 	elif equipped.uses_forge_bow():
-		var relic_span: PackedVector2Array = FORGE_V238.bow_span(body_art,str(body_art.animation),facing_name,body_art.frame,heading)
+		var actual_face: String=DIAGONAL_ART_V247.cardinal_for_clip(str(body_art.animation),facing_name)
+		var relic_span: PackedVector2Array = FORGE_V238.bow_span(body_art,str(body_art.animation),actual_face,body_art.frame,heading)
 		if relic_span.size()==2:
 			relic_origin=body_art.to_global(relic_span[0]+(relic_span[1]-relic_span[0]).normalized()*8.0)
 	if _release_ranged_relic_v277(equipped,heading,relic_origin,charged):

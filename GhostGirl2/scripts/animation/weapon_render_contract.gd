@@ -304,6 +304,14 @@ static func guard_span(body: AnimatedSprite2D, span: PackedVector2Array, hand: i
 	var original: Vector2 = span[1] - grip
 	var world_heading: Vector2 = actor.get("parry_heading")
 	var heading: Vector2 = body.to_local(body.global_position + world_heading).normalized()
+	# A diagonal bow using the working cardinal guard must also use that
+	# guard orientation. Actual parry_heading/contact remains unchanged.
+	var clip: String=str(body.animation)
+	if DIAGONAL.bow_family(clip) and DIAGONAL.diagonal_name(clip).is_empty() and absf(world_heading.x)>0.1 and absf(world_heading.y)>0.1:
+		var face: String=DIAGONAL.cardinal_for_clip(clip)
+		if face in ["left","right"]:
+			var side: Vector2=Vector2.LEFT if face=="left" else Vector2.RIGHT
+			heading=body.to_local(body.global_position+side).normalized()
 	var guard: Vector2 = guard_axis(heading, grip, hand)
 	var angle: float = lerp_angle(original.angle(), guard.angle(), weight)
 	return PackedVector2Array([grip, grip + Vector2.from_angle(angle) * original.length()])
