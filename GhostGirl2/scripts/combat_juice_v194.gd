@@ -443,7 +443,48 @@ static func _render_wood_and_string(kind: String) -> AudioStreamWAV:
     stream.data = pcm
     return stream
 
+# Original steel-on-steel modal foley: broadband strike, inharmonic ringing
+# and a short low body resonance. No copied game samples or gameplay RNG.
+static func _render_deflect(perfect: bool) -> AudioStreamWAV:
+    var duration: float=0.46 if perfect else 0.22
+    var count: int=roundi(duration*RATE)
+    var pcm: PackedByteArray=PackedByteArray()
+    pcm.resize(count*2)
+    var state: int=71431 if perfect else 17031
+    var low: float=0.0
+    var previous: float=0.0
+    var modes: Array[float]=[612.0,1089.0,1757.0,2813.0,4211.0,5881.0]
+    var weights: Array[float]=[0.21,0.23,0.22,0.15,0.10,0.05]
+    for i in range(count):
+        var t: float=float(i)/RATE
+        state=(state*16807)%2147483647
+        var white: float=float(state%65535)/32767.5-1.0
+        low=lerpf(low,white,0.10)
+        var transient: float=(white-low)*exp(-t*(115.0 if perfect else 155.0))*0.55
+        transient+=(white-previous)*exp(-t*320.0)*0.16
+        previous=white
+        var ring: float=0.0
+        for m in range(modes.size()):
+            var hz: float=modes[m]*(1.0 if perfect else 0.83)
+            var decay: float=(10.0+float(m)*5.5) if perfect else (25.0+float(m)*8.0)
+            ring+=sin(TAU*hz*t+float(m)*0.41)*exp(-t*decay)*weights[m]
+        var body: float=sin(TAU*166.0*t)*exp(-t*55.0)*0.14
+        var attack: float=minf(1.0,t*1800.0)
+        var tail: float=clampf((duration-t)/0.025,0.0,1.0)
+        var value: float=tanh((transient+ring+body)*(1.45 if perfect else 1.0))*attack*tail
+        pcm.encode_s16(i*2,clampi(roundi(value*30000.0),-32768,32767))
+    var stream: AudioStreamWAV=AudioStreamWAV.new()
+    stream.format=AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate=RATE
+    stream.stereo=false
+    stream.data=pcm
+    return stream
+
 static func _render(kind: String) -> AudioStreamWAV:
+    if kind in ["parry","perfect_parry"]:
+        return _render_deflect(kind=="perfect_parry")
+    if kind=="perfect_dodge":
+        return _render_air_sweep("dodge")
     if kind in ["ceramic_shatter", "glass_shatter"]:
         return _render_shatter(kind)
     if kind == "level_up":
@@ -468,7 +509,7 @@ static func _render(kind: String) -> AudioStreamWAV:
         return _render_wand(kind)
     if kind in ["rapier_thrust", "axe_swing", "axe_heavy_swing", "swing", "heavy_swing", "jump_swing", "charged_swing", "scythe_heavy", "dagger_swing", "blunt_swing", "blunt_heavy_swing", "polearm_swing", "polearm_heavy_swing", "dodge"]:
         return _render_air_sweep(kind)
-    if kind in ["hit", "parry"]:
+    if kind == "hit":
         return _render_soft_contact(kind)
     var duration: float = 0.19
     var start_hz: float = 350.0

@@ -220,6 +220,8 @@ func _draw() -> void:
     var frame_index: int = int(floor(clock * (5.0 if creature_kind == "hush_moth" else 3.5))) % 4
     var atlas: Texture2D = MOTH_ATLAS if creature_kind == "hush_moth" else LANTERN_ATLAS
     var tint: Color = Color(1.0, 0.75, 0.80, 1.0) if hit_flash > 0.0 else Color.WHITE
+    if slow_left>0.0 and hit_flash<=0.0:
+        tint=Color(0.63,0.83,1.0)
     draw_circle(Vector2(0, 2), 23.0, Color(0.05, 0.02, 0.07, 0.19))
     var sprite_rect: Rect2 = Rect2(-59.0, -86.0, 118.0, 118.0) if creature_kind == "hush_moth" else Rect2(-63.0, -92.0, 126.0, 126.0)
     draw_texture_rect_region(atlas, sprite_rect, Rect2(float(frame_index * 256), 0.0, 256.0, 256.0), tint)
@@ -231,8 +233,6 @@ func _draw() -> void:
             var theta: float = clock * (0.7 + float(n) * 0.2) + TAU * float(n) / 3.0
             var mote: Vector2 = Vector2.from_angle(theta) * (27.0 + 5.0 * sin(clock * 2.1 + float(n))) + Vector2(0.0, -26.0)
             draw_circle(mote, 1.4, Color(0.85, 0.70, 0.91, 0.45))
-    if slow_left > 0.0:
-        draw_arc(Vector2(0, -26), 36.0, 0.0, TAU, 30, Color(0.65, 0.87, 1.0, 0.58), 1.7, true)
     if windup > 0.0:
         var total: float = 0.58 if creature_kind == "hush_moth" else 0.95
         var progress: float = 1.0 - windup / total

@@ -566,7 +566,7 @@ func _update_enemy_animation(force: bool = false) -> void:
 		# The artwork faces slightly left; mirror to track a target on the right.
 		if absf(last_target.x) > 0.12:
 			illustrated_body.flip_h = last_target.x > 0.0
-		illustrated_body.modulate = Color(1.0, 0.82, 0.82) if stagger_flash > 0.0 else (Color(0.76, 0.86, 1.0) if frost_slow_left > 0.0 else Color.WHITE)
+		illustrated_body.modulate = Color(1.0, 0.82, 0.82) if stagger_flash > 0.0 else (Color(0.63, 0.83, 1.0) if frost_slow_left > 0.0 else Color.WHITE)
 	if Engine.is_editor_hint():
 		illustrated_body.stop()
 		illustrated_body.frame = 0
@@ -618,6 +618,8 @@ func _draw() -> void:
 	if archetype=="graveguard":
 		var lean: float = last_target.x*(5.0 if state==WARN else 1.0)
 		var tint: Color = Color("e6c6b7") if stagger_flash>0.0 else Color.WHITE
+		if frost_slow_left>0.0 and stagger_flash<=0.0:
+			tint=Color(0.63,0.83,1.0)
 		draw_texture_rect(GRAVEGUARD_ART,Rect2(-48+lean,-104,96,109),false,tint)
 		if thorn_sentinel:
 			draw_arc(Vector2(0,-95),24.0,PI,TAU,24,Color("e5c4a0") if hp<=maximum_health*0.5 else Color("c6a9d8"),2.0,true)
@@ -629,6 +631,8 @@ func _draw() -> void:
 		var gray: Color = Color("a1a0a4") if archetype == "mourner" else (Color("8c7a76") if archetype == "blade_hunter" else (Color("706b80") if archetype == "occultist" else Color("77767d")))
 		if stagger_flash > 0.0:
 			gray = Color("dbc6bb")
+		elif frost_slow_left>0.0:
+			gray=Color("acd9f3")
 		var sway: float = sin(scene_time * 2.0) * 2.0
 		draw_colored_polygon(PackedVector2Array([Vector2(-25, 0),Vector2(-30, -25),Vector2(-17, -57),Vector2(18, -57),Vector2(30, -24),Vector2(25, 0),Vector2(10, -6),Vector2(0, 4),Vector2(-10, -6)]), Color(gray.r * 0.55, gray.g * 0.53, gray.b * 0.59, 0.96))
 		draw_circle(Vector2(0, -51 + sway), 19.0 if archetype == "mourner" else 24.0, gray)
@@ -646,11 +650,7 @@ func _draw() -> void:
 		if archetype == "warder" or archetype == "bell_keeper":
 			draw_line(Vector2(19,-49), Vector2(47,-3), Color("9b8b80"), 6.0, true)
 			draw_line(Vector2(34,-9), Vector2(55,-9), Color("c6b5a4"), 4.0, true)
-	if frost_slow_left > 0.0:
-		draw_arc(Vector2(0, 11), 34.0, 0.0, TAU, 32, Color(0.61, 0.82, 1.0, 0.43), 1.6, true)
-		for mark in range(5):
-			var phase: float = float(mark) * TAU / 5.0 + scene_time * 0.28
-			draw_circle(Vector2.from_angle(phase) * 32.0 + Vector2(0, -20), 1.8, Color("d8efff"))
+	if hit_number_time>0.0:
 		var ink: Color = Color("e3cebb", hit_number_time)
 		draw_string(ThemeDB.fallback_font, Vector2(-26.0, -116.0 - (0.64 - hit_number_time) * 30.0), str(recent_hit), HORIZONTAL_ALIGNMENT_CENTER, 52.0, 16, ink)
 	if hp < maximum_health:

@@ -350,7 +350,13 @@ func _base_weapon_span_v288(animation_name: String, frame_index: int) -> PackedV
 				var aimed: PackedVector2Array = diagonal.crossbow_span(animation_name,frame_index)
 				return CROSSBOW_V236.aimed_span(body,aimed,player.get("crossbow_heading")) if animation_name.contains("_fire_") else aimed
 			if animation_name.contains("forge_dagger_"):
-				return FORGE_V238.span(animation_name,diagonal.cardinal_for_clip(animation_name),frame_index)
+				# A cardinal grip on angled body art detaches the blade. Keep the
+				# measured diagonal wrist and the forged dagger length.
+				var source: PackedVector2Array=FORGE_V238.span(animation_name,diagonal.cardinal_for_clip(animation_name),frame_index)
+				var length: float=source[0].distance_to(source[1]) if source.size()==2 else DAGGER_THRUST.SINGLE_LENGTH
+				var current: PackedVector2Array=diagonal.melee_span(animation_name,frame_index,length)
+				var fraction: float=GENTLE.attack_fraction(body,animation_name,frame_index)
+				return GENTLE.subframe_span(current,diagonal.melee_span(animation_name,frame_index+1,length),fraction) if fraction>0.0 else current
 			if animation_name.contains("sword_modular_") or animation_name.begins_with("attack_sword_") or animation_name.contains("twinblade") or animation_name.contains("_spear_") or animation_name.contains("_dagger_"):
 				var length: float = 76.0 if animation_name.contains("twinblade") else (74.0 if animation_name.contains("_spear_") else (DAGGER_THRUST.SINGLE_LENGTH if animation_name.contains("_dagger_") else 60.0))
 				var current: PackedVector2Array = diagonal.melee_span(animation_name,frame_index,length)

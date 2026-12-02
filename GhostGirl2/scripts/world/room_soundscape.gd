@@ -7,9 +7,7 @@ const ROOT: String="res://assets/audio/ambience/"
 const FALLBACK_SCORE: String="res://assets/audio/lanterns_after_rain_v314.wav"
 const WOODLAND_BED=preload("res://assets/audio/wind_in_the_blackwood.wav")
 const WOODLAND_CUE=preload("res://assets/audio/blackwood_distant_branches.wav")
-const BIRD_CUE=preload("res://assets/audio/distant_gothic_bird_call.wav")
 const WATER_CUE=preload("res://assets/audio/quiet_water_ripple.wav")
-const DISTANT_CHIME=preload("res://assets/audio/quiet_rose_chime.wav")
 const DAMP_ROOMS: Array[String] = ["ebon_aqueduct","vow_cistern","willowfen_marsh","silverglass_conservatory","moonlace_terrace","alderfall_brook"]
 const RUIN_ROOMS: Array[String] = ["hollow_bell_abbey","ironroot_catacombs","sable_archive","ashglass_vault","bellwether_court","thornwake_cemetery","briarbound_sanctuary","silent_sacristy"]
 var room_key: String=""
@@ -67,7 +65,7 @@ static func fallback_score() -> AudioStreamWAV:
 	return owned
 
 static func woodland_bed(key: String) -> AudioStreamWAV:
-	if key not in ["westwood_road","hollow_veil_moor","moonthorn_woods","briar_hollow","willowfen_marsh","starless_orchard","alderfall_brook"]:
+	if bed_kind(key) not in ["woods","flooded","haven"] and key not in RUIN_ROOMS:
 		return null
 	var stream: AudioStreamWAV=WOODLAND_BED.duplicate() as AudioStreamWAV
 	stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
@@ -85,12 +83,9 @@ static func woodland_cue_allowed(key: String) -> bool:
 	return key in DAMP_ROOMS or key in RUIN_ROOMS or key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","westwood_road","weeping_brook","lanternhaven","starless_orchard","veiled_rose_gardens"]
 
 static func cue_stream(key: String,index: int) -> AudioStream:
-	if key in DAMP_ROOMS:
-		return WATER_CUE if posmod(index, 3) != 2 else DISTANT_CHIME
-	if key in RUIN_ROOMS:
-		return DISTANT_CHIME if posmod(index, 3) == 1 else WATER_CUE
-	if key in ["lanternhaven","weeping_brook"] or posmod(index,3)==1:
-		return BIRD_CUE
+	# Only environmental water and branch foley; no musical chimes or stylized calls.
+	if key in DAMP_ROOMS or key in RUIN_ROOMS or key=="weeping_brook":
+		return WATER_CUE
 	return WOODLAND_CUE
 
 # No shared random stream: this never affects combat, loot or cosmetic RNG.
@@ -156,12 +151,12 @@ func _update_woodland_cue(delta: float,target: float,volume: float) -> void:
 	if target<=0.0 or not is_instance_valid(listener_actor):
 		woodland_cue.stop()
 		return
-	woodland_cue.volume_db=(-12.0 if woodland_cue.stream in [WATER_CUE,DISTANT_CHIME] else (-10.0 if woodland_cue.stream==BIRD_CUE else -4.0))+volume
+	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+volume
 	cue_left=maxf(0.0,cue_left-maxf(delta,0.0))
 	if cue_left>0.0 or woodland_cue.playing:
 		return
 	woodland_cue.stream=cue_stream(room_key,cue_index)
-	woodland_cue.volume_db=(-12.0 if woodland_cue.stream in [WATER_CUE,DISTANT_CHIME] else (-10.0 if woodland_cue.stream==BIRD_CUE else -4.0))+volume
+	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+volume
 	woodland_cue.global_position=listener_actor.global_position+cue_offset(room_key,cue_index)
 	woodland_cue.pitch_scale=0.93+float(posmod(cue_index*7,15))*0.01
 	woodland_cue.play()
@@ -179,10 +174,10 @@ func _process(delta: float) -> void:
 		if using_fallback_score:
 			var music_target: float=SETTINGS.music_strength() if not _has_scene_score() else 0.0
 			fallback_music_gain=approach_gain(minf(fallback_music_gain,music_target),music_target,delta)
-			bed.volume_db=-24.0+linear_to_db(maxf(0.001,fallback_music_gain))
+			bed.volume_db=-32.0+linear_to_db(maxf(0.001,fallback_music_gain))
 			bed_audible=music_target>0.0 and fallback_music_gain>0.001
 		else:
-			bed.volume_db=-17.0+volume
+			bed.volume_db=(-20.0 if bed_kind(room_key) in ["crypt","ritual"] else -13.0)+volume
 		if bed_audible and not bed.playing:
 			bed.play()
 		elif not bed_audible and bed.playing:
