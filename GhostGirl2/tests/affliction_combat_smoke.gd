@@ -2,7 +2,7 @@ extends SceneTree
 const A=preload("res://scripts/combat/afflictions_v331.gd")
 class Target extends Node:
 	var hp: float=100.0
-	var status: RefCounted=A.new()
+	var status: A=A.new()
 	func affliction_health() -> float:
 		return hp
 	func apply_affliction(kind: String,total: float) -> bool:
@@ -12,7 +12,7 @@ func _initialize() -> void:
 	call_deferred("_verify")
 
 func _verify() -> void:
-	var state: RefCounted=A.new()
+	var state: A=A.new()
 	assert(state.apply("poisoned",12.0))
 	assert(not state.apply("poisoned",999.0))
 	assert(state.apply("bleeding",10.0,0.5))
@@ -49,5 +49,30 @@ func _verify() -> void:
 		target.hp=0.0
 		assert(not A.apply_confirmed(target,unique,100.0,true,"flesh"))
 	target.free()
+	_verify_enemy_damage()
 	print("PASS: confirmed-hit afflictions, exact tick budgets, resistance, immunity gates and status flags")
 	quit(0)
+
+
+# Real enemy methods share the existing burn/death pathway. Nonlethal
+# periodic damage must not call hit(), apply poise, or start a hit reaction.
+func _verify_enemy_damage() -> void:
+	for path in ["gothic_hunter.gd","moor_creature_v129.gd","rose_wraith.gd","moor_warden_v132.gd"]:
+		var enemy: Node=load("res://scripts/"+path).new()
+		var health_key: String="hp" if path=="gothic_hunter.gd" else "health"
+		enemy.set(health_key,100.0)
+		if path=="gothic_hunter.gd":
+			enemy.set("is_elite",true)
+		if path=="moor_warden_v132.gd":
+			enemy.set("awakened",true)
+		var total: float=6.0 if path in ["gothic_hunter.gd","moor_warden_v132.gd"] else 12.0
+		assert(enemy.call("apply_affliction","poisoned",12.0))
+		assert(not enemy.call("apply_affliction","poisoned",12.0))
+		var state: RefCounted=enemy.get("afflictions")
+		var damage: float=state.call("advance",3.0)
+		assert(is_equal_approx(damage,total))
+		assert(not enemy.call("_apply_periodic_damage",damage))
+		assert(is_equal_approx(float(enemy.get(health_key)),100.0-total))
+		enemy.set(health_key,0.0)
+		assert(not enemy.call("apply_affliction","bleeding",12.0))
+		enemy.free()

@@ -2637,7 +2637,7 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 		var afflictions=preload("res://scripts/combat/afflictions_v331.gd")
 		var before: float=afflictions.health_of(candidate) if sword!=null else 0.0
 		candidate.call("hit", power, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0))
-		if before>0.0:
+		if before>0.0 and is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
 			afflictions.apply_confirmed(candidate,sword,before,heavy_attack,target_surface)
 		if sword != null and sword.active_weapon_mod(world.room == "lanternhaven") == "frostbite" and is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and candidate.has_method("apply_frost_slow"):
 			candidate.call("apply_frost_slow", 1.5, 0.78)

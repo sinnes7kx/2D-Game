@@ -72,6 +72,7 @@ func advance(delta: float) -> float:
 	return total
 
 static func visual_flags(state: RefCounted,active: bool,base: Dictionary) -> Dictionary:
+	var current: Dictionary=state.get("running") if state!=null else {}
 	for kind in RULES:
-		base[kind]=active and state!=null and state.running.has(kind)
+		base[kind]=active and current.has(kind)
 	return base
