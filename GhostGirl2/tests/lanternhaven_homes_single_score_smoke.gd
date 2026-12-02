@@ -41,6 +41,7 @@ func _initialize() -> void:
 func _verify() -> void:
 	_test_forge()
 	_test_materials_v340()
+	_test_recipes_v340()
 	_test_depths_v340()
 	var impact: AudioStreamWAV = FORGE.strike_stream()
 	assert(impact.loop_mode == AudioStreamWAV.LOOP_DISABLED and impact.get_length() > 0.25 and impact.get_length() < 0.4)
@@ -104,9 +105,11 @@ func _test_materials_v340() -> void:
 	assert(not inv.claim_material_cache_v340("v340_cellar_iron"))
 	assert(inv.claim_material_cache_v340("v340_loft_ash"))
 	assert(inv.salvage_yield_v340(0) == Vector2i.ZERO)
+	assert(not inv.salvage_candidates_v340().has(weapon))
 	spare.collector_favorite = true
 	assert(inv.salvage_yield_v340(1) == Vector2i.ZERO)
 	spare.collector_favorite = false
+	assert(inv.salvage_candidates_v340().has(spare))
 	inv.allow_commit = false
 	assert(not inv.salvage_weapon_v340(spare))
 	assert(inv.contents.size() == 2 and inv.iron_v340 == 3)
@@ -142,3 +145,26 @@ func _test_depths_v340() -> void:
 		textures[art.texture.resource_path] = true
 		view.free()
 	assert(textures.size() == 4)
+
+func _test_recipes_v340() -> void:
+	var inv = TestInventory.new()
+	inv.iron_v340 = 20
+	inv.ash_v340 = 12
+	assert(inv.artisan_recipe_quote_v340("fletcher").has("error"))
+	inv.collected_pickups["v340_undercroft_iron"] = true
+	inv.collected_pickups["v340_cistern_ash"] = true
+	inv.allow_commit = false
+	assert(not inv.craft_artisan_recipe_v340("fletcher"))
+	assert(inv.iron_v340 == 20 and inv.ash_v340 == 12)
+	assert(not inv.has_collected("v340_recipe_fletcher"))
+	assert(not inv.distill_ash_v340())
+	inv.allow_commit = true
+	assert(inv.craft_artisan_recipe_v340("fletcher"))
+	assert(inv.has_item("moonbriar_bow_v340"))
+	assert(not inv.craft_artisan_recipe_v340("fletcher"))
+	assert(inv.iron_v340 == 14 and inv.ash_v340 == 9)
+	assert(inv.craft_artisan_recipe_v340("alchemist"))
+	assert(inv.has_item("silverveil_talisman_v340"))
+	assert(inv.distill_ash_v340())
+	assert(inv.iron_v340 == 7 and inv.ash_v340 == 5)
+	inv.free()

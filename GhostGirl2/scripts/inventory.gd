@@ -51,6 +51,13 @@ func salvage_quote_v340() -> Dictionary:
 			return {"item": contents[index], "yield": amount}
 	return {}
 
+func salvage_candidates_v340() -> Array[GhostItemInstance]:
+	var result: Array[GhostItemInstance] = []
+	for index in range(contents.size()):
+		if salvage_yield_v340(index) != Vector2i.ZERO:
+			result.append(contents[index])
+	return result
+
 func salvage_weapon_v340(expected: GhostItemInstance) -> bool:
 	var index: int = contents.find(expected)
 	if index < 0:
@@ -1833,3 +1840,50 @@ func generate_find(template: GhostItemData, seed_value: int, forced_quality: Str
 		if not item.birth_roll_code_v1.is_empty():
 			item.birth_roll_uid_v1 = item.cosmetic_uid
 	return item
+
+const ARTISAN_RECIPES_V340 = {
+	"fletcher": {"item": preload("res://items/moonbriar_bow_v340.tres"), "cost": Vector2i(6, 3), "seed": 340671, "clue": "v340_undercroft_iron"},
+	"alchemist": {"item": preload("res://items/silverveil_talisman_v340.tres"), "cost": Vector2i(3, 5), "seed": 340672, "clue": "v340_cistern_ash"}
+}
+
+func artisan_recipe_quote_v340(kind: String) -> Dictionary:
+	if not ARTISAN_RECIPES_V340.has(kind):
+		return {"error": "UNKNOWN RECIPE"}
+	var recipe: Dictionary = ARTISAN_RECIPES_V340[kind]
+	var definition: GhostItemData = recipe["item"]
+	var cost: Vector2i = recipe["cost"]
+	var result: Dictionary = {"item": definition, "cost": cost}
+	if has_collected("v340_recipe_" + kind) or has_item(definition.item_id):
+		result["error"] = "Already crafted"
+	elif not has_collected(str(recipe["clue"])):
+		result["error"] = "Recover the artisan's materials from beneath Lanternhaven first"
+	elif iron_v340 < cost.x or ash_v340 < cost.y:
+		result["error"] = "Not enough crafting materials"
+	return result
+
+func craft_artisan_recipe_v340(kind: String) -> bool:
+	var quote: Dictionary = artisan_recipe_quote_v340(kind)
+	if quote.has("error"):
+		return false
+	var recipe: Dictionary = ARTISAN_RECIPES_V340[kind]
+	var cost: Vector2i = quote["cost"]
+	iron_v340 -= cost.x
+	ash_v340 -= cost.y
+	var item: GhostItemInstance = claim_loot(recipe["item"], "v340_recipe_" + kind, int(recipe["seed"]), "unique", "Lanternhaven")
+	if item == null:
+		iron_v340 += cost.x
+		ash_v340 += cost.y
+		return false
+	return true
+
+func distill_ash_v340() -> bool:
+	if iron_v340 < 4 or ash_v340 >= MATERIAL_CAP_V340:
+		return false
+	iron_v340 -= 4
+	ash_v340 += 1
+	if not _commit_inventory_edit():
+		iron_v340 += 4
+		ash_v340 -= 1
+		return false
+	contents_changed.emit()
+	return true

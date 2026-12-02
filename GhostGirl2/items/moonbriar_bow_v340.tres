@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GhostItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="data"]
+[ext_resource type="Texture2D" path="res://assets/ui/artisans_v340/moonbriar_bow_v340.svg" id="icon"]
+
+[resource]
+script = ExtResource("data")
+item_id = "moonbriar_bow_v340"
+display_name = "Moonbriar Bow"
+description = "Yselle binds silver wire around a patient arc of moonwood."
+icon = ExtResource("icon")
+unique = true
+equip_slot = "sword"
+weapon_style = "bow"
+stat_id = "attack_speed_pct"
+min_stat = 6.0
+max_stat = 11.0
+item_level = 18
+min_weapon_damage = 20.0
+max_weapon_damage = 28.0
+max_sockets = 2

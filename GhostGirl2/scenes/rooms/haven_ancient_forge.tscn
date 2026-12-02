@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="enemy"]
 [ext_resource type="Resource" path="res://items/moon_gem.tres" id="loot"]
 [ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
-[ext_resource type="Resource" path="res://items/blackbrick_reliquary.tres" id="relic"]
+[ext_resource type="Resource" path="res://items/ashen_vow_v340.tres" id="relic"]
 [ext_resource type="Script" path="res://scripts/world_puzzle_v202.gd" id="puzzle"]
 [ext_resource type="Texture2D" path="res://assets/world/props/briar_resonant_bellstone.png" id="bell"]
 [ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer.png" id="closed"]
@@ -126,7 +126,7 @@ visible = false
 chest_id = "haven_ancient_forge_coffer_v340"
 loot_data = ExtResource("relic")
 loot_seed = 340303
-guaranteed_quality = "rare"
+guaranteed_quality = "unique"
 closed_art = ExtResource("closed")
 opened_art = ExtResource("open")
 

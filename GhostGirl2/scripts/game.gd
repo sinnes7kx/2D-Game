@@ -946,9 +946,10 @@ func interact() -> void:
 	if target.is_in_group("home_interaction"):
 		if not (room.begins_with("lanternhaven_") or room.begins_with("haven_")) or not room_view.is_ancestor_of(target):
 			return
-		if str(target.get("action")) == "forge" and room == "lanternhaven_west_workshop":
-			ui.show_pickup(str(target.call("use_forge_v334", inventory)), Color("e6ccac"))
-		elif str(target.get("action")) in ["materials", "salvage", "cache", "ash_trade", "ledger"]:
+		if str(target.get("action")) in ["forge", "materials", "salvage", "ash_trade", "ledger", "fletcher", "alchemist", "distill"]:
+			if can_use_artisan_v340(target):
+				ui.call("open_artisan_v340", target, inventory)
+		elif str(target.get("action")) == "cache":
 			ui.show_pickup(str(target.call("use_material_service_v340", inventory)), Color("e6ccac"))
 		elif str(target.get("action")) == "rest":
 			_rest_at_home()
@@ -1199,6 +1200,7 @@ func _enter_room(next_room: String) -> bool:
 	var instantiated: int=Time.get_ticks_usec()
 	ui.call("close_town_stash")
 	ui.call("close_vesper_market_v323")
+	ui.call("close_artisan_v340")
 	ui.call("close_town_remark")
 	var previous_room: String = room
 	if player.carrying != null:
@@ -1798,3 +1800,18 @@ func buy_vesper_market_v323(day: int, traveling: bool = false) -> void:
 		ui.show_pickup(inventory.last_add_failure)
 		return
 	ui.show_pickup("PURCHASED · " + item.display_name(), Color("e6ccac"))
+
+# Revalidate the actual workstation, room and distance at confirmation time.
+func can_use_artisan_v340(target: Node2D) -> bool:
+	if not is_instance_valid(target) or not is_instance_valid(room_view) or not is_instance_valid(player) or not room_view.is_ancestor_of(target):
+		return false
+	if not target.is_visible_in_tree() or player.health <= 0.0 or player.global_position.distance_to(target.global_position) > 115.0:
+		return false
+	var action: String = str(target.get("action"))
+	if room == "lanternhaven_west_workshop":
+		return action in ["forge", "materials", "salvage", "ledger"]
+	if room == "lanternhaven_merchant_home":
+		return action in ["ash_trade", "alchemist", "distill"]
+	if room == "lanternhaven_east_house":
+		return action == "fletcher"
+	return false

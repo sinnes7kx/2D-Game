@@ -185,3 +185,9 @@ offset = Vector2(0, -58)
 [node name="Feet" type="CollisionShape2D" parent="Gameplay/ResidentsV317/Yselle"]
 position = Vector2(0, -8)
 shape = SubResource("ResidentFeet")
+
+[node name="FletcherRecipeV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(815, 590)
+script = ExtResource("home_interaction")
+action = "fletcher"
+prompt = "Browse Yselle's bow recipe"

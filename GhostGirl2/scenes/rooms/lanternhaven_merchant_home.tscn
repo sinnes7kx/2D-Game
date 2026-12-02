@@ -135,3 +135,15 @@ position = Vector2(850, 415)
 script = ExtResource("home_interaction")
 action = "ash_trade"
 prompt = "Exchange Rainbow for ash"
+
+[node name="AlchemyRecipeV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(700, 560)
+script = ExtResource("home_interaction")
+action = "alchemist"
+prompt = "Craft a Silverveil Talisman"
+
+[node name="DistillationV340" type="Node2D" parent="Gameplay/HomeInteractions"]
+position = Vector2(1000, 670)
+script = ExtResource("home_interaction")
+action = "distill"
+prompt = "Distill tempering ash"
