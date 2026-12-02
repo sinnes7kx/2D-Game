@@ -1,7 +1,7 @@
 extends Node2D
 ## Invisible, editor-positioned interaction anchors over the existing paintings.
 ## Services use the inventory transaction API; no independent save files.
-@export_enum("inspect", "rest", "hearth", "forge", "materials", "salvage", "cache", "ash_trade", "ledger") var action: String = "inspect"
+@export_enum("inspect", "rest", "hearth", "forge", "materials", "salvage", "cache", "ash_trade", "ledger", "fletcher", "alchemist", "distill") var action: String = "inspect"
 @export var prompt: String = "Examine"
 @export var description: String = ""
 @export var fireplace_path: NodePath

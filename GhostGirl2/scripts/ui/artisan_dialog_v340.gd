@@ -73,7 +73,7 @@ func configure(owner_world: Node, target: Node2D, inventory: Node) -> void:
 	station = target
 	stock = inventory
 	mode = str(target.get("action"))
-	title = "Vesper · Material exchange" if mode == "ash_trade" else "Edrin · Workshop"
+	title = "Yselle · Fletcher" if mode == "fletcher" else ("Vesper · Relic alchemy" if mode in ["ash_trade", "alchemist", "distill"] else "Edrin · Workshop")
 	notice.text = ""
 	_refresh()
 
@@ -129,6 +129,25 @@ func _preview() -> void:
 		detail.text = "Iron and ash are stored outside your backpack. Recover materials in the ruins or dismantle unprotected spare weapons."
 		confirm.text = "Read only"
 		return
+	if mode in ["fletcher", "alchemist"]:
+		var recipe: Dictionary = stock.call("artisan_recipe_quote_v340", mode)
+		confirm.text = "Review crafting"
+		var definition: GhostItemData = recipe.get("item") as GhostItemData
+		if definition == null:
+			detail.text = str(recipe.get("error", "Unavailable"))
+			return
+		var amount: Vector2i = recipe["cost"]
+		icon_view.texture = definition.icon
+		detail.text = "%s\n%s\nCost: %d Iron + %d Ash\nUnique · one craft per save" % [definition.display_name, definition.description, amount.x, amount.y]
+		if recipe.has("error"):
+			detail.text += "\n" + str(recipe["error"])
+		confirm.disabled = recipe.has("error")
+		return
+	if mode == "distill":
+		detail.text = "Distill four Iron into one Tempering Ash."
+		confirm.text = "Review distillation"
+		confirm.disabled = stock.iron_v340 < 4 or stock.ash_v340 >= 9999
+		return
 	if mode == "ash_trade":
 		detail.text = "Exchange one Rainbow for one Tempering Ash."
 		confirm.text = "Review exchange"
@@ -178,5 +197,7 @@ func _confirm() -> void:
 		"materials": success = stock.call("temper_materials_v340", quoted, quoted_rank)
 		"forge": success = stock.call("temper_equipped_v334", quoted, quoted_rank)
 		"ash_trade": success = stock.call("buy_ash_v340")
+		"fletcher", "alchemist": success = stock.call("craft_artisan_recipe_v340", mode)
+		"distill": success = stock.call("distill_ash_v340")
 	_refresh()
 	notice.text = "Transaction completed." if success else "Transaction unavailable. Nothing spent or lost."

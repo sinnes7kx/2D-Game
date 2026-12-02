@@ -946,7 +946,7 @@ func interact() -> void:
 	if target.is_in_group("home_interaction"):
 		if not (room.begins_with("lanternhaven_") or room.begins_with("haven_")) or not room_view.is_ancestor_of(target):
 			return
-		if str(target.get("action")) in ["forge", "materials", "salvage", "ash_trade", "ledger"]:
+		if str(target.get("action")) in ["forge", "materials", "salvage", "ash_trade", "ledger", "fletcher", "alchemist", "distill"]:
 			if can_use_artisan_v340(target):
 				ui.call("open_artisan_v340", target, inventory)
 		elif str(target.get("action")) == "cache":
@@ -1811,5 +1811,7 @@ func can_use_artisan_v340(target: Node2D) -> bool:
 	if room == "lanternhaven_west_workshop":
 		return action in ["forge", "materials", "salvage", "ledger"]
 	if room == "lanternhaven_merchant_home":
-		return action == "ash_trade"
+		return action in ["ash_trade", "alchemist", "distill"]
+	if room == "lanternhaven_east_house":
+		return action == "fletcher"
 	return false
