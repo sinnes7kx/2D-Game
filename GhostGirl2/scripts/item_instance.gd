@@ -90,6 +90,8 @@ var bow_glow_index: int = -1
 var bow_trail_index: int = -1
 var bow_detail_index: int = -1
 var stat_value: float = 0.0
+const MAX_FORGE_RANK_V334: int = 3
+var forge_rank_v334: int = 0
 var quality: String = "normal"
 var affixes: Array[Dictionary] = []
 var weapon_mod: String = ""
@@ -236,11 +238,14 @@ func get_slot() -> String:
 
 # Independent deterministic blade roll: compatible with existing seeded saves.
 func weapon_damage() -> float:
+	return weapon_damage_at_forge_rank_v334(forge_rank_v334)
+
+func weapon_damage_at_forge_rank_v334(rank: int) -> float:
 	if definition == null or get_slot() != "sword":
 		return 0.0
 	var damage_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	damage_rng.seed = absi(item_seed) + 612746
-	return 0.0 if is_broken() else snappedf(damage_rng.randf_range(definition.min_weapon_damage, definition.max_weapon_damage) * (1.5 if ethereal else 1.0), 0.1)
+	return 0.0 if is_broken() else snappedf(damage_rng.randf_range(definition.min_weapon_damage, definition.max_weapon_damage) * (1.5 if ethereal else 1.0) * (1.0 + 0.05 * clampi(rank, 0, MAX_FORGE_RANK_V334)), 0.1)
 
 func weapon_style() -> String:
 	if definition != null and get_slot() == "sword":

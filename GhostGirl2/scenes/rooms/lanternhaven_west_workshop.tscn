@@ -97,9 +97,9 @@ offset = Vector2(0, -45)
 [node name="WorkSurface" type="Node2D" parent="Gameplay/HomeInteractions"]
 position = Vector2(225, 411)
 script = ExtResource("home_interaction")
-action = "inspect"
-prompt = "Examine the forge"
-description = "A patient hand has shaped each piece of iron."
+action = "forge"
+prompt = "Temper equipped weapon"
+description = "Edrin tempers weapons without changing their original character."
 
 [node name="ResidentsV317" type="Node2D" parent="Gameplay"]
 y_sort_enabled = true
@@ -112,7 +112,7 @@ motion_mode = 1
 script = ExtResource("resident")
 resident_name = "Edrin"
 occupation = "Smith"
-remarks = PackedStringArray("The forge has gone quiet for the evening.", "Steel remembers every blow.")
+remarks = PackedStringArray("Bring your equipped weapon to the forge. A little tempering goes a long way.", "Steel remembers every blow. I can strengthen it three times.")
 side_art = ExtResource("edrin_side")
 back_art = ExtResource("edrin_back")
 route_offsets = PackedVector2Array(0, 0, 110, 0, 110, 95, 0, 95)

@@ -934,7 +934,9 @@ func interact() -> void:
 	if target.is_in_group("home_interaction"):
 		if not room.begins_with("lanternhaven_") or not room_view.is_ancestor_of(target):
 			return
-		if str(target.get("action")) == "rest":
+		if str(target.get("action")) == "forge" and room == "lanternhaven_west_workshop":
+			ui.show_pickup(str(target.call("use_forge_v334", inventory)), Color("e6ccac"))
+		elif str(target.get("action")) == "rest":
 			_rest_at_home()
 		else:
 			ui.show_pickup(str(target.call("interact")), Color("e6ccac"))

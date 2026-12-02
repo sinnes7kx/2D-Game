@@ -23,6 +23,36 @@ func spend_rainbow(item: GhostItemInstance) -> bool:
 	equipment_changed.emit()
 	return true
 
+# Smithing is an in-place, atomic edit; no rolls, sockets or identity are recreated.
+func forge_quote_v334() -> Dictionary:
+	var item: GhostItemInstance = get_equipped("sword")
+	if item == null or not contents.has(item):
+		return {"error": "EQUIP A WEAPON FIRST"}
+	if item.collector_locked or item.is_broken():
+		return {"error": "WEAPON IS LOCKED OR BROKEN"}
+	var rank: int = item.forge_rank_v334
+	if rank >= item.MAX_FORGE_RANK_V334:
+		return {"error": "WEAPON IS FULLY TEMPERED"}
+	var cost: int = rank + 1
+	if rainbow_balance < cost:
+		return {"error": "TEMPERING REQUIRES %d RAINBOWS" % cost}
+	return {"item": item, "rank": rank, "cost": cost, "before": item.weapon_damage(), "after": item.weapon_damage_at_forge_rank_v334(rank + 1)}
+
+func temper_equipped_v334(expected: GhostItemInstance, expected_rank: int) -> bool:
+	var quote: Dictionary = forge_quote_v334()
+	if quote.has("error") or quote.get("item") != expected or int(quote.get("rank", -1)) != expected_rank:
+		return false
+	var cost: int = int(quote["cost"])
+	rainbow_balance -= cost
+	expected.forge_rank_v334 += 1
+	if not _commit_inventory_edit():
+		expected.forge_rank_v334 = expected_rank
+		rainbow_balance += cost
+		return false
+	contents_changed.emit()
+	equipment_changed.emit()
+	return true
+
 func grant_rainbow(amount: int = 1) -> bool:
 	if amount <= 0 or rainbow_balance > 1000000 - amount:
 		return false
@@ -1085,7 +1115,8 @@ func _serialize_item(item: GhostItemInstance, pos: Vector2i) -> Dictionary:
 		"collector_favorite": item.collector_favorite, "collector_locked": item.collector_locked, "exhibition_slot": item.exhibition_slot, "origin_room": item.origin_room, "regional_rank": item.regional_rank,
 		"ethereal": item.ethereal, "durability": item.durability, "max_durability": item.max_durability,
 		"rolled_stat": item.stat_value, "rolled_affixes": item.affixes.duplicate(true), "rolled_sockets": item.sockets,
-		"weapon_mod_v250": item.weapon_mod
+		"weapon_mod_v250": item.weapon_mod,
+		"forge_rank_v334": item.forge_rank_v334 if item.get_slot() == "sword" else 0
 	}
 
 # Preserve the pre-migration file before writing a changed grid format.
@@ -1285,6 +1316,7 @@ func _deserialize_item(saved: Dictionary) -> GhostItemInstance:
 		item.dress_finish_active=int(saved.get("dress_finish_active",0))
 		item.dress_finish_active=item.dress_finish()
 	item.weapon_mod = preload("res://scripts/weapon_mods_v250.gd").sanitize(str(saved.get("weapon_mod_v250", "")), definition.equip_slot, definition.weapon_style, item.quality)
+	item.forge_rank_v334 = clampi(int(saved.get("forge_rank_v334", 0)), 0, item.MAX_FORGE_RANK_V334) if item.get_slot() == "sword" else 0
 	# v1/v2 saves lack these keys: retain deterministic roll defaults.
 	item.palette_index = clampi(int(saved.get("palette_index", item.palette_index)), 0, 5)
 	item.decoration_index = clampi(int(saved.get("decoration_index", item.decoration_index)), 0, 3)

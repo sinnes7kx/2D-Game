@@ -4,9 +4,41 @@ const AUDIO=preload("res://scripts/world/room_soundscape.gd")
 const DETAIL=preload("res://scripts/lanternhaven_atmosphere_v290.gd")
 const SETTINGS=preload("res://scripts/atmosphere_settings_v278.gd")
 const GAME=preload("res://scripts/game.gd")
+class TestInventory extends "res://scripts/inventory.gd":
+	var allow_commit: bool = true
+	func _commit_inventory_edit() -> bool:
+		return allow_commit
+
+func _test_forge() -> void:
+	var inv = TestInventory.new()
+	var weapon: GhostItemInstance = GhostItemGenerator.create(load("res://items/dusk_needle.tres") as GhostItemData, 42, "rare")
+	inv.contents.append(weapon)
+	inv.equipment["sword"] = 0
+	inv.rainbow_balance = 6
+	var before: Dictionary = inv._serialize_item(weapon, Vector2i(-1, -1))
+	before.erase("forge_rank_v334")
+	var damage: float = weapon.weapon_damage()
+	inv.allow_commit = false
+	assert(not inv.temper_equipped_v334(weapon, 0))
+	assert(inv.rainbow_balance == 6 and weapon.forge_rank_v334 == 0)
+	inv.allow_commit = true
+	for rank in range(3):
+		assert(inv.temper_equipped_v334(weapon, rank))
+	assert(inv.rainbow_balance == 0 and weapon.forge_rank_v334 == 3)
+	assert(weapon.weapon_damage() >= damage and weapon.weapon_damage() == weapon.weapon_damage_at_forge_rank_v334(3))
+	assert(not inv.temper_equipped_v334(weapon, 3))
+	var after: Dictionary = inv._serialize_item(weapon, Vector2i(-1, -1))
+	var restored: GhostItemInstance = inv._deserialize_item(after)
+	assert(restored.forge_rank_v334 == 3 and restored.weapon_damage() == weapon.weapon_damage())
+	after.erase("forge_rank_v334")
+	assert(before == after)
+	assert(inv._deserialize_item(before).forge_rank_v334 == 0)
+	inv.free()
+
 func _initialize() -> void:
 	call_deferred("_verify")
 func _verify() -> void:
+	_test_forge()
 	SETTINGS.loaded=true
 	SETTINGS.music_preset=4
 	var first: AudioStreamPlayer=SCORE.new()
