@@ -43,29 +43,46 @@ func _ready() -> void:
 	town=looped(TOWN)
 	woods=looped(WOODS)
 	depths=looped(DEPTHS)
-	stream=exploration
-	volume_db=-60.0
+	# The game sets the initial room before this node enters the tree.
+	# Never briefly start the exploration song in Lanternhaven.
+	_switch_track(false)
 	set_process(stream!=null)
-	if stream!=null:
-		play()
-		stream_paused=SETTINGS.music_strength()<=0.0
+
+func track_stream(key: String) -> AudioStreamWAV:
+	match key:
+		"town": return town
+		"woods": return woods
+		"depths": return depths
+		_: return exploration
 
 func set_room(key: String) -> void:
 	requested_track=track_for(key)
 	requested_town=requested_track=="town"
+	if not is_node_ready():
+		return
+	# A town boundary is an immediate ownership change, not a pending
+	# fade-out request. Silence/stop the old song before the room finishes
+	# binding, even if a menu or room transition suspends processing.
+	# Town interiors keep the same song and playback position.
+	if (requested_track!=current_track and (requested_town or current_town)) or stream!=track_stream(current_track):
+		_switch_track()
 
-func _switch_track() -> void:
-	if playing:
+func _switch_track(remember_previous: bool=true) -> void:
+	if remember_previous and playing and stream!=null:
 		positions[current_track]=get_playback_position()
+	# Mute before stopping and reset the old paused state explicitly.
+	# Exactly one AudioStreamPlayer owns the score; never layer songs.
+	gain=0.0
+	volume_db=BASE_DB+linear_to_db(0.001)
 	stop()
+	stream_paused=false
 	current_track=requested_track
 	current_town=current_track=="town"
-	stream=town if current_town else (woods if current_track=="woods" else (depths if current_track=="depths" else exploration))
+	stream=track_stream(current_track)
 	if stream!=null:
-		# Set the actual gain before play, never a default-volume frame.
-		gain=0.0
-		volume_db=BASE_DB+linear_to_db(0.001)
-		play(float(positions[current_track]))
+		var length: float=stream.get_length()
+		var start: float=fposmod(float(positions.get(current_track,0.0)),length) if length>0.0 else 0.0
+		play(start)
 		stream_paused=SETTINGS.music_strength()<=0.0
 
 func _process(delta: float) -> void:
