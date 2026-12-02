@@ -6,6 +6,8 @@ const AUDIO = preload("res://scripts/combat_juice_v194.gd")
 const ATMOSPHERE_TEXTURES = preload("res://scripts/atmosphere_textures_v278.gd")
 @export var durability: float = 32.0
 @export var fall_length: float = 175.0
+@export_range(1.0,2.0,0.05) var standing_size_multiplier: float=1.40
+@export_range(1.0,2.0,0.05) var fall_reach_multiplier: float=1.25
 @export var shape_seed: int = 0
 @export var painted_tree: Texture2D
 var health: float = 32.0
@@ -76,12 +78,19 @@ func _start_fall(direction: Vector2) -> void:
 	remove_from_group("breakable_cover")
 	AUDIO.play(get_tree().current_scene, global_position, "arrow_wood", -13.0)
 
+func standing_height() -> float:
+	return fall_length*standing_size_multiplier
+
+func effective_fall_length() -> float:
+	return fall_length*fall_reach_multiplier
+
 func _clear_fall_length(direction: Vector2) -> float:
-	var ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, global_position + direction * fall_length)
+	var reach: float=effective_fall_length()
+	var ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, global_position + direction * reach)
 	ray.collision_mask = 2
 	ray.exclude = [get_rid()]
 	var wall: Dictionary = get_world_2d().direct_space_state.intersect_ray(ray)
-	return fall_length if wall.is_empty() else maxf(0.0, global_position.distance_to(wall["position"]) - 4.0)
+	return reach if wall.is_empty() else maxf(0.0, global_position.distance_to(wall["position"]) - 4.0)
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or not falling:
@@ -110,7 +119,7 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var progress: float = clampf(elapsed / IMPACT_TIME, 0.0, 1.0) if broken else 0.0
-	var tip: Vector2 = Vector2(0, -fall_length).lerp(fall_direction * landing_length, progress * progress)
+	var tip: Vector2 = Vector2(0, -standing_height()).lerp(fall_direction * landing_length, progress * progress)
 	if painted_tree != null:
 		draw_texture_rect(ATMOSPHERE_TEXTURES.shadow(), Rect2(-29, -10, 58, 25), false, Color(0.02, 0.02, 0.04, 0.46))
 	else:

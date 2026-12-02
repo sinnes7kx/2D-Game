@@ -56,7 +56,7 @@ func _build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	viewport = SubViewport.new()
 	viewport.name = "EquipmentPreviewViewport"
-	viewport.size = Vector2i(234, 236)
+	viewport.size = Vector2i(size.max(Vector2(2,2)))
 	viewport.transparent_bg = true
 	viewport.disable_3d = true
 	viewport.gui_disable_input = true
@@ -81,6 +81,7 @@ func _build() -> void:
 		body.sprite_frames = body.sprite_frames.duplicate() as SpriteFrames
 	_apply_preview_zoom()
 	preview_world.add_child(actor)
+	viewport.size_changed.connect(_preview_size_changed)
 	actor.get_node("RoseHook").process_mode = Node.PROCESS_MODE_DISABLED
 	for path in ["EquipmentVisuals", "Ghost/WeaponLayers", "Ghost/BowPaletteV139", "Ghost/EquippedPrestigeFX"]:
 		var layer: Node = actor.get_node_or_null(path)
@@ -139,11 +140,20 @@ func _notification(what: int) -> void:
 		else:
 			deactivate()
 
+static func fit_scale(dimensions: Vector2) -> float:
+	return maxf(0.01,minf(dimensions.x/234.0,dimensions.y/236.0))
+
+func _preview_size_changed() -> void:
+	_apply_preview_zoom()
+	_request_snapshot()
+
 func _apply_preview_zoom() -> void:
-	if not is_instance_valid(actor):
+	if not is_instance_valid(actor) or not is_instance_valid(viewport):
 		return
-	actor.scale = Vector2.ONE * BASE_SCALE * preview_zoom
-	actor.position = ZOOM_PIVOT + (BASE_POSITION - ZOOM_PIVOT) * preview_zoom + preview_pan
+	var dimensions: Vector2=Vector2(viewport.size)
+	var fit: float=fit_scale(dimensions)
+	actor.scale=Vector2.ONE*BASE_SCALE*fit*preview_zoom
+	actor.position=dimensions*0.5+((BASE_POSITION-ZOOM_PIVOT)*preview_zoom+preview_pan)*fit
 
 func set_preview_zoom(value: float) -> void:
 	preview_zoom = clampf(value, 1.0, 3.0)
@@ -165,7 +175,7 @@ func _gui_input(event: InputEvent) -> void:
 			reset_preview_zoom()
 			accept_event()
 	elif event is InputEventMouseMotion and preview_zoom > 1.0 and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		var factor: Vector2 = Vector2(234, 236) / size.max(Vector2.ONE)
+		var factor: Vector2=Vector2.ONE/fit_scale(Vector2(viewport.size))
 		var limit: float = 120.0 * (preview_zoom - 1.0)
 		preview_pan = (preview_pan + event.relative * factor).clamp(Vector2.ONE * -limit, Vector2.ONE * limit)
 		_apply_preview_zoom()

@@ -63,6 +63,12 @@ var expression_time: float = 0.0
 var expression_textures: Dictionary = {}
 var active_expression: String="neutral"
 var resting_expression: String="neutral"
+var portrait_blink_frames: Array[Texture2D]=[]
+var portrait_blink_rng: RandomNumberGenerator=RandomNumberGenerator.new()
+var portrait_blink_wait: float=6.0
+var portrait_blink_age: float=-1.0
+const PORTRAIT_BLINK_STOPS: Array[float]=[0.045,0.090,0.130,0.200,0.255,0.305]
+const PORTRAIT_ATLAS_PATH: String="res://assets/ui/expressions_v328.png"
 var fps_readout: Label
 var fps_refresh_left: float = 0.0
 var fps_peak_ms: float = 0.0
@@ -93,6 +99,8 @@ func _ready() -> void:
 	health_meter.visible = false
 	stamina_meter.visible = false
 	_load_expression_atlas()
+	portrait_blink_rng.randomize()
+	portrait_blink_wait=portrait_blink_rng.randf_range(4.5,9.5)
 	portrait.texture = expression_textures["neutral"]
 	painted_hud=UI_SKIN.new()
 	painted_hud.name="PaintedHUD"
@@ -415,6 +423,7 @@ func _process(delta: float) -> void:
 		if expression_time <= 0.0:
 			active_expression=resting_expression
 			portrait.texture=expression_textures.get(resting_expression,EMOTIONS["neutral"])
+	_tick_portrait_blink(delta)
 
 func has_cursor_item() -> bool:
 	return cursor_item_index >= 0 or drop_click_guard > 0
@@ -825,24 +834,82 @@ func set_prompt(label_text: String) -> void:
 func set_carrying(active: bool) -> void:
 	carrying_label.visible = active
 
-# Exact crops from the supplied expression sheet; retain old artwork if
-# the optional PNG has not yet been imported into the Godot project.
+# Full-resolution portrait tiles, cropped from the supplied reference.
+# Keep the existing imported atlas usable when the optional new asset has not
+# been copied to the repository yet (e.g. old installs and CI).
+static func portrait_tile(sheet: Texture2D,col: int,row: int,cell: Vector2) -> AtlasTexture:
+	var tile: AtlasTexture=AtlasTexture.new()
+	tile.atlas=sheet
+	tile.region=Rect2(Vector2(col,row)*cell,cell)
+	tile.filter_clip=true
+	return tile
+
 func _load_expression_atlas() -> void:
 	expression_textures=EMOTIONS.duplicate()
+	portrait_blink_frames.clear()
+	var full: Texture2D=load(PORTRAIT_ATLAS_PATH) as Texture2D if ResourceLoader.exists(PORTRAIT_ATLAS_PATH,"Texture2D") else null
+	if full!=null and full.get_size()==Vector2(1440,768):
+		var cell: Vector2=Vector2(240,256)
+		var names: Array[String]=["neutral","shy","surprised","crying","worried","gentle","sad","focused","smiling","eyes_lowered"]
+		for i in range(names.size()):
+			expression_textures[names[i]]=portrait_tile(full,i%5,floori(float(i)/5.0),cell)
+		expression_textures["angry"]=expression_textures["focused"]
+		expression_textures["gentle_surprise"]=expression_textures["gentle"]
+		for i in range(6):
+			portrait_blink_frames.append(portrait_tile(full,i,2,cell))
+		# The first open blink tile is the actual resting pose: no face jump
+		# when the eyelids first start to move.
+		expression_textures["neutral"]=portrait_blink_frames[0]
+		expression_textures["half_blink"]=portrait_blink_frames[2]
+		expression_textures["full_blink"]=portrait_blink_frames[3]
+		return
 	var sheet: Texture2D=preload("res://assets/ui/expressions_v304_compact.webp")
 	var path: String="res://assets/ui/expressions_v304.png"
 	if ResourceLoader.exists(path,"Texture2D"):
-		var full: Texture2D=load(path) as Texture2D
-		if full!=null and full.get_size()==Vector2(1200,576):
-			sheet=full
-	var cell: Vector2=sheet.get_size()/Vector2(5,2)
-	var names: Array[String]=["neutral","surprised","crying","worried","gentle_surprise","angry","focused","smiling","half_blink","full_blink"]
-	for i in range(names.size()):
-		var tile: AtlasTexture=AtlasTexture.new()
-		tile.atlas=sheet
-		tile.region=Rect2(Vector2(float(i%5),float(floori(float(i)/5.0)))*cell,cell)
-		tile.filter_clip=true
-		expression_textures[names[i]]=tile
+		var older: Texture2D=load(path) as Texture2D
+		if older!=null and older.get_size()==Vector2(1200,576):
+			sheet=older
+	var old_cell: Vector2=sheet.get_size()/Vector2(5,2)
+	var old_names: Array[String]=["neutral","surprised","crying","worried","gentle_surprise","angry","focused","smiling","half_blink","full_blink"]
+	for i in range(old_names.size()):
+		expression_textures[old_names[i]]=portrait_tile(sheet,i%5,floori(float(i)/5.0),old_cell)
+	for key in ["neutral","half_blink","half_blink","full_blink","half_blink","neutral"]:
+		portrait_blink_frames.append(expression_textures[key] as Texture2D)
+
+static func portrait_blink_index(age: float) -> int:
+	if age<0.0:
+		return -1
+	for i in range(PORTRAIT_BLINK_STOPS.size()):
+		if age<PORTRAIT_BLINK_STOPS[i]:
+			return i
+	return -1
+
+func _reset_portrait_blink() -> void:
+	portrait_blink_age=-1.0
+	portrait_blink_wait=portrait_blink_rng.randf_range(4.5,9.5)
+
+func _tick_portrait_blink(delta: float) -> void:
+	if portrait_blink_frames.size()!=6:
+		return
+	# Never replace a meaningful reaction, low-health worry, or modal UI.
+	if active_expression!="neutral" or resting_expression!="neutral" or expression_time>0.0 or is_menu_open():
+		if portrait_blink_age>=0.0:
+			_reset_portrait_blink()
+			portrait.texture=expression_textures.get(active_expression,EMOTIONS["neutral"])
+		return
+	if portrait_blink_age<0.0:
+		portrait_blink_wait-=delta
+		if portrait_blink_wait>0.0:
+			return
+		portrait_blink_age=0.0
+	else:
+		portrait_blink_age+=delta
+	var index: int=portrait_blink_index(portrait_blink_age)
+	if index<0:
+		_reset_portrait_blink()
+		portrait.texture=expression_textures["neutral"]
+	else:
+		portrait.texture=portrait_blink_frames[index]
 
 static func resting_face(current: float,maximum: float) -> String:
 	return "worried" if maximum>0.0 and current<=maximum*0.20 else "neutral"
@@ -853,6 +920,8 @@ func set_expression(name: String, duration: float = 0.0) -> void:
 		return
 	if not expression_textures.has(name):
 		name=resting_expression
+	if portrait_blink_age>=0.0 or name!="neutral":
+		_reset_portrait_blink()
 	active_expression=name
 	portrait.texture=expression_textures.get(name,EMOTIONS["neutral"])
 	expression_time=maxf(0.0,duration)
@@ -865,7 +934,10 @@ func set_health(current: float, maximum: float) -> void:
 	resting_expression=resting_face(current,maximum)
 	if expression_time<=0.0 and active_expression in ["neutral","worried"]:
 		active_expression=resting_expression
-		portrait.texture=expression_textures.get(resting_expression,EMOTIONS["neutral"])
+		if resting_expression!="neutral" and portrait_blink_age>=0.0:
+			_reset_portrait_blink()
+		if portrait_blink_age<0.0:
+			portrait.texture=expression_textures.get(resting_expression,EMOTIONS["neutral"])
 	health_meter.max_value = maximum
 	health_meter.value = current
 	health_meter.visible = true
