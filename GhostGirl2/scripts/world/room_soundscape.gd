@@ -170,22 +170,25 @@ func _ready() -> void:
 static func approach_gain(current: float,target: float,delta: float) -> float:
 	return move_toward(clampf(current,0.0,1.0),clampf(target,0.0,1.0),maxf(0.0,delta)*1.25)
 
+static func cue_trim_db(stream: AudioStream) -> float:
+	if stream==BELL_CUE or stream==PAPER_CUE:
+		return -17.0
+	return -9.0 if stream==WATER_CUE else -7.0
+
 func _update_woodland_cue(delta: float,target: float,volume: float) -> void:
 	if not is_instance_valid(woodland_cue):
 		return
 	if target<=0.0 or not is_instance_valid(listener_actor):
 		woodland_cue.stop()
 		return
-	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+AMBIENCE_TRIM_DB+volume
+	woodland_cue.volume_db=cue_trim_db(woodland_cue.stream)+AMBIENCE_TRIM_DB+volume
 	cue_left=maxf(0.0,cue_left-maxf(delta,0.0))
 	if cue_left>0.0 or woodland_cue.playing:
 		return
 	woodland_cue.stream=cue_stream(room_key,cue_index)
-	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+AMBIENCE_TRIM_DB+volume
+	woodland_cue.volume_db=cue_trim_db(woodland_cue.stream)+AMBIENCE_TRIM_DB+volume
 	var landmark: Marker2D=landmarks.get_node_or_null("AtmosphereAnchors/CatacombCue") as Marker2D if is_instance_valid(landmarks) else null
 	woodland_cue.global_position=landmark.global_position if is_instance_valid(landmark) else listener_actor.global_position+cue_offset(room_key,cue_index)
-	if woodland_cue.stream==BELL_CUE or woodland_cue.stream==PAPER_CUE:
-		woodland_cue.volume_db=-17.0+AMBIENCE_TRIM_DB+volume
 	woodland_cue.pitch_scale=0.93+float(posmod(cue_index*7,15))*0.01
 	woodland_cue.play()
 	cue_index+=1
@@ -210,7 +213,8 @@ func _process(delta: float) -> void:
 			bed.volume_db=-32.0+linear_to_db(maxf(0.001,fallback_music_gain))
 			bed_audible=music_target>0.0 and fallback_music_gain>0.001
 		else:
-			bed.volume_db=(-20.0 if bed_kind(room_key) in ["crypt","ritual"] else -13.0)+AMBIENCE_TRIM_DB+volume
+			var bed_trim: float=-26.0 if room_key=="catacomb_ashen_sanctum" else (-20.0 if bed_kind(room_key) in ["crypt","ritual"] else -13.0)
+			bed.volume_db=bed_trim+AMBIENCE_TRIM_DB+volume
 		if bed_audible and not bed.playing:
 			bed.play()
 		elif not bed_audible and bed.playing:
