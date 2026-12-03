@@ -42,6 +42,12 @@ const STAGGER: int = 4
 const LUNGE: int = 5
 const FEINT: int = 6 # v1.59: visible, non-damaging blade-hunter fake-out
 const CIRCLE: int = 7 # v1.61: deliberate, non-attacking flanking approach
+const WORLD_HUNTER_ART := {
+	"mourner": preload("res://assets/enemies/world_hunters/mourner.png"),
+	"warder": preload("res://assets/enemies/world_hunters/warder.png"),
+	"bell_keeper": preload("res://assets/enemies/world_hunters/bell_keeper.png"),
+}
+var world_hunter_flip: bool = false
 const DUNGEON_ART := preload("res://scripts/combat/catacomb_enemy_art.gd")
 @export_enum("none", "pilgrim", "jailer", "bellbound") var catacomb_look: String = "none"
 const WARDEN_ART_V352 = preload("res://scripts/combat/warden_art_v352.gd")
@@ -327,8 +333,7 @@ func _physics_process(delta: float) -> void:
 						strike_done = true
 						state = RECOVER
 						remaining = 0.84 if archetype == "mourner" else 1.12
-						if catacomb_look != "none" or archetype == "warder":
-							attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
+						attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
 		LUNGE:
 			var lunge_speed: float = 4.6 if archetype == "bell_keeper" else 3.4
 			velocity = last_target * move_speed * lunge_speed
@@ -691,6 +696,9 @@ func _process(delta: float) -> void:
 		illustrated_pause_v284 = false
 		illustrated_body.play()
 	scene_time += delta
+	var heading := _body_facing()
+	if absf(heading.x) > 0.12:
+		world_hunter_flip = heading.x < 0.0
 	if not Engine.is_editor_hint():
 		preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and not death_in_progress,"staggered":state==STAGGER and not death_in_progress}),94.0,28.0)
 	_update_enemy_animation()
@@ -919,6 +927,8 @@ func _draw() -> void:
 			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
 	elif catacomb_look != "none" and _draw_catacomb_enemy():
 		pass
+	elif WORLD_HUNTER_ART.has(archetype):
+		_draw_world_hunter(WORLD_HUNTER_ART[archetype])
 	elif archetype=="graveguard":
 		var pose := _legacy_body_pose()
 		var tint: Color = Color("e6c6b7") if stagger_flash>0.0 else Color.WHITE
@@ -1038,6 +1048,37 @@ func _draw() -> void:
 # Aim at the illustrated body, not the much lower movement/feet collider.
 func spell_aim_point() -> Vector2:
 	return $SpellHurtbox/Body.global_position if has_node("SpellHurtbox/Body") else global_position + Vector2(0, -27)
+
+func _draw_world_hunter(atlas: Texture2D) -> void:
+	var pose := _world_hunter_frame()
+	var tint := Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
+	if frost_slow_left > 0.0:
+		tint *= Color(0.65, 0.81, 1.0)
+	var scale := Vector2(-1.0 if world_hunter_flip else 1.0, 1.0)
+	var recoil := clampf(remaining / maxf(warden_stagger_duration_v361, 0.01), 0.0, 1.0) if state == STAGGER else 0.0
+	draw_set_transform(-last_target * recoil * 5.0, -last_target.x * recoil * 0.115, scale)
+	draw_texture_rect_region(atlas, Rect2(-72.0, -125.0, 144.0, 144.0), Rect2(Vector2(pose) * 256.0, Vector2(256.0, 256.0)), tint, false, true)
+	draw_set_transform(Vector2.ZERO)
+
+func _world_hunter_frame() -> Vector2i:
+	if state == WARN or state == FEINT:
+		var progress := 1.0 - remaining / maxf(active_warning_duration, 0.01)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 2)
+	if state == LUNGE:
+		var progress := 1.0 - remaining / BELL_LUNGE_DURATION
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 3), 3)
+	if attack_visual_hold > 0.0 and state == RECOVER:
+		var progress := 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 3), 3)
+	if state == RECOVER:
+		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30}[archetype]
+		return Vector2i(WARDEN_ART_V352.phase_frame(1.0 - remaining / recovery, 4, 7), 3)
+	if state == STAGGER:
+		return Vector2i(3, 3)
+	if velocity.length_squared() > 260.0:
+		var cadence: float = {"mourner": 11.0, "warder": 9.0, "bell_keeper": 12.0}[archetype]
+		return Vector2i(posmod(floori(scene_time * cadence), 8), 1)
+	return Vector2i(posmod(floori(scene_time * 7.0), 8), 0)
 
 func _legacy_body_pose() -> Vector3:
 	var pace := clampf(velocity.length() / 120.0, 0.0, 1.0)

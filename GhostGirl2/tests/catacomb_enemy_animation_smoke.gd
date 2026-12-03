@@ -57,6 +57,7 @@ func _verify() -> void:
 	assert(VARIANTS.phase_frame(0.0, 0.9) == 7)
 	assert(VARIANTS.walk_frame("jailer", 0.5) < VARIANTS.walk_frame("bellbound", 0.5))
 	_verify_legacy_frames()
+	_verify_world_hunter_art()
 	await _verify_attack_playback()
 	await _verify_death_handoff()
 	print("Six catacomb variants passed directional keyframes, in-between poses and combat death handoff checks")
@@ -106,6 +107,30 @@ func _verify_legacy_frames() -> void:
 	for name in ["hush_moth", "gloom_lantern"]:
 		var atlas: Texture2D = load("res://assets/enemies/%s_v130_8frames.png" % name)
 		assert(atlas != null and atlas.get_size() == Vector2(2048, 256))
+
+
+func _verify_world_hunter_art() -> void:
+	var scene: PackedScene = load("res://scenes/gothic_hunter.tscn")
+	for look in ["mourner", "warder", "bell_keeper"]:
+		var actor = scene.instantiate()
+		actor.archetype = look
+		assert(actor.WORLD_HUNTER_ART[look].get_size() == Vector2(2048, 1024))
+		actor.state = actor.WARN
+		actor.active_warning_duration = 0.8
+		actor.remaining = 0.8
+		assert(actor._world_hunter_frame() == Vector2i(0, 2))
+		actor.remaining = 0.06
+		assert(actor._world_hunter_frame() == Vector2i(7, 2))
+		actor.state = actor.RECOVER
+		actor.attack_visual_hold = VARIANTS.ATTACK_HOLD
+		assert(actor._world_hunter_frame() == Vector2i(0, 3))
+		actor.attack_visual_hold = 0.0
+		actor.remaining = 0.02
+		assert(actor._world_hunter_frame() == Vector2i(7, 3))
+		actor.state = actor.PURSUE
+		actor.velocity = Vector2.RIGHT * 100.0
+		assert(actor._world_hunter_frame().y == 1)
+		actor.free()
 
 
 func _verify_attack_playback() -> void:
