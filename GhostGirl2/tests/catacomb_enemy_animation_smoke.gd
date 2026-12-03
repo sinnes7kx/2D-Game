@@ -23,16 +23,15 @@ func _verify() -> void:
 			var path: String = directory + action + ".png"
 			assert(FileAccess.get_sha256(path) == manifest["sha256"][action])
 			_verify_distinct_frames(path)
-			if action != "idle":
-				_verify_midpoints(texture, action == "walk")
+			_verify_midpoints(texture, action in ["idle", "walk"])
 	for directory in [WARDENS.PIKE_ROOT, WARDENS.BUNDLED_SHIELD_ROOT, WARDENS.BUNDLED_GREATBLADE_ROOT]:
 		var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(directory + "manifest.json"))
 		for atlas_name in ["warden_slash_8.png", "warden_death_8.png"]:
 			var path: String = directory + atlas_name
 			assert(FileAccess.get_sha256(path) == manifest["atlases"][atlas_name]["sha256"])
 			_verify_distinct_frames(path)
-		for action in ["walk", "slash", "guard", "evade", "hit", "death"]:
-			_verify_midpoints(load(directory + WARDENS.ACTION_FILES[action]), action == "walk")
+		for action in ["idle", "walk", "slash", "guard", "evade", "hit", "death"]:
+			_verify_midpoints(load(directory + WARDENS.ACTION_FILES[action]), action in ["idle", "walk"])
 	assert(is_equal_approx(WARDENS.phase_position(0.125, 0, 3), 0.5))
 	assert(is_equal_approx(WARDENS.phase_position(0.99, 0, 3), 3.0))
 	assert(is_equal_approx(WARDENS.defense_position(0.05, 1.0), 0.5))
@@ -43,6 +42,7 @@ func _verify() -> void:
 	assert(VARIANTS.phase_frame(0.9, 0.9) == 0)
 	assert(VARIANTS.phase_frame(0.0, 0.9) == 7)
 	assert(VARIANTS.walk_frame("jailer", 0.5) < VARIANTS.walk_frame("bellbound", 0.5))
+	_verify_legacy_frames()
 	await _verify_death_handoff()
 	print("Six catacomb variants passed directional keyframes, in-between poses and combat death handoff checks")
 	quit()
@@ -73,6 +73,24 @@ func _verify_midpoints(source: Texture2D, loop: bool) -> void:
 			var frame := generated.get_region(region)
 			assert(frame.get_used_rect().has_area())
 			assert(frame.get_data() != original.get_region(region).get_data())
+
+
+func _verify_legacy_frames() -> void:
+	var durations := {"attack": 3.0, "death": 4.0, "hit": 2.0, "idle": 4.0, "recover": 1.0, "walk": 4.0, "windup": 2.0}
+	for look in ["blade_hunter", "occultist"]:
+		var frames: SpriteFrames = load("res://assets/enemies/%s/animations.tres" % look)
+		assert(frames != null)
+		for action in durations:
+			var total := 0.0
+			for i in range(frames.get_frame_count(action)):
+				assert(frames.get_frame_texture(action, i) != null)
+				total += frames.get_frame_duration(action, i)
+			assert(is_equal_approx(total, durations[action]))
+			if action != "recover":
+				assert(frames.get_frame_count(action) > int(total))
+	for name in ["hush_moth", "gloom_lantern"]:
+		var atlas: Texture2D = load("res://assets/enemies/%s_v130_8frames.png" % name)
+		assert(atlas != null and atlas.get_size() == Vector2(2048, 256))
 
 
 func _verify_death_handoff() -> void:

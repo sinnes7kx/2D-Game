@@ -461,18 +461,23 @@ func _draw() -> void:
 		_draw_tell(ink,a)
 	draw_texture_rect(SHADOW.shadow(),Rect2(-68,-19,136,38),false,Color(0.03,0.02,0.05,0.68))
 	var tex: Texture2D = ART[boss_id]
-	var bob: float = sin(age*3.0)*(3.0 if boss_id=="astral" else 1.2)
-	var lean: float = direction.x*(9.0 if boss_id=="gravebound" and mode==TELL else (4.0 if mode==TELL else 1.5))
+	var gait := clampf(velocity.length() / 120.0, 0.0, 1.0)
+	var stride := sin(age * (18.0 if mode == CHARGE else 11.0)) * gait
+	var load_up := smoothstep(0.0, 0.85, 1.0 - timer / maxf(total, 0.01)) if mode == TELL else 0.0
+	var recoil := clampf(release_left / 0.24, 0.0, 1.0)
+	var lean := direction.x * (gait * 0.045 - load_up * 0.09 + recoil * 0.075)
+	var hover := sin(age * 3.0) * 3.0 if boss_id == "astral" else 0.0
+	var compression := 1.0 - absf(stride) * 0.035 - load_up * 0.055 - recoil * 0.035
 	var tint: Color = Color.WHITE.lerp(ink,0.55) if flash>0.0 else (Color(0.63,0.83,1.0) if frost_left>0.0 else Color.WHITE)
-	var stride: float = sin(age*15.0)*3.0 if mode==CHARGE else 0.0
-	var bounds: Rect2=Rect2(-92+lean,-188+bob+stride,184,188) if boss_id=="gravebound" else Rect2(-78+lean,-160+bob+stride,156,160)
-	draw_texture_rect(tex,bounds,false,tint)
-	if boss_id=="gravebound":
-		var grip: Vector2=Vector2(43.0+lean,-76.0+bob+stride)
-		var pose: float=executioner_angle(attack,mode,timer,total,release_left,direction)
-		draw_set_transform(grip,pose)
-		draw_texture_rect(EXECUTIONER_CLEAVER,Rect2(-16,-86,43,99),false,tint)
-		draw_set_transform(Vector2.ZERO)
+	var bounds := Rect2(-92, -188, 184, 188) if boss_id == "gravebound" else Rect2(-78, -160, 156, 160)
+	var body_transform := Transform2D(lean, Vector2(1.0, compression), 0.0, Vector2(stride * 3.0, hover))
+	draw_set_transform_matrix(body_transform)
+	draw_texture_rect(tex, bounds, false, tint)
+	if boss_id == "gravebound":
+		var pose := executioner_angle(attack, mode, timer, total, release_left, direction)
+		draw_set_transform_matrix(body_transform * Transform2D(pose, Vector2(43.0, -76.0)))
+		draw_texture_rect(EXECUTIONER_CLEAVER, Rect2(-16, -86, 43, 99), false, tint)
+	draw_set_transform(Vector2.ZERO)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL] and poise>0.0:
 		draw_arc(Vector2(0,-95),39.0,-PI*0.5,-PI*0.5+TAU*clampf(poise/65.0,0.0,1.0),32,Color("f2c695"),2.6,true)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL]:
