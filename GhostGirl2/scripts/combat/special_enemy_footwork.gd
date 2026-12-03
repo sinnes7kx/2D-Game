@@ -34,7 +34,7 @@ static func heading(offset: Vector2, side: float, p: Dictionary, yielding: bool=
 		return Vector2.ZERO
 	var distance: float=offset.length()
 	var forward: Vector2=offset/distance
-	var tangent: Vector2=forward.orthogonal()*(1.0 if side>=0.0 else -1.0)
+	var tangent: Vector2=Vector2(-forward.y,forward.x)*(1.0 if side>=0.0 else -1.0)
 	var radial: float=0.16
 	if yielding:
 		radial=-0.65
