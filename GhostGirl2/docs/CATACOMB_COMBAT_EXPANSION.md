@@ -6,6 +6,10 @@
 - *The Last Lamplight* is a sparse 57.6-second solo piano cue at 50 BPM. The Ashen rooms share one continuous loop. The original motifs for Lanternhaven, the woods and other dungeons retain their own tracks.
 - PR #279’s lantern exposure and barrier shadow behavior remain part of the local build. Gallery traversal and a full visual and listening playthrough remain open.
 
+## Ashen screen atmosphere
+
+- The world color grade adds slow blue-gray mist at the lower edges and preserves warm fire tones. The Weeping Cistern has the strongest mist, the Ossuary has a lighter veil, and the Sanctum favors warm firelight. Room transitions blend the effect. Low quality skips animated mist, and Color Grade Off disables the pass. The HUD is drawn above the grade.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
