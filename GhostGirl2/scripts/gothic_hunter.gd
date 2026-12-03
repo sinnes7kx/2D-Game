@@ -827,33 +827,33 @@ func _draw() -> void:
 		var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
 		var atlas: Texture2D = WARDEN_ART_V352.texture(warden_role_v352)
 		var action: String = ""
-		var action_frame: int = 0
+		var action_frame: float = 0.0
 		if state == WARN:
 			action="guard" if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.BASH else "slash"
-			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
+			action_frame=WARDEN_ART_V352.phase_position(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
 		elif state == LUNGE:
 			action = "slash"
-			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.23,4,5)
+			action_frame = WARDEN_ART_V352.phase_position(1.0-remaining/0.23,4,5)
 		elif state == RECOVER and warden_slash_recovery_v355:
 			action="guard" if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.BASH else "slash"
 			var duration: float=maxf(0.05,warden_recovery_duration_v360)
 			if not locked_warden_pattern_v360.is_empty() and attack_visual_hold > 0.0:
-				action_frame = WARDEN_ART_V352.phase_frame(1.0 - attack_visual_hold / 0.18, 4, 5)
+				action_frame = WARDEN_ART_V352.phase_position(1.0 - attack_visual_hold / 0.18, 4, 5)
 			else:
 				var settle: float = minf(0.18, duration * 0.5) if not locked_warden_pattern_v360.is_empty() else 0.0
-				action_frame = WARDEN_ART_V352.phase_frame(1.0 - remaining / maxf(0.05, duration - settle), 6, 7)
+				action_frame = WARDEN_ART_V352.phase_position(1.0 - remaining / maxf(0.05, duration - settle), 6, 7)
 		elif state == WARDEN_TACTICS_V352.EVADE:
 			action = "evade"
-			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.32,0,7)
+			action_frame = WARDEN_ART_V352.phase_position(1.0-remaining/0.32,0,7)
 		elif state in [WARDEN_TACTICS_V352.GUARD,WARDEN_TACTICS_V352.PARRY]:
 			action = "guard"
 			action_frame=WARDEN_ART_V352.defense_frame(warden_defense_age_v352,0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70)
 		elif state == STAGGER:
 			action = "hit"
-			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,warden_stagger_duration_v361),0,7)
+			action_frame=WARDEN_ART_V352.phase_position(1.0-remaining/maxf(0.05,warden_stagger_duration_v361),0,7)
 		elif velocity.length_squared()>260.0:
 			action = "walk"
-			action_frame = posmod(floori(scene_time*9.0),8)
+			action_frame = fposmod(scene_time * 9.0, 8.0)
 		else:
 			action = "idle"
 			action_frame = posmod(floori(scene_time*5.0),8)
@@ -861,11 +861,11 @@ func _draw() -> void:
 			var painted: Texture2D = WARDEN_ART_V352.action_texture(action,warden_role_v352)
 			if painted != null:
 				atlas = painted
-				region = WARDEN_ART_V352.action_region(last_target,action_frame)
+				region = WARDEN_ART_V352.action_region(last_target, floori(action_frame))
 		# Bundled poses share a foot anchor separate from the optional art packs.
 		var bundled_anchor: bool = atlas.resource_path.begins_with(WARDEN_ART_V352.PIKE_ROOT) or atlas.resource_path.contains("/bundled_")
 		var top: float = -113.0 if bundled_anchor else -124.0
-		draw_texture_rect_region(atlas, Rect2(-65, top, 130, 130), region, tint, false, true)
+		draw_texture_rect_region(_interpolated_enemy_atlas(atlas, action_frame), Rect2(-65, top, 130, 130), region, tint, false, true)
 		if state==WARDEN_TACTICS_V352.PARRY and warden_defense_age_v352>=0.16 and warden_defense_age_v352<=0.38:
 			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
 	elif catacomb_look != "none" and _draw_catacomb_enemy():
@@ -972,33 +972,40 @@ func _draw() -> void:
 func spell_aim_point() -> Vector2:
 	return $SpellHurtbox/Body.global_position if has_node("SpellHurtbox/Body") else global_position + Vector2(0, -27)
 
+func _interpolated_enemy_atlas(atlas: Texture2D, frame: float) -> Texture2D:
+	if fposmod(frame, 1.0) >= 0.5:
+		var midpoint := WARDEN_ART_V352.midpoint_texture(atlas)
+		if midpoint != null:
+			return midpoint
+	return atlas
+
 func _draw_catacomb_enemy() -> bool:
 	var action: String = "idle"
-	var frame_index: int = posmod(floori(scene_time * 5.0), 8)
+	var frame_index: float = posmod(floori(scene_time * 5.0), 8)
 	if state == STAGGER:
 		action = "hit"
 		frame_index = DUNGEON_ART.phase_frame(remaining, 0.32 if archetype == "mourner" else 0.25)
 	elif state == WARN or state == FEINT:
 		action = "windup"
-		frame_index = DUNGEON_ART.phase_frame(remaining, active_warning_duration)
+		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / maxf(active_warning_duration, 0.01), 0, 7)
 	elif attack_visual_hold > 0.0 or state == LUNGE:
 		action = "attack"
-		frame_index = DUNGEON_ART.phase_frame(attack_visual_hold, DUNGEON_ART.ATTACK_HOLD) if attack_visual_hold > 0.0 else DUNGEON_ART.phase_frame(remaining, 0.32)
+		frame_index = WARDEN_ART_V352.phase_position(1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD, 0, 7) if attack_visual_hold > 0.0 else WARDEN_ART_V352.phase_position(1.0 - remaining / 0.32, 0, 7)
 	elif state == RECOVER:
 		action = "recover"
 		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30}.get(archetype, 0.94)
-		frame_index = DUNGEON_ART.phase_frame(remaining, recovery)
+		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / recovery, 0, 7)
 	elif velocity.length_squared() > 260.0:
 		action = "walk"
-		frame_index = DUNGEON_ART.walk_frame(catacomb_look, scene_time)
+		frame_index = DUNGEON_ART.walk_position(catacomb_look, scene_time)
 	var texture: Texture2D = DUNGEON_ART.sheet(catacomb_look, action)
 	if texture == null:
 		return false
 	var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
 	if frost_slow_left > 0.0:
 		tint = tint * Color(0.65, 0.81, 1.0)
-	var region: Rect2 = WARDEN_ART_V352.action_region(last_target, frame_index)
-	draw_texture_rect_region(texture, Rect2(-65, -113, 130, 130), region, tint, false, true)
+	var region: Rect2 = WARDEN_ART_V352.action_region(last_target, floori(frame_index))
+	draw_texture_rect_region(_interpolated_enemy_atlas(texture, frame_index), Rect2(-65, -113, 130, 130), region, tint, false, true)
 	return true
 
 func _human_awareness_enabled_v351() -> bool:

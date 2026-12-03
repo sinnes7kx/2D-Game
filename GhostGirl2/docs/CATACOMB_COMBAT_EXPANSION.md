@@ -11,6 +11,11 @@
 - The screen grade blends room-specific mist, fire warmth and shadow color. Lanternhaven and the forge have warm tones, wet areas have cool mist, woods and gardens have a mild green cast, and the observatory and crypts favor cooler shadows. The Ashen Cistern has stronger mist than the Sanctum. Remaining rooms use a restrained default.
 - Tone and mist blend on room changes. Low quality skips animated mist, and Color Grade Off disables the pass. The HUD is drawn above the grade.
 
+## Concealed masonry and smoother enemy motion
+
+- The three illusory walls share their room’s normal mortar and stone colors and masonry grid. A successful discovery starts a positional stone scrape and a 1.05-second fade. Collision and the light shadow clear when the masonry has faded.
+- The six bundled enemy looks use motion-warped in-betweens for walking and selected combat motions. Each eight-pose walking loop can show sixteen poses at the original cadence, roughly 13–22 animation frames per second depending on the enemy. Attack warnings, contact, and recovery retain their gameplay timing. Older enemy artwork and death sheets continue to use their existing animation paths.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
