@@ -46,6 +46,7 @@ const DUNGEON_ART := preload("res://scripts/combat/catacomb_enemy_art.gd")
 @export_enum("none", "pilgrim", "jailer", "bellbound") var catacomb_look: String = "none"
 const WARDEN_ART_V352 = preload("res://scripts/combat/warden_art_v352.gd")
 const WARDEN_TACTICS_V352 = preload("res://scripts/combat/warden_tactics_v352.gd")
+const FOOTWORK=preload("res://scripts/combat/special_enemy_footwork.gd")
 @export_enum("None", "Warden", "Captain", "Greatblade", "Pike") var warden_role_v352: int = 0
 const WARDEN_PATTERNS_V360=preload("res://scripts/combat/warden_patterns_v360.gd")
 @export var last_warden_v360: bool=false
@@ -116,6 +117,12 @@ var occultist_bolt_count: int = 0
 var flank_cooldown: float = 2.3
 var flank_side: float = 1.0
 var opening_left: float = 0.0
+var footwork_left: float=0.0
+var footwork_wait: float=0.25
+var footwork_side: float=1.0
+var footwork_serial: int=0
+var footwork_sample_left: float=0.0
+var footwork_heading: Vector2=Vector2.ZERO
 @onready var illustrated_body: AnimatedSprite2D = get_node_or_null("EnemyVisual") as AnimatedSprite2D
 
 
@@ -169,6 +176,9 @@ func _physics_process(delta: float) -> void:
 	if frost_slow_left <= 0.0:
 		frost_speed_factor = 1.0
 	remaining = maxf(0.0, remaining - delta)
+	footwork_wait=maxf(0.0,footwork_wait-delta)
+	if state!=PURSUE:
+		_reset_footwork()
 	nav_retry_v354 = maxf(0.0, nav_retry_v354 - delta)
 	investigate_pause_v354 = maxf(0.0, investigate_pause_v354 - delta)
 	feint_cooldown = maxf(0.0, feint_cooldown - delta)
@@ -192,6 +202,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	if LIGHT_BLIND.active(light_blind_clock):
+		_reset_footwork()
 		velocity=LIGHT_BLIND.wander(last_target,light_blind_clock)*(move_speed * frost_speed_factor)*0.22
 		move_and_slide()
 		return
@@ -201,6 +212,7 @@ func _physics_process(delta: float) -> void:
 	if warden_role_v352 > 0 and _advance_warden_v352(girl, delta):
 		return
 	if _human_awareness_enabled_v351() and _advance_awareness_v351(girl, delta):
+		_reset_footwork()
 		return
 	if state in [REST, PURSUE] and distance > 1.0:
 		last_target = offset.normalized()
@@ -219,19 +231,24 @@ func _physics_process(delta: float) -> void:
 		PURSUE:
 			if distance > notice_range * 1.55 or global_position.distance_to(home_position) > notice_range * 1.9:
 				state = REST
+				_reset_footwork()
 				velocity = Vector2.ZERO
 			elif warden_role_v352 > 0 and warden_heal_charge_v352 > 0.0 and _can_see_player(girl):
 				if distance <= warning_reach():
 					warden_heal_charge_v352 = 0.0
 					_start_warning(offset, maxf(0.46, windup_duration * 0.78))
 				else:
+					_reset_footwork()
 					velocity = _pursuit_heading(offset.normalized()) * move_speed * 1.4
 			elif _human_awareness_enabled_v351() and heal_react_v351 <= 0.0 and float(girl.get("healing_time_left")) > 0.12 and distance < attack_distance + 150.0 and _can_see_player(girl):
 				heal_react_v351 = 4.5
 				if distance <= warning_reach():
 					_start_warning(offset, windup_duration * 0.85)
 				else:
+					_reset_footwork()
 					velocity = _pursuit_heading(offset.normalized()) * move_speed * 1.35
+			elif _advance_special_footwork(girl,offset,delta):
+				pass
 			elif archetype == "occultist":
 				if distance < 340.0 and _can_see_player(girl) and distance > 75.0:
 					_start_warning(offset, 1.05)
@@ -239,18 +256,10 @@ func _physics_process(delta: float) -> void:
 					velocity = _pursuit_heading(-offset.normalized()) * move_speed * 0.80
 				else:
 					velocity = _pursuit_heading(offset.normalized()) * move_speed * 0.84
-			elif archetype == "blade_hunter" and warden_role_v352<3 and not is_elite and flank_cooldown <= 0.0 and distance > attack_distance + 22.0 and distance < attack_distance + 165.0 and _can_see_player(girl):
-				# Short, collision-aware circling before committing to the player.
-				# No extra hitboxes, no change to attack interval or damage.
-				state = CIRCLE
-				remaining = 0.42
-				flank_cooldown = 5.9
-				flank_side = -1.0 if posmod(loot_seed + attack_pattern_count, 2) == 0 else 1.0
-				last_target = offset.normalized()
 			elif warden_role_v352>0 and distance<warning_reach()+38.0 and not _warden_attack_lane_v357(girl):
-				velocity=_pursuit_heading(-offset.normalized())*move_speed*0.30 if distance<attack_distance*0.85 else Vector2.ZERO
-			elif warden_role_v352==4 and distance<82.0 and _can_see_player(girl):
-				velocity=_pursuit_heading(-offset.normalized())*move_speed*0.52
+				# Give a committed ally room rather than freezing in its attack lane.
+				var p: Dictionary=FOOTWORK.profile(FOOTWORK.role_for(warden_role_v352,archetype,is_elite),warning_reach())
+				velocity=_safe_footwork_heading(FOOTWORK.heading(offset,footwork_side,p,true))*move_speed*0.70
 			elif distance < warning_reach() and _can_see_player(girl):
 				if archetype == "blade_hunter" and warden_role_v352<3 and not last_warden_v360 and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
 					_start_feint(offset)
@@ -389,6 +398,7 @@ func on_world_disturbance(world_point: Vector2, seconds: float) -> void:
 	disturbance_left = maxf(disturbance_left, clampf(seconds, 0.4, 4.0))
 
 func _start_feint(offset: Vector2) -> void:
+	_reset_footwork()
 	state = FEINT
 	remaining = 0.30
 	active_warning_duration = 0.30
@@ -437,6 +447,8 @@ static func thorn_line_contact(offset: Vector2,axis: Vector2,airborne: bool) -> 
 	return along>=0.0 and along<=THORN_LINE_REACH and absf(offset.cross(unit))<=THORN_LINE_HALF
 
 func _start_warning(offset: Vector2, windup: float) -> void:
+	_reset_footwork()
+	footwork_wait=0.25
 	warden_slash_recovery_v355=false
 	attack_pattern_count += 1
 	locked_warden_pattern_v360=WARDEN_PATTERNS_V360.choose(warden_role_v352,attack_pattern_count,hp,maximum_health,last_warden_v360) if warden_role_v352>0 else ""
@@ -516,6 +528,61 @@ static func thorn_pulse_contact(offset: Vector2,airborne: bool) -> bool:
 
 static func graveguard_contact(offset: Vector2,axis: Vector2,reach: float) -> bool:
 	return offset.length_squared()<=pow(reach+24.0,2.0) and (offset.length_squared()<1.0 or axis.dot(offset.normalized())>=0.42)
+
+func _reset_footwork() -> void:
+	footwork_left=0.0
+	footwork_sample_left=0.0
+	footwork_heading=Vector2.ZERO
+
+# Sample actual body clearance, not just a long center ray. Sideways
+# options are bounded: never turn a retreat into a forward charge.
+func _safe_footwork_heading(desired: Vector2) -> Vector2:
+	if desired.is_zero_approx():
+		return Vector2.ZERO
+	for angle in [0.0,0.35,-0.35,0.68,-0.68]:
+		var direction: Vector2=desired.rotated(angle)
+		if not test_move(global_transform,direction*34.0):
+			return direction
+	if not test_move(global_transform,desired*14.0):
+		return desired
+	return Vector2.ZERO
+
+func _advance_special_footwork(girl: CharacterBody2D,offset: Vector2,delta: float) -> bool:
+	var role: String=FOOTWORK.role_for(warden_role_v352,archetype,is_elite)
+	if role.is_empty():
+		return false
+	var distance: float=offset.length()
+	var p: Dictionary=FOOTWORK.profile(role,warning_reach())
+	if distance>float(p["limit"]) or not _can_see_player(girl) or (_human_awareness_enabled_v351() and awareness_v351<1.0):
+		_reset_footwork()
+		return false
+	if footwork_left<=0.0:
+		if not FOOTWORK.can_start(p,distance,footwork_wait):
+			return false
+		footwork_serial+=1
+		footwork_side=-1.0 if posmod(loot_seed+footwork_serial,2)==0 else 1.0
+		footwork_left=float(p["duration"])
+		footwork_sample_left=0.0
+	footwork_left=maxf(0.0,footwork_left-delta)
+	if footwork_left<=0.0:
+		footwork_wait=float(p["rest"])
+		_reset_footwork()
+		return false # Give the ordinary attack policy its full opportunity.
+	footwork_sample_left-=delta
+	if footwork_sample_left<=0.0:
+		footwork_sample_left=0.12
+		var yielding: bool=warden_role_v352>0 and not _warden_attack_lane_v357(girl)
+		var desired: Vector2=FOOTWORK.heading(offset,footwork_side,p,yielding)
+		footwork_heading=_safe_footwork_heading(desired)
+		if footwork_heading.is_zero_approx():
+			footwork_side=-footwork_side
+			footwork_heading=_safe_footwork_heading(FOOTWORK.heading(offset,footwork_side,p,yielding))
+		if footwork_heading.is_zero_approx():
+			footwork_wait=float(p["rest"])
+			_reset_footwork()
+			return false
+	velocity=footwork_heading*move_speed*float(p["pace"])
+	return true
 
 func _pursuit_heading(desired: Vector2) -> Vector2:
 	var origin: Vector2 = global_position + Vector2(0, -20)
@@ -1153,6 +1220,7 @@ func _advance_warden_v352(girl: CharacterBody2D, delta: float) -> bool:
 	warden_defense_age_v352 = 0.0
 	warden_riposte_v352 = false
 	warden_defense_cooldown_v352 = 3.6
+	_reset_footwork()
 	state = choice
 	remaining = 0.56 if choice == WARDEN_TACTICS_V352.PARRY else (0.32 if choice == WARDEN_TACTICS_V352.EVADE else 0.70)
 	if choice == WARDEN_TACTICS_V352.EVADE:

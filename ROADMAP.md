@@ -1592,3 +1592,7 @@ Use metrics to improve joy and trust, not to manipulate rarity odds or trigger c
 ### Winter's Choir-inspired bow model overhaul (owner request)
 
 - Legacy longbow model overhaul: use Winter's Choir (Frostveil Bow) as the established visual base. All longbows now use the same hand-anchored procedural forge renderer in gameplay and the Collector Lens, with refined interpolated recurve curves, individually authored proportions, laminated material and fine shoulder ornament for older bases. Frostveil, Mourning Yew and Vesper Recurve retain existing geometry. Existing bow palettes, string colors, glow modes, special effects, seeds, stats and gameplay rules remain; legacy atlases retained but inactive. Original inventory icons are unchanged. Registered geometry and renderer contract checks; live frame/art acceptance pending.
+
+
+### Special enemy tactical footwork (source implementation; runtime pending)
+- Owner-directed special-enemy mobility: role-specific bounded strafing, range management, alternate-side collision checks and ally lane yielding in existing pursuit. Retain normal attack opportunities, committed tells, recovery and status rules; ordinary mourner/warder unchanged. Eight role profiles, no new damage/loot/save changes. Existing Warden smoke extended; Godot import/F5 and tuning pending. This focused combat follow-up does not replace the owner-directed dungeon reconstruction priority. See `GhostGirl2/docs/SPECIAL_ENEMY_FOOTWORK.md`.
