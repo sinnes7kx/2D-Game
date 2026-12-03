@@ -27,5 +27,19 @@ func _initialize() -> void:
 	assert(samples["parry"]!=samples["perfect_parry"])
 	assert(JUICE.stream_for("hook_reel").loop_mode==AudioStreamWAV.LOOP_FORWARD)
 	assert(JUICE.stream_for("hook_latch").loop_mode==AudioStreamWAV.LOOP_DISABLED)
+	assert(JUICE.stream_for("hook_cast").loop_mode==AudioStreamWAV.LOOP_DISABLED)
+	assert(JUICE.stream_for("hook_return").loop_mode==AudioStreamWAV.LOOP_DISABLED)
+	assert(JUICE.stream_for("hook_reel").loop_end==roundi(0.56*FOLEY.RATE))
+	assert(samples["hook_cast"]!=samples["hook_latch"])
+	assert(samples["hook_return"]!=samples["hook_reel"])
+	assert(JUICE.stream_for("hook_cast")==JUICE.stream_for("hook_cast"))
+	for kind in ["hook_cast","hook_latch","hook_reel","hook_return"]:
+		var pcm: PackedByteArray=samples[kind]
+		var peak: int=0
+		for i in range(0,pcm.size(),2):
+			peak=maxi(peak,absi(pcm.decode_s16(i)))
+		assert(peak>1000 and peak<28000)
+		if kind=="hook_reel":
+			assert(peak<13000)
 	print("Grounded audio and dodge state checks complete")
 	quit()

@@ -1643,3 +1643,7 @@ Use metrics to improve joy and trust, not to manipulate rarity odds or trigger c
 - Integrated review follow-up: corrected explicit footwork tangent convention, retained pike close retreat, added reconstructed-room real-physics enemy fixture and a standalone two-stratum stair/bridge collision lab with engine smoke. Lab uses real layer masks but is not yet attached to normal game; no engine executable available. Production height-aware combat and traversal remain pending, no new dungeon expansion. See `GhostGirl2/docs/INTEGRATED_CATACOMB_REVIEW.md`.
 
 - Main advanced during integration: #289, #290 and #291 are confirmed merged into main. Integrate the remaining #292 movement and height pilot on the new main snapshot, preserving all three merged source trees. #292 remains open at verification.
+
+
+### Rose Hook audio refinement (owner correction; listening acceptance pending)
+- Replace rejected harsh hook sounds with four original pre-rendered 32 kHz mono PCM cues: spring-driven mechanical launch, short metallic latch, quiet chain ratchet loop, and separate nonlooping retract/seat click, inspired by the mechanical character of Zelda's Hookshot without copying samples or melodies. Retain the cached sound mixer, pause/mute/cancel lifecycle, hook mechanics, item stats and saves. No changes to unrelated foley or music. Verified uploaded WAV headers, sample lengths, levels, zero endpoints and source routing; extended existing registered regression. Godot import and subjective listening are still pending. See `GhostGirl2/docs/ROSE_HOOK_AUDIO.md`.
