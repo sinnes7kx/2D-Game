@@ -1,0 +1,27 @@
+extends SceneTree
+const DARK=preload("res://scripts/world/catacomb_darkness_v365.gd")
+
+func _initialize() -> void:
+	assert(is_equal_approx(DARK.exposure_from_distance(0.0,180.0),1.0))
+	assert(is_zero_approx(DARK.exposure_from_distance(180.0,180.0)))
+	assert(DARK.exposure_from_distance(60.0,180.0)>DARK.exposure_from_distance(150.0,180.0))
+	assert(is_equal_approx(DARK.detection_reach(300.0,1.0),300.0))
+	assert(is_equal_approx(DARK.detection_reach(300.0,0.0),114.0))
+	assert(is_equal_approx(DARK.detection_reach(100.0,0.0),80.0))
+	assert(is_equal_approx(DARK.detection_reach(50.0,0.0),50.0))
+	assert(is_equal_approx(DARK.sight_strength(0.0,25.0),1.0))
+	assert(DARK.sight_strength(0.0,150.0)<DARK.sight_strength(1.0,150.0))
+	var packed: PackedScene=load("res://scenes/rooms/catacomb_ashen_entry.tscn")
+	assert(packed!=null)
+	var room: Node=packed.instantiate()
+	var gate: Node=room.get_node("Gameplay/CatacombDevicesV353/GalleryGateV365")
+	gate.call("enable_catacomb_shadow_v366")
+	var shadow: LightOccluder2D=gate.get_node("BarrierShadowV366") as LightOccluder2D
+	assert(shadow!=null and shadow.visible and shadow.occluder.polygon.size()==4)
+	gate.call("enable_catacomb_shadow_v366")
+	assert(gate.get_node("BarrierShadowV366")==shadow)
+	gate.call("_open_immediate")
+	assert(not shadow.visible)
+	room.free()
+	print("Catacomb light exposure and barrier occlusion checks complete")
+	quit()

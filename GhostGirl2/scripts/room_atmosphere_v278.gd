@@ -140,6 +140,7 @@ func _ready() -> void:
 		var dark: Node2D=DARKNESS_V365.new()
 		dark.name="CatacombDarknessV365"
 		dark.room_root=room_root
+		dark.light_anchors=anchors
 		add_child(dark)
 	var bounds: Rect2 = _room_bounds()
 	var painted: Sprite2D=room_root.get_node_or_null("PaintedRoom") as Sprite2D
@@ -158,7 +159,9 @@ func _ready() -> void:
 		lamp.name="NearbyLight%02d"%i
 		lamp.texture=TEXTURES.light()
 		lamp.blend_mode=Light2D.BLEND_MODE_ADD
-		lamp.shadow_enabled=false
+		lamp.shadow_enabled=DARKNESS_V365.is_catacomb(room_key)
+		if lamp.shadow_enabled:
+			lamp.shadow_filter=Light2D.SHADOW_FILTER_PCF5
 		lamp.range_z_min=-50
 		lamp.range_z_max=35
 		lamp.range_layer_min=0
@@ -371,6 +374,9 @@ func _refresh() -> void:
 		lamp.energy=float(entry["energy"])*illumination_strength*flicker*(1.12 if room_key=="lanternhaven" else 1.0)
 		# Small emissive bloom at the source, not a full-screen glow pass.
 		halo.global_position=entry["at"]
-		halo.scale=Vector2.ONE*(float(entry["diameter"])*0.46/64.0)
+		# In the dungeon the unshaded cosmetic halo is only a flame core;
+		# the shadowed PointLight2D supplies the actual pool of light.
+		var bloom_scale: float=0.10 if DARKNESS_V365.is_catacomb(room_key) else 0.46
+		halo.scale=Vector2.ONE*(float(entry["diameter"])*bloom_scale/64.0)
 		var tint: Color = entry["color"]
 		halo.modulate=Color(tint.r,tint.g,tint.b,(0.17 if room_key=="lanternhaven" else 0.12)*strength*flicker)

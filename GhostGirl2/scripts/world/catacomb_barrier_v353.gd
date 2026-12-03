@@ -8,6 +8,7 @@ var opened: bool = false
 var heavy_contacts: int = 0
 var alpha: float = 1.0
 var opening: bool = false
+var shadow_v366: LightOccluder2D
 static var cached_rumble: AudioStreamWAV
 
 func _ready() -> void:
@@ -25,6 +26,8 @@ func _open_immediate() -> void:
 	opening = false
 	alpha = 0.0
 	set_deferred("collision_layer", 0)
+	if is_instance_valid(shadow_v366):
+		shadow_v366.hide()
 	set_process(false)
 	queue_redraw()
 
@@ -128,3 +131,21 @@ func _draw() -> void:
 				var at: float = lerpf(rect.position.x,rect.end.x,t)
 				draw_line(Vector2(at,rect.position.y),Vector2(at,rect.end.y),Color(0.55,0.44,0.36,alpha),5.0,true)
 		draw_rect(rect,Color(0.36,0.27,0.25,alpha),false,5.0)
+
+func enable_catacomb_shadow_v366() -> void:
+	if is_instance_valid(shadow_v366):
+		return
+	var shape_node: CollisionShape2D=get_node_or_null("Shape") as CollisionShape2D
+	if shape_node==null or not shape_node.shape is RectangleShape2D:
+		return
+	var rectangle: RectangleShape2D=shape_node.shape as RectangleShape2D
+	var half: Vector2=rectangle.size*0.5
+	var polygon:=OccluderPolygon2D.new()
+	polygon.polygon=PackedVector2Array([Vector2(-half.x,-half.y),Vector2(half.x,-half.y),Vector2(half.x,half.y),Vector2(-half.x,half.y)])
+	polygon.closed=true
+	shadow_v366=LightOccluder2D.new()
+	shadow_v366.name="BarrierShadowV366"
+	shadow_v366.occluder=polygon
+	add_child(shadow_v366)
+	shadow_v366.transform=shape_node.transform
+	shadow_v366.visible=not opened
