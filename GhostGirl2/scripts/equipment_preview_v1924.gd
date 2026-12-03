@@ -13,7 +13,8 @@ var body: AnimatedSprite2D
 var inventory: Node
 var prepared_frames: SpriteFrames
 var facing_index: int = 0
-var preview_zoom: float = 1.0
+const DEFAULT_ZOOM: float = 1.85
+var preview_zoom: float = DEFAULT_ZOOM
 var preview_pan: Vector2 = Vector2.ZERO
 var snapshot_frames: int=0
 const BASE_SCALE: float = 1.55
@@ -164,7 +165,7 @@ func set_preview_zoom(value: float) -> void:
 
 func reset_preview_zoom() -> void:
 	preview_pan = Vector2.ZERO
-	set_preview_zoom(1.0)
+	set_preview_zoom(DEFAULT_ZOOM)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:

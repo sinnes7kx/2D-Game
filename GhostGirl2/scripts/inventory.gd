@@ -239,27 +239,17 @@ func lantern_diameter() -> float:
 func tool_rank(tool: String) -> int:
 	return lantern_rank if tool=="lantern" else hook_rank
 
-func tool_upgrade_cost(tool: String) -> Vector2i:
-	if not tool in ["lantern","hook"] or tool_rank(tool)>=TOOL_MAX_RANK:
-		return Vector2i.ZERO
-	var next: int=tool_rank(tool)+1
-	return Vector2i(next,next*2) if tool=="lantern" else Vector2i(next*2,next)
+func can_upgrade_bound_tool(tool: String) -> bool:
+	return tool in ["lantern","hook"] and tool_rank(tool)<TOOL_MAX_RANK and save_block_reason.is_empty()
 
 func upgrade_bound_tool(tool: String) -> bool:
-	if not tool in ["lantern","hook"] or not save_block_reason.is_empty():
+	if not can_upgrade_bound_tool(tool):
 		return false
-	var cost: Vector2i=tool_upgrade_cost(tool)
-	if cost==Vector2i.ZERO or iron_v340<cost.x or ash_v340<cost.y:
-		return false
-	iron_v340-=cost.x
-	ash_v340-=cost.y
 	if tool=="lantern":
 		lantern_rank+=1
 	else:
 		hook_rank+=1
 	if not _commit_inventory_edit():
-		iron_v340+=cost.x
-		ash_v340+=cost.y
 		if tool=="lantern":
 			lantern_rank-=1
 		else:
@@ -268,6 +258,7 @@ func upgrade_bound_tool(tool: String) -> bool:
 	contents_changed.emit()
 	equipment_changed.emit()
 	return true
+
 var contents: Array[GhostItemInstance] = []
 var grid_positions: Array[Vector2i] = []  # y = page * GRID_ROWS + local row
 var equipment: Dictionary = {"dress": -1, "wings": -1, "helm": -1, "trinket": -1, "charm": -1, "wand": -1, "sword": -1, "companion": -1}
@@ -285,6 +276,9 @@ var unresolved_backpack: Array[Dictionary] = []
 var save_block_reason: String = ""
 # Process-lifetime sandbox; a scene reload cannot re-enable saving.
 static var palette_lab_active: bool=false
+# Debug-only live instances stay out of serialization and preserve temporary palettes.
+var admin_ground_instances: Dictionary[String,GhostItemInstance]={}
+var last_admin_drop_id: String=""
 var migration_backup_source: String = ""
 var migration_backup_tag: String=".pre-grid6"
 
@@ -885,16 +879,37 @@ func make_palette_test_sample(template: GhostItemData,quality: String,seed_value
 	item.birth_roll_uid_v1=""
 	return item
 
-func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: bool=false,seed_value: int=0,uid: String="") -> GhostItemInstance:
+func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: bool=false,seed_value: int=0,uid: String="",room_id: String="",point: Vector2=Vector2.ZERO,preview_code: String="",preview_tier: int=-1) -> GhostItemInstance:
+	last_admin_drop_id=""
+	last_add_failure=""
 	var item: GhostItemInstance=make_palette_test_sample(template,quality,seed_value,uid)
 	if item==null:
+		last_add_failure="TEST ITEM UNAVAILABLE"
 		return null
 	var pos: Vector2i=_first_open(item)
 	if pos.x<0:
-		return null
-	# Set the guard before emitting any signals or equipping the new item.
-	# Nothing created during this run can overwrite the real inventory.
+		if not ground_initialized or not save_block_reason.is_empty() or room_id.is_empty() or not point.is_finite() or item.definition.resource_path.is_empty():
+			last_add_failure="NO FITTING SPACE · GROUND UNAVAILABLE"
+			return null
+		var key: String="admin_"+GhostCosmeticRNGV152.fresh_uid()
+		if ground_index_for(key)>=0:
+			last_add_failure="TEST DROP ID COLLISION"
+			return null
+		# The sandbox guard is set BEFORE creating the record. Real saves never
+		# receive a test item, even if a ground pickup triggers a transaction.
+		palette_lab_active=true
+		item.set_debug_palette_preview(preview_code,preview_tier)
+		var record: Dictionary=_serialize_item(item,Vector2i(-1,-1))
+		record["id"]=key
+		record["room"]=room_id
+		record["x"]=point.x
+		record["y"]=point.y
+		ground_drops.append(record)
+		admin_ground_instances[key]=item
+		last_admin_drop_id=key
+		return item
 	palette_lab_active=true
+	item.set_debug_palette_preview(preview_code,preview_tier)
 	contents.append(item)
 	grid_positions.append(pos)
 	if equip_now:
@@ -902,6 +917,12 @@ func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: 
 	contents_changed.emit()
 	equipment_changed.emit()
 	return item
+
+func ground_record_item(record: Dictionary) -> GhostItemInstance:
+	var key: String=str(record.get("id",""))
+	if OS.is_debug_build() and palette_lab_active and admin_ground_instances.has(key):
+		return admin_ground_instances[key]
+	return _deserialize_item(record)
 
 func add_existing_item(item: GhostItemInstance) -> GhostItemInstance:
 	return _commit_acquired_item(item)
@@ -1097,11 +1118,14 @@ func collect_ground(key: String,room_id: String) -> GhostItemInstance:
 	if index<0 or str(ground_drops[index].get("room",""))!=room_id:
 		last_add_failure="GROUND TREASURE UNAVAILABLE"
 		return null
-	var item: GhostItemInstance=_deserialize_item(ground_drops[index])
+	var item: GhostItemInstance=ground_record_item(ground_drops[index])
 	if item==null:
 		last_add_failure="TREASURE RESOURCE UNAVAILABLE · RECORD PRESERVED"
 		return null
-	return _commit_acquired_item(item,"",index)
+	var acquired: GhostItemInstance=_commit_acquired_item(item,"",index)
+	if acquired!=null:
+		admin_ground_instances.erase(key)
+	return acquired
 
 # Validate the complete legacy payload before accepting any of its records.
 # Missing resource files are retained as records, not silently deleted.
