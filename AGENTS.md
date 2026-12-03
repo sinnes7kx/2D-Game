@@ -2,6 +2,36 @@
 
 > **Mandatory first step:** Read the root [ROADMAP.md](ROADMAP.md) **in full before planning, editing, generating, reviewing, or shipping any Ghost Girl code or asset**. This file is an execution guide; the roadmap is the canonical product brief. If these docs conflict, stop and reconcile the conflict explicitly rather than silently choosing an older interpretation.
 
+## Mandatory engineering standards (owner-directed, 2026-12-03)
+
+**Read and apply all of these rules before planning, editing, generating, reviewing, testing or shipping any update. They apply to all development work, not only new features.**
+
+- Build actual functional updates.
+- Do **NOT** create mock functionality presented as completed features.
+- No fabricated vulnerability findings.
+- Use modular, strongly typed architecture.
+- Maintain automated tests.
+- Preserve database compatibility.
+- Implement secure local API communication.
+- Keep the interface responsive.
+- Optimize resource consumption.
+- Avoid unnecessary dependencies.
+- Maintain structured audit logs.
+- Protect sensitive information.
+- Document architectural decisions.
+- Test recovery mechanisms.
+- Preserve existing working functionality.
+- Develop substantial, coherent releases rather than numerous trivial updates.
+
+### Enforcement and acceptance gates
+
+- Deliver integrated, usable functionality rather than disconnected demos, placeholders, fake outputs or cosmetic-only substitutes for requested mechanics. Prototypes and incomplete work must be explicitly labeled and never counted as completed features.
+- Distinguish source implementation, executed automated tests, interactive engine testing, integration into main and release status. Report actual results, failures, unavailable tests, limitations and remaining work; never fabricate evidence or findings.
+- Preserve existing save schemas, item identity, database formats and supported interfaces. Use versioned, backward-compatible migrations where necessary; verify backup, restore, failed-write rollback and recovery with isolated fixtures.
+- Where local APIs or audit logs exist or are introduced, enforce appropriate authentication, authorization, input validation, restricted local access, structured records and redaction. Never log secrets, tokens or unnecessary personal data. Do not introduce an API, database or dependency merely to satisfy a checklist when the feature does not need it.
+- Use typed contracts, bounded workloads and responsive UI; test affected behavior and regressions, measure resource costs when possible, and document significant architecture decisions and tradeoffs.
+- Group related functional changes into a coherent release with explicit acceptance criteria. Small urgent fixes are permitted when necessary for reliability or security; do not inflate release counts with cosmetic or trivial changes.
+
 ## 1. Core mission (do not invert priorities)
 
 **Ghost Girl is primarily about collecting, owning, displaying, and eventually securely trading extremely rare seeded items.** Keep the spirit of *Diablo II*: memorable loot hunting, collecting, and social prestige with **light, approachable day-to-day PvE**. Preserve *Bloodborne*-inspired deliberate combat for an **optional high-skill competitive track with top lists**. Do **not** make difficult combat, ranked placement, or boss execution mandatory for the ordinary item-collecting and showcasing experience.
