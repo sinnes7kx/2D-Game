@@ -67,6 +67,8 @@ quick_tests=(
   eastern_depths_smoke.gd
 )
 full_tests=(
+  grounded_audio_dodge_v367_smoke.gd
+  score_volume_v368_smoke.gd
   catacomb_darkness_v365_smoke.gd
   catacomb_enemy_animation_smoke.gd
   catacomb_light_stealth_v366_smoke.gd

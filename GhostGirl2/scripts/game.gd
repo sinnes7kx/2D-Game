@@ -849,6 +849,8 @@ func _process(_delta: float) -> void:
 		if switch_hint.is_empty() and player.carrying == null:
 			switch_hint = _rose_weight_hint()
 		ui.set_prompt("G  DROP    T  THROW" if player.carrying != null else switch_hint)
+	elif current_target.is_in_group("dungeon_fire"):
+		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact")+"  "+str(current_target.call("fire_prompt")))
 	elif current_target.is_in_group("dungeon_lever_v354"):
 		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact") + "  PULL LEVER")
 	elif current_target.is_in_group("arena_challenge_v279"):
@@ -1003,6 +1005,13 @@ func _on_creative_river_notice(message: String) -> void:
 func interact() -> void:
 	var target = _choose_target()
 	if target == null:
+		return
+	if target.is_in_group("dungeon_fire"):
+		if room_view.is_ancestor_of(target) and _interaction_visible_v361(target):
+			if bool(target.call("ignite_dungeon_fire")):
+				ui.show_pickup("FLAME KINDLED",Color("eac58b"))
+			else:
+				ui.show_pickup("COULD NOT SAVE FLAME · TRY AGAIN")
 		return
 	if target.is_in_group("dungeon_lever_v354"):
 		var ray := PhysicsRayQueryParameters2D.create(player.global_position,target.global_position,2,[player.get_rid()])

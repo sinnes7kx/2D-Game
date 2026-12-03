@@ -48,8 +48,6 @@ const SWING_WAKE: Script = preload("res://scripts/swing_wake_v198.gd")
 const TIP_EXTENSION_V198: Script = preload("res://scripts/weapon_tip_extension_v198.gd")
 const RIPOSTE_SFX: AudioStream = preload("res://assets/audio/riposte_chime_v113.wav")
 const COMBAT_RESPONSE_V157: Script = preload("res://scripts/combat_response_v157.gd")
-const DODGE_SFX: AudioStream = preload("res://assets/audio/dodge_wisp.wav")
-const HOOK_SFX: AudioStream = preload("res://assets/audio/hook_chime.wav")
 const WALK_SPEED: float = GROUNDED.WALK_SPEED
 const SPRINT_SPEED: float = GROUNDED.SPRINT_SPEED
 const MOVE_ACCELERATION: float = GROUNDED.MOVE_ACCELERATION
@@ -68,6 +66,7 @@ const LIGHT_ATTACK_COST: float = 14.0
 const HEAVY_ATTACK_COST: float = 30.0
 const DODGE_COST: float = 14.0
 const DODGE_DURATION: float = 0.33
+const DODGE_RECOVERY_V367: float=0.16
 const DODGE_SPEED: float = 362.0
 const JUMP_COST: float = 16.0
 const JUMP_DURATION: float = 0.62
@@ -233,6 +232,7 @@ var dance_worn_v262: bool = false
 var dance_heading_v262: Vector2 = Vector2.RIGHT
 
 var dodge_time_left: float = 0.0
+var dodge_recovery_left_v367: float=0.0
 var dodge_direction: Vector2 = Vector2.DOWN
 var jump_time_left: float = 0.0
 var jump_duration: float = 0.0
@@ -471,6 +471,19 @@ func _physics_process(delta: float) -> void:
 		velocity = hurt_direction * (175.0 * hurt_recoil_left / 0.19)
 		move_and_slide()
 		return
+	# Active movement and vulnerable recovery are separate. Do not let heal,
+	# jump, hook, spell or another roll bypass the recovery.
+	if dodge_recovery_left_v367>0.0:
+		if _gameplay_pressed("attack_heavy"):
+			_queue_combat("heavy")
+		elif _gameplay_pressed("attack_light"):
+			_queue_combat("light")
+		dodge_recovery_left_v367=maxf(0.0,dodge_recovery_left_v367-delta)
+		velocity=Vector2.ZERO
+		move_and_slide()
+		if dodge_recovery_left_v367<=0.0:
+			_play_if_changed(_weapon_motion_prefix(false)+facing_name)
+		return
 	if _gameplay_pressed("target_lock") and healing_time_left <= 0.0:
 		_toggle_lock_target()
 	if _gameplay_pressed("use_dew") and parry_left <= 0.0 and healing_time_left <= 0.0 and attack_time_left <= 0.0 and crossbow_stage == 0 and dodge_time_left <= 0.0 and jump_time_left <= 0.0 and relic_channel_v288.is_empty() and ivory_guard_left_v289<=0.0 and seraph_item_v292==null:
@@ -579,20 +592,22 @@ func _physics_process(delta: float) -> void:
 				_queue_combat("heavy")
 			elif _gameplay_pressed("attack_light"):
 				_queue_combat("light")
-		dodge_time_left = maxf(0.0, dodge_time_left - delta)
 		velocity = dodge_direction * DODGE_SPEED * (0.52 + 0.48 * dodge_time_left / DODGE_DURATION)
+		dodge_time_left=maxf(0.0,dodge_time_left-delta)
 		# Keep the action-specific retreat frames playing; walking would replace
 		# them every physics tick and visually erase the backstep.
 		move_and_slide()
 		if dodge_time_left <= 0.0:
+			dodge_recovery_left_v367=DODGE_RECOVERY_V367
+			velocity=Vector2.ZERO
 			# A real hostile strike or bolt must have intersected Ghost Girl's
 			# active dodge I-frames. Merely retreating near a warning is not enough.
 			if backstep_counter_armed and global_position.distance_to(backstep_origin) > 40.0:
-				counter_window = 0.62
+				counter_window = 0.62+DODGE_RECOVERY_V367
 				stamina = minf(MAX_STAMINA, stamina + 9.0)
 				_spawn_precision_feedback("ready", global_position + Vector2(0, -27), -dodge_direction)
 				world.ui.set_stamina(stamina, MAX_STAMINA)
-			lunge_window = 0.48
+			lunge_window = 0.48+DODGE_RECOVERY_V367
 			backstep_counter_armed = false
 			precision_evade_registered = false
 		return
@@ -920,7 +935,6 @@ func _advance_throw(delta: float) -> void:
 		_update_hand()
 
 func _begin_hook_gesture() -> void:
-	_play_action_sfx(HOOK_SFX)
 	hook_direction = (get_global_mouse_position() - global_position).normalized()
 	if hook_direction.length_squared() < 0.001:
 		hook_direction = facing
@@ -1267,6 +1281,7 @@ func reset_action_state() -> void:
 	hitstop_left = 0.0
 	attack_hit_done = false
 	dodge_time_left = 0.0
+	dodge_recovery_left_v367=0.0
 	jump_time_left = 0.0
 	jump_duration = 0.0
 	jump_attack_active = false
@@ -1293,12 +1308,15 @@ func reset_action_state() -> void:
 	hand.position = _hand_position_for_facing()
 	_play_if_changed(_weapon_motion_prefix(false) + facing_name)
 
+func is_damage_invulnerable_v367() -> bool:
+	return dodge_time_left>0.0 or invulnerable_time>0.0
+
 func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO, element: int = -1) -> void:
-	if amount > 0.0 and invulnerable_time <= 0.0:
+	if amount > 0.0 and not is_damage_invulnerable_v367():
 		cancel_cleaning_v357()
 		release_corpse_v351()
 	# I-frame contacts must not cancel a bow charge or punish valid dodges.
-	if invulnerable_time > 0.0:
+	if is_damage_invulnerable_v367():
 		return
 	if amount>0.0 and _try_ivory_guard_v289(attacker_position):
 		return
@@ -1332,6 +1350,8 @@ func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO, el
 	hurt_direction = (global_position - attacker_position).normalized() if attacker_position != Vector2.ZERO else -facing
 	camera_push = hurt_direction * clampf(3.0 + amount * 0.17, 4.5, 9.5)
 	hurt_recoil_left = 0.19
+	dodge_time_left=0.0
+	dodge_recovery_left_v367=0.0
 	landing_recoil_left = 0.0
 	if amount > 0.0:
 		PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -29), "hurt", 1.15 + minf(0.75, amount / 48.0), hurt_direction, roundi(amount * 21.0))
@@ -1516,6 +1536,8 @@ func _strike_jump_attack() -> void:
 	attack_direction = previous_direction
 
 func _begin_dodge() -> void:
+	if dodge_time_left>0.0 or dodge_recovery_left_v367>0.0:
+		return
 	_reset_combo_v239()
 	stamina -= _action_cost(DODGE_COST, true)
 	stamina_recovery_left = STAMINA_RECOVERY_WAIT
@@ -1538,8 +1560,7 @@ func _begin_dodge() -> void:
 	dodge_direction = dodge_direction.normalized()
 	dodge_time_left = DODGE_DURATION
 	body_art.speed_scale = 1.0
-	_play_action_sfx(DODGE_SFX)
-	COMBAT_JUICE.play(get_tree().current_scene, global_position, "dodge", -19.0)
+	COMBAT_JUICE.play(get_tree().current_scene, global_position, "dodge", -15.0)
 	PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -6), "landing", 0.48, -dodge_direction, roundi(visual_time * 91.0))
 	counter_window = 0.0
 	backstep_origin = global_position
@@ -1547,16 +1568,13 @@ func _begin_dodge() -> void:
 	# it, but proximity to a windup alone never can.
 	backstep_counter_armed = false
 	precision_evade_registered = false
-	# Brief safe window, then vulnerability during the final roll recovery.
-	invulnerable_time = maxf(invulnerable_time, 0.24)
+	# Dodge protection is derived from its movement state, not the generic
+	# post-hit immunity timer. Recovery has no dodge-granted protection.
 	var clip: String = _diagonal_action_clip("dodge", "dodge_" + facing_name)
 	_play_action_frames(clip, DODGE_DURATION)
 	body_art.set_frame_and_progress(0, 0.0)
 
 
-# Called only from a confirmed hostile strike/bolt collision, directly before
-# the existing receive_damage call. Does not create an iframe or remove damage.
-# The existing receive_damage() is still the sole authority on health.
 func _begin_parry() -> void:
 	stamina -= _action_cost(16.0,false)
 	stamina_recovery_left = STAMINA_RECOVERY_WAIT
@@ -1589,7 +1607,7 @@ static func parry_result(age: float, heading: Vector2, offset: Vector2) -> int:
 # Only a confirmed melee contact from an enemy supporting stagger may parry.
 # Hazards, projectiles, and speculative nearby attacks cannot award a parry.
 func try_parry_contact(attacker: Node2D) -> bool:
-	if parry_left <= 0.0 or parry_used or invulnerable_time > 0.0 or not is_instance_valid(attacker) or not attacker.has_method("on_parried"):
+	if parry_left <= 0.0 or parry_used or is_damage_invulnerable_v367() or not is_instance_valid(attacker) or not attacker.has_method("on_parried"):
 		return false
 	var result: int = parry_result(parry_age,parry_heading,attacker.global_position-global_position)
 	if result == 0:
@@ -1610,15 +1628,13 @@ func try_parry_contact(attacker: Node2D) -> bool:
 func register_confirmed_evade(attacker: Node2D, _contact: Vector2) -> bool:
 	if not is_instance_valid(attacker) or precision_evade_registered:
 		return false
-	if dodge_time_left <= 0.0 or invulnerable_time <= 0.0:
-		return false
-	# Dodge's first 0.24s is invulnerable; later recovery never earns a counter.
-	if dodge_time_left < DODGE_DURATION - 0.24:
+	# Only the actual invulnerable dodge movement may award this feedback.
+	if dodge_time_left<=0.0:
 		return false
 	precision_evade_registered = true
 	backstep_counter_armed = true
-	# Presentation-only precision distinction inside the existing iframe window.
-	# No new invulnerability, damage, counter reward or dodge timing changes.
+	# The early timing window remains the precision distinction; later
+	# protected contacts are ordinary evades.
 	var perfect: bool=precision_dodge_v325(DODGE_DURATION-dodge_time_left)
 	_spawn_precision_feedback("perfect_dodge" if perfect else "evade", global_position + Vector2(0, -31), -dodge_direction)
 	COMBAT_JUICE.play(get_tree().current_scene, global_position, "perfect_dodge" if perfect else "evade", -14.0 if perfect else -19.0)
@@ -2217,7 +2233,7 @@ func _release_bow_charge() -> void:
 			_play_action_frames(aerial_release, 0.22)
 	if fully_drawn:
 		_emit_air_wake("charged", bow_firing_direction)
-		COMBAT_JUICE.play(get_tree().current_scene, global_position, "charged_swing", -16.5)
+		# The heavy bow release already has its own string/arrow transient.
 		camera_kick = maxf(camera_kick, 1.7)
 		camera_push = bow_firing_direction.normalized() * 1.2
 	PLAYBACK.apply_bow_release(body_art,action_animation_rate)
@@ -2450,7 +2466,8 @@ func _begin_attack(heavy: bool) -> void:
 		swing_cue = "dagger_swing"
 	elif active_attack_style in ["spear", "halberd"]:
 		swing_cue = "polearm_heavy_swing" if heavy else "polearm_swing"
-	COMBAT_JUICE.play(get_tree().current_scene, global_position, "throw_charge" if throw_charge_active_v276 else swing_cue, -15.0 if throw_charge_active_v276 or swing_cue == "scythe_heavy" else (-16.5 if heavy else -18.5))
+	var cue: String="throw_charge" if throw_charge_active_v276 else ("dagger_charge" if dagger_charge_active else swing_cue)
+	COMBAT_JUICE.play(get_tree().current_scene,global_position,cue,-15.0 if throw_charge_active_v276 or swing_cue=="scythe_heavy" else (-16.5 if heavy else -18.5))
 	attack_hit_done = false
 	heavy_attack = heavy
 	# The empty-hand branch must always play visible unarmed attack frames.
@@ -2557,6 +2574,7 @@ func _advance_attack(delta: float) -> void:
 				body_art.pause()
 			return
 		dagger_charge_active = false
+		COMBAT_JUICE.play(get_tree().current_scene,global_position,"rapier_thrust",-17.0)
 		_resume_timed_action()
 		# Continue from the authored stab/recovery section after wind-up;
 		# damage, stamina cost and hit count remain the existing heavy values.

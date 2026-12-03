@@ -16,6 +16,13 @@ var live_preview: SubViewportContainer
 var eye_edit_button: Button
 var stats_toggle: Button
 var stats_window: PanelContainer
+var tools_toggle: Button
+var tools_body: VBoxContainer
+var tools_scroll: ScrollContainer
+var tools_heading: Label
+var tool_labels: Dictionary={}
+var tool_buttons: Dictionary={}
+var tool_materials: Label
 const SLOT_NAMES = ["dress", "wings", "helm", "trinket", "charm", "wand", "sword", "companion", "hook"]
 
 func _display_icon(item: Variant) -> Texture2D:
@@ -50,6 +57,7 @@ func _ready() -> void:
 	visible = false
 	_install_live_preview()
 	_install_stats_toggle()
+	_install_tools_menu()
 	visibility_changed.connect(_close_auxiliary_if_hidden)
 	for i in range(SLOT_NAMES.size()):
 		var button: Button = slots.get_node(SLOT_NAMES[i].capitalize()) as Button
@@ -106,6 +114,8 @@ func bind_inventory(value: Node, preview_frames: SpriteFrames = null) -> void:
 	live_preview.call("bind_inventory", value, preview_frames)
 	if not inventory.equipment_changed.is_connected(refresh):
 		inventory.equipment_changed.connect(refresh)
+	if not inventory.contents_changed.is_connected(_refresh_tools):
+		inventory.contents_changed.connect(_refresh_tools)
 	refresh()
 
 func toggle() -> void:
@@ -132,7 +142,7 @@ func refresh() -> void:
 		button.modulate = Color.WHITE
 		if key=="hook":
 			button.modulate=inventory.hook_finish_color()
-			button.tooltip_text="BOUND · "+inventory.hook_finish_name()+" · Click to change finish"
+			button.tooltip_text="BOUND · "+inventory.hook_finish_name()+" · Click to open tools"
 		SLOT_FRAME.bind(button,"PrismaticSlot",Rect2(Vector2(2,2),button.size-Vector2(4,4)),item)
 		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE if item==null else Color.WHITE.lerp(item.quality_color(),0.20),2.0))
 		# Full item details use the HUD's cursor-following tooltip. Prevent a
@@ -169,6 +179,7 @@ func refresh() -> void:
 		lines.append("[color=#998f9f]No bonuses yet[/color]")
 	# Equipped relic names already appear in the visible slots and hover details.
 	summary.text = "\n".join(lines)
+	_refresh_tools()
 
 func _on_slot_input(event: InputEvent,slot: String) -> void:
 	if inventory==null or not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT:
@@ -179,8 +190,8 @@ func _on_slot_input(event: InputEvent,slot: String) -> void:
 	if slot=="hook":
 		if event.ctrl_pressed:
 			equipment_action_failed.emit("MOONROSE HOOK IS PERMANENTLY BOUND")
-		elif not inventory.cycle_hook_finish():
-			equipment_action_failed.emit(inventory.last_add_failure)
+		else:
+			_open_tools(true)
 		(slots.get_node("Hook") as Control).accept_event()
 		return
 	if event.ctrl_pressed:
@@ -309,6 +320,7 @@ func _install_stats_toggle() -> void:
 	heading.text="Character statistics"
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	UI.title(heading)
+	tools_heading=heading
 	header.add_child(heading)
 	var close: Button=Button.new()
 	close.text="×"
@@ -344,10 +356,97 @@ func _close_auxiliary_if_hidden() -> void:
 
 
 func _set_stats_expanded(expanded: bool) -> void:
+	if is_instance_valid(tools_toggle):
+		tools_toggle.set_pressed_no_signal(false)
+		tools_scroll.hide()
+		summary.show()
+		tools_heading.text="Character statistics"
 	stats_window.visible=expanded
 	if expanded:
 		refresh()
 		_place_stats()
+
+func _install_tools_menu() -> void:
+	tools_toggle=Button.new()
+	tools_toggle.name="BoundToolsToggle"
+	tools_toggle.text="Tools"
+	tools_toggle.toggle_mode=true
+	tools_toggle.focus_mode=Control.FOCUS_NONE
+	$Layout/EquipmentHeader.add_child(tools_toggle)
+	tools_toggle.toggled.connect(_open_tools)
+	tools_body=VBoxContainer.new()
+	tools_body.name="BoundToolEquipment"
+	tools_scroll=ScrollContainer.new()
+	tools_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	tools_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	stats_window.get_child(0).add_child(tools_scroll)
+	tools_scroll.add_child(tools_body)
+	tools_body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	tool_materials=Label.new()
+	tools_body.add_child(tool_materials)
+	for key in ["lantern","hook"]:
+		var well:=PanelContainer.new()
+		well.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("1d1720"),Color("786045"),8))
+		tools_body.add_child(well)
+		var column:=VBoxContainer.new()
+		well.add_child(column)
+		var line:=HBoxContainer.new()
+		column.add_child(line)
+		var icon:=TextureRect.new()
+		icon.name="LockedToolIcon"
+		icon.texture=preload("res://assets/ui/reliquary/lantern.png") if key=="lantern" else preload("res://assets/ui/reliquary/rose_hook.png")
+		icon.custom_minimum_size=Vector2(48,48)
+		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		line.add_child(icon)
+		var label:=Label.new()
+		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		line.add_child(label)
+		tool_labels[key]=label
+		var upgrade:=Button.new()
+		upgrade.pressed.connect(_upgrade_tool.bind(key))
+		column.add_child(upgrade)
+		tool_buttons[key]=upgrade
+	var finish:=Button.new()
+	finish.text="Change hook finish"
+	finish.pressed.connect(func():
+		if inventory!=null and not inventory.cycle_hook_finish():
+			equipment_action_failed.emit(inventory.last_add_failure)
+	)
+	tools_body.add_child(finish)
+	tools_scroll.hide()
+
+func _open_tools(expanded: bool) -> void:
+	stats_toggle.set_pressed_no_signal(false)
+	tools_toggle.set_pressed_no_signal(expanded)
+	stats_window.visible=expanded
+	summary.visible=not expanded
+	tools_scroll.visible=expanded
+	tools_heading.text="Bound equipment" if expanded else "Character statistics"
+	if expanded:
+		_refresh_tools()
+		_place_stats()
+
+func _refresh_tools() -> void:
+	if inventory==null or not is_instance_valid(tools_body):
+		return
+	tool_materials.text="Crafting materials: %d iron · %d ash"%[inventory.iron_v340,inventory.ash_v340]
+	(tool_labels["lantern"] as Label).text="LANTERN · BOUND · Rank %d/3\nLight radius: %.0f units"%[inventory.lantern_rank,inventory.lantern_diameter()*0.5]
+	var reach: float=450.0*(1.0+inventory.get_stat_total("hook_range_pct")/100.0)
+	var pull: float=520.0*(1.0+inventory.get_stat_total("hook_pull_pct")/100.0)
+	(tool_labels["hook"] as Label).text="MOONROSE HOOK · BOUND · Rank %d/3\nReach: %.0f · Reel speed: %.0f/s\n%s"%[inventory.hook_rank,reach,pull,inventory.hook_finish_name()]
+	for key in tool_buttons:
+		var button: Button=tool_buttons[key]
+		var cost: Vector2i=inventory.tool_upgrade_cost(key)
+		button.text="Fully upgraded" if cost==Vector2i.ZERO else "Upgrade · %d iron + %d ash"%[cost.x,cost.y]
+		button.disabled=cost==Vector2i.ZERO or inventory.iron_v340<cost.x or inventory.ash_v340<cost.y
+
+func _upgrade_tool(key: String) -> void:
+	if inventory==null or not inventory.upgrade_bound_tool(key):
+		equipment_action_failed.emit("UPGRADE UNAVAILABLE · TOOL UNCHANGED")
+	_refresh_tools()
 
 func _place_stats() -> void:
 	if not is_instance_valid(stats_window) or not stats_window.visible:
@@ -356,8 +455,9 @@ func _place_stats() -> void:
 	var screen: Vector2=get_viewport_rect().size
 	var scale_x: float=maxf(0.01,transform.x.length())
 	var scale_y: float=maxf(0.01,transform.y.length())
-	var button_transform: Transform2D=stats_toggle.get_global_transform_with_canvas()
-	var below: Vector2=button_transform*Vector2(0,stats_toggle.size.y+6.0)
+	var anchor: Button=tools_toggle if is_instance_valid(tools_toggle) and tools_toggle.button_pressed else stats_toggle
+	var button_transform: Transform2D=anchor.get_global_transform_with_canvas()
+	var below: Vector2=button_transform*Vector2(0,anchor.size.y+6.0)
 	var width: float=minf(420.0,(screen.x-20.0)/scale_x)
 	var height: float=minf(540.0,maxf(120.0,screen.y-below.y-12.0)/scale_y)
 	stats_window.custom_minimum_size=Vector2(width,height)
