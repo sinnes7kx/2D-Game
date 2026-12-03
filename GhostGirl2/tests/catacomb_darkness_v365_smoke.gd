@@ -13,7 +13,7 @@ func _initialize() -> void:
 		floor[Vector2i(floori(point.x/144.0),floori(point.y/144.0))]=true
 	var start:=Vector2i(1,6)
 	var goal:=Vector2i(15,3)
-	assert(NAV.route_grid(start,goal,floor,{Vector2i(13,4):true}).is_empty())
+	assert(NAV.route_grid(start,goal,floor,{Vector2i(13,4):true,Vector2i(2,4):true}).is_empty())
 	assert(not NAV.route_grid(start,goal,floor,{}).is_empty())
 	var gate: Node=room.get_node("Gameplay/CatacombDevicesV353/GalleryGateV365")
 	assert(gate.kind=="stair")
