@@ -1,0 +1,101 @@
+extends SceneTree
+
+const VARIANTS := preload("res://scripts/combat/catacomb_enemy_art.gd")
+const WARDENS := preload("res://scripts/combat/warden_art_v352.gd")
+
+class CombatRoom extends Node2D:
+	var bodies: Array[CharacterBody2D] = []
+
+	func track_room_effect(effect: Node2D) -> void:
+		if effect is CharacterBody2D:
+			bodies.append(effect)
+
+func _initialize() -> void:
+	call_deferred("_verify")
+
+func _verify() -> void:
+	for look in VARIANTS.WALK_CADENCE:
+		var directory: String = VARIANTS.ROOT + look + "/"
+		var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(directory + "manifest.json"))
+		for action in VARIANTS.ACTIONS:
+			var texture: Texture2D = VARIANTS.sheet(look, action)
+			assert(texture != null and texture.get_size() == Vector2(2048, 1024))
+			var path: String = directory + action + ".png"
+			assert(FileAccess.get_sha256(path) == manifest["sha256"][action])
+			_verify_distinct_frames(path)
+	for directory in [WARDENS.PIKE_ROOT, WARDENS.BUNDLED_SHIELD_ROOT, WARDENS.BUNDLED_GREATBLADE_ROOT]:
+		var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(directory + "manifest.json"))
+		for atlas_name in ["warden_slash_8.png", "warden_death_8.png"]:
+			var path: String = directory + atlas_name
+			assert(FileAccess.get_sha256(path) == manifest["atlases"][atlas_name]["sha256"])
+			_verify_distinct_frames(path)
+	assert(VARIANTS.phase_frame(0.9, 0.9) == 0)
+	assert(VARIANTS.phase_frame(0.0, 0.9) == 7)
+	assert(VARIANTS.walk_frame("jailer", 0.5) < VARIANTS.walk_frame("bellbound", 0.5))
+	await _verify_death_handoff()
+	print("Six catacomb variants passed eight-frame animation and combat death handoff checks")
+	quit()
+
+func _verify_distinct_frames(path: String) -> void:
+	var image: Image = Image.load_from_file(path)
+	assert(image != null and image.get_size() == Vector2i(2048, 1024))
+	for row in range(4):
+		var seen: Dictionary = {}
+		for frame_index in range(8):
+			var cell: Image = image.get_region(Rect2i(frame_index * 256, row * 256, 256, 256))
+			assert(cell.get_used_rect().has_area())
+			var fingerprint: int = hash(cell.get_data())
+			assert(not seen.has(fingerprint))
+			seen[fingerprint] = true
+
+func _verify_death_handoff() -> void:
+	var room := CombatRoom.new()
+	root.add_child(room)
+	current_scene = room
+	var encounters := [
+		["entry", "Encounter2"], ["watch", "Encounter0"], ["cistern", "Encounter2"],
+		["entry", "Encounter0"], ["entry", "Encounter3"], ["ossuary", "Encounter1"],
+	]
+	for index in range(encounters.size()):
+		var encounter: Array = encounters[index]
+		var scene: PackedScene = load("res://scenes/rooms/catacomb_ashen_%s.tscn" % encounter[0])
+		var source_room := scene.instantiate()
+		var enemy = source_room.get_node("Gameplay/Enemies/" + str(encounter[1]))
+		enemy.get_parent().remove_child(enemy)
+		source_room.free()
+		enemy.position = Vector2(220 + index * 300, 240)
+		room.add_child(enemy)
+		enemy.last_target = Vector2.LEFT
+		enemy.hit(enemy.hp * 2.0)
+		assert(enemy.is_queued_for_deletion() and not enemy.visible)
+		assert(room.bodies.size() == index + 1)
+		var body = room.bodies.back()
+		var expected: Texture2D
+		if index < 3:
+			expected = WARDENS.action_texture("death", [1, 3, 4][index])
+		else:
+			expected = VARIANTS.sheet(["pilgrim", "jailer", "bellbound"][index - 3], "death")
+		assert(expected != null and body.death_atlas_v355 == expected)
+		assert(body.death_facing_v355 == Vector2.LEFT)
+		assert(body.collision_layer == 0 and not body.is_in_group("human_corpse_v351"))
+		var start: Vector2 = body.global_position
+		body.attach_dragger(room)
+		body.pull_hook_v352(start + Vector2(100, 0), 400.0, 0.1)
+		assert(body.dragger == null and body.global_position == start)
+	await create_timer(0.35, false, true).timeout
+	for body in room.bodies:
+		assert(body.death_age_v355 > 0.0 and body.collision_layer == 0)
+	await create_timer(0.65, false, true).timeout
+	var dragger := Node2D.new()
+	room.add_child(dragger)
+	for body in room.bodies:
+		assert(body.death_age_v355 == body.DEATH_DURATION_V355)
+		assert(body.collision_layer == 16 and body.is_in_group("human_corpse_v351"))
+		var start: Vector2 = body.global_position
+		dragger.global_position = start + Vector2(80, 0)
+		body.attach_dragger(dragger)
+		await physics_frame
+		await physics_frame
+		assert(body.global_position.x > start.x and body.moved_v355)
+		body.release_dragger()
+	room.queue_free()

@@ -84,6 +84,8 @@ func _process(delta: float) -> void:
 		_open_immediate()
 
 func _feedback(message: String) -> void:
+	if not is_inside_tree():
+		return
 	var root: Node = get_tree().current_scene
 	var hud: Node = root.get_node_or_null("HUD") if root != null else null
 	if hud != null:

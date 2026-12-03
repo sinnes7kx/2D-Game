@@ -67,6 +67,19 @@ quick_tests=(
   eastern_depths_smoke.gd
 )
 full_tests=(
+  catacomb_darkness_v365_smoke.gd
+  catacomb_enemy_animation_smoke.gd
+  catacomb_light_stealth_v366_smoke.gd
+  catacomb_systems_v354_smoke.gd
+  catacomb_test_portals_v364_smoke.gd
+  damage_header_v356_smoke.gd
+  greatblade_art_v362_smoke.gd
+  ground_weapon_v359_smoke.gd
+  user_portrait_v363_smoke.gd
+  warden_art_v361_smoke.gd
+  warden_inventory_v355_smoke.gd
+  warden_patterns_v360_smoke.gd
+  wearable_glow_v357_smoke.gd
   v174_animation_smoke.gd
   v175_hookfree_mirror_smoke.gd
   v176_polearm_smoke.gd

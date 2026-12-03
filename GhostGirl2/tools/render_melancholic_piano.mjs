@@ -453,19 +453,59 @@ const pieces = [
       ]
     ],
     "soft": 0.77
+  },
+  {
+    file: "the_last_lamplight_piano.wav",
+    title: "The Last Lamplight",
+    bpm: 50,
+    soft: 0.72,
+    sparse: true,
+    // D minor with an open fifth and a brief Dorian lift. Written for the
+    // Ashen Catacombs, with space for footsteps and sluice machinery.
+    chords: [
+      [38, 45, 50, 57], [34, 41, 50, 57], [43, 50, 53, 59],
+      [], [38, 45, 53, 57], [36, 43, 52, 55],
+      [34, 41, 50, 53], [33, 40, 48, 55], [43, 50, 53, 59],
+      [34, 41, 50, 57], [38, 45, 50, 57], [],
+    ],
+    melodies: [
+      [[0.82, 65, 1.55], [2.78, 64, 1.35]],
+      [[1.12, 62, 2.05]],
+      [[0.65, 59, 1.0], [2.38, 62, 1.4]],
+      [[0.56, 57, 1.3]],
+      [[0.77, 65, 1.6], [3.02, 69, 0.8]],
+      [[1.02, 67, 1.9]],
+      [[0.9, 65, 1.4], [2.75, 62, 1.25]],
+      [[1.4, 60, 1.6]],
+      [[1.02, 62, 1.2], [2.98, 59, 1.0]],
+      [[0.68, 57, 1.6]],
+      [[1.18, 53, 1.45], [3.12, 50, 1.7]],
+      [],
+    ],
   }
 ];
 function render(piece){
- const rate=16000,beats=60/piece.bpm,bar=4*beats,N=Math.round(8*bar*rate),dry=new Float64Array(N),tau=2*Math.PI;
+ const rate=16000,beats=60/piece.bpm,bar=4*beats,N=Math.round(piece.chords.length*bar*rate),dry=new Float64Array(N),tau=2*Math.PI;
  let seed=812390;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const notes=[];
- for(let b=0;b<8;b++){const c=piece.chords[b],base=b*bar;
+ for(let b=0;b<piece.chords.length;b++){const c=piece.chords[b],base=b*bar;
    // Low sustained pedal, broken upper voicings, and humanized melody.
-   notes.push([base+.018,c[0],3.1,.23],[base+1.02,c[1],2.65,.145],[base+1.73,c[2],1.9,.12]);
-   if(b%2===0)notes.push([base+2.67,c[3],1.12,.105]);else notes.push([base+2.83,c[2],.85,.075]);
-   for(const [t,p,d] of piece.melodies[b])notes.push([base+t,p,d,.30+(rng()-.5)*.045]);
+   if (piece.sparse) {
+     if (c.length > 0) {
+       notes.push([base + .05, c[0], 3.5, .15]);
+       notes.push([base + 1.55, c[1], 2.1, .10]);
+       if (b % 4 === 2) notes.push([base + 2.88, c[2], 1.2, .075]);
+       if (b % 4 === 0) notes.push([base + 3.38, c[3], .8, .065]);
+     }
+   } else {
+     notes.push([base+.018,c[0],3.1,.23],[base+1.02,c[1],2.65,.145],[base+1.73,c[2],1.9,.12]);
+     if(b%2===0)notes.push([base+2.67,c[3],1.12,.105]);else notes.push([base+2.83,c[2],.85,.075]);
+   }
+   for (const [t,p,d] of piece.melodies[b]) {
+     notes.push([base + t, p, d, (piece.sparse ? .23 : .30) + (rng() - .5) * .045]);
+   }
  }
- for(const [start,midi,hold,vel] of notes){const f=440*2**((midi-69)/12),dur=Math.min(6,hold+2.5),offset=Math.round((start+(rng()-.5)*.012)*rate),phase=rng()*.16;
+ for(const [start,midi,hold,vel] of notes){const f=440*2**((midi-69)/12),dur=Math.min(6,hold+2.5),offset=Math.round((start+(rng()-.5)*(piece.sparse ? .052 : .012))*rate),phase=rng()*.16;
   const partials=[1,.37,.15,.075,.035,.018,.009];let prev=0;
   for(let i=0;i<Math.floor(dur*rate);i++){
    const t=i/rate,release=Math.max(0,t-hold),attack=Math.min(1,t/.016),env=attack*(.25*Math.exp(-t*5.2)+.75*Math.exp(-t*(midi<55?.69:.96)))*Math.exp(-release*2.7);
@@ -481,10 +521,14 @@ function render(piece){
  // Circular reflection tails maintain continuity when the musical loop wraps.
  const taps=[[.071,.11],[.127,.075],[.193,.064],[.283,.047],[.409,.038],[.577,.025],[.811,.018],[1.161,.012]];
  let peak=0;for(let i=0;i<N;i++){let v=dry[i];for(const [d,a] of taps)v+=a*dry[(i+N-Math.round(d*rate))%N];mix[i]=v;peak=Math.max(peak,Math.abs(v))}
- const gain=.66/Math.max(peak,.01),out=new Uint8Array(44+N*2),view=new DataView(out.buffer);
+ const gain=(piece.sparse ? .48 : .66)/Math.max(peak,.01),out=new Uint8Array(44+N*2),view=new DataView(out.buffer);
  const ascii=(o,s)=>{for(let i=0;i<s.length;i++)out[o+i]=s.charCodeAt(i)};
  ascii(0,"RIFF");view.setUint32(4,out.length-8,true);ascii(8,"WAVE");ascii(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);ascii(36,"data");view.setUint32(40,N*2,true);
  let sum=0;for(let i=0;i<N;i++){const val=Math.round(mix[i]*gain*32767);view.setInt16(44+i*2,val,true);sum+=(val/32768)**2;}
  return {out,notes:notes.length,seconds:N/rate,peak:peak*gain,rms:Math.sqrt(sum/N),seam:Math.abs(view.getInt16(44,true)-view.getInt16(out.length-2,true))/32768};
 }
-for (const piece of pieces) { const result=render(piece); fs.writeFileSync('GhostGirl2/assets/audio/'+piece.file, result.out); console.log(piece.title, result.seconds, result.notes, result.peak, result.rms, result.seam); }
+const requested = process.argv[2];
+if (requested && !pieces.some(piece => piece.file === requested)) {
+  throw new Error(`Unknown score filename: ${requested}`);
+}
+for (const piece of pieces.filter(piece => !requested || piece.file === requested)) { const result=render(piece); fs.writeFileSync('GhostGirl2/assets/audio/'+piece.file, result.out); console.log(piece.title, result.seconds, result.notes, result.peak, result.rms, result.seam); }

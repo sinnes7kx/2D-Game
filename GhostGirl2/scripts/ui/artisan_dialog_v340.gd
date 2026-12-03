@@ -4,7 +4,7 @@ const SKIN = preload("res://scripts/gothic_ui_v273.gd")
 var world: Node
 var station: Node2D
 var stock: Node
-var mode: String = ""
+var artisan_mode: String = ""
 var choices: OptionButton
 var balance: Label
 var detail: Label
@@ -72,8 +72,8 @@ func configure(owner_world: Node, target: Node2D, inventory: Node) -> void:
 	world = owner_world
 	station = target
 	stock = inventory
-	mode = str(target.get("action"))
-	title = "Yselle · Fletcher" if mode == "fletcher" else ("Vesper · Relic alchemy" if mode in ["ash_trade", "alchemist", "distill"] else "Edrin · Workshop")
+	artisan_mode = str(target.get("action"))
+	title = "Yselle · Fletcher" if artisan_mode == "fletcher" else ("Vesper · Relic alchemy" if artisan_mode in ["ash_trade", "alchemist", "distill"] else "Edrin · Workshop")
 	notice.text = ""
 	_refresh()
 
@@ -101,12 +101,12 @@ func _refresh() -> void:
 	quoted_rank = -1
 	candidates.clear()
 	choices.clear()
-	choices.visible = mode == "salvage"
+	choices.visible = artisan_mode == "salvage"
 	if not is_instance_valid(stock):
 		confirm.disabled = true
 		return
 	balance.text = "Iron %d    ·    Ash %d    ·    Rainbows %d" % [stock.iron_v340, stock.ash_v340, stock.rainbow_balance]
-	if mode == "salvage":
+	if artisan_mode == "salvage":
 		candidates.assign(stock.call("salvage_candidates_v340"))
 		for i in range(candidates.size()):
 			var item: GhostItemInstance = candidates[i]
@@ -125,12 +125,12 @@ func _preview() -> void:
 	quoted_rank = -1
 	icon_view.texture = null
 	confirm.disabled = true
-	if mode == "ledger":
+	if artisan_mode == "ledger":
 		detail.text = "Iron and ash are stored outside your backpack. Recover materials in the ruins or dismantle unprotected spare weapons."
 		confirm.text = "Read only"
 		return
-	if mode in ["fletcher", "alchemist"]:
-		var recipe: Dictionary = stock.call("artisan_recipe_quote_v340", mode)
+	if artisan_mode in ["fletcher", "alchemist"]:
+		var recipe: Dictionary = stock.call("artisan_recipe_quote_v340", artisan_mode)
 		confirm.text = "Review crafting"
 		var definition: GhostItemData = recipe.get("item") as GhostItemData
 		if definition == null:
@@ -143,17 +143,17 @@ func _preview() -> void:
 			detail.text += "\n" + str(recipe["error"])
 		confirm.disabled = recipe.has("error")
 		return
-	if mode == "distill":
+	if artisan_mode == "distill":
 		detail.text = "Distill four Iron into one Tempering Ash."
 		confirm.text = "Review distillation"
 		confirm.disabled = stock.iron_v340 < 4 or stock.ash_v340 >= 9999
 		return
-	if mode == "ash_trade":
+	if artisan_mode == "ash_trade":
 		detail.text = "Exchange one Rainbow for one Tempering Ash."
 		confirm.text = "Review exchange"
 		confirm.disabled = stock.rainbow_balance < 1 or stock.ash_v340 >= 9999
 		return
-	if mode == "salvage":
+	if artisan_mode == "salvage":
 		confirm.text = "Review salvage"
 		if choices.selected < 0 or choices.selected >= candidates.size():
 			detail.text = "No eligible spare weapons. Equipped, protected and valuable items cannot be salvaged."
@@ -164,7 +164,7 @@ func _preview() -> void:
 		detail.text = "%s\n%s · %.1f damage\nYield: %d Iron, %d Ash\nSalvage permanently destroys this exact weapon." % [quoted.display_name(), quoted.quality.capitalize(), quoted.weapon_damage(), amount.x, amount.y]
 		confirm.disabled = amount == Vector2i.ZERO or stock.iron_v340 + amount.x > 9999 or stock.ash_v340 + amount.y > 9999
 		return
-	var quote: Dictionary = stock.call("material_quote_v340" if mode == "materials" else "forge_quote_v334")
+	var quote: Dictionary = stock.call("material_quote_v340" if artisan_mode == "materials" else "forge_quote_v334")
 	confirm.text = "Review tempering"
 	if quote.has("error"):
 		detail.text = str(quote["error"])
@@ -173,7 +173,7 @@ func _preview() -> void:
 	quoted_rank = int(quote["rank"])
 	icon_view.texture = quoted.definition.icon
 	var price: String
-	if mode == "materials":
+	if artisan_mode == "materials":
 		var amount: Vector2i = quote["cost"]
 		price = "%d Iron + %d Ash" % [amount.x, amount.y]
 	else:
@@ -187,17 +187,17 @@ func _confirm() -> void:
 		return
 	if not armed:
 		armed = true
-		confirm.text = "Confirm " + ("destruction" if mode == "salvage" else "transaction")
+		confirm.text = "Confirm " + ("destruction" if artisan_mode == "salvage" else "transaction")
 		notice.text = "Confirm the exact transaction shown above."
 		return
 	armed = false
 	var success: bool = false
-	match mode:
+	match artisan_mode:
 		"salvage": success = stock.call("salvage_weapon_v340", quoted)
 		"materials": success = stock.call("temper_materials_v340", quoted, quoted_rank)
 		"forge": success = stock.call("temper_equipped_v334", quoted, quoted_rank)
 		"ash_trade": success = stock.call("buy_ash_v340")
-		"fletcher", "alchemist": success = stock.call("craft_artisan_recipe_v340", mode)
+		"fletcher", "alchemist": success = stock.call("craft_artisan_recipe_v340", artisan_mode)
 		"distill": success = stock.call("distill_ash_v340")
 	_refresh()
 	notice.text = "Transaction completed." if success else "Transaction unavailable. Nothing spent or lost."
