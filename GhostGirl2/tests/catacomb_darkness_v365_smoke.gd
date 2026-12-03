@@ -4,7 +4,7 @@ const NAV=preload("res://scripts/world/dungeon_navigation_v354.gd")
 func _initialize() -> void:
 	assert(DARK.is_catacomb("catacomb_ashen_entry"))
 	assert(not DARK.is_catacomb("lanternhaven"))
-	assert(DARK.AMBIENT.r<0.2)
+	assert(DARK.AMBIENT.r>=0.25 and DARK.AMBIENT.r<0.4)
 	var scene: PackedScene=load("res://scenes/rooms/catacomb_ashen_entry.tscn")
 	assert(scene!=null)
 	var room: Node=scene.instantiate()
