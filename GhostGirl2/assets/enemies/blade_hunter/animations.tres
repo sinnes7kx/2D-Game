@@ -16,15 +16,36 @@
 [ext_resource type="Texture2D" uid="uid://cfdd08em1ag40" path="res://assets/enemies/blade_hunter/frame_13.png" id="tex_13"]
 [ext_resource type="Texture2D" uid="uid://diakxdojf26t0" path="res://assets/enemies/blade_hunter/frame_14.png" id="tex_14"]
 [ext_resource type="Texture2D" uid="uid://b8klma7lskicn" path="res://assets/enemies/blade_hunter/frame_15.png" id="tex_15"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_09_10.png" id="inbetween_09_10"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_10_11.png" id="inbetween_10_11"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_12_13.png" id="inbetween_12_13"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_13_14.png" id="inbetween_13_14"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_14_15.png" id="inbetween_14_15"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_00_01.png" id="inbetween_00_01"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_01_02.png" id="inbetween_01_02"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_02_03.png" id="inbetween_02_03"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_03_00.png" id="inbetween_03_00"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_04_05.png" id="inbetween_04_05"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_05_06.png" id="inbetween_05_06"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_06_07.png" id="inbetween_06_07"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_07_04.png" id="inbetween_07_04"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_08_09.png" id="inbetween_08_09"]
+[ext_resource type="Texture2D" path="res://assets/enemies/blade_hunter/inbetween_09_08.png" id="inbetween_09_08"]
 
 [resource]
 animations = [{
 "frames": [{
-"duration": 1.0,
+"duration": 0.5,
 "texture": ExtResource("tex_09")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_09_10")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_10")
+}, {
+"duration": 0.5,
+"texture": ExtResource("inbetween_10_11")
 }, {
 "duration": 1.0,
 "texture": ExtResource("tex_11")
@@ -34,14 +55,23 @@ animations = [{
 "speed": 12.0
 }, {
 "frames": [{
-"duration": 1.0,
+"duration": 0.5,
 "texture": ExtResource("tex_12")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_12_13")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_13")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_13_14")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_14")
+}, {
+"duration": 0.5,
+"texture": ExtResource("inbetween_14_15")
 }, {
 "duration": 1.0,
 "texture": ExtResource("tex_15")
@@ -51,8 +81,11 @@ animations = [{
 "speed": 5.0
 }, {
 "frames": [{
-"duration": 1.0,
+"duration": 0.5,
 "texture": ExtResource("tex_12")
+}, {
+"duration": 0.5,
+"texture": ExtResource("inbetween_12_13")
 }, {
 "duration": 1.0,
 "texture": ExtResource("tex_13")
@@ -62,17 +95,29 @@ animations = [{
 "speed": 7.0
 }, {
 "frames": [{
-"duration": 1.0,
+"duration": 0.5,
 "texture": ExtResource("tex_00")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_00_01")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_01")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_01_02")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_02")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_02_03")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_03")
+}, {
+"duration": 0.5,
+"texture": ExtResource("inbetween_03_00")
 }],
 "loop": 1,
 "name": &"idle",
@@ -87,28 +132,46 @@ animations = [{
 "speed": 1.0
 }, {
 "frames": [{
-"duration": 1.0,
+"duration": 0.5,
 "texture": ExtResource("tex_04")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_04_05")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_05")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_05_06")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_06")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_06_07")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_07")
+}, {
+"duration": 0.5,
+"texture": ExtResource("inbetween_07_04")
 }],
 "loop": 1,
 "name": &"walk",
 "speed": 8.0
 }, {
 "frames": [{
-"duration": 1.0,
+"duration": 0.5,
 "texture": ExtResource("tex_08")
 }, {
-"duration": 1.0,
+"duration": 0.5,
+"texture": ExtResource("inbetween_08_09")
+}, {
+"duration": 0.5,
 "texture": ExtResource("tex_09")
+}, {
+"duration": 0.5,
+"texture": ExtResource("inbetween_09_08")
 }],
 "loop": 1,
 "name": &"windup",

@@ -16,6 +16,12 @@
 - The three illusory walls share their room’s normal mortar and stone colors and masonry grid. A successful discovery starts a positional stone scrape and a 1.05-second fade. Collision and the light shadow clear when the masonry has faded.
 - The six bundled enemy looks use motion-warped in-betweens for walking and selected combat motions. Each eight-pose walking loop can show sixteen poses at the original cadence, roughly 13–22 animation frames per second depending on the enemy. Attack warnings, contact, and recovery retain their gameplay timing. The same six looks now have fifteen poses per direction for hit reactions and falls. The three Wardens also have in-between evasions and defensive poses within the existing raise, active and lowering windows. Corpse interaction still unlocks after the original 0.88-second fall. Optional legacy enemy artwork keeps its existing animation path when no midpoint atlas is available.
 
+## Enemy animation pass across the world
+
+- Catacomb midpoints follow a single silhouette through movement, attacks and reactions. Idle loops now have intermediate poses as well. The original source frames and contact windows are retained.
+- Blade Hunter and Occultist have additional poses in their illustrated clips. Their windup follows the live warning timer. Hush Moth and Gloom Lantern now have eight flight poses.
+- Mourner, Warder, Bell Keeper, Graveguard, Rose Wraith, Moor Warden and the arena bosses use state-driven posing in their existing rigs. The Executioner’s cleaver follows the same transform as its grip. The current death effects for procedural enemies are retained.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
