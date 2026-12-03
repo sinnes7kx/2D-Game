@@ -42,6 +42,14 @@ const STAGGER: int = 4
 const LUNGE: int = 5
 const FEINT: int = 6 # v1.59: visible, non-damaging blade-hunter fake-out
 const CIRCLE: int = 7 # v1.61: deliberate, non-attacking flanking approach
+const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
+const STRIKE_RIBBON_DURATION := 0.19
+const BELL_KEEPER_ART := {
+	"verdigris": preload("res://assets/enemies/world_hunters/verdigris_ringer.png"),
+	"cinder": preload("res://assets/enemies/world_hunters/cinder_carillon.png"),
+}
+@export_enum("standard", "verdigris", "cinder") var bell_keeper_look: String = "standard"
+var strike_ribbon_left: float = 0.0
 const WORLD_HUNTER_ART := {
 	"mourner": preload("res://assets/enemies/world_hunters/mourner.png"),
 	"warder": preload("res://assets/enemies/world_hunters/warder.png"),
@@ -187,6 +195,7 @@ func _physics_process(delta: float) -> void:
 	disturbance_left = maxf(0.0, disturbance_left - delta)
 	fire_alert_left = maxf(0.0, fire_alert_left - delta)
 	attack_visual_hold = maxf(0.0, attack_visual_hold - delta)
+	strike_ribbon_left = maxf(0.0, strike_ribbon_left - delta)
 	stagger_flash = maxf(0.0, stagger_flash - delta)
 	stagger_resistance = maxf(0.0, stagger_resistance - delta)
 	poise_damage = maxf(0.0, poise_damage - 11.0 * delta)
@@ -471,6 +480,7 @@ func _start_warning(offset: Vector2, windup: float) -> void:
 
 
 func _emit_attack_release_cue() -> void:
+	strike_ribbon_left = STRIKE_RIBBON_DURATION
 	# A small, archetype-tinted release spark distinguishes the moment the
 	# warning becomes an actual attack, without adding another hitbox.
 	var root: Node = get_tree().current_scene
@@ -928,7 +938,7 @@ func _draw() -> void:
 	elif catacomb_look != "none" and _draw_catacomb_enemy():
 		pass
 	elif WORLD_HUNTER_ART.has(archetype):
-		_draw_world_hunter(WORLD_HUNTER_ART[archetype])
+		_draw_world_hunter(_world_hunter_atlas())
 	elif archetype=="graveguard":
 		var pose := _legacy_body_pose()
 		var tint: Color = Color("e6c6b7") if stagger_flash>0.0 else Color.WHITE
@@ -988,66 +998,65 @@ func _draw() -> void:
 	if hp < maximum_health:
 		draw_rect(Rect2(-26, -96, 52, 5), Color("1a1217"), true)
 		draw_rect(Rect2(-25, -95, 50.0 * hp / maximum_health, 3), Color("9d6569"), true)
-	if state == RECOVER:
-		# Restrained pale ring conveys the punishable recovery opportunity.
-		draw_arc(Vector2(0, 13), 30.0, 0.0, TAU, 28, Color(0.77, 0.72, 0.62, 0.43), 2.0, true)
+	if state == RECOVER and strike_ribbon_left <= 0.0:
+		ATTACK_RIBBON.wave(self, Vector2(0, 10), 26.0, 8.0, Color("c9b8a1", 0.28))
 		if opening_left > 0.0:
-			# An interrupted crescent above a whiffed hunter communicates
-			# a genuine opening without any additional floating HUD text.
-			var exposure: float = minf(1.0, opening_left / 0.3)
-			for arc_index in range(3):
-				var begin: float = PI * (1.04 + float(arc_index) * 0.32)
-				draw_arc(Vector2(0, -54), 16.0, begin, begin + 0.20, 6, Color(0.98, 0.84, 0.67, 0.56 * exposure), 1.8, true)
+			var exposure := minf(1.0, opening_left / 0.3)
+			ATTACK_RIBBON.warning_sweep(self, Vector2(0, -58), -PI * 0.5, 21.0, 1.04, exposure, Color("eed2a2", 0.48))
 	if is_elite and hp > 0.0:
-		draw_arc(Vector2(0, 11), 40.0, 0.0, TAU, 38, Color(0.84, 0.53, 0.69, 0.45), 2.0, true)
+		ATTACK_RIBBON.wave(self, Vector2(0, 11), 38.0, 7.0, Color("c780a9", 0.33))
+
 	if state == FEINT:
-		# Pale broken arc means a fake, not a hitbox. The later normal red
-		# warning still shows before the actual lunge.
-		var direction_angle: float = last_target.angle()
-		var center: Vector2 = Vector2(0.0, -15.0)
-		for i in range(4):
-			var start_angle: float = direction_angle - 0.65 + float(i) * 0.38
-			draw_arc(center, 28.0, start_angle, start_angle + 0.18, 5, Color(0.66, 0.69, 0.94, 0.46), 1.7, true)
-	if state == WARN:
-		var tell_progress: float = clampf(1.0 - remaining / maxf(0.05, active_warning_duration), 0.0, 1.0)
-		var pulse: float = sin(scene_time * 13.0) * 0.08
-		var warning_color: Color = Color(0.88, 0.44, 0.39, 0.57 + pulse)
-		var sweep: float = acos(0.42) if archetype=="graveguard" else PI if archetype == "warder" else (0.57 if archetype == "bell_keeper" else (0.38 if archetype == "blade_hunter" else 1.1))
-		var angle: float = last_target.angle()
-		if not locked_warden_pattern_v360.is_empty():
-			_draw_warden_warning_v360(tell_progress,warning_color)
-		elif thorn_sentinel and thorn_line:
-			var normal: Vector2=Vector2(-last_target.y,last_target.x)*THORN_LINE_HALF
-			var end: Vector2=last_target*THORN_LINE_REACH
-			draw_colored_polygon(PackedVector2Array([normal,end+normal,end-normal,-normal]),Color(0.52,0.22,0.40,0.10+tell_progress*0.10))
-			draw_line(normal,end+normal,Color("c499d9"),2.0,true)
-			draw_line(-normal,end-normal,Color("c499d9"),2.0,true)
-			draw_line(Vector2.ZERO,end*tell_progress,warning_color,3.0,true)
-		elif thorn_sentinel and thorn_pulse:
-			draw_circle(Vector2.ZERO,THORN_PULSE_RADIUS,Color(0.52,0.22,0.40,0.07+tell_progress*0.06))
-			draw_arc(Vector2.ZERO,THORN_PULSE_RADIUS,0.0,TAU,64,Color("c499d9"),3.0,true)
-			draw_arc(Vector2.ZERO,THORN_PULSE_RADIUS*tell_progress,0.0,TAU,48,warning_color,1.5,true)
-		else:
-			draw_arc(Vector2.ZERO, attack_distance + (24.0 if archetype=="graveguard" else (35.0 if archetype == "warder" else 0.0)), -PI if archetype == "warder" else angle - sweep, PI if archetype == "warder" else angle + sweep, 52, warning_color, 3.0, true)
-		# The thin inner sweep closes as the real windup reaches its release;
-		# a different tint per archetype makes attack timing readable.
-		var tell_color: Color = Color("b7a1ed") if archetype == "occultist" else (Color("efc88f") if archetype == "warder" else Color("edb0a2"))
-		var tell_radius: float = 40.0 if archetype == "occultist" else 29.0
-		draw_arc(Vector2(0, -16), tell_radius, angle - 0.85, angle - 0.85 + tell_progress * 1.7, 20, Color(tell_color.r, tell_color.g, tell_color.b, 0.18 + 0.50 * tell_progress), 1.6, true)
-		if tell_progress > 0.78:
-			var peak: float = (tell_progress - 0.78) / 0.22
-			draw_circle(last_target * (24.0 if archetype == "blade_hunter" else 14.0) + Vector2(0, -24), 2.0 + peak * 2.0, Color(tell_color.r, tell_color.g, tell_color.b, 0.25 + peak * 0.45))
-		if archetype == "bell_keeper":
-			draw_line(Vector2.ZERO, last_target * (attack_distance + 155), Color(0.91, 0.48, 0.40, 0.49), 4.0, true)
-		elif archetype == "occultist":
-			draw_line(Vector2(0, -34), last_target * 310.0, Color(0.72, 0.39, 0.49, 0.70), 3.0, true)
-			draw_circle(Vector2(0, -34), 21.0 + 5.0 * sin(scene_time * 15.0), Color(0.77, 0.48, 0.56, 0.12))
-	elif state == LUNGE:
-		draw_line(-last_target * 20.0, last_target * 57.0, Color(0.92, 0.53, 0.42, 0.53), 5.0, true)
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), 48.0, 0.84, 0.58, Color("a99fd7", 0.47))
+	elif state == WARN:
+		_draw_attack_tell(1.0 - remaining / maxf(active_warning_duration, 0.05))
+	elif strike_ribbon_left > 0.0 and state in [LUNGE, RECOVER]:
+		_draw_attack_ribbon(1.0 - strike_ribbon_left / STRIKE_RIBBON_DURATION)
+
+func _draw_attack_tell(progress: float) -> void:
+	var ink := Color("e6a18a", 0.61)
+	var profile: Dictionary = WARDEN_PATTERNS_V360.profile(locked_warden_pattern_v360)
+	if locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.THRUST:
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, profile["reach"], profile["width"], progress, ink)
+	elif not profile.is_empty():
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), profile["reach"], profile["half"], progress, ink)
+	elif thorn_sentinel and thorn_line:
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, THORN_LINE_REACH, THORN_LINE_HALF, progress, Color("c499d9", 0.62))
+	elif thorn_sentinel and thorn_pulse:
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, 0.0, THORN_PULSE_RADIUS, PI, progress, Color("c499d9", 0.62))
+	elif archetype == "occultist":
+		ATTACK_RIBBON.warning_lane(self, Vector2(0, -30), last_target, 310.0, 14.0, progress, Color("c4a0e5", 0.62))
+	elif archetype in ["bell_keeper", "blade_hunter"]:
+		var reach := move_speed * (4.6 * BELL_LUNGE_DURATION if archetype == "bell_keeper" else 3.4 * BLADE_LUNGE_DURATION)
+		reach += 76.0 if archetype == "bell_keeper" else 63.0
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, reach, 24.0, progress, ink)
+	else:
+		var half := PI if archetype == "warder" else acos(0.42) if archetype == "graveguard" else acos(0.15)
+		var reach := attack_distance + (24.0 if archetype == "graveguard" else 42.0 if archetype == "warder" else 27.0)
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), reach, half, progress, ink)
+
+func _draw_attack_ribbon(progress: float) -> void:
+	if archetype == "occultist" and locked_warden_pattern_v360.is_empty():
+		return
+	var angle := last_target.angle()
+	var at := Vector2(0, -27)
+	var ink := Color("efb992") if archetype in ["bell_keeper", "warder"] else Color("ebc6b2")
+	if locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.PULSE or (thorn_sentinel and thorn_pulse):
+		ATTACK_RIBBON.wave(self, Vector2.ZERO, lerpf(28.0, 130.0, progress), 12.0, Color(ink, (1.0 - progress) * 0.55))
+	elif locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.THRUST or (thorn_sentinel and thorn_line):
+		ATTACK_RIBBON.strike(self, at, angle, 106.0, 0.23, progress, ink)
+	else:
+		var reach := 91.0 if archetype == "bell_keeper" or warden_role_v352 == 3 else 69.0
+		ATTACK_RIBBON.strike(self, at, angle, reach, 0.94, progress, ink)
 
 # Aim at the illustrated body, not the much lower movement/feet collider.
 func spell_aim_point() -> Vector2:
 	return $SpellHurtbox/Body.global_position if has_node("SpellHurtbox/Body") else global_position + Vector2(0, -27)
+
+func _world_hunter_atlas() -> Texture2D:
+	if archetype == "bell_keeper" and BELL_KEEPER_ART.has(bell_keeper_look):
+		return BELL_KEEPER_ART[bell_keeper_look]
+	return WORLD_HUNTER_ART[archetype]
 
 func _draw_world_hunter(atlas: Texture2D) -> void:
 	var pose := _world_hunter_frame()
@@ -1426,20 +1435,3 @@ func _release_warden_pattern_v360(girl: CharacterBody2D) -> void:
 			WARDEN_PATTERNS_V360.BASH: "blunt_swing",
 		}.get(kind, "heavy_swing"))
 		COMBAT_JUICE.play(get_tree().current_scene, global_position, attack_sound, -18.0)
-
-func _draw_warden_warning_v360(progress: float,ink: Color) -> void:
-	var p: Dictionary=WARDEN_PATTERNS_V360.profile(locked_warden_pattern_v360)
-	if p.is_empty():
-		return
-	var radius: float=float(p["reach"])
-	if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.THRUST:
-		var side: Vector2=last_target.orthogonal()*float(p["width"])
-		var end: Vector2=last_target*radius
-		draw_colored_polygon(PackedVector2Array([side,end+side,end-side,-side]),Color(ink.r,ink.g,ink.b,0.12))
-		draw_polyline(PackedVector2Array([side,end+side,end-side,-side]),ink,2.0,true)
-		draw_line(Vector2.ZERO,end*progress,ink,2.0,true)
-	else:
-		var half: float=float(p["half"])
-		var angle: float=last_target.angle()
-		draw_arc(Vector2.ZERO,radius,angle-half,angle+half,48,ink,2.4,true)
-		draw_arc(Vector2.ZERO,radius*progress,angle-half,angle+half,32,Color(ink.r,ink.g,ink.b,0.44),1.2,true)

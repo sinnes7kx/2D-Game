@@ -1,5 +1,6 @@
 @tool
 extends CharacterBody2D
+const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 ## Light introductory enemy: chasing rose-wraith, clickable target for wand spells.
 ## Temporary visual draft, not an aggressive survival mechanic.
 @export var max_health: float = 35.0
@@ -242,9 +243,9 @@ func _draw() -> void:
 	if frost_slow_left>0.0 and impact_flash<=0.0:
 		body=Color(0.58,0.82,1.0,0.72)
 	if windup_left > 0.0:
-		var warning: float = 0.3 + 0.7 * (1.0 - windup_left / 0.52)
-		draw_arc(Vector2(0, -18), 40.0, 0.0, TAU, 32, Color(0.94, 0.39, 0.56, warning), 2.5, true)
-		draw_line(Vector2(0, -18), attack_heading * 45.0 + Vector2(0, -18), Color(1.0, 0.78, 0.86, warning), 2.0)
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, attack_heading.angle(), 66.0, acos(0.20), 1.0 - windup_left / 0.52, Color("f287a7", 0.64))
+	elif recovery_left > 0.60 and stagger_left <= 0.0:
+		ATTACK_RIBBON.strike(self, Vector2(0, -21), attack_heading.angle(), 61.0, 0.82, (0.77 - recovery_left) / 0.17, Color("ef9bb4"))
 	var load_up := 1.0 - smoothstep(0.0, 0.52, windup_left) if windup_left > 0.0 else 0.0
 	var snap := smoothstep(0.54, 0.77, recovery_left) if stagger_left <= 0.0 else 0.0
 	var lean := velocity.x * 0.001 + attack_heading.x * (snap * 0.15 - load_up * 0.10)

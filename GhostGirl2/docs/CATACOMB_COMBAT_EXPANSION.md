@@ -32,6 +32,11 @@
 - Mourner, Warder and Bell Keeper use individual illustrated sheets in their existing placements. Each has distinct standing, walking, windup, strike and recovery poses. The sheet mirrors left and right with a stable facing on vertical movement.
 - This replaces the earlier geometric bodies outside the special Catacomb looks. Enemy behavior, damage, collision and the existing corpse effects are retained.
 
+## Attack tells and the Bell Keeper family
+
+- Hunters, Wardens, arena bosses, moor creatures and Rose Wraith use feathered ground tells for sweeps, lanes and pulses. Weapon arcs appear briefly when the attack releases. The effects use the existing attack directions and profiles and carry no collision.
+- Verdigris Ringer and Cinder Carillon have distinct copper and soot-black bell helms, weapons and illustrated poses. They appear in Glasswater, the Ashen Causeway and Bell Ossuary. Bell Ossuary also gains a Cinder Carillon patrol clear of the main approach.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
