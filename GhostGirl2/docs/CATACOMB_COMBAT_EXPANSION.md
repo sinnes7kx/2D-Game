@@ -14,7 +14,7 @@
 ## Concealed masonry and smoother enemy motion
 
 - The three illusory walls share their room’s normal mortar and stone colors and masonry grid. A successful discovery starts a positional stone scrape and a 1.05-second fade. Collision and the light shadow clear when the masonry has faded.
-- The six bundled enemy looks use motion-warped in-betweens for walking and selected combat motions. Each eight-pose walking loop can show sixteen poses at the original cadence, roughly 13–22 animation frames per second depending on the enemy. Attack warnings, contact, and recovery retain their gameplay timing. Older enemy artwork and death sheets continue to use their existing animation paths.
+- The six bundled enemy looks use motion-warped in-betweens for walking and selected combat motions. Each eight-pose walking loop can show sixteen poses at the original cadence, roughly 13–22 animation frames per second depending on the enemy. Attack warnings, contact, and recovery retain their gameplay timing. The same six looks now have fifteen poses per direction for hit reactions and falls. The three Wardens also have in-between evasions and defensive poses within the existing raise, active and lowering windows. Corpse interaction still unlocks after the original 0.88-second fall. Optional legacy enemy artwork keeps its existing animation path when no midpoint atlas is available.
 
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
