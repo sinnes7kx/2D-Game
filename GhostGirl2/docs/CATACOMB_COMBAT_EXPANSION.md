@@ -1,5 +1,11 @@
 # Catacomb Combat Expansion — active scope
 
+## Local continuation from PR #279
+
+- The bundled shield Warden, Greatblade and Pike have distinct silhouettes. Pilgrim, Jailer and Bellbound appear in the Entry, Weeping Cistern, Warden’s Watch and Hanging Ossuary. Attacks and directional death animations use eight distinct frames. The fallen body becomes available to drag or hook after the final pose.
+- *The Last Lamplight* is a sparse 57.6-second solo piano cue at 50 BPM. The Ashen rooms share one continuous loop. The original motifs for Lanternhaven, the woods and other dungeons retain their own tracks.
+- PR #279’s lantern exposure and barrier shadow behavior remain part of the local build. Gallery traversal and a full visual and listening playthrough remain open.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.

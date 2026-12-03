@@ -42,6 +42,8 @@ const STAGGER: int = 4
 const LUNGE: int = 5
 const FEINT: int = 6 # v1.59: visible, non-damaging blade-hunter fake-out
 const CIRCLE: int = 7 # v1.61: deliberate, non-attacking flanking approach
+const DUNGEON_ART := preload("res://scripts/combat/catacomb_enemy_art.gd")
+@export_enum("none", "pilgrim", "jailer", "bellbound") var catacomb_look: String = "none"
 const WARDEN_ART_V352 = preload("res://scripts/combat/warden_art_v352.gd")
 const WARDEN_TACTICS_V352 = preload("res://scripts/combat/warden_tactics_v352.gd")
 @export_enum("None", "Warden", "Captain", "Greatblade", "Pike") var warden_role_v352: int = 0
@@ -311,7 +313,8 @@ func _physics_process(delta: float) -> void:
 					_:
 						var in_reach: bool = distance < attack_distance + (42.0 if archetype == "warder" else 27.0)
 						var in_arc: bool = archetype == "warder" or (distance > 0.01 and last_target.dot(offset.normalized()) > 0.15)
-						if not strike_done and in_reach and in_arc:
+						var clear_path: bool = catacomb_look == "none" or (_can_see_player(girl) and _visible_point_v351(girl.global_position))
+						if not strike_done and in_reach and in_arc and clear_path:
 							if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
 								return
 							if girl.has_method("register_confirmed_evade"):
@@ -320,6 +323,8 @@ func _physics_process(delta: float) -> void:
 						strike_done = true
 						state = RECOVER
 						remaining = 0.84 if archetype == "mourner" else 1.12
+						if catacomb_look != "none":
+							attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
 		LUNGE:
 			var lunge_speed: float = 4.6 if archetype == "bell_keeper" else 3.4
 			velocity = last_target * move_speed * lunge_speed
@@ -331,6 +336,8 @@ func _physics_process(delta: float) -> void:
 					girl.call("register_confirmed_evade", self, global_position)
 				girl.call("receive_damage", strike_damage, global_position)
 				strike_done = true
+				if catacomb_look != "none":
+					attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
 			if remaining <= 0.0:
 				state = RECOVER
 				warden_slash_recovery_v355 = warden_role_v352 > 0
@@ -458,7 +465,16 @@ func _emit_attack_release_cue() -> void:
 	# A small, archetype-tinted release spark distinguishes the moment the
 	# warning becomes an actual attack, without adding another hitbox.
 	var root: Node = get_tree().current_scene
-	if root == null or get_tree().get_nodes_in_group("combat_feedback_v157").size() >= 18:
+	if root == null:
+		return
+	var release_sound: String = str({
+		"pilgrim": "dagger_swing",
+		"jailer": "blunt_heavy_swing",
+		"bellbound": "surface_metal",
+	}.get(catacomb_look, ""))
+	if not release_sound.is_empty():
+		COMBAT_JUICE.play(root, global_position, release_sound, -19.0)
+	if get_tree().get_nodes_in_group("combat_feedback_v157").size() >= 18:
 		return
 	var fx: Node2D = Node2D.new()
 	fx.set_script(COMBAT_RESPONSE_V157)
@@ -684,7 +700,7 @@ func _update_enemy_animation(force: bool = false) -> void:
 	if warden_role_v352 > 0 and WARDEN_ART_V352.texture(warden_role_v352) != null:
 		illustrated_body.visible = false
 		return
-	var wants_art: bool = archetype in ["blade_hunter", "occultist"]
+	var wants_art: bool = catacomb_look == "none" and archetype in ["blade_hunter", "occultist"]
 	if not wants_art:
 		illustrated_body.visible = false
 		configured_sprite_archetype = ""
@@ -740,7 +756,8 @@ func _begin_enemy_death() -> void:
 		death_flash.set("accent", Color("f7ddd4") if archetype in ["mourner", "warder", "blade_hunter"] else Color("e9dfff"))
 		root.add_child(death_flash)
 		death_flash.global_position = global_position
-	if _human_awareness_enabled_v351() and root != null and root.has_method("track_room_effect"):
+	var animated_corpse := false
+	if (_human_awareness_enabled_v351() or catacomb_look != "none") and root != null and root.has_method("track_room_effect"):
 		var corpse: CharacterBody2D = preload("res://scripts/world/human_corpse_v351.gd").new()
 		if warden_role_v352 > 0:
 			corpse.corpse_art = WARDEN_ART_V352.crop(last_target,warden_role_v352)
@@ -748,8 +765,13 @@ func _begin_enemy_death() -> void:
 			corpse.death_facing_v355 = last_target
 			if corpse.corpse_art==null and _illustrated_enemy():
 				corpse.corpse_art=illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation,illustrated_body.frame)
+		elif catacomb_look != "none":
+			corpse.corpse_art = DUNGEON_ART.crop(catacomb_look, last_target)
+			corpse.death_atlas_v355 = DUNGEON_ART.sheet(catacomb_look, "death")
+			corpse.death_facing_v355 = last_target
 		elif _illustrated_enemy():
 			corpse.corpse_art = illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation, illustrated_body.frame)
+		animated_corpse = corpse.death_atlas_v355 != null
 		root.add_child(corpse)
 		corpse.global_position = global_position
 		root.call("track_room_effect", corpse)
@@ -768,7 +790,8 @@ func _begin_enemy_death() -> void:
 	drop_rng.seed = absi(loot_seed) + 51979 + absi(str(name).hash())
 	if not foundry_guardian_v340 and kingdom_guardian_v350 == 0 and root != null and loot_template != null and root.has_method("spawn_world_loot") and drop_rng.randf() < (0.42 if is_elite else 0.14):
 		root.call("spawn_world_loot", loot_template, loot_seed + drop_rng.randi_range(1, 99999), "random", global_position)
-	if warden_role_v352 > 0 or illustrated_body == null or not (archetype in ["blade_hunter", "occultist"]):
+	if animated_corpse or warden_role_v352 > 0 or illustrated_body == null or not (archetype in ["blade_hunter", "occultist"]):
+		hide()
 		queue_free()
 		return
 	death_in_progress = true
@@ -814,7 +837,11 @@ func _draw() -> void:
 		elif state == RECOVER and warden_slash_recovery_v355:
 			action="guard" if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.BASH else "slash"
 			var duration: float=maxf(0.05,warden_recovery_duration_v360)
-			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/duration,4 if not locked_warden_pattern_v360.is_empty() else 6,7)
+			if not locked_warden_pattern_v360.is_empty() and attack_visual_hold > 0.0:
+				action_frame = WARDEN_ART_V352.phase_frame(1.0 - attack_visual_hold / 0.18, 4, 5)
+			else:
+				var settle: float = minf(0.18, duration * 0.5) if not locked_warden_pattern_v360.is_empty() else 0.0
+				action_frame = WARDEN_ART_V352.phase_frame(1.0 - remaining / maxf(0.05, duration - settle), 6, 7)
 		elif state == WARDEN_TACTICS_V352.EVADE:
 			action = "evade"
 			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.32,0,7)
@@ -835,9 +862,14 @@ func _draw() -> void:
 			if painted != null:
 				atlas = painted
 				region = WARDEN_ART_V352.action_region(last_target,action_frame)
-		draw_texture_rect_region(atlas,Rect2(-65,-124,130,130),region,tint,false,true)
+		# Bundled poses share a foot anchor separate from the optional art packs.
+		var bundled_anchor: bool = atlas.resource_path.begins_with(WARDEN_ART_V352.PIKE_ROOT) or atlas.resource_path.contains("/bundled_")
+		var top: float = -113.0 if bundled_anchor else -124.0
+		draw_texture_rect_region(atlas, Rect2(-65, top, 130, 130), region, tint, false, true)
 		if state==WARDEN_TACTICS_V352.PARRY and warden_defense_age_v352>=0.16 and warden_defense_age_v352<=0.38:
 			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
+	elif catacomb_look != "none" and _draw_catacomb_enemy():
+		pass
 	elif archetype=="graveguard":
 		var lean: float = last_target.x*(5.0 if state==WARN else 1.0)
 		var tint: Color = Color("e6c6b7") if stagger_flash>0.0 else Color.WHITE
@@ -939,6 +971,35 @@ func _draw() -> void:
 # Aim at the illustrated body, not the much lower movement/feet collider.
 func spell_aim_point() -> Vector2:
 	return $SpellHurtbox/Body.global_position if has_node("SpellHurtbox/Body") else global_position + Vector2(0, -27)
+
+func _draw_catacomb_enemy() -> bool:
+	var action: String = "idle"
+	var frame_index: int = posmod(floori(scene_time * 5.0), 8)
+	if state == STAGGER:
+		action = "hit"
+		frame_index = DUNGEON_ART.phase_frame(remaining, 0.32 if archetype == "mourner" else 0.25)
+	elif state == WARN or state == FEINT:
+		action = "windup"
+		frame_index = DUNGEON_ART.phase_frame(remaining, active_warning_duration)
+	elif attack_visual_hold > 0.0 or state == LUNGE:
+		action = "attack"
+		frame_index = DUNGEON_ART.phase_frame(attack_visual_hold, DUNGEON_ART.ATTACK_HOLD) if attack_visual_hold > 0.0 else DUNGEON_ART.phase_frame(remaining, 0.32)
+	elif state == RECOVER:
+		action = "recover"
+		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30}.get(archetype, 0.94)
+		frame_index = DUNGEON_ART.phase_frame(remaining, recovery)
+	elif velocity.length_squared() > 260.0:
+		action = "walk"
+		frame_index = DUNGEON_ART.walk_frame(catacomb_look, scene_time)
+	var texture: Texture2D = DUNGEON_ART.sheet(catacomb_look, action)
+	if texture == null:
+		return false
+	var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
+	if frost_slow_left > 0.0:
+		tint = tint * Color(0.65, 0.81, 1.0)
+	var region: Rect2 = WARDEN_ART_V352.action_region(last_target, frame_index)
+	draw_texture_rect_region(texture, Rect2(-65, -113, 130, 130), region, tint, false, true)
+	return true
 
 func _human_awareness_enabled_v351() -> bool:
 	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper"])
@@ -1243,7 +1304,11 @@ func _release_warden_pattern_v360(girl: CharacterBody2D) -> void:
 		PHYSICAL_FEEL.burst(get_parent(),global_position,"slam",1.1,Vector2.ZERO,loot_seed+attack_pattern_count)
 		COMBAT_JUICE.play(get_tree().current_scene,global_position,"ground_slam",-18.0)
 	else:
-		COMBAT_JUICE.play(get_tree().current_scene,global_position,"heavy_swing",-18.0)
+		var attack_sound: String = str({
+			WARDEN_PATTERNS_V360.THRUST: "polearm_swing",
+			WARDEN_PATTERNS_V360.BASH: "blunt_swing",
+		}.get(kind, "heavy_swing"))
+		COMBAT_JUICE.play(get_tree().current_scene, global_position, attack_sound, -18.0)
 
 func _draw_warden_warning_v360(progress: float,ink: Color) -> void:
 	var p: Dictionary=WARDEN_PATTERNS_V360.profile(locked_warden_pattern_v360)

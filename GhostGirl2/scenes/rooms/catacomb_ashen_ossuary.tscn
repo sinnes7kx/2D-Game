@@ -197,6 +197,7 @@ ceiling_ambush_v353 = true
 [node name="Encounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1224, 504)
 archetype = "bell_keeper"
+catacomb_look = "bellbound"
 maximum_health = 53.0
 notice_range = 275.0
 move_speed = 70.0

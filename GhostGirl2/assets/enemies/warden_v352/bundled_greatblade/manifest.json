@@ -1,0 +1,45 @@
+{
+  "notes": "Four directional base poses per cardinal row. Slash has authored windup, contact and recovery poses with eight distinct frames per direction. Death settles into separately authored grounded poses. Remaining actions derive from the base poses.",
+  "atlases": {
+    "warden_atlas.png": {
+      "sha256": "591d5263ba7a21ae6a837e57117e9227fa220bdaec8fca15e73eda9d11ea130e",
+      "width": 1024,
+      "height": 1024
+    },
+    "warden_slash_8.png": {
+      "sha256": "df2da5face3ef0328d0400e7f98630e7ac64fe7e1396aaba212fdf3dc2be845c",
+      "width": 2048,
+      "height": 1024
+    },
+    "warden_evade_8.png": {
+      "sha256": "2cccff3d3e42ae811bbaebcc33baaf11aaaacb1497bfcfbb1e649612785c14ff",
+      "width": 2048,
+      "height": 1024
+    },
+    "warden_death_8.png": {
+      "sha256": "1f32927aafcdf883510e7b70e2356bc7f790b3867a0611f21026c82a08c7f318",
+      "width": 2048,
+      "height": 1024
+    },
+    "warden_guard_8.png": {
+      "sha256": "04de08c643b179b2600c8a86c29f203925ed2f32abb2d17654eec0a8e9867e71",
+      "width": 2048,
+      "height": 1024
+    },
+    "warden_hit_8.png": {
+      "sha256": "dddcb032b9026e938b6e247aee0de1640a695fc52ced0c87995a34f9545f481b",
+      "width": 2048,
+      "height": 1024
+    },
+    "warden_walk_8.png": {
+      "sha256": "0ec6a85957bc9d69588fe6f53e97c09f1c4f6e5e859dea26da175c6afc47bb9a",
+      "width": 2048,
+      "height": 1024
+    },
+    "warden_idle_8.png": {
+      "sha256": "da5d07073046af7ef8d824ee465fd170616d894646eb26716ec2be7b129b03c3",
+      "width": 2048,
+      "height": 1024
+    }
+  }
+}

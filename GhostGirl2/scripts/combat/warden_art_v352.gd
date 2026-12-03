@@ -3,23 +3,26 @@ extends RefCounted
 ## Optional lossless painted atlas; absence is safe for source-only checkout.
 const ATLAS_PATH = "res://assets/enemies/warden_v352/warden_atlas.png"
 const CELL = 256
-static var cached: Texture2D
-static var attempted: bool = false
 const GREATBLADE_ROOT: String = "res://assets/enemies/warden_v352/greatblade/"
+const PIKE_ROOT: String = "res://assets/enemies/warden_v352/pike/"
+const BUNDLED_SHIELD_ROOT: String = "res://assets/enemies/warden_v352/bundled_shield/"
+const BUNDLED_GREATBLADE_ROOT: String = "res://assets/enemies/warden_v352/bundled_greatblade/"
 static var variant_cache: Dictionary = {}
 
+static func _art_root_for_role(role: int) -> String:
+	if role == 4:
+		return PIKE_ROOT
+	if role == 3:
+		if _variant_texture(GREATBLADE_ROOT + "warden_atlas.png", Vector2(1024, 1024)) != null:
+			return GREATBLADE_ROOT
+		if _variant_texture(BUNDLED_GREATBLADE_ROOT + "warden_atlas.png", Vector2(1024, 1024)) != null:
+			return BUNDLED_GREATBLADE_ROOT
+	if _variant_texture(ATLAS_PATH, Vector2(1024, 1024)) != null:
+		return ACTION_ROOT
+	return BUNDLED_SHIELD_ROOT
+
 static func texture(role: int = 0) -> Texture2D:
-	if role==3:
-		var variant: Texture2D=_variant_texture(GREATBLADE_ROOT+"warden_atlas.png",Vector2(1024,1024))
-		if variant!=null:
-			return variant
-	if not attempted:
-		attempted = true
-		if ResourceLoader.exists(ATLAS_PATH, "Texture2D"):
-			cached = load(ATLAS_PATH) as Texture2D
-		if cached != null and cached.get_size() != Vector2(1024, 1024):
-			cached = null
-	return cached
+	return _variant_texture(_art_root_for_role(role) + "warden_atlas.png", Vector2(1024, 1024))
 
 static func direction_row(facing: Vector2) -> int:
 	if absf(facing.x) > absf(facing.y):
@@ -44,21 +47,19 @@ static func crop(facing: Vector2,role: int=0) -> Texture2D:
 # the safe locomotion/guard fallback for source-only installations.
 const ACTION_ROOT: String = "res://assets/enemies/warden_v352/"
 const ACTION_FILES = {"slash":"warden_slash_8.png","evade":"warden_evade_8.png","death":"warden_death_8.png","guard":"warden_guard_8.png","hit":"warden_hit_8.png","walk":"warden_walk_8.png","idle":"warden_idle_8.png"}
-static var action_cache: Dictionary = {}
-
-static func action_texture(action: String,role: int=0) -> Texture2D:
+static func action_texture(action: String, role: int = 0) -> Texture2D:
 	if not ACTION_FILES.has(action):
 		return null
-	if role==3 and _variant_texture(GREATBLADE_ROOT+"warden_atlas.png",Vector2(1024,1024))!=null:
-		# Never swap to a shield knight mid-attack when a variant sheet is missing.
-		return _variant_texture(GREATBLADE_ROOT+str(ACTION_FILES[action]),Vector2(2048,1024))
-	if not action_cache.has(action):
-		var path: String = ACTION_ROOT + str(ACTION_FILES[action])
-		var atlas: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path,"Texture2D") else null
-		if atlas != null and atlas.get_size() != Vector2(2048,1024):
-			atlas = null
-		action_cache[action] = atlas
-	return action_cache[action] as Texture2D
+	var art_root := _art_root_for_role(role)
+	var filename: String = ACTION_FILES[action]
+	var atlas := _variant_texture(art_root + filename, Vector2(2048, 1024))
+	if atlas == null and action == "death":
+		if art_root == GREATBLADE_ROOT:
+			return _variant_texture(BUNDLED_GREATBLADE_ROOT + filename, Vector2(2048, 1024))
+		if art_root == ACTION_ROOT:
+			var bundled_root := BUNDLED_GREATBLADE_ROOT if role == 3 else BUNDLED_SHIELD_ROOT
+			return _variant_texture(bundled_root + filename, Vector2(2048, 1024))
+	return atlas
 
 static func action_region(facing: Vector2, frame: int) -> Rect2:
 	return Rect2(clampi(frame,0,7)*CELL,direction_row(facing)*CELL,CELL,CELL)
@@ -79,10 +80,10 @@ static func defense_frame(age: float,duration: float) -> int:
 
 static func missing_atlases() -> PackedStringArray:
 	var missing:=PackedStringArray()
-	if texture()==null:
+	if _variant_texture(ATLAS_PATH, Vector2(1024, 1024)) == null:
 		missing.append(ATLAS_PATH)
 	for action in ACTION_FILES:
-		if action_texture(str(action))==null:
+		if _variant_texture(ACTION_ROOT + str(ACTION_FILES[action]), Vector2(2048, 1024)) == null:
 			missing.append(ACTION_ROOT+str(ACTION_FILES[action]))
 	return missing
 

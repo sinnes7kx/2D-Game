@@ -181,7 +181,8 @@ draw_portal_effect = false
 
 [node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(792, 648)
-archetype = "blade_hunter"
+archetype = "mourner"
+catacomb_look = "pilgrim"
 maximum_health = 48.0
 notice_range = 275.0
 move_speed = 70.0
@@ -219,6 +220,7 @@ patrol_offsets_v351 = PackedVector2Array(0,0,288,0)
 [node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(792, 1368)
 archetype = "warder"
+catacomb_look = "jailer"
 maximum_health = 48.0
 notice_range = 275.0
 move_speed = 70.0

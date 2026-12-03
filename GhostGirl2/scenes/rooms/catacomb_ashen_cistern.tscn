@@ -188,6 +188,7 @@ draw_portal_effect = false
 [node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(936, 360)
 archetype = "warder"
+catacomb_look = "jailer"
 maximum_health = 58.0
 notice_range = 275.0
 move_speed = 70.0

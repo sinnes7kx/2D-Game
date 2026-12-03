@@ -6,6 +6,7 @@ const TOWN=preload("res://assets/audio/lanternhaven_home_three_notes.wav")
 const EXPLORATION=preload("res://assets/audio/where_roses_sleep_piano.wav")
 const WOODS=preload("res://assets/audio/a_light_between_trees_piano.wav")
 const DEPTHS=preload("res://assets/audio/unremembered_vows_piano.wav")
+const ASHEN := preload("res://assets/audio/the_last_lamplight_piano.wav")
 const BASE_DB: float=-32.0
 var gain: float=0.0
 var retired: bool=false
@@ -13,16 +14,19 @@ var current_town: bool=false
 var requested_town: bool=false
 var current_track: String="exploration"
 var requested_track: String="exploration"
-var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0,"depths":0.0}
+var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0,"depths":0.0,"ashen":0.0}
 var exploration: AudioStreamWAV
 var town: AudioStreamWAV
 var woods: AudioStreamWAV
 var depths: AudioStreamWAV
+var ashen: AudioStreamWAV
 
 static func is_town(key: String) -> bool:
 	return key=="lanternhaven" or key.begins_with("lanternhaven_")
 
 static func track_for(key: String) -> String:
+	if key.begins_with("catacomb_ashen_"):
+		return "ashen"
 	if key.begins_with("haven_") or key.begins_with("kingdom_") or key.begins_with("catacomb_"):
 		return "depths"
 	if is_town(key):
@@ -51,6 +55,7 @@ func _ready() -> void:
 	town=looped(TOWN)
 	woods=looped(WOODS)
 	depths=looped(DEPTHS)
+	ashen = looped(ASHEN)
 	# The game sets the initial room before this node enters the tree.
 	# Never briefly start the exploration song in Lanternhaven.
 	_switch_track(false)
@@ -71,6 +76,7 @@ func track_stream(key: String) -> AudioStreamWAV:
 		"town": return town
 		"woods": return woods
 		"depths": return depths
+		"ashen": return ashen
 		_: return exploration
 
 func set_room(key: String) -> void:

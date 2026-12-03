@@ -29,7 +29,8 @@ func _ready() -> void:
 	queue_redraw()
 
 func attach_dragger(player: Node2D) -> void:
-	dragger = player
+	if is_in_group("human_corpse_v351"):
+		dragger = player
 
 func release_dragger() -> void:
 	dragger = null
@@ -55,37 +56,39 @@ func _physics_process(delta: float) -> void:
 	if offset.length() > 48.0:
 		direction = offset.normalized()
 		velocity = direction * minf(170.0, (offset.length() - 48.0) / maxf(delta, 0.001))
+		var before := global_position
 		move_and_slide()
-		moved_v355 = true
+		moved_v355 = moved_v355 or not before.is_equal_approx(global_position)
 		_leave_blood_v352()
 		queue_redraw()
 	else:
 		velocity = Vector2.ZERO
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE)
-	draw_ellipse_shadow()
+	var heading := death_facing_v355 if death_atlas_v355 != null and not moved_v355 else direction
+	draw_ellipse_shadow(heading)
 	if death_atlas_v355 != null:
 		var frame: int = WARDEN_ART_V355.phase_frame(death_age_v355/DEATH_DURATION_V355,0,7)
-		# Preserve the final death pose until the body actually moves.
-		var heading: Vector2=direction if moved_v355 else death_facing_v355
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 		draw_texture_rect_region(death_atlas_v355,Rect2(-65,-124,130,130),WARDEN_ART_V355.action_region(heading,frame),Color.WHITE,false,true)
 	elif corpse_art != null:
 		draw_set_transform(Vector2.ZERO, direction.angle() + PI * 0.5, Vector2.ONE)
 		draw_texture_rect(corpse_art, Rect2(-37,-46,74,92), false, Color(0.65,0.60,0.62,1))
 	else:
+		draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE)
 		draw_colored_polygon(PackedVector2Array([Vector2(-39,-11),Vector2(-23,-16),Vector2(7,-14),Vector2(26,-8),Vector2(39,7),Vector2(21,12),Vector2(-12,10),Vector2(-39,12)]), Color("4a414b"))
 		draw_circle(Vector2(30,-3), 9, Color("a2938e"))
 
-func draw_ellipse_shadow() -> void:
-	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2(1.0, 0.4))
+func draw_ellipse_shadow(heading: Vector2) -> void:
+	draw_set_transform(Vector2.ZERO, heading.angle(), Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 44.0, Color(0,0,0,0.32))
 	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE)
 
 # Conceal only at an explicitly authored, accessible recess. Ordinary cover
 # remains a valid way of hiding a body from a particular patrol's sight.
 func try_conceal_v351() -> bool:
+	if not is_in_group("human_corpse_v351"):
+		return false
 	for recess in get_tree().get_nodes_in_group("corpse_recess_v351"):
 		if not is_instance_valid(recess) or recess.is_queued_for_deletion() or bool(recess.get("occupied")):
 			continue
@@ -104,15 +107,16 @@ func try_conceal_v351() -> bool:
 	return false
 
 func pull_hook_v352(point: Vector2, speed: float, delta: float) -> void:
-	if not is_inside_tree() or is_queued_for_deletion() or is_instance_valid(dragger):
+	if not is_in_group("human_corpse_v351") or is_queued_for_deletion() or is_instance_valid(dragger):
 		return
 	var offset: Vector2 = point - global_position
 	if offset.length() <= 82.0:
 		return
 	direction = offset.normalized()
 	var motion: Vector2 = direction * minf(offset.length() - 82.0, speed * 0.62 * delta)
+	var before := global_position
 	var impact: KinematicCollision2D = move_and_collide(motion)
-	moved_v355 = true
+	moved_v355 = moved_v355 or not before.is_equal_approx(global_position)
 	if impact != null:
 		preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,140.0,0.65)
 	_leave_blood_v352()

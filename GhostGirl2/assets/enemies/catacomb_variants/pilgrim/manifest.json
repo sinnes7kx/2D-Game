@@ -1,0 +1,18 @@
+{
+  "columns": 8,
+  "direction_rows": [
+    "down",
+    "right",
+    "up",
+    "left"
+  ],
+  "sha256": {
+    "idle": "c3caad0e09a9ea646037e80f06ce20d04d065a6a56bf32885c120dc12bdf805c",
+    "walk": "32ac183fb75a1912c776db28d8f4f432f004ea84f3ada5bc94a30261a46e2180",
+    "windup": "6b28f3d1e769b851ebdfbe3b13110b45dd6c70f179ceed7967dec4e08703d938",
+    "attack": "2182d9d6536a8dbee56eccb060f7b4f9b7e9dc40976003fc531bf87b3a2545f7",
+    "recover": "51bbb55a400d0cc3b673a1228d31e4b5b14a6a13dad69953bb87d29f6f4461de",
+    "hit": "3cf57a06271cf8d229661093cd5316fbafb980070ab7961c601d12fc6414531f",
+    "death": "6f627adc6dbf6e4e5d061c916b78ded27e43a5bc8d365b9d7f6e91d7a6dc1e2e"
+  }
+}

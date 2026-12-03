@@ -105,6 +105,14 @@ func _verify() -> void:
 	continuous.call("set_room","ironroot_catacombs")
 	continuous.call("_process",1.0)
 	assert(continuous.get("current_track")=="depths" and is_equal_approx(continuous.stream.get_length(),32.0))
+	continuous.call("set_room","catacomb_ashen_entry")
+	continuous.call("_process",1.0)
+	var ashen_stream := continuous.stream as AudioStreamWAV
+	assert(continuous.get("current_track") == "ashen" and is_equal_approx(ashen_stream.get_length(), 57.6))
+	assert(ashen_stream.loop_mode == AudioStreamWAV.LOOP_FORWARD)
+	continuous.call("set_room","catacomb_ashen_watch")
+	continuous.call("_process",1.0)
+	assert(continuous.stream == ashen_stream and continuous.get("current_track") == "ashen")
 	continuous.call("set_room","lanternhaven")
 	continuous.call("_process",1.0)
 	assert(continuous.get("current_track")=="town")
@@ -231,7 +239,8 @@ func _verify() -> void:
 	var near: ShaderMaterial=atmosphere.get("near_mist").material as ShaderMaterial
 	var far: ShaderMaterial=atmosphere.get("far_mist").material as ShaderMaterial
 	assert(is_equal_approx(float(near.get_shader_parameter("clear_strength")),0.72))
-	assert(is_zero_approx(float(far.get_shader_parameter("clear_strength"))))
+	var far_clear: Variant = far.get_shader_parameter("clear_strength")
+	assert(far_clear == null or is_zero_approx(float(far_clear)))
 	player.position=Vector2(96,112)
 	atmosphere.call("_update_readability")
 	assert(near.get_shader_parameter("clear_center")==player.global_position)

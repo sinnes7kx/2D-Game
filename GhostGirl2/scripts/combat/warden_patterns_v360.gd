@@ -7,7 +7,7 @@ const BASH: String="bash"
 
 static func choose(role: int,index: int,hp: float,maximum: float,guardian: bool) -> String:
 	if guardian:
-		var cycle: Array[String]=[SWEEP,THRUST,BASH] if maximum<=0.0 or hp>maximum*0.5 else [SWEEP,PULSE,THRUST,BASH]
+		var cycle: Array=[SWEEP,THRUST,BASH] if maximum<=0.0 or hp>maximum*0.5 else [SWEEP,PULSE,THRUST,BASH]
 		return cycle[posmod(index-1,cycle.size())]
 	if role==3:
 		return SWEEP
