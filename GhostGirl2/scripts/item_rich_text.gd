@@ -217,6 +217,10 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	if slot != "sword":
 		var category_line: String = "UNIQUE JEWEL" if unique_socketable else escape(category.to_upper())
 		out.append(_hover_center("[font_size=14][color=%s]%s[/color][/font_size]" % [GOLD if unique_socketable else MUTED,category_line],hover_layout))
+	if preload("res://scripts/equipment_set_bonuses.gd").qualifies(item):
+		out.append(_hover_center("[color=#9bcfb4][b]Vigil of the Forgotten[/b][/color]",hover_layout))
+		for line in preload("res://scripts/equipment_set_bonuses.gd").description().split("\n"):
+			out.append(_hover_center("[font_size=13][color=#9bcfb4]%s[/color][/font_size]"%escape(line),hover_layout))
 	var ability: String = SKILLS.label(item)
 	var elemental: Dictionary=preload("res://scripts/combat/unique_elements.gd").tooltip_profile(item)
 	var affliction: Dictionary=preload("res://scripts/combat/afflictions_v331.gd").profile(item)

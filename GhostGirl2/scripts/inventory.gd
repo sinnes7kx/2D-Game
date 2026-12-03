@@ -9,6 +9,98 @@ const CODEX = preload("res://scripts/codex_discoveries.gd")
 var codex_discoveries: Array = []
 var rainbow_balance: int = 0
 var archery_best_streak: int=0
+signal progression_changed
+const PROGRESSION=preload("res://scripts/character_progression.gd")
+const SET_BONUSES=preload("res://scripts/equipment_set_bonuses.gd")
+const CONDENSED_SAPPHIRE: GhostItemData=preload("res://items/condensed_moon_sapphire.tres")
+var character_xp: int=0
+var skill_ranks: Dictionary={}
+
+func character_level() -> int:
+	return PROGRESSION.level(character_xp)
+
+func gain_character_xp(amount: int) -> bool:
+	if amount<=0 or palette_lab_active or not save_block_reason.is_empty():
+		return false
+	var before: int=character_xp
+	character_xp=mini(PROGRESSION.threshold(PROGRESSION.MAX_LEVEL),before+mini(amount,100))
+	if character_xp==before:
+		return false
+	if not save_game():
+		character_xp=before
+		return false
+	progression_changed.emit()
+	return true
+
+func learn_skill_node(key: String) -> bool:
+	if palette_lab_active or not PROGRESSION.can_learn(key,character_xp,skill_ranks):
+		return false
+	var old: Dictionary=skill_ranks.duplicate()
+	skill_ranks[key]=int(skill_ranks.get(key,0))+1
+	if not save_game():
+		skill_ranks=old
+		return false
+	progression_changed.emit()
+	equipment_changed.emit()
+	return true
+
+func equipped_set_count() -> int:
+	var count: int=0
+	for slot in equipment.keys():
+		if SET_BONUSES.qualifies(get_equipped(str(slot))):
+			count+=1
+	return count
+
+func crucible_eligible(item: GhostItemInstance) -> bool:
+	if item==null or item.definition==null or item.definition.item_id!="moon_gem" or item.definition.unique or item.quality!="normal":
+		return false
+	var index: int=contents.find(item)
+	return is_backpack_index(index) and not item.collector_locked and not item.collector_favorite and item.exhibition_slot<0 and not item.ethereal and not item.rainbow_skin and not item.has_chrome() and item.special_effect_v303==0 and item.socketed.is_empty() and item.saved_cosmetic_looks.is_empty()
+
+func crucible_candidates() -> Array[GhostItemInstance]:
+	var result: Array[GhostItemInstance]=[]
+	for item in contents:
+		if crucible_eligible(item):
+			result.append(item)
+	return result
+
+# One explicit recipe, one atomic ownership commit. No random rare crafting.
+func transmute_sapphires(selected: Array[GhostItemInstance]) -> GhostItemInstance:
+	last_add_failure=""
+	if palette_lab_active or not save_block_reason.is_empty() or selected.size()!=3:
+		last_add_failure="TRANSMUTATION UNAVAILABLE"
+		return null
+	var indices: Array[int]=[]
+	for item in selected:
+		if not crucible_eligible(item) or indices.has(contents.find(item)):
+			last_add_failure="SELECT THREE DISTINCT UNPROTECTED MOON SAPPHIRES"
+			return null
+		indices.append(contents.find(item))
+	var previous_contents: Array[GhostItemInstance]=contents.duplicate()
+	var previous_positions: Array[Vector2i]=grid_positions.duplicate()
+	var previous_equipment: Dictionary=equipment.duplicate()
+	var previous_codex: Array=codex_discoveries.duplicate(true)
+	indices.sort()
+	indices.reverse()
+	for index in indices:
+		_remove_item_at(index)
+	var output: GhostItemInstance=GhostItemGenerator.create(CONDENSED_SAPPHIRE,absi(hash(str(selected[0].item_seed)+":"+str(selected[1].item_seed)+":"+str(selected[2].item_seed))),"normal")
+	output.origin_room="crafted_mourning_crucible"
+	var pos: Vector2i=_first_open(output)
+	if pos.x>=0:
+		contents.append(output)
+		grid_positions.append(pos)
+		CODEX.add_find(codex_discoveries,output)
+		if save_game():
+			contents_changed.emit()
+			equipment_changed.emit()
+			return output
+	contents=previous_contents
+	grid_positions=previous_positions
+	equipment=previous_equipment
+	codex_discoveries=previous_codex
+	last_add_failure="SAVE OR SPACE UNAVAILABLE · INGREDIENTS UNCHANGED"
+	return null
 
 func record_archery_best(value: int) -> bool:
 	if value<=archery_best_streak or value>1000000:
@@ -1043,11 +1135,11 @@ func _remove_item_at(index: int) -> void:
 		equipment[slot] = -1 if old == index else (old - 1 if old > index else old)
 
 func get_stat_total(stat: String) -> float:
-	var total: float = 0.0
+	var total: float = PROGRESSION.bonus(stat,skill_ranks)+SET_BONUSES.bonus(stat,equipped_set_count())
 	if stat=="hook_range_pct":
-		total=10.0*hook_rank
+		total+=10.0*hook_rank
 	elif stat=="hook_pull_pct":
-		total=8.0*hook_rank
+		total+=8.0*hook_rank
 	for slot in equipment.keys():
 		var item: GhostItemInstance = get_equipped(str(slot))
 		if item != null:
@@ -1236,6 +1328,8 @@ func _build_save_data() -> Dictionary:
 	data["bound_lantern_rank"]=lantern_rank
 	data["bound_hook_rank"]=hook_rank
 	data["archery_best_streak"]=archery_best_streak
+	data["character_xp"]=character_xp
+	data["skill_ranks"]=skill_ranks.duplicate()
 	data["iron_v340"] = iron_v340
 	data["ash_v340"] = ash_v340
 	if ground_initialized:
@@ -1393,6 +1487,8 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	lantern_rank=clampi(int(data.get("bound_lantern_rank",0)),0,TOOL_MAX_RANK)
 	hook_rank=clampi(int(data.get("bound_hook_rank",0)),0,TOOL_MAX_RANK)
 	archery_best_streak=clampi(int(data.get("archery_best_streak",0)),0,1000000)
+	character_xp=clampi(int(data.get("character_xp",0)),0,PROGRESSION.threshold(PROGRESSION.MAX_LEVEL))
+	skill_ranks=PROGRESSION.restore_ranks(data.get("skill_ranks",{}),character_xp)
 	ground_initialized=data.has("ground_drops")
 	ground_drops.clear()
 	for record in data.get("ground_drops",[]):

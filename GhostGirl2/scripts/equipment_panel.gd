@@ -189,6 +189,7 @@ func refresh() -> void:
 			totals.append("%+.1f%% %s" % [value, GhostPaletteLibrary.stat_label(str(stat))])
 	summary.bbcode_enabled = true
 	var lines: Array[String] = ["[font_size=15][color=#e6c59b]CHARACTER BONUSES[/color][/font_size]"]
+	lines.append("Level %d · Vigil set %d/4"%[inventory.character_level(),mini(4,inventory.equipped_set_count())])
 	var actor: Node=get_tree().get_first_node_in_group("ghost_girl_player")
 	if is_instance_valid(actor) and actor.has_method("maximum_health"):
 		lines.append("Maximum health: %d"%roundi(float(actor.call("maximum_health"))))

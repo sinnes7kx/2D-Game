@@ -1565,6 +1565,18 @@ func cast_relic_area_v288(kind: String,relic_owner: GhostItemInstance,target_pos
 		"roses": return cast_grasping_roses(target_position,relic_owner)
 	return false
 
+# Only actual enemy death paths call this. Arena and debug sessions do not
+# mint permanent character progress.
+func record_character_defeat(enemy: Node,elite: bool=false) -> void:
+	if not is_instance_valid(enemy) or enemy.has_meta("character_xp_recorded") or not is_instance_valid(room_view) or not room_view.is_ancestor_of(enemy) or room=="colosseum":
+		return
+	enemy.set_meta("character_xp_recorded",true)
+	var before: int=inventory.character_level()
+	var amount: int=preload("res://scripts/character_progression.gd").defeat_xp(elite)
+	if inventory.gain_character_xp(amount) and inventory.character_level()>before:
+		preload("res://scripts/ui/level_up_effect.gd").play_on(player)
+		ui.show_pickup("LEVEL %d · 1 NEW PATH POINT"%inventory.character_level(),Color("d9c0eb"))
+
 func grant_enemy_loot(data: GhostItemData, seed_value: int, quality_choice: String, point: Vector2=Vector2.INF) -> void:
 	if data==null:
 		return
