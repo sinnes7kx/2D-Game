@@ -1,4 +1,5 @@
 """Generate pose midpoints from bundled atlases. Requires OpenCV and NumPy."""
+import argparse
 from pathlib import Path
 
 import cv2
@@ -47,13 +48,21 @@ def render(path, loop, flow):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reactions-only", action="store_true", help="Render new defensive, hit and death poses only.")
+    args = parser.parse_args()
     cv2.setNumThreads(1)
     flow = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    warden_actions = ("guard", "evade", "hit", "death")
+    variant_actions = ("hit", "death")
+    if not args.reactions_only:
+        warden_actions += ("walk", "slash")
+        variant_actions += ("walk", "windup", "attack", "recover")
     for name in ("bundled_shield", "bundled_greatblade", "pike"):
-        for action in ("walk", "slash"):
+        for action in warden_actions:
             render(ROOT / "warden_v352" / name / f"warden_{action}_8.png", action == "walk", flow)
     for name in ("pilgrim", "jailer", "bellbound"):
-        for action in ("walk", "windup", "attack", "recover"):
+        for action in variant_actions:
             render(ROOT / "catacomb_variants" / name / f"{action}.png", action == "walk", flow)
 
 

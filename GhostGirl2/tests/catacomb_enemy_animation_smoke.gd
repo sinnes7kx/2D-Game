@@ -23,7 +23,7 @@ func _verify() -> void:
 			var path: String = directory + action + ".png"
 			assert(FileAccess.get_sha256(path) == manifest["sha256"][action])
 			_verify_distinct_frames(path)
-			if action in ["walk", "windup", "attack", "recover"]:
+			if action != "idle":
 				_verify_midpoints(texture, action == "walk")
 	for directory in [WARDENS.PIKE_ROOT, WARDENS.BUNDLED_SHIELD_ROOT, WARDENS.BUNDLED_GREATBLADE_ROOT]:
 		var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(directory + "manifest.json"))
@@ -31,15 +31,20 @@ func _verify() -> void:
 			var path: String = directory + atlas_name
 			assert(FileAccess.get_sha256(path) == manifest["atlases"][atlas_name]["sha256"])
 			_verify_distinct_frames(path)
-		for action in ["warden_walk_8.png", "warden_slash_8.png"]:
-			_verify_midpoints(load(directory + action), action == "warden_walk_8.png")
+		for action in ["walk", "slash", "guard", "evade", "hit", "death"]:
+			_verify_midpoints(load(directory + WARDENS.ACTION_FILES[action]), action == "walk")
 	assert(is_equal_approx(WARDENS.phase_position(0.125, 0, 3), 0.5))
 	assert(is_equal_approx(WARDENS.phase_position(0.99, 0, 3), 3.0))
+	assert(is_equal_approx(WARDENS.defense_position(0.05, 1.0), 0.5))
+	assert(is_equal_approx(WARDENS.defense_position(0.29, 1.0), 2.0))
+	assert(is_equal_approx(WARDENS.defense_position(0.30, 1.0), 3.0))
+	assert(is_equal_approx(WARDENS.defense_position(0.77, 1.0), 5.0))
+	assert(is_equal_approx(WARDENS.defense_position(0.78, 1.0), 6.0))
 	assert(VARIANTS.phase_frame(0.9, 0.9) == 0)
 	assert(VARIANTS.phase_frame(0.0, 0.9) == 7)
 	assert(VARIANTS.walk_frame("jailer", 0.5) < VARIANTS.walk_frame("bellbound", 0.5))
 	await _verify_death_handoff()
-	print("Six catacomb variants passed eight-frame animation and combat death handoff checks")
+	print("Six catacomb variants passed directional keyframes, in-between poses and combat death handoff checks")
 	quit()
 
 func _verify_distinct_frames(path: String) -> void:
@@ -57,17 +62,17 @@ func _verify_distinct_frames(path: String) -> void:
 func _verify_midpoints(source: Texture2D, loop: bool) -> void:
 	var midpoint := WARDENS.midpoint_texture(source)
 	assert(midpoint != null and midpoint.get_size() == source.get_size())
+	assert(WARDENS.texture_at_position(source, 0.25) == source)
+	assert(WARDENS.texture_at_position(source, 0.75) == midpoint)
 	var generated: Image = Image.load_from_file(midpoint.resource_path)
 	var original: Image = Image.load_from_file(source.resource_path)
 	for row in range(4):
-		var distinct: int = 0
-		for index in range(8 if loop else 7):
+		var midpoint_count: int = 8 if loop else 7
+		for index in range(midpoint_count):
 			var region := Rect2i(index * 256, row * 256, 256, 256)
 			var frame := generated.get_region(region)
 			assert(frame.get_used_rect().has_area())
-			if frame.get_data() != original.get_region(region).get_data():
-				distinct += 1
-		assert(distinct >= 6)
+			assert(frame.get_data() != original.get_region(region).get_data())
 
 
 func _verify_death_handoff() -> void:

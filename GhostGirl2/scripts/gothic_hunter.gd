@@ -847,7 +847,7 @@ func _draw() -> void:
 			action_frame = WARDEN_ART_V352.phase_position(1.0-remaining/0.32,0,7)
 		elif state in [WARDEN_TACTICS_V352.GUARD,WARDEN_TACTICS_V352.PARRY]:
 			action = "guard"
-			action_frame=WARDEN_ART_V352.defense_frame(warden_defense_age_v352,0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70)
+			action_frame=WARDEN_ART_V352.defense_position(warden_defense_age_v352,0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70)
 		elif state == STAGGER:
 			action = "hit"
 			action_frame=WARDEN_ART_V352.phase_position(1.0-remaining/maxf(0.05,warden_stagger_duration_v361),0,7)
@@ -865,7 +865,7 @@ func _draw() -> void:
 		# Bundled poses share a foot anchor separate from the optional art packs.
 		var bundled_anchor: bool = atlas.resource_path.begins_with(WARDEN_ART_V352.PIKE_ROOT) or atlas.resource_path.contains("/bundled_")
 		var top: float = -113.0 if bundled_anchor else -124.0
-		draw_texture_rect_region(_interpolated_enemy_atlas(atlas, action_frame), Rect2(-65, top, 130, 130), region, tint, false, true)
+		draw_texture_rect_region(WARDEN_ART_V352.texture_at_position(atlas, action_frame), Rect2(-65, top, 130, 130), region, tint, false, true)
 		if state==WARDEN_TACTICS_V352.PARRY and warden_defense_age_v352>=0.16 and warden_defense_age_v352<=0.38:
 			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
 	elif catacomb_look != "none" and _draw_catacomb_enemy():
@@ -972,19 +972,13 @@ func _draw() -> void:
 func spell_aim_point() -> Vector2:
 	return $SpellHurtbox/Body.global_position if has_node("SpellHurtbox/Body") else global_position + Vector2(0, -27)
 
-func _interpolated_enemy_atlas(atlas: Texture2D, frame: float) -> Texture2D:
-	if fposmod(frame, 1.0) >= 0.5:
-		var midpoint := WARDEN_ART_V352.midpoint_texture(atlas)
-		if midpoint != null:
-			return midpoint
-	return atlas
-
 func _draw_catacomb_enemy() -> bool:
 	var action: String = "idle"
 	var frame_index: float = posmod(floori(scene_time * 5.0), 8)
 	if state == STAGGER:
 		action = "hit"
-		frame_index = DUNGEON_ART.phase_frame(remaining, 0.32 if archetype == "mourner" else 0.25)
+		var hit_duration: float = 0.32 if archetype == "mourner" else 0.25
+		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / hit_duration, 0, 7)
 	elif state == WARN or state == FEINT:
 		action = "windup"
 		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / maxf(active_warning_duration, 0.01), 0, 7)
@@ -1005,7 +999,7 @@ func _draw_catacomb_enemy() -> bool:
 	if frost_slow_left > 0.0:
 		tint = tint * Color(0.65, 0.81, 1.0)
 	var region: Rect2 = WARDEN_ART_V352.action_region(last_target, floori(frame_index))
-	draw_texture_rect_region(_interpolated_enemy_atlas(texture, frame_index), Rect2(-65, -113, 130, 130), region, tint, false, true)
+	draw_texture_rect_region(WARDEN_ART_V352.texture_at_position(texture, frame_index), Rect2(-65, -113, 130, 130), region, tint, false, true)
 	return true
 
 func _human_awareness_enabled_v351() -> bool:
