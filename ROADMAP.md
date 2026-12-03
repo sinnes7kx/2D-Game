@@ -1616,3 +1616,7 @@ Use metrics to improve joy and trust, not to manipulate rarity odds or trigger c
 - Integrated review follow-up: corrected explicit footwork tangent convention, retained pike close retreat, added reconstructed-room real-physics enemy fixture and a standalone two-stratum stair/bridge collision lab with engine smoke. Lab uses real layer masks but is not yet attached to normal game; no engine executable available. Production height-aware combat and traversal remain pending, no new dungeon expansion. See `GhostGirl2/docs/INTEGRATED_CATACOMB_REVIEW.md`.
 
 - Main advanced during integration: #289, #290 and #291 are confirmed merged into main. Integrate the remaining #292 movement and height pilot on the new main snapshot, preserving all three merged source trees. #292 remains open at verification.
+
+
+### Compact bound equipment and admin overflow (owner correction; runtime pending)
+- Free rank upgrades without iron/ash, inline permanent lantern opposite hook with separate bound frames, relocate wand without removing it, compact always-visible tool stats and larger 1.85 default preview. Admin debug spawns overflow onto actual room ground using session-only records and exact in-memory instances; preserve no-real-save guard. Existing ranks, item ownership, artisan recipes and unrelated UI intact. No refund of historical materials (no transaction receipts). Existing tests extended, engine/F5 pending. See `GhostGirl2/docs/BOUND_TOOLS_COMPACT_ADMIN_OVERFLOW.md`.

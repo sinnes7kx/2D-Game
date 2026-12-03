@@ -16,18 +16,19 @@ func _verify() -> void:
     assert(bag.has_item("permanent_moonrose_hook") and bag.contents.is_empty())
     assert(not bag.unequip("hook") and not bag.can_drop(-1) and not bag.can_destroy(-1))
     assert(bag.generate_find(INVENTORY.PERMANENT_HOOK,1)==null)
-    bag.iron_v340=20
-    bag.ash_v340=20
+    bag.iron_v340=0
+    bag.ash_v340=0
     assert(is_equal_approx(bag.lantern_diameter(),600.0))
     bag.writable=false
     assert(not bag.upgrade_bound_tool("lantern"))
-    assert(bag.lantern_rank==0 and bag.iron_v340==20 and bag.ash_v340==20)
+    assert(bag.lantern_rank==0 and bag.iron_v340==0 and bag.ash_v340==0)
     bag.writable=true
     assert(bag.upgrade_bound_tool("lantern") and bag.upgrade_bound_tool("hook"))
     assert(is_equal_approx(bag.lantern_diameter(),690.0))
     assert(is_equal_approx(bag.get_stat_total("hook_range_pct"),10.0))
-    assert(bag.iron_v340==17 and bag.ash_v340==17)
+    assert(bag.iron_v340==0 and bag.ash_v340==0)
     assert(not bag.upgrade_bound_tool("unknown"))
+    assert(bag.can_upgrade_bound_tool("lantern"))
     bag.writable=false
     assert(not bag.select_hook_finish(2) and bag.hook_finish==0)
     bag.writable=true

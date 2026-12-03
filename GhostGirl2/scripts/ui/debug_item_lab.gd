@@ -62,7 +62,7 @@ func _ready() -> void:
 	box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	warning=Label.new()
-	warning.text="TEST ONLY · Spawning disables saving for this session. Relaunch to restore the last save; unsaved progress is lost."
+	warning.text="TEST ONLY · Overflow drops at your feet. Saving is disabled for this session; relaunch to restore the last save."
 	warning.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	warning.add_theme_color_override("font_color",Color("e5bd91"))
 	box.add_child(warning)
@@ -316,25 +316,36 @@ func _spawn() -> void:
 		return
 	var first: GhostItemInstance=_ensure_sample()
 	var made: int=0
+	var dropped: int=0
 	var first_spawned: GhostItemInstance
+	var world: Node=get_tree().current_scene
 	for i in range(int(count_field.value)):
-		var item: GhostItemInstance=inventory.spawn_palette_test_item(definition,quality.get_item_text(quality.selected).to_lower(),false,first.item_seed if i==0 and first!=null else 0,first.cosmetic_uid if i==0 and first!=null else "")
+		var seed_value: int=first.item_seed if i==0 and first!=null else 0
+		var uid: String=first.cosmetic_uid if i==0 and first!=null else ""
+		var item: GhostItemInstance
+		if is_instance_valid(world) and world.has_method("spawn_admin_test_item"):
+			item=world.call("spawn_admin_test_item",definition,quality.get_item_text(quality.selected).to_lower(),seed_value,uid,code,tier)
+		else:
+			item=inventory.spawn_palette_test_item(definition,quality.get_item_text(quality.selected).to_lower(),false,seed_value,uid,"",Vector2.ZERO,code,tier)
 		if item==null:
 			break
-		item.set_debug_palette_preview(code,tier)
-		if first_spawned==null:
-			first_spawned=item
+		if inventory.contents.has(item):
+			if first_spawned==null:
+				first_spawned=item
+		else:
+			dropped+=1
 		made+=1
-	if first_spawned==null:
-		status.text="No fitting space."
+	if made==0:
+		status.text=inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "Test item unavailable."
 		spawn_failed.emit(status.text)
 		return
-	if equip_choice.button_pressed:
-		inventory.equip_at(inventory.contents.find(first_spawned))
-	inventory.contents_changed.emit()
-	inventory.equipment_changed.emit()
-	item_spawned.emit(first_spawned)
-	status.text="Spawned %d / %d · first copy matches preview"%[made,int(count_field.value)]
+	if first_spawned!=null:
+		if equip_choice.button_pressed:
+			inventory.equip_at(inventory.contents.find(first_spawned))
+		inventory.contents_changed.emit()
+		inventory.equipment_changed.emit()
+		item_spawned.emit(first_spawned)
+	status.text="Spawned %d / %d · %d backpack · %d ground · TEST ONLY"%[made,int(count_field.value),made-dropped,dropped]
 	sample=null
 	sample_path=""
 	_queue_preview()

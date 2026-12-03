@@ -1708,6 +1708,30 @@ func drop_inventory_item(index: int) -> bool:
 	ui.show_pickup("DROPPED · " + removed.display_name(), removed.quality_color())
 	return true
 
+# Debug laboratory route: overflow is a real world pickup in the unsaved
+# session only. Normal drops and their durable ownership remain unchanged.
+func spawn_admin_test_item(template: GhostItemData,quality: String,seed_value: int,uid: String,code: String,tier: int) -> GhostItemInstance:
+	if not OS.is_debug_build() or not is_instance_valid(player) or not is_instance_valid(inventory):
+		return null
+	var point: Vector2=player.global_position
+	var item: GhostItemInstance=inventory.spawn_palette_test_item(template,quality,false,seed_value,uid,room,point,code,tier)
+	if item==null or inventory.last_admin_drop_id.is_empty():
+		return item
+	var ground: Node2D=WORLD_DROP_SCENE.instantiate() as Node2D
+	if ground==null:
+		# The session record still exists and is recoverable on room reload.
+		return item
+	ground.set("item_data",item.definition)
+	ground.set("dropped_instance",item)
+	ground.set("persistent_drop_id",inventory.last_admin_drop_id)
+	ground.set("loot_seed",item.item_seed)
+	ground.set("guaranteed_quality",item.quality)
+	ground.set("animate_landing",true)
+	add_child(ground)
+	ground.global_position=point
+	removed_room_items.append(ground)
+	return item
+
 func _spawn_saved_ground_records() -> void:
 	for record in inventory.ground_drops:
 		if str(record.get("room", "")) != room:
@@ -1718,7 +1742,7 @@ func _spawn_saved_ground_records() -> void:
 		var data: GhostItemData = load(res_path) as GhostItemData
 		if data == null:
 			continue
-		var item: GhostItemInstance = inventory._deserialize_item(record)
+		var item: GhostItemInstance = inventory.ground_record_item(record)
 		if item == null:
 			continue
 		var ground: Node2D = WORLD_DROP_SCENE.instantiate() as Node2D
