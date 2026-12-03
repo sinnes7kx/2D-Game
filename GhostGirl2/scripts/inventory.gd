@@ -33,7 +33,7 @@ func gain_character_xp(amount: int) -> bool:
 	return true
 
 func learn_skill_node(key: String) -> bool:
-	if palette_lab_active or not PROGRESSION.can_learn(key,character_xp,skill_ranks):
+	if palette_lab_active or not save_block_reason.is_empty() or not PROGRESSION.can_learn(key,character_xp,skill_ranks):
 		return false
 	var old: Dictionary=skill_ranks.duplicate()
 	skill_ranks[key]=int(skill_ranks.get(key,0))+1

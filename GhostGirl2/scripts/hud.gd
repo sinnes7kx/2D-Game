@@ -278,6 +278,7 @@ func _open_progression_section(section: int) -> void:
 func _refresh_progression_hint() -> void:
 	if is_instance_valid(progression_button) and is_instance_valid(inventory_data):
 		progression_button.tooltip_text="Level %d · %d XP · Paths"%[inventory_data.character_level(),inventory_data.character_xp]
+		progression_button.text=str(inventory_data.character_level())
 
 func _open_codex_section(section: String) -> void:
 	if is_menu_open() or has_cursor_item():
