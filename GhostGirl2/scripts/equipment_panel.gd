@@ -18,6 +18,7 @@ var stats_toggle: Button
 var stats_window: PanelContainer
 var tools_toggle: Button
 var tools_body: VBoxContainer
+var tools_scroll: ScrollContainer
 var tools_heading: Label
 var tool_labels: Dictionary={}
 var tool_buttons: Dictionary={}
@@ -357,7 +358,7 @@ func _close_auxiliary_if_hidden() -> void:
 func _set_stats_expanded(expanded: bool) -> void:
 	if is_instance_valid(tools_toggle):
 		tools_toggle.set_pressed_no_signal(false)
-		tools_body.hide()
+		tools_scroll.hide()
 		summary.show()
 		tools_heading.text="Character statistics"
 	stats_window.visible=expanded
@@ -375,7 +376,12 @@ func _install_tools_menu() -> void:
 	tools_toggle.toggled.connect(_open_tools)
 	tools_body=VBoxContainer.new()
 	tools_body.name="BoundToolEquipment"
-	stats_window.get_child(0).add_child(tools_body)
+	tools_scroll=ScrollContainer.new()
+	tools_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	tools_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	stats_window.get_child(0).add_child(tools_scroll)
+	tools_scroll.add_child(tools_body)
+	tools_body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	tool_materials=Label.new()
 	tools_body.add_child(tool_materials)
 	for key in ["lantern","hook"]:
@@ -384,9 +390,20 @@ func _install_tools_menu() -> void:
 		tools_body.add_child(well)
 		var column:=VBoxContainer.new()
 		well.add_child(column)
+		var line:=HBoxContainer.new()
+		column.add_child(line)
+		var icon:=TextureRect.new()
+		icon.name="LockedToolIcon"
+		icon.texture=preload("res://assets/ui/reliquary/lantern.png") if key=="lantern" else preload("res://assets/ui/reliquary/rose_hook.png")
+		icon.custom_minimum_size=Vector2(48,48)
+		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		line.add_child(icon)
 		var label:=Label.new()
+		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		column.add_child(label)
+		line.add_child(label)
 		tool_labels[key]=label
 		var upgrade:=Button.new()
 		upgrade.pressed.connect(_upgrade_tool.bind(key))
@@ -399,14 +416,14 @@ func _install_tools_menu() -> void:
 			equipment_action_failed.emit(inventory.last_add_failure)
 	)
 	tools_body.add_child(finish)
-	tools_body.hide()
+	tools_scroll.hide()
 
 func _open_tools(expanded: bool) -> void:
 	stats_toggle.set_pressed_no_signal(false)
 	tools_toggle.set_pressed_no_signal(expanded)
 	stats_window.visible=expanded
 	summary.visible=not expanded
-	tools_body.visible=expanded
+	tools_scroll.visible=expanded
 	tools_heading.text="Bound equipment" if expanded else "Character statistics"
 	if expanded:
 		_refresh_tools()

@@ -49,6 +49,12 @@ func _sync_fire() -> void:
 		halo.visible=fire_lit
 	if is_instance_valid(flame_sprite):
 		flame_sprite.visible=fire_lit
+		if brazier:
+			flame_sprite.texture=FLAME
+			flame_sprite.scale=Vector2(44,44)/FLAME.get_size()
+			flame_sprite.position=Vector2(0,-12)
+			flame_sprite.modulate=Color.WHITE
+			(flame_sprite.material as ShaderMaterial).set_shader_parameter("flame",true)
 	if not bound_fire_key.is_empty():
 		if fire_lit:
 			if is_in_group("interactable"):
