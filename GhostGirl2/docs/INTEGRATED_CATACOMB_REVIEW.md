@@ -1,6 +1,6 @@
 # Integrated Catacomb review build
 
-Consolidates #289–292 (all independently based on main): grounded foley and dodge, mechanical hook, score gain, permanent lantern/hook tools and lighting, original vector layouts and gallery shortcuts, special-enemy footwork. Three overlapping files reconciled: hunter material tag and footwork, darkness smoke ambient and two-gate topology assertions, all roadmap additions. No originals closed, no merge into main, no save changes beyond the already proposed optional bound-tool fields.
+Consolidates #289–292 (all independently based on main): grounded foley and dodge, mechanical hook, score gain, permanent lantern/hook tools and lighting, original vector layouts and gallery shortcuts, special-enemy footwork. Three overlapping files reconciled: hunter material tag and footwork, darkness smoke ambient and two-gate topology assertions, all roadmap additions. During preparation, #289–291 were merged into main by the repository's existing workflow. This draft was then synchronized to that newer main snapshot without modifying its merged feature blobs. #292 remains open; this draft itself has not merged. No additional save changes.
 
 ## New checks and corrections
 - Explicit tangent sign in the footwork helper matches the existing vector fixture, independent of engine orthogonal convention.
