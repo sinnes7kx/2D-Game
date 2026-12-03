@@ -64,8 +64,17 @@ static func action_texture(action: String, role: int = 0) -> Texture2D:
 static func action_region(facing: Vector2, frame: int) -> Rect2:
 	return Rect2(clampi(frame,0,7)*CELL,direction_row(facing)*CELL,CELL,CELL)
 
+static func phase_position(progress: float, first: int, last: int) -> float:
+	return minf(float(last), float(first) + clampf(progress, 0.0, 1.0) * float(last - first + 1))
+
 static func phase_frame(progress: float, first: int, last: int) -> int:
-	return clampi(first+floori(clampf(progress,0.0,0.99999)*float(last-first+1)),first,last)
+	return floori(phase_position(progress, first, last))
+
+static func midpoint_texture(atlas: Texture2D) -> Texture2D:
+	var path := atlas.resource_path
+	if not path.ends_with(".png"):
+		return null
+	return _variant_texture(path.get_basename() + "_mid.png", Vector2(2048, 1024))
 
 # Eight frames: lift the shield, hold it through the active window, lower.
 # The displayed defense no longer passes through the exposed final pose
