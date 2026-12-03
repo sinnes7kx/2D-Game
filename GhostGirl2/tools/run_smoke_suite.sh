@@ -69,6 +69,7 @@ quick_tests=(
 full_tests=(
   catacomb_darkness_v365_smoke.gd
   catacomb_enemy_animation_smoke.gd
+  gothic_screen_overlay_smoke.gd
   catacomb_light_stealth_v366_smoke.gd
   catacomb_systems_v354_smoke.gd
   catacomb_test_portals_v364_smoke.gd

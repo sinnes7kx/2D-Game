@@ -15,6 +15,8 @@ var grade_material: ShaderMaterial
 var perf_revision: int=-1
 var room_tint: Vector3=Vector3.ONE
 var target_tint: Vector3=Vector3.ONE
+var room_overlay: Vector3 = Vector3.ZERO
+var target_overlay: Vector3 = Vector3.ZERO
 var ripple_world: Vector2=Vector2.ZERO
 var ripple_age: float=1.0
 var room_initialized: bool=false
@@ -50,14 +52,43 @@ static func tint_for_room(key: String) -> Vector3:
 		"garden","garden_bridge","glasshouse": return Vector3(0.99,1.025,1.01)
 		_: return Vector3.ONE
 
+# Mist opacity, fire warmth, and shadow temperature.
+static func overlay_for_room(key: String) -> Vector3:
+	if key == "lanternhaven" or key.begins_with("lanternhaven_"):
+		return Vector3(0.0, 0.13, 0.48)
+	match key:
+		"catacomb_ashen_cistern", "catacomb_ashen_lamplighters", "haven_cistern", "vow_cistern", "ebon_aqueduct":
+			return Vector3(0.10, 0.12, -0.80)
+		"catacomb_ashen_ossuary", "ironroot_catacombs", "moonwake_crypt", "crypt_gallery", "sepulchre_ossuary":
+			return Vector3(0.075, 0.085, -0.54)
+		"catacomb_ashen_sanctum", "sanctum", "chapel", "candle_reliquary", "silent_sacristy", "haven_buried_chapel":
+			return Vector3(0.026, 0.14, 0.25)
+		"weeping_brook", "hollow_veil_moor", "drowned_rose_reliquary", "willowfen_marsh", "alderfall_brook", "lily_pond", "kingdom_glasswater":
+			return Vector3(0.088, 0.055, -0.84)
+		"observatory", "moonlace_terrace", "sable_archive", "kingdom_thorn_archive":
+			return Vector3(0.031, 0.050, -0.93)
+		"garden", "garden_arbor", "garden_bridge", "glasshouse", "moonthorn_woods", "westwood_road", "kingdom_astral_garden", "briar_hollow", "veiled_rose_gardens", "silverglass_conservatory", "starless_orchard":
+			return Vector3(0.042, 0.067, -0.24)
+		"ashen_causeway", "ashglass_vault", "haven_ancient_forge", "kingdom_sootgate":
+			return Vector3(0.039, 0.15, 0.56)
+	if key.begins_with("catacomb_ashen_"):
+		return Vector3(0.047, 0.090, -0.56)
+	return Vector3(0.024, 0.070, -0.18)
+
+static func overlay_for_settings(profile: Vector3, quality: int, atmosphere_strength: float) -> Vector3:
+	var mist: float = profile.x if quality != PERF.Profile.LOW else 0.0
+	return Vector3(mist, profile.y, profile.z) * atmosphere_strength
+
 static func grade_allowed(key: String,quality: int,grade_preset: int) -> bool:
 	return grade_preset>0 and not (key=="hollow_veil_moor" and quality==PERF.Profile.LOW)
 
 func set_room(key: String) -> void:
 	room_key=key
 	target_tint=tint_for_room(key)
+	target_overlay = overlay_for_room(key)
 	if not room_initialized:
 		room_tint=target_tint
+		room_overlay = target_overlay
 		room_initialized=true
 	ripple_age=RIPPLE_LIFE
 	if grade_material!=null:
@@ -78,11 +109,12 @@ func magic_ripple(where: Vector2) -> void:
 func _process(delta: float) -> void:
 	if perf_revision!=PERF.revision:
 		_apply()
-	room_tint=room_tint.lerp(target_tint,1.0-exp(-delta*2.7))
+	var blend: float = 1.0 - exp(-delta * 2.7)
+	room_tint = room_tint.lerp(target_tint, blend)
+	room_overlay = room_overlay.lerp(target_overlay, blend)
 	if not screen_rect.visible:
 		return
-	if preset>0:
-		grade_material.set_shader_parameter("room_tint",Vector3.ONE.lerp(room_tint,ATMOSPHERE.strength()))
+	_update_room_uniforms()
 	ripple_age=minf(RIPPLE_LIFE,ripple_age+delta)
 	if not ripple_allowed(preset,PERF.profile,ATMOSPHERE.strength()) or ripple_age>=RIPPLE_LIFE:
 		grade_material.set_shader_parameter("ripple_strength",0.0)
@@ -98,6 +130,11 @@ func _process(delta: float) -> void:
 	grade_material.set_shader_parameter("ripple_radius",120.0)
 	grade_material.set_shader_parameter("ripple_strength",2.4*sin(u*PI)*ATMOSPHERE.strength())
 
+func _update_room_uniforms() -> void:
+	var atmosphere_strength: float = ATMOSPHERE.strength()
+	grade_material.set_shader_parameter("room_tint", Vector3.ONE.lerp(room_tint, atmosphere_strength))
+	grade_material.set_shader_parameter("room_overlay", overlay_for_settings(room_overlay, PERF.profile, atmosphere_strength))
+
 func _apply() -> void:
 	perf_revision=PERF.revision
 	screen_rect.visible=grade_allowed(room_key,PERF.profile,preset)
@@ -107,6 +144,7 @@ func _apply() -> void:
 	grade_material.set_shader_parameter("atmosphere",0.012+float(preset)*0.009)
 	grade_material.set_shader_parameter("bloom_amount",bloom_for(preset,PERF.profile))
 	grade_material.set_shader_parameter("lens_amount",float(preset)*0.022)
+	_update_room_uniforms()
 
 func cycle() -> String:
 	preset=(preset+1)%NAMES.size()
