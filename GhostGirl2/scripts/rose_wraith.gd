@@ -130,6 +130,11 @@ func on_world_disturbance(world_point: Vector2, seconds: float) -> void:
 	disturbance_left = maxf(disturbance_left, clampf(seconds, 0.4, 4.0))
 
 func _process(delta: float) -> void:
+	if not Engine.is_editor_hint():
+		var room: Node = get_tree().current_scene
+		var hud: Node = room.get_node_or_null("HUD") if room != null else null
+		if hud != null and preload("res://scripts/ui/input_policy.gd").world_paused(hud):
+			return
 	time_counter += delta
 	preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and health>0.0,"staggered":stagger_left>0.0 and health>0.0}),54.0,24.0)
 	queue_redraw()
@@ -240,9 +245,12 @@ func _draw() -> void:
 		var warning: float = 0.3 + 0.7 * (1.0 - windup_left / 0.52)
 		draw_arc(Vector2(0, -18), 40.0, 0.0, TAU, 32, Color(0.94, 0.39, 0.56, warning), 2.5, true)
 		draw_line(Vector2(0, -18), attack_heading * 45.0 + Vector2(0, -18), Color(1.0, 0.78, 0.86, warning), 2.0)
-	var lean := -attack_heading.x * 0.10 * (1.0 - smoothstep(0.0, 0.52, windup_left)) if windup_left > 0.0 else velocity.x * 0.001
+	var load_up := 1.0 - smoothstep(0.0, 0.52, windup_left) if windup_left > 0.0 else 0.0
+	var snap := smoothstep(0.54, 0.77, recovery_left) if stagger_left <= 0.0 else 0.0
+	var lean := velocity.x * 0.001 + attack_heading.x * (snap * 0.15 - load_up * 0.10)
 	var recoil := clampf(impact_flash / 0.20, 0.0, 1.0)
-	var hover := Vector2(-attack_heading.x * recoil * 5.0, beat * 4.0)
+	var hover := attack_heading * (snap * 8.0 - load_up * 4.0 - recoil * 5.0)
+	hover.y += beat * 4.0
 	draw_set_transform(hover, lean, Vector2(1.0 + recoil * 0.07, 1.0 - recoil * 0.09))
 	draw_circle(Vector2(0, -19), 24.0 + beat * 2.0, Color(0.76, 0.47, 0.83, 0.07))
 	draw_colored_polygon(PackedVector2Array([Vector2(-20,-17), Vector2(-24,16), Vector2(-12,8), Vector2(-2,18), Vector2(12,7), Vector2(23,16), Vector2(18,-17)]), body)

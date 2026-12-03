@@ -10,6 +10,20 @@ class CombatRoom extends Node2D:
 		if effect is CharacterBody2D:
 			bodies.append(effect)
 
+class CombatTarget extends CharacterBody2D:
+	var sneaking_v351: bool = false
+	var hits: int = 0
+
+	func receive_damage(_amount: float, _origin: Vector2) -> void:
+		hits += 1
+
+class PauseHUD extends Node:
+	var modal: bool = false
+
+	func is_gameplay_paused() -> bool:
+		return modal
+
+
 func _initialize() -> void:
 	call_deferred("_verify")
 
@@ -43,6 +57,7 @@ func _verify() -> void:
 	assert(VARIANTS.phase_frame(0.0, 0.9) == 7)
 	assert(VARIANTS.walk_frame("jailer", 0.5) < VARIANTS.walk_frame("bellbound", 0.5))
 	_verify_legacy_frames()
+	await _verify_attack_playback()
 	await _verify_death_handoff()
 	print("Six catacomb variants passed directional keyframes, in-between poses and combat death handoff checks")
 	quit()
@@ -91,6 +106,70 @@ func _verify_legacy_frames() -> void:
 	for name in ["hush_moth", "gloom_lantern"]:
 		var atlas: Texture2D = load("res://assets/enemies/%s_v130_8frames.png" % name)
 		assert(atlas != null and atlas.get_size() == Vector2(2048, 256))
+
+
+func _verify_attack_playback() -> void:
+	var room := Node2D.new()
+	root.add_child(room)
+	current_scene = room
+	var hud := PauseHUD.new()
+	hud.name = "HUD"
+	room.add_child(hud)
+	var target := CombatTarget.new()
+	target.position = Vector2(70, 0)
+	room.add_child(target)
+	target.add_to_group("ghost_girl_player")
+	var rig: PackedScene = load("res://scenes/gothic_hunter.tscn")
+	var hunter = rig.instantiate()
+	hunter.archetype = "blade_hunter"
+	room.add_child(hunter)
+	hunter.set_physics_process(false)
+	hunter.set_process(false)
+	var sprite: AnimatedSprite2D = hunter.illustrated_body
+	hunter.velocity = Vector2.LEFT * 100.0
+	hunter._update_enemy_animation()
+	assert(sprite.animation == &"walk" and not sprite.flip_h)
+	hud.modal = true
+	hunter._process(0.1)
+	assert(not sprite.is_playing())
+	hud.modal = false
+	hunter._process(0.1)
+	assert(sprite.is_playing())
+	hunter._start_warning(Vector2.RIGHT, 0.6)
+	hunter._physics_process(0.50)
+	hunter._update_enemy_animation()
+	assert(sprite.animation == &"windup" and sprite.frame > 0 and target.hits == 0)
+	hunter._physics_process(0.11)
+	hunter._update_enemy_animation()
+	assert(sprite.animation == &"attack" and sprite.frame == 0 and target.hits == 0)
+	target.position.x = 45.0
+	hunter._physics_process(0.14)
+	hunter._update_enemy_animation()
+	assert(sprite.frame >= 2 and target.hits == 1)
+	hunter._physics_process(0.10)
+	hunter._update_enemy_animation()
+	assert(sprite.animation == &"recover" and target.hits == 1)
+	hunter.free()
+
+	var bell = rig.instantiate()
+	bell.archetype = "bell_keeper"
+	bell.catacomb_look = "bellbound"
+	room.add_child(bell)
+	bell.set_physics_process(false)
+	bell.set_process(false)
+	bell._start_warning(Vector2.RIGHT, 0.14)
+	bell._physics_process(0.15)
+	target.position = Vector2(180, 0)
+	bell._physics_process(0.10)
+	var before: float = bell._catacomb_attack_progress()
+	target.global_position = bell.global_position + Vector2(40, 0)
+	bell._physics_process(0.03)
+	assert(target.hits == 2 and bell.attack_visual_hold > 0.0)
+	assert(bell._catacomb_attack_progress() > before)
+	bell._physics_process(0.20)
+	assert(target.hits == 2 and bell.state == bell.RECOVER)
+	room.queue_free()
+	await process_frame
 
 
 func _verify_death_handoff() -> void:

@@ -138,6 +138,11 @@ func _can_see(girl: CharacterBody2D) -> bool:
 	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
 func _process(delta: float) -> void:
+	if not Engine.is_editor_hint():
+		var room: Node = get_tree().current_scene
+		var hud: Node = room.get_node_or_null("HUD") if room != null else null
+		if hud != null and bool(hud.call("is_menu_open")):
+			return
 	clock += delta
 	preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and health>0.0,"staggered":stagger>0.0 and health>0.0}),59.0,26.0)
 	queue_redraw()
@@ -242,9 +247,13 @@ func _draw() -> void:
 		tint=Color(0.63,0.83,1.0)
 	draw_circle(Vector2(0, 2), 23.0, Color(0.05, 0.02, 0.07, 0.19))
 	var sprite_rect: Rect2 = Rect2(-59.0, -86.0, 118.0, 118.0) if creature_kind == "hush_moth" else Rect2(-63.0, -92.0, 126.0, 126.0)
-	var windup_total := 0.58 if creature_kind == "hush_moth" else 0.95
-	var coil := sin(PI * clampf(windup / windup_total, 0.0, 1.0))
-	var drift := Vector2(heading.x * -coil * 5.0, -sin(clock * 5.2) * 2.0 + coil * 4.0)
+	var is_moth := creature_kind == "hush_moth"
+	var windup_total := 0.58 if is_moth else 0.95
+	var recovery_total := 0.95 if is_moth else 1.45
+	var coil := 1.0 - smoothstep(0.0, windup_total, windup) if windup > 0.0 else 0.0
+	var snap := smoothstep(recovery_total - 0.19, recovery_total, recovery) if stagger <= 0.0 else 0.0
+	var drift := heading * (snap * (9.0 if is_moth else 4.0) - coil * 4.0)
+	drift.y += -sin(clock * 5.2) * 2.0 + coil * 4.0
 	sprite_rect.position += drift
 	draw_texture_rect_region(atlas, sprite_rect, Rect2(float(frame_index * 256), 0.0, 256.0, 256.0), tint)
 	if creature_kind == "gloom_lantern":
