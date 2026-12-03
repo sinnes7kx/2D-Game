@@ -1443,3 +1443,10 @@ func _draw_v177_collector_finish(grip: Vector2, tip: Vector2, style: String, int
 					draw_circle(at, 0.8 + float(particle_tier) * 0.16, Color(ink.r, ink.g, ink.b, alpha))
 				else:
 					draw_line(at - axis * 1.8, at + axis * 1.8, Color(ink.r, ink.g, ink.b, alpha), 0.8, true)
+
+# Called only by the isolated equipment preview, before its single render.
+func prepare_equipment_snapshot(phase: float) -> void:
+	elapsed=maxf(0.0,phase)
+	refresh()
+	_process(0.0)
+	queue_redraw()

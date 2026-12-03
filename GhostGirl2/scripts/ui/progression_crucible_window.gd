@@ -121,9 +121,9 @@ func open_section(section: int) -> void:
 	if not is_instance_valid(inventory):
 		return
 	pages.current_tab=clampi(section,0,1)
+	popup_centered_clamped(Vector2i(580,510),0.90)
 	_refresh_paths()
 	_populate_gems()
-	popup_centered_clamped(Vector2i(580,510),0.90)
 	if opening_fade!=null and opening_fade.is_valid():
 		opening_fade.kill()
 	content.modulate.a=0.0
@@ -131,7 +131,7 @@ func open_section(section: int) -> void:
 	opening_fade.tween_property(content,"modulate:a",1.0,0.18)
 
 func _refresh_paths() -> void:
-	if not is_instance_valid(inventory) or not is_instance_valid(level_label):
+	if not is_instance_valid(inventory) or not is_instance_valid(level_label) or not visible:
 		return
 	var xp: int=inventory.character_xp
 	var level: int=RULES.level(xp)

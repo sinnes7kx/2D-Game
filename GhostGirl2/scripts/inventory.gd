@@ -85,12 +85,11 @@ func transmute_sapphires(selected: Array[GhostItemInstance]) -> GhostItemInstanc
 	for index in indices:
 		_remove_item_at(index)
 	var output: GhostItemInstance=GhostItemGenerator.create(CONDENSED_SAPPHIRE,absi(hash(str(selected[0].item_seed)+":"+str(selected[1].item_seed)+":"+str(selected[2].item_seed))),"normal")
-	output.origin_room="crafted_mourning_crucible"
+	output.stamp_origin("crafted_mourning_crucible")
 	var pos: Vector2i=_first_open(output)
 	if pos.x>=0:
 		contents.append(output)
 		grid_positions.append(pos)
-		CODEX.add_find(codex_discoveries,output)
 		if save_game():
 			contents_changed.emit()
 			equipment_changed.emit()
@@ -1135,7 +1134,8 @@ func _remove_item_at(index: int) -> void:
 		equipment[slot] = -1 if old == index else (old - 1 if old > index else old)
 
 func get_stat_total(stat: String) -> float:
-	var total: float = PROGRESSION.bonus(stat,skill_ranks)+SET_BONUSES.bonus(stat,equipped_set_count())
+	var total: float = PROGRESSION.bonus(stat,skill_ranks)
+	var set_count: int=0
 	if stat=="hook_range_pct":
 		total+=10.0*hook_rank
 	elif stat=="hook_pull_pct":
@@ -1144,7 +1144,9 @@ func get_stat_total(stat: String) -> float:
 		var item: GhostItemInstance = get_equipped(str(slot))
 		if item != null:
 			total += float(item.all_stats().get(stat, 0.0))
-	return total
+			if SET_BONUSES.qualifies(item):
+				set_count+=1
+	return total+SET_BONUSES.bonus(stat,set_count)
 
 # Ground ownership shares the backpack/vault transaction. The world node
 # is only a view of this record; it cannot independently mint a pickup.

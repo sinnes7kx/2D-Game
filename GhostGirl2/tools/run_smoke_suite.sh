@@ -67,6 +67,7 @@ quick_tests=(
   eastern_depths_smoke.gd
 )
 full_tests=(
+  character_progression_crucible_smoke.gd
   height_traversal_smoke.gd
   catacomb_mobile_enemy_smoke.gd
   grounded_audio_dodge_v367_smoke.gd

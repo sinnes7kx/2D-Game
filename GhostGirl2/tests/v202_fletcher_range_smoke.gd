@@ -6,6 +6,12 @@ class RangeInventory extends Node:
     var writable: bool = true
     var writes: int = 0
     var bow: GhostItemInstance = null
+    var archery_best_streak: int=0
+    func record_archery_best(value: int) -> bool:
+        if not writable or value<=archery_best_streak:
+            return false
+        archery_best_streak=value
+        return true
     func has_collected(id: String) -> bool:
         return bool(collected_pickups.get(id, false))
     func get_equipped(slot: String) -> GhostItemInstance:
@@ -59,6 +65,19 @@ func _verify() -> void:
     if not bool(replay.get("completed")) or not returned.get_node("Gameplay/TreasureChests/FletcherPerfectChest").visible:
         _fail("Revisited town hid an already earned fletcher bow")
         return
+    replay.call("interact")
+    assert(replay.practice_active)
+    var vane: Node2D=replay.get_node("Vane01")
+    var center: Vector2=vane.to_global(Vector2(0,-35))
+    assert(is_zero_approx(vane.practice_contact(center-Vector2(50,0),center+Vector2(50,0))))
+    assert(vane.practice_contact(center-Vector2(50,-15),center+Vector2(50,15))>6.0)
+    replay.pending_shot=1
+    replay.resolve_practice_shot(1,true)
+    replay.resolve_practice_shot(1,true)
+    assert(replay.streak==1 and inv.archery_best_streak==1)
+    replay.pending_shot=2
+    replay.resolve_practice_shot(2,false)
+    assert(replay.streak==0 and inv.archery_best_streak==1)
     returned.free()
     var miss_room: Node2D = ROOM.instantiate() as Node2D
     root.add_child(miss_room)
