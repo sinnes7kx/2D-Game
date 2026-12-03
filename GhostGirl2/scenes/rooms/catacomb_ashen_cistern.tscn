@@ -360,3 +360,8 @@ script = ExtResource("quiet")
 kind = "water"
 detail_title = "The last water"
 remark = "The reservoir once fed the lamps and washbasins above. In the still water, the ceiling seems deeper than the well."
+
+[node name="AtmosphereAnchors" type="Node2D" parent="."]
+
+[node name="CatacombCue" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(1368, 1512)

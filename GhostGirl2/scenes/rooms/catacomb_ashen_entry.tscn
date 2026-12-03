@@ -416,3 +416,8 @@ script = ExtResource("quiet")
 kind = "book"
 detail_title = "The pilgrims' register"
 remark = "They carried the dead beneath the nave, then climbed the old stair to light a candle above the doorway. The names end halfway down the page."
+
+[node name="AtmosphereAnchors" type="Node2D" parent="."]
+
+[node name="CatacombCue" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(936, 1512)

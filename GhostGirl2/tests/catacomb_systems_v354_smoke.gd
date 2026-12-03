@@ -68,5 +68,41 @@ func _initialize() -> void:
 	assert(shortcut.opened)
 	saved.free()
 	entry.free()
+	# Actual authored graph, not duplicated test-only layout constants.
+	for key in ["ossuary","watch","sanctum"]:
+		var room: Node=load("res://scenes/rooms/catacomb_ashen_"+key+".tscn").instantiate()
+		var cells: Dictionary={}
+		for point in room.get_node("Gameplay/DungeonNavigationV354").floor_centers:
+			cells[Vector2i(floori(point.x/144.0),floori(point.y/144.0))]=true
+		var begin:=Vector2i(1,6)
+		var exit:=Vector2i(17,6)
+		if key=="ossuary":
+			assert(NAV.route_grid(begin,Vector2i(3,2),cells,{Vector2i(3,4):true}).is_empty())
+			assert(not NAV.route_grid(begin,Vector2i(3,2),cells,{}).is_empty())
+			assert(NAV.route_grid(begin,Vector2i(12,3),cells,{Vector2i(12,4):true}).is_empty())
+			assert(not NAV.route_grid(begin,exit,cells,{Vector2i(12,4):true,Vector2i(3,4):true}).is_empty())
+		elif key=="watch":
+			assert(not NAV.route_grid(begin,Vector2i(16,4),cells,{Vector2i(16,3):true,Vector2i(8,6):true}).is_empty())
+			assert(NAV.route_grid(begin,Vector2i(16,1),cells,{Vector2i(16,3):true}).is_empty())
+			assert(not NAV.route_grid(begin,Vector2i(16,1),cells,{}).is_empty())
+			assert(NAV.route_grid(begin,Vector2i(14,3),cells,{Vector2i(14,4):true}).is_empty())
+		else:
+			assert(NAV.route_grid(begin,exit,cells,{Vector2i(14,6):true}).is_empty())
+			assert(NAV.route_grid(begin,Vector2i(17,4),cells,{Vector2i(14,6):true}).is_empty())
+			assert(not NAV.route_grid(begin,exit,cells,{}).is_empty())
+		if key!="sanctum":
+			var gate: Node=room.get_node("Gameplay/CatacombDevicesV353/FuneralStairGate")
+			var stair: Node=room.get_node("Gameplay/Portals/FuneralStair")
+			assert(gate.kind=="stair" and gate.discovery_id=="catacomb_ossuary_watch_stair")
+			assert(stair.destination==("catacomb_ashen_watch" if key=="ossuary" else "catacomb_ashen_ossuary"))
+			assert(room.has_node("SpawnPoints/From_"+stair.destination))
+			var state:=FakeInventory.new()
+			gate.restore_from_inventory(state)
+			assert(not gate.opened)
+			state.flags[gate.discovery_id]=true
+			gate.restore_from_inventory(state)
+			assert(gate.opened)
+			state.free()
+		room.free()
 	print("Catacomb systems v354 checks complete")
 	quit()

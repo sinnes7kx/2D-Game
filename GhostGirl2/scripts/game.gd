@@ -7,6 +7,8 @@ const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 
 const RELIQUARY_ART=preload("res://scripts/world/reliquary_painting.gd")
 const KINGDOM_GATES_V350 = {
+	"catacomb_ashen_ossuary>catacomb_ashen_watch": ["catacomb_ossuary_watch_stair"],
+	"catacomb_ashen_watch>catacomb_ashen_ossuary": ["catacomb_ossuary_watch_stair"],
 	"catacomb_ashen_sanctum>haven_undercroft": ["ashen_last_warden_victory"],
 	"haven_undercroft>catacomb_ashen_sanctum": ["ashen_last_warden_victory"],
 	"haven_ancient_forge>kingdom_sootgate": [
