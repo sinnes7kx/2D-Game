@@ -6,37 +6,32 @@
 
 _Last updated: 2026-12-01 · Godot 4 · living design and delivery plan, not a claim of completion or a release-date promise._
 
-## Mandatory engineering standards (owner-directed, 2026-12-03)
+## Mandatory owner development standards (2026-12-03)
 
-**Read and apply all of these rules before planning, editing, generating, reviewing, testing or shipping any update. They apply to all development work, not only new features.**
+Read this section and the full roadmap before **any** planning, implementation, art generation, debugging, review or release. These are permanent acceptance gates, not optional suggestions. They supplement the collection-first mission, current interconnected-dungeon priority and existing save/item safeguards.
 
-- Build actual functional updates.
-- Do **NOT** create mock functionality presented as completed features.
-- No fabricated vulnerability findings.
-- Use modular, strongly typed architecture.
-- Maintain automated tests.
-- Preserve database compatibility.
-- Implement secure local API communication.
-- Keep the interface responsive.
-- Optimize resource consumption.
-- Avoid unnecessary dependencies.
-- Maintain structured audit logs.
-- Protect sensitive information.
-- Document architectural decisions.
-- Test recovery mechanisms.
-- Preserve existing working functionality.
-- Develop substantial, coherent releases rather than numerous trivial updates.
+### Functional delivery and engineering
 
-### Enforcement and acceptance gates
+- Build actual functional updates. Every advertised feature must be wired into the live game or its intended real workflow, with working state, input, behavior, persistence where applicable, and meaningful verification.
+- Do **NOT** create mock functionality presented as completed features. A mockup, prototype, isolated lab, placeholder asset, static check, or unexecuted test is not a finished or playtested feature. Label incomplete work explicitly and describe what remains; do not silently substitute demonstrations for production integration.
+- No fabricated vulnerability findings. Report security issues only when supported by actual inspected evidence and reproducible verification; distinguish confirmed findings, suspected risks, and untested assumptions. Never invent test results, runtime behavior, performance improvements, or security claims.
+- Use modular, strongly typed architecture. In GDScript use explicit parameter/return/member/local types and typed resources/collections where practical; avoid unnecessary Variant/dynamic calls, duplicated systems and giant monolithic additions. Define clear ownership, contracts and failure behavior; preserve established resource paths and save compatibility.
+- Keep the interface responsive. Avoid blocking main-thread work and unnecessary per-frame processing; use bounded batches, caches, appropriate asynchronous/background loading where safe, and maintain usable feedback and cancellation for long operations.
+- Optimize resource consumption. Measure frame time, memory, load time and expensive operations where possible; preserve quality presets and low-spec compatibility. Do not claim measured improvements without measurements. Never trade correctness or item integrity for speed.
+- Document architectural decisions: problem, alternatives, selected approach and rationale, affected contracts, trade-offs, testing evidence, risks, migration and rollback. Keep the architecture map and roadmap accurate.
+- Preserve existing working functionality, approved character art, item identity, saves, controls, scene compatibility and prior improvements. Inspect latest main and pending PRs first; extend rather than duplicate; add regressions and exercise actual gameplay. Do not silently regress previous work.
+- **Develop substantial, coherent releases rather than numerous trivial updates.** Group related fixes, systems, artwork, integration, tests and polish around a complete player-facing outcome. Internal incremental commits are encouraged; avoid fragmenting one feature into many tiny releases/PRs. Isolated urgent fixes are appropriate when necessary to restore functionality or protect data, but do not use them to substitute for completing the feature.
 
-- Deliver integrated, usable functionality rather than disconnected demos, placeholders, fake outputs or cosmetic-only substitutes for requested mechanics. Prototypes and incomplete work must be explicitly labeled and never counted as completed features.
-- Distinguish source implementation, executed automated tests, interactive engine testing, integration into main and release status. Report actual results, failures, unavailable tests, limitations and remaining work; never fabricate evidence or findings.
-- Preserve existing save schemas, item identity, database formats and supported interfaces. Use versioned, backward-compatible migrations where necessary; verify backup, restore, failed-write rollback and recovery with isolated fixtures.
-- Where local APIs or audit logs exist or are introduced, enforce appropriate authentication, authorization, input validation, restricted local access, structured records and redaction. Never log secrets, tokens or unnecessary personal data. Do not introduce an API, database or dependency merely to satisfy a checklist when the feature does not need it.
-- Use typed contracts, bounded workloads and responsive UI; test affected behavior and regressions, measure resource costs when possible, and document significant architecture decisions and tradeoffs.
-- Group related functional changes into a coherent release with explicit acceptance criteria. Small urgent fixes are permitted when necessary for reliability or security; do not inflate release counts with cosmetic or trivial changes.
+### Ghost Girl: atmosphere, items and texture quality
 
-These standards are a permanent engineering gate, not a feature milestone. See [AGENTS.md](AGENTS.md#mandatory-engineering-standards-owner-directed-2026-12-03) for the corresponding mandatory agent instructions.
+- Ghost Girl must feel beautiful, somber, melancholic and immersive. Compose original gothic dark-fairytale environments, restrained screen shaders/color grading, believable lighting and shadow, environmental sound effects, emotionally resonant music and meaningful silence. Effects should strengthen atmosphere and readability rather than hide poor art or clutter play.
+- Each completed section requires a polish pass: revisit and refine earlier work in that section, including actual gameplay, atmosphere, animation, lighting, textures, sound transitions, UI and performance. Fix obvious inconsistencies and regressions before moving on; verify in-engine whenever possible. Do not leave an accumulation of half-finished systems.
+- Compare item design against **Diablo II** and **Path of Exile**: inspect their item tooltip hierarchy, memorable names, distinctive unique mechanics and interesting build interactions as design references. Add original Ghost Girl equivalents with clear stat/effect wording, readable rarity hierarchy, meaningful conditional or unique effects, balanced interactions, confirmed gameplay behavior, and genuine seeded-item identity. Do not copy their names, proprietary assets, text or exact presentation wholesale. Preserve the existing collector-first priorities, save compatibility and tooltip readability.
+- **Replace drawn placeholder textures with real texture assets.** Prioritize visibly repeated SVG/procedural flat surfaces, placeholder floor/wall art and generic object materials. Use original authored textured raster art or appropriately licensed and documented real material textures (stone, wood, metal, fabric, water, etc.), integrated with scene geometry, lighting and collision. Maintain a coherent painterly gothic look; do not replace the approved Ghost Girl sprites or indiscriminately overwrite established art. No recolored/cloned room backgrounds as new environments. Track asset provenance, import settings, texture memory and visual quality. A vector layout or engineering lab may remain explicitly temporary, never final texture quality.
+
+### Release acceptance gate
+
+Before declaring a section or release complete, verify the integrated feature in its intended player workflow; check old saves, relevant regressions, UI responsiveness, resource use and visual/audio polish. Review current main and merge dependencies. Report separately: source implementation, static checks, Godot headless execution, interactive F5 playtest, and mainline integration. If tools/assets/engine access are unavailable, disclose the blocker, keep the work marked incomplete or review-only, and never describe it as a finished release. Follow the existing manual CI budget rule. No new dungeon expansion as a substitute for completing the existing authored interconnected dungeon.
 
 ## Owner-approved 4.0 development direction (2026-11-30; revised priorities)
 
