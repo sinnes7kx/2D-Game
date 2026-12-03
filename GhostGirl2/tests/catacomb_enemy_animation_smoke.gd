@@ -13,6 +13,12 @@ class CombatRoom extends Node2D:
 class CombatTarget extends CharacterBody2D:
 	var sneaking_v351: bool = false
 	var hits: int = 0
+	var parrying: bool = false
+
+	func try_parry_contact(enemy: Node2D) -> bool:
+		if parrying:
+			enemy.call("on_parried", true)
+		return parrying
 
 	func receive_damage(_amount: float, _origin: Vector2) -> void:
 		hits += 1
@@ -60,6 +66,7 @@ func _verify() -> void:
 	_verify_world_hunter_art()
 	_verify_bell_keeper_looks()
 	await _verify_attack_playback()
+	await _verify_confessor()
 	await _verify_death_handoff()
 	print("Six catacomb variants passed directional keyframes, in-between poses and combat death handoff checks")
 	quit()
@@ -212,6 +219,66 @@ func _verify_attack_playback() -> void:
 	assert(bell._catacomb_attack_progress() > before)
 	bell._physics_process(0.20)
 	assert(target.hits == 2 and bell.state == bell.RECOVER)
+	room.queue_free()
+	await process_frame
+
+
+func _verify_confessor() -> void:
+	var scene: PackedScene = load("res://scenes/rooms/silent_sacristy.tscn")
+	var sacristy := scene.instantiate()
+	var confessor = sacristy.get_node("Gameplay/Enemies/TheConfessor")
+	assert(confessor.archetype == "confessor")
+	assert(confessor._world_hunter_atlas().get_size() == Vector2(2048, 1024))
+	assert(confessor.confessor_contact(Vector2(165.0, 22.0), Vector2.RIGHT))
+	assert(not confessor.confessor_contact(Vector2(166.0, 0.0), Vector2.RIGHT))
+	assert(not confessor.confessor_contact(Vector2(60.0, 23.0), Vector2.RIGHT))
+	assert(not confessor.confessor_contact(Vector2(-1.0, 0.0), Vector2.RIGHT))
+	confessor.get_parent().remove_child(confessor)
+	sacristy.free()
+	var room := Node2D.new()
+	root.add_child(room)
+	current_scene = room
+	var target := CombatTarget.new()
+	room.add_child(target)
+	target.add_to_group("ghost_girl_player")
+	confessor.position = Vector2.ZERO
+	room.add_child(confessor)
+	confessor.set_physics_process(false)
+	confessor.set_process(false)
+	target.position = Vector2(120.0, 0.0)
+	confessor._start_warning(Vector2.RIGHT, 0.98)
+	confessor._physics_process(0.90)
+	assert(confessor.state == confessor.WARN and target.hits == 0)
+	target.position.y = 31.0
+	confessor._physics_process(0.09)
+	assert(confessor.state == confessor.RECOVER and confessor.last_target == Vector2.RIGHT)
+	assert(target.hits == 0 and confessor.opening_left > 0.0)
+	target.position.y = 0.0
+	confessor._start_warning(Vector2.RIGHT, 0.07)
+	confessor._physics_process(0.08)
+	assert(target.hits == 1 and confessor.state == confessor.RECOVER)
+	confessor._physics_process(0.12)
+	assert(target.hits == 1 and confessor.state == confessor.RECOVER)
+	target.parrying = true
+	confessor._start_warning(Vector2.RIGHT, 0.07)
+	confessor._physics_process(0.08)
+	assert(target.hits == 1 and confessor.state == confessor.STAGGER)
+	target.parrying = false
+
+	var wall := StaticBody2D.new()
+	wall.position = Vector2(58.0, -20.0)
+	wall.collision_layer = 2
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(10.0, 115.0)
+	var collision := CollisionShape2D.new()
+	collision.shape = shape
+	wall.add_child(collision)
+	room.add_child(wall)
+	await physics_frame
+	await physics_frame
+	confessor._start_warning(Vector2.RIGHT, 0.07)
+	confessor._physics_process(0.08)
+	assert(target.hits == 1 and confessor.state == confessor.RECOVER)
 	room.queue_free()
 	await process_frame
 

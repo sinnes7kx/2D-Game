@@ -37,6 +37,11 @@
 - Hunters, Wardens, arena bosses, moor creatures and Rose Wraith use feathered ground tells for sweeps, lanes and pulses. Weapon arcs appear briefly when the attack releases. The effects use the existing attack directions and profiles and carry no collision.
 - Verdigris Ringer and Cinder Carillon have distinct copper and soot-black bell helms, weapons and illustrated poses. They appear in Glasswater, the Ashen Causeway and Bell Ossuary. Bell Ossuary also gains a Cinder Carillon patrol clear of the main approach.
 
+## The Confessor
+
+- Silent Sacristy houses a gaunt penitent with a rusted, candle-covered grille for a face. Its attack opens the grille and thrusts a long arm down a locked lane. A sidestep or parry exposes an opening while it pulls the arm back inside.
+- The distinct idle, gait, opening, reach and closing poses use the normal hunter animation path. The strike respects walls and can only resolve once per windup.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.

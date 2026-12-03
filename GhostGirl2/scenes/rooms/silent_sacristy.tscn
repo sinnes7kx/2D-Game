@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/silent_sacristy_layout.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="PackedScene" path="res://scenes/rose_wraith.tscn" id="wraith"]
+[ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="hunter"]
 [ext_resource type="Resource" path="res://items/briar_wand.tres" id="enemy_loot"]
 [ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
 [ext_resource type="Resource" path="res://items/thornlace_dress.tres" id="loot"]
@@ -223,12 +224,19 @@ drop_data = ExtResource("enemy_loot")
 drop_seed = 415201
 drop_quality = "random"
 
-[node name="Wraith2" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+[node name="TheConfessor" parent="Gameplay/Enemies" instance=ExtResource("hunter")]
 position = Vector2(1500, 1310)
-max_health = 32.0
-drop_data = ExtResource("enemy_loot")
-drop_seed = 415202
-drop_quality = "random"
+archetype = "confessor"
+patrol_offsets_v351 = PackedVector2Array(0,0,-115,0,115,0)
+maximum_health = 54.0
+notice_range = 270.0
+move_speed = 61.0
+attack_distance = 145.0
+windup_duration = 0.98
+strike_damage = 11.0
+loot_template = ExtResource("enemy_loot")
+loot_seed = 415202
+loot_quality = "random"
 
 [node name="Wraith3" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
 position = Vector2(1500, 690)
