@@ -24,6 +24,12 @@ func _verify() -> void:
 	PERF.revision+=1
 	assert(SETTINGS.light_budget()==8)
 	assert(AUDIO.bed_kind("drowned_rose_reliquary")=="flooded")
+	assert(AUDIO.bed_kind("catacomb_ashen_cistern")=="flooded")
+	assert(AUDIO.bed_kind("catacomb_ashen_sanctum")=="ritual")
+	assert(not AUDIO.woodland_cue_allowed("catacomb_ashen_sanctum"))
+	assert(AUDIO.cue_stream("catacomb_ashen_ossuary",0)==AUDIO.PAPER_CUE)
+	assert(AUDIO.cue_stream("catacomb_ashen_watch",0)==AUDIO.BELL_CUE)
+	assert(AUDIO.cue_interval("catacomb_ashen_watch",0)>=43.0)
 	assert(AUDIO.bed_kind("moonthorn_woods")=="woods" and AUDIO.bed_kind("lanternhaven")=="haven")
 	assert(AUDIO.bed_kind("colosseum")=="ritual" and AUDIO.bed_kind("moonwake_crypt")=="crypt")
 	var woods_bed: AudioStreamWAV=AUDIO.woodland_bed("hollow_veil_moor")
@@ -124,6 +130,10 @@ func _verify() -> void:
 	SETTINGS.audio_preset=2
 	assert(ROOM_FX.readability_radius("drowned_rose_reliquary")==250.0)
 	assert(float(ROOM_FX.profile("drowned_rose_reliquary")["near"])<0.04)
+	assert(ROOM_FX.profile("catacomb_ashen_cistern")["ink"]!=ROOM_FX.profile("catacomb_ashen_ossuary")["ink"])
+	assert(ROOM_FX.catacomb_texture_strength("catacomb_ashen_watch",0,1.0)==0.0)
+	assert(ROOM_FX.catacomb_texture_strength("catacomb_ashen_watch",2,1.0)>0.0)
+	assert(ROOM_FX.catacomb_texture_strength("catacomb_ashen_watch",2,0.0)==0.0)
 	assert(ROOM_FX.profile("hollow_veil_moor")["far"]>ROOM_FX.profile("lanternhaven")["far"])
 	assert(ROOM_FX.profile("observatory")["ink"]!=ROOM_FX.profile("lanternhaven")["ink"])
 	assert(ROOM_FX.profile("westwood_road")["far"]>ROOM_FX.profile("colosseum")["far"])

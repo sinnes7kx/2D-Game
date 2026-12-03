@@ -9,6 +9,8 @@ const FALLBACK_SCORE: String="res://assets/audio/lanterns_after_rain_v314.wav"
 const WOODLAND_BED=preload("res://assets/audio/wind_in_the_blackwood.wav")
 const WOODLAND_CUE=preload("res://assets/audio/blackwood_distant_branches.wav")
 const WATER_CUE=preload("res://assets/audio/quiet_water_ripple.wav")
+const PAPER_CUE=preload("res://assets/audio/quiet_paper_whisper.wav")
+const BELL_CUE=preload("res://assets/audio/quiet_rose_chime.wav")
 const DAMP_ROOMS: Array[String] = ["catacomb_ashen_cistern","ebon_aqueduct","vow_cistern","willowfen_marsh","silverglass_conservatory","moonlace_terrace","alderfall_brook"]
 const RUIN_ROOMS: Array[String] = ["hollow_bell_abbey","ironroot_catacombs","sable_archive","ashglass_vault","bellwether_court","thornwake_cemetery","briarbound_sanctuary","silent_sacristy","catacomb_ashen_entry","catacomb_ashen_ossuary","catacomb_ashen_watch","catacomb_ashen_sanctum"]
 var room_key: String=""
@@ -24,7 +26,9 @@ var fallback_music_gain: float=0.0
 var using_fallback_score: bool=false
 
 static func bed_kind(key: String) -> String:
-	if key == "haven_cistern":
+	if key=="catacomb_ashen_sanctum":
+		return "ritual"
+	if key == "haven_cistern" or key=="catacomb_ashen_cistern":
 		return "flooded"
 	if key in ["kingdom_glasswater", "kingdom_warden_bridge"]:
 		return "flooded"
@@ -91,16 +95,26 @@ func _has_scene_score() -> bool:
 	return false
 
 static func woodland_cue_allowed(key: String) -> bool:
+	if key=="catacomb_ashen_sanctum":
+		return false # Leave the final vigil to the continuous piano score and bed.
 	return key in DAMP_ROOMS or key in RUIN_ROOMS or key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","westwood_road","weeping_brook","lanternhaven","starless_orchard","veiled_rose_gardens"]
 
 static func cue_stream(key: String,index: int) -> AudioStream:
-	# Only environmental water and branch foley; no musical chimes or stylized calls.
+	# Authored local texture: distant paper and one muted bell in the former guardhouse.
+	if key=="catacomb_ashen_ossuary":
+		return PAPER_CUE
+	if key=="catacomb_ashen_watch":
+		return BELL_CUE
 	if key in DAMP_ROOMS or key in RUIN_ROOMS or key in ["weeping_brook","lanternhaven"]:
 		return WATER_CUE
 	return WOODLAND_CUE
 
 # No shared random stream: this never affects combat, loot or cosmetic RNG.
 static func cue_interval(key: String,index: int) -> float:
+	if key=="catacomb_ashen_watch":
+		return 43.0+float(posmod(index*7919,19))
+	if key=="catacomb_ashen_ossuary":
+		return 28.0+float(posmod(index*7919,17))
 	return 19.0+float(posmod(key.hash()+index*7919,17))
 
 static func cue_offset(key: String,index: int) -> Vector2:
@@ -168,7 +182,10 @@ func _update_woodland_cue(delta: float,target: float,volume: float) -> void:
 		return
 	woodland_cue.stream=cue_stream(room_key,cue_index)
 	woodland_cue.volume_db=(-9.0 if woodland_cue.stream==WATER_CUE else -7.0)+AMBIENCE_TRIM_DB+volume
-	woodland_cue.global_position=listener_actor.global_position+cue_offset(room_key,cue_index)
+	var landmark: Marker2D=landmarks.get_node_or_null("AtmosphereAnchors/CatacombCue") as Marker2D if is_instance_valid(landmarks) else null
+	woodland_cue.global_position=landmark.global_position if is_instance_valid(landmark) else listener_actor.global_position+cue_offset(room_key,cue_index)
+	if woodland_cue.stream==BELL_CUE or woodland_cue.stream==PAPER_CUE:
+		woodland_cue.volume_db=-17.0+AMBIENCE_TRIM_DB+volume
 	woodland_cue.pitch_scale=0.93+float(posmod(cue_index*7,15))*0.01
 	woodland_cue.play()
 	cue_index+=1

@@ -12,6 +12,9 @@ const MIST = preload("res://assets/effects/world_mist_v278.gdshader")
 const WOODLAND_DETAIL = preload("res://assets/effects/woodland_material_detail.gdshader")
 const WOODLAND_TEXTURE = preload("res://assets/world/materials/woodland_microrelief.png")
 var woodland_material: ShaderMaterial
+const CATACOMB_STONE=preload("res://assets/effects/catacomb_stone_material.gdshader")
+const STONE_RASTER=preload("res://assets/world/lanternhaven_plaza_stonework.png")
+var catacomb_material: ShaderMaterial
 const MAX_LIGHTS: int = 8
 const WET_ROOMS: Array[String] = ["hollow_veil_moor","weeping_brook","lily_pond","briar_hollow","moonthorn_woods"]
 const WARM_ROOMS: Array[String] = ["lanternhaven","candle_reliquary","blackbrick_court","ashglass_vault","ashen_causeway","bellwether_court"]
@@ -67,8 +70,12 @@ static func detail_strength(key: String,quality: int,amount: float) -> float:
 	return (0.62 if quality==PERF.Profile.HIGH else 0.46)*clampf(amount,0.0,1.0)
 
 static func profile(key: String) -> Dictionary:
-	if DARKNESS_V365.is_catacomb(key):
-		return {"ink":Color("666779"),"far":0.035,"near":0.009,"drift":1.1}
+	match key:
+		"catacomb_ashen_entry": return {"ink":Color("88818d"),"far":0.028,"near":0.006,"drift":0.8}
+		"catacomb_ashen_ossuary": return {"ink":Color("9b8e82"),"far":0.040,"near":0.009,"drift":0.65}
+		"catacomb_ashen_cistern": return {"ink":Color("748d98"),"far":0.057,"near":0.012,"drift":1.6}
+		"catacomb_ashen_watch": return {"ink":Color("697682"),"far":0.024,"near":0.005,"drift":0.9}
+		"catacomb_ashen_sanctum": return {"ink":Color("9a879f"),"far":0.038,"near":0.007,"drift":0.45}
 	if key.begins_with("lanternhaven_"):
 		return {"ink":Color("a58e93"),"far":0.0,"near":0.0,"drift":0.0}
 	if key=="briarbound_sanctuary":
@@ -125,6 +132,12 @@ static func profile(key: String) -> Dictionary:
 		return {"ink":Color("7e83b5"),"far":0.082,"near":0.034,"drift":2.5}
 	return {"ink":Color("85809c"),"far":0.085,"near":0.036,"drift":4.5}
 
+static func catacomb_texture_strength(key: String,quality: int,amount: float) -> float:
+	if not DARKNESS_V365.is_catacomb(key) or quality==PERF.Profile.LOW:
+		return 0.0
+	var weight: float=0.76 if key=="catacomb_ashen_watch" else (0.50 if key=="catacomb_ashen_cistern" else 0.65)
+	return weight*(1.0 if quality==PERF.Profile.HIGH else 0.72)*clampf(amount,0.0,1.0)
+
 func setup(root: Node2D, player: Node2D, key: String) -> void:
 	room_root=root
 	actor=player
@@ -149,6 +162,12 @@ func _ready() -> void:
 		woodland_material.shader=WOODLAND_DETAIL
 		woodland_material.set_shader_parameter("microrelief",WOODLAND_TEXTURE)
 		painted.material=woodland_material
+	if DARKNESS_V365.is_catacomb(room_key) and is_instance_valid(painted) and painted.material==null:
+		catacomb_material=ShaderMaterial.new()
+		catacomb_material.shader=CATACOMB_STONE
+		catacomb_material.set_shader_parameter("stone_raster",STONE_RASTER)
+		catacomb_material.set_shader_parameter("material_scale",240.0 if room_key=="catacomb_ashen_sanctum" else (155.0 if room_key=="catacomb_ashen_ossuary" else 190.0))
+		painted.material=catacomb_material
 	far_mist=_make_mist(bounds,-43,0.0,0.84)
 	near_mist=_make_mist(bounds,38,4.0,0.56)
 	var emissive: CanvasItemMaterial = CanvasItemMaterial.new()
@@ -317,6 +336,8 @@ func _refresh() -> void:
 			woodland_material.set_shader_parameter("detail_strength",detail_strength(room_key,PERF.profile,strength))
 			woodland_material.set_shader_parameter("woodland_grade",strength)
 			woodland_material.set_shader_parameter("canopy_strength",canopy_strength(room_key,PERF.profile,strength))
+		if catacomb_material!=null:
+			catacomb_material.set_shader_parameter("detail_strength",catacomb_texture_strength(room_key,PERF.profile,strength))
 		far_mist.visible=strength>0.0 and float(p["far"])>0.0
 		near_mist.visible=SETTINGS.foreground_fog() and foreground_allowed(room_key,PERF.profile) and float(p["near"])>0.0
 		_update_readability()
