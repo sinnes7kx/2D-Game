@@ -10,6 +10,9 @@ func _ready() -> void:
 	add_to_group("blood_cleanable_v354")
 	z_index = -1
 func _process(delta: float) -> void:
+	var root: Node=get_tree().current_scene
+	if root!=null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
+		return
 	age += delta
 	if age >= 160.0:
 		queue_free()

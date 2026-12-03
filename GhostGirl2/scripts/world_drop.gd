@@ -58,8 +58,9 @@ func _ready() -> void:
 				discovery_title = sample.discovery_label()
 				if not discovery_title.is_empty():
 					var gradient: Array[Color] = sample.effect_dot_colors()
-					spectral_color = gradient[0]
-					spectral_accent = gradient[1]
+					if gradient.size()>=2:
+						spectral_color=gradient[0]
+						spectral_accent=gradient[1]
 			# Floor loot reveals the item's rolled *cosmetic signature* before
 			# pickup, but never changes rarity or its drop probability.
 			if sample.get_slot() in ["sword", "wand"]:

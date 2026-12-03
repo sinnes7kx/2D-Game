@@ -218,7 +218,7 @@ windup_duration = 0.85
 strike_damage = 10.0
 loot_seed = 353122
 loot_template = ExtResource("loot")
-warden_role_v352 = 1
+warden_role_v352 = 4
 patrol_offsets_v351 = PackedVector2Array(0,0,576,0)
 
 [node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
@@ -284,3 +284,28 @@ shrine_id = "catacomb_ashen_cistern_ember"
 [node name="DungeonNavigationV354" type="Node2D" parent="Gameplay"]
 script = ExtResource("nav")
 floor_centers = PackedVector2Array(648,360,792,360,936,360,1080,360,1224,360,1368,360,1512,360,1656,360,1800,360,648,504,1800,504,648,648,1800,648,216,792,360,792,648,792,1800,792,2232,792,2376,792,216,936,360,936,504,936,648,936,792,936,936,936,1080,936,1224,936,1368,936,1512,936,1656,936,1800,936,1944,936,2088,936,2232,936,2376,936,2520,936,216,1080,360,1080,648,1080,1800,1080,2232,1080,2376,1080,648,1224,1800,1224,648,1368,1800,1368,648,1512,792,1512,936,1512,1080,1512,1224,1512,1368,1512,1512,1512,1656,1512,1800,1512,1368,1656)
+
+[node name="lanternhaven" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(216, 1080)
+script = ExtResource("portal")
+interaction_name = "Test: return to Lanternhaven"
+destination = "lanternhaven"
+opened = true
+test_only_v364 = true
+
+[node name="TestSignV364" type="Label" parent="Gameplay/Portals/lanternhaven"]
+offset_left = -99.0
+offset_top = -89.0
+offset_right = 99.0
+offset_bottom = -63.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.85, 0.79, 0.71, 0.95)
+theme_override_colors/font_shadow_color = Color(0.05, 0.04, 0.07, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 16
+text = "Lanternhaven · TEST"
+horizontal_alignment = 1
+
+[node name="From_lanternhaven" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(360, 936)

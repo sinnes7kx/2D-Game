@@ -784,6 +784,8 @@ func refresh_vigil_hud() -> void:
 		ui.call("set_bellglass_status", room == "hollow_veil_moor", inventory.has_collected("v132_moor_warden_defeated"), echo_count)
 
 func _portal_unlocked(destination: String) -> bool:
+	if preload("res://scripts/portal.gd").is_catacomb_test_link_v364(room,destination):
+		return OS.is_debug_build()
 	var gate_key: String = room + ">" + destination
 	if KINGDOM_GATES_V350.has(gate_key):
 		for flag in KINGDOM_GATES_V350[gate_key]:
@@ -982,6 +984,10 @@ func _choose_target():
 			quiet_distance = distance
 			continue
 		if distance > 115.0 or (distance > 54.0 and forward < 0.32):
+			continue
+		# Loot cannot be retrieved through walls; catacomb gates must not
+		# allow interactions on their far side either.
+		if (room.begins_with("catacomb_") or spatial.is_in_group("world_loot")) and not _interaction_visible_v361(spatial):
 			continue
 		# Favor the object in front when two normal interactables overlap.
 		var rank: float = distance + (16.0 if forward < 0.0 else 0.0)
@@ -1199,6 +1205,8 @@ func interact() -> void:
 		return
 	if target.is_in_group("room_portal"):
 		var destination: String = str(target.get("destination"))
+		if preload("res://scripts/portal.gd").is_catacomb_test_link_v364(room,destination) and not _portal_unlocked(destination):
+			return
 		if room == "garden" and destination == "chapel" and not garden_key_used:
 			if inventory.has_item("moon_rose_key"):
 				garden_key_used = true
@@ -1999,3 +2007,15 @@ func record_kingdom_guardian_v350(enemy: Node) -> bool:
 				device.call("refresh_victory_v353")
 	ui.show_pickup("THE GUARDIAN FALLS · THE SEAL IS BROKEN", Color("e6ccac"))
 	return true
+
+func _interaction_visible_v361(target: Node2D) -> bool:
+	if not is_instance_valid(target):
+		return false
+	if player.global_position.distance_squared_to(target.global_position)<1.0:
+		return true
+	var query:=PhysicsRayQueryParameters2D.create(player.global_position,target.global_position,2,[player.get_rid()])
+	var hit: Dictionary=get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	var collider: Node=hit.get("collider") as Node
+	return collider==target or (is_instance_valid(collider) and target.is_ancestor_of(collider))

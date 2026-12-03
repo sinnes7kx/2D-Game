@@ -1,0 +1,80 @@
+{
+  "directions": [
+    "down",
+    "right",
+    "up",
+    "left"
+  ],
+  "cell": [
+    256,
+    256
+  ],
+  "atlases": {
+    "warden_atlas.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "frames": 16,
+      "sha256": "695314b34841b72c257df170fc82b1d5700b8d46f412611b51a349ff791045ff"
+    },
+    "warden_death_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "4232b805704b21bdcb094ee384b906cb9e74ef68cce22d8bb112d0462ffa8ca6"
+    },
+    "warden_evade_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "9eaa409e9254b2568fe321e99cac62ac4b4a3dd7719b4a3a269d0a0ec9fdf000"
+    },
+    "warden_guard_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "2289022ce4c5b28cb8bfcd1d00957b3ed626e42946f3504f2ea32ae7e3a3e495"
+    },
+    "warden_hit_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "e4e60a21909c15cd4a7c29a82c354eb179e7ce0af20aa2c678851bfc1db5e6af"
+    },
+    "warden_idle_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "1fe4e0ebf4f68d3ddab62e16c56ce6ab12f75e31858cc8071194f60c66049ad2"
+    },
+    "warden_slash_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "ac4d508e36a26d3a1bd38b258d6bb37168c774530932e3d07d08920e811b4023"
+    },
+    "warden_walk_8.png": {
+      "size": [
+        2048,
+        1024
+      ],
+      "frames": 32,
+      "sha256": "5839ba75b01ecdf89acbe8e0fc17d8b92d627cac9257f86c6fb0a7aa154113af"
+    }
+  },
+  "source": "16 newly generated painted Greatblade poses; seven derived action sequences",
+  "limitations": "slash interpolates windup and return, death rotates source pose; not fully authored combat motion"
+}

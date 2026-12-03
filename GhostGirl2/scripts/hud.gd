@@ -71,6 +71,9 @@ var portrait_blink_wait: float=6.0
 var portrait_blink_age: float=-1.0
 const PORTRAIT_BLINK_STOPS: Array[float]=[0.045,0.090,0.130,0.200,0.255,0.305]
 const PORTRAIT_ATLAS_PATH: String="res://assets/ui/expressions_v328.png"
+const USER_PORTRAIT_V363=preload("res://scripts/ui/user_portrait_v363.gd")
+var user_idle_frames_v363: Array[Texture2D]=[]
+var user_idle_age_v363: float=0.0
 var fps_readout: Label
 var fps_refresh_left: float = 0.0
 var fps_peak_ms: float = 0.0
@@ -101,6 +104,7 @@ func _ready() -> void:
 	health_meter.visible = false
 	stamina_meter.visible = false
 	_load_expression_atlas()
+	_load_user_idle_v363()
 	portrait_blink_rng.randomize()
 	portrait_blink_wait=portrait_blink_rng.randf_range(4.5,9.5)
 	portrait.texture = expression_textures["neutral"]
@@ -903,22 +907,28 @@ func _reset_portrait_blink() -> void:
 	portrait_blink_wait=portrait_blink_rng.randf_range(4.5,9.5)
 
 func _tick_portrait_blink(delta: float) -> void:
-	if portrait_blink_frames.size()!=6:
+	if portrait_blink_frames.size() not in [6,8]:
 		return
 	# Never replace a meaningful reaction, low-health worry, or modal UI.
 	if active_expression!="neutral" or resting_expression!="neutral" or expression_time>0.0 or is_menu_open():
 		if portrait_blink_age>=0.0:
 			_reset_portrait_blink()
 			portrait.texture=expression_textures.get(active_expression,EMOTIONS["neutral"])
+		if active_expression!="neutral" or resting_expression!="neutral":
+			user_idle_age_v363=0.0
 		return
 	if portrait_blink_age<0.0:
 		portrait_blink_wait-=delta
 		if portrait_blink_wait>0.0:
+			if not user_idle_frames_v363.is_empty():
+				user_idle_age_v363+=delta
+				portrait.texture=user_idle_frames_v363[USER_PORTRAIT_V363.idle_index(user_idle_age_v363)]
 			return
 		portrait_blink_age=0.0
+		user_idle_age_v363=0.0
 	else:
 		portrait_blink_age+=delta
-	var index: int=portrait_blink_index(portrait_blink_age)
+	var index: int=USER_PORTRAIT_V363.blink_index(portrait_blink_age) if portrait_blink_frames.size()==8 else portrait_blink_index(portrait_blink_age)
 	if index<0:
 		_reset_portrait_blink()
 		portrait.texture=expression_textures["neutral"]
@@ -1129,3 +1139,14 @@ func _preview_all_wearables_v357(enabled: bool) -> void:
 	inventory_data.equipment_changed.emit()
 	debug_admin.hide()
 	show_pickup(("TOP EFFECTS PREVIEW · %d EQUIPPED"%changed) if enabled else "EFFECT PREVIEWS CLEARED")
+
+func _load_user_idle_v363() -> void:
+	var sheet: Texture2D=USER_PORTRAIT_V363.load_sheet()
+	if sheet==null:
+		return
+	user_idle_frames_v363=USER_PORTRAIT_V363.row_frames(sheet,0)
+	portrait_blink_frames=USER_PORTRAIT_V363.row_frames(sheet,5)
+	expression_textures["neutral"]=user_idle_frames_v363[0]
+	expression_textures["half_blink"]=portrait_blink_frames[2]
+	expression_textures["full_blink"]=portrait_blink_frames[3]
+	portrait.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR

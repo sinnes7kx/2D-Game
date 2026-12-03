@@ -67,7 +67,8 @@ func _draw() -> void:
 	draw_ellipse_shadow()
 	if death_atlas_v355 != null:
 		var frame: int = WARDEN_ART_V355.phase_frame(death_age_v355/DEATH_DURATION_V355,0,7)
-		var heading: Vector2 = direction if moved_v355 else death_facing_v355
+		# Preserve the final death pose until the body actually moves.
+		var heading: Vector2=direction if moved_v355 else death_facing_v355
 		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 		draw_texture_rect_region(death_atlas_v355,Rect2(-65,-124,130,130),WARDEN_ART_V355.action_region(heading,frame),Color.WHITE,false,true)
 	elif corpse_art != null:
@@ -86,7 +87,7 @@ func draw_ellipse_shadow() -> void:
 # remains a valid way of hiding a body from a particular patrol's sight.
 func try_conceal_v351() -> bool:
 	for recess in get_tree().get_nodes_in_group("corpse_recess_v351"):
-		if not is_instance_valid(recess) or bool(recess.get("occupied")):
+		if not is_instance_valid(recess) or recess.is_queued_for_deletion() or bool(recess.get("occupied")):
 			continue
 		if global_position.distance_to(recess.global_position) > 85.0:
 			continue
@@ -94,6 +95,7 @@ func try_conceal_v351() -> bool:
 		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
 			continue
 		recess.set("occupied", true)
+		set_deferred("collision_layer",0)
 		remove_from_group("human_corpse_v351")
 		hide()
 		set_physics_process(false)
