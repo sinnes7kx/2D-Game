@@ -7,8 +7,8 @@ const METER = preload("res://scripts/ui/painted_meter.gd")
 const HOOK_ICON = preload("res://assets/ui/reliquary/rose_hook.png")
 const DEW_ICON = preload("res://assets/ui/reliquary/blood_dew.png")
 const SKILLS=preload("res://scripts/unique_specials_v261.gd")
-const ACTIONS: Array[String] = ["skill_special","hook_object","hook_anchor","use_dew","skill_reserved"]
-const BAR_WIDTH: float=400.0
+const ACTIONS: Array[String] = ["skill_special","hook_object","use_dew","skill_reserved"]
+const BAR_WIDTH: float=324.0
 const BAR_HEIGHT: float=106.0
 var technique_icon: TextureRect
 var technique_cell: PanelContainer
@@ -88,7 +88,7 @@ static func action_strip_width(screen_width: float) -> float:
 	return minf(BAR_WIDTH,maxf(1.0,screen_width-24.0))
 
 static func action_cell(index: int) -> Rect2:
-	return Rect2(0.013+float(clampi(index,0,4))*0.196,0.07,0.19,0.86)
+	return Rect2(0.013+float(clampi(index,0,3))*0.245,0.07,0.237,0.86)
 
 # Artwork uses the entire inner cell; the key overlays it instead of reserving a row.
 static func action_icon_region(_index: int) -> Rect2:
@@ -253,12 +253,12 @@ func setup(controller: CanvasLayer) -> void:
 			0:
 				technique_icon=art
 				technique_cell=cell
-			1,2:
+			1:
 				art.texture=hook_art
-			3:
+			2:
 				art.texture=cropped_icon(DEW_ICON)
 				dew_icon=art
-		var key: Label=_label(str(i+1),17,Color("f6dfbd"))
+		var key: Label=_label(["1","2","4","5"][i],17,Color("f6dfbd"))
 		key.name="Hotkey"
 		key.add_theme_font_override("font",key_font)
 		# Explicit foreground layer and dark outline keep the numeral legible

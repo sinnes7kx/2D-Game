@@ -119,7 +119,7 @@ func _request_snapshot() -> void:
 	actor.process_mode=Node.PROCESS_MODE_INHERIT
 	actor.set_process(false)
 	actor.set_physics_process(false)
-	snapshot_frames=3
+	snapshot_frames=6
 	set_process(true)
 
 func _process(_delta: float) -> void:
@@ -129,6 +129,10 @@ func _process(_delta: float) -> void:
 	snapshot_frames-=1
 	if snapshot_frames==1:
 		body.pause()
+		for path in ["EquipmentVisuals","Ghost/EquippedPrestigeFX"]:
+			var layer: Node=actor.get_node_or_null(path)
+			if is_instance_valid(layer) and layer.has_method("prepare_equipment_snapshot"):
+				layer.call("prepare_equipment_snapshot",0.85)
 		viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 	elif snapshot_frames==0:
 		actor.process_mode=Node.PROCESS_MODE_DISABLED

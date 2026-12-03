@@ -814,6 +814,8 @@ func _begin_enemy_death() -> void:
 	if death_in_progress:
 		return
 	var root: Node = get_tree().current_scene
+	if root!=null and root.has_method("record_character_defeat"):
+		root.call("record_character_defeat",self,is_elite)
 	if kingdom_guardian_v350 > 0 and root != null and root.has_method("record_kingdom_guardian_v350"):
 		root.call("record_kingdom_guardian_v350", self)
 	if foundry_guardian_v340 and root != null and root.has_method("record_foundry_guardian_v340"):
