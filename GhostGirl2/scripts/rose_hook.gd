@@ -41,6 +41,7 @@ var normal_player_collision_mask: int = 6
 var yanked_enemy: bool = false
 const JUICE_V367=preload("res://scripts/combat_juice_v194.gd")
 var reel_voice_v367: AudioStreamPlayer2D
+var return_voice_started: bool=false
 
 func _ready() -> void:
 	hook_tip.visible = false
@@ -139,7 +140,7 @@ func _cast(new_mode: int) -> bool:
 	hook_tip.play("cast")
 	moon_thread.visible = true
 	moon_thread.clear_points()
-	JUICE_V367.play(get_tree().current_scene,from,"hook_cast",-13.0)
+	JUICE_V367.play(get_tree().current_scene,from,"hook_cast",-15.0)
 	return true
 
 func _raycast(from: Vector2, to: Vector2) -> Dictionary:
@@ -209,7 +210,7 @@ func _physics_process(delta: float) -> void:
 			phase = PHASE_PULL
 			clock = 0.0
 			hook_tip.play("latch")
-			JUICE_V367.play(get_tree().current_scene,end_point,"hook_latch",-14.0)
+			JUICE_V367.play(get_tree().current_scene,end_point,"hook_latch",-17.0)
 			impact_petals.global_position = end_point
 			impact_petals.restart()
 			impact_petals.emitting = true
@@ -298,6 +299,8 @@ func _start_retract() -> void:
 	if is_tree_latched() and target.has_method("clear_felling_preview"):
 		target.call("clear_felling_preview")
 	end_point = hook_tip.global_position
+	_stop_reel_v367()
+	return_voice_started=false
 	phase = PHASE_RETRACT
 	clock = 0.0
 	hook_tip.play("retract")
@@ -353,7 +356,8 @@ func _effective_range() -> float:
 func _update_reel_v367() -> void:
 	if not is_instance_valid(reel_voice_v367):
 		return
-	var moving: bool=phase==PHASE_RETRACT or (phase==PHASE_PULL and mode in [MODE_OBJECT,MODE_ANCHOR])
+	var returning: bool=phase==PHASE_RETRACT
+	var moving: bool=returning or (phase==PHASE_PULL and mode in [MODE_OBJECT,MODE_ANCHOR] and is_instance_valid(target) and not target.is_in_group("enemies"))
 	if not moving or JUICE_V367.sound_level<=0.0:
 		_stop_reel_v367()
 		return
@@ -364,9 +368,15 @@ func _update_reel_v367() -> void:
 		reel_voice_v367.stream_paused=true
 		return
 	reel_voice_v367.stream_paused=false
-	reel_voice_v367.volume_db=-17.0+linear_to_db(maxf(0.001,JUICE_V367.sound_level))
-	reel_voice_v367.pitch_scale=1.08 if phase==PHASE_RETRACT else 0.94
-	if not reel_voice_v367.playing:
+	reel_voice_v367.volume_db=(-18.0 if returning else -22.0)+linear_to_db(maxf(0.001,JUICE_V367.sound_level))
+	reel_voice_v367.pitch_scale=1.0
+	if returning:
+		# One 200 ms return, never restart an ended or muted one-shot.
+		if not return_voice_started:
+			return_voice_started=true
+			reel_voice_v367.stream=JUICE_V367.stream_for("hook_return")
+			reel_voice_v367.play()
+	elif not reel_voice_v367.playing:
 		reel_voice_v367.stream=JUICE_V367.stream_for("hook_reel")
 		reel_voice_v367.play()
 

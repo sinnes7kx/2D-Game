@@ -2,8 +2,13 @@ extends RefCounted
 ## Original synthesized physical foley, not recorded samples. No pitched UI
 ## chirps: damped string, steel modes, friction, cloth and low impact bodies.
 const RATE: int=32000
+# Authored original, pre-rendered hook Foley; avoid synthesizing it on first use.
+const HOOK_CAST: AudioStreamWAV=preload("res://assets/audio/hook/hook_cast.wav")
+const HOOK_LATCH: AudioStreamWAV=preload("res://assets/audio/hook/hook_latch.wav")
+const HOOK_REEL: AudioStreamWAV=preload("res://assets/audio/hook/hook_reel.wav")
+const HOOK_RETURN: AudioStreamWAV=preload("res://assets/audio/hook/hook_return.wav")
 const LENGTHS: Dictionary={
-	"hook_cast":0.24,"hook_latch":0.25,"hook_reel":0.56,
+	"hook_cast":0.24,"hook_latch":0.25,"hook_reel":0.56,"hook_return":0.20,
 	"bow_nock":0.095,"bow_draw":0.46,"bow_release":0.19,"bow_release_heavy":0.27,
 	"crossbow_fire":0.19,"crossbow_reload":0.38,
 	"dagger_charge":0.34,"throw_charge":0.62,"throw_ready":0.22,
@@ -25,6 +30,19 @@ static func steel(t: float,heavy: bool) -> float:
 	return (sin(TAU*473.0*f*t)*0.20*exp(-20.0*t)+sin(TAU*1129.0*f*t)*0.20*exp(-15.0*t)+sin(TAU*1871.0*f*t)*0.11*exp(-26.0*t)+sin(TAU*3197.0*f*t)*0.07*exp(-41.0*t))*minf(1.0,t*900.0)
 
 static func render(kind: String) -> AudioStreamWAV:
+	var source: AudioStreamWAV
+	match kind:
+		"hook_cast": source=HOOK_CAST
+		"hook_latch": source=HOOK_LATCH
+		"hook_reel": source=HOOK_REEL
+		"hook_return": source=HOOK_RETURN
+	if source!=null:
+		var sample: AudioStreamWAV=source.duplicate() as AudioStreamWAV
+		sample.loop_mode=AudioStreamWAV.LOOP_FORWARD if kind=="hook_reel" else AudioStreamWAV.LOOP_DISABLED
+		if kind=="hook_reel":
+			sample.loop_begin=0
+			sample.loop_end=roundi(float(LENGTHS[kind])*sample.mix_rate)
+		return sample
 	var duration: float=float(LENGTHS.get(kind,0.2))
 	var count: int=roundi(duration*RATE)
 	var data:=PackedByteArray()
@@ -37,11 +55,11 @@ static func render(kind: String) -> AudioStreamWAV:
 	var previous: float=0.0
 	var heavy: bool=kind in ["bow_release_heavy","crossbow_fire","armor_heavy_hit","perfect_parry","spell_heavy","spell_release_heavy"]
 	var links: Array[float]=[]
-	if kind in ["hook_cast","hook_reel","crossbow_reload"]:
+	if kind=="crossbow_reload":
 		var at: float=0.005
 		while at<duration-0.032:
 			links.append(at)
-			at+=rng.randf_range(0.038,0.065) if kind=="hook_reel" else rng.randf_range(0.026,0.075)
+			at+=rng.randf_range(0.026,0.075)
 	for i in range(count):
 		var t: float=float(i)/RATE
 		var u: float=t/duration
@@ -54,13 +72,13 @@ static func render(kind: String) -> AudioStreamWAV:
 		previous=white
 		var v: float=0.0
 		match kind:
-			"hook_cast","hook_reel","crossbow_reload":
+			"crossbow_reload":
 				for at in links:
 					var age: float=t-at
 					if age>=0.0 and age<0.10:
 						v+=(steel(age,false)*0.68+edge*0.17*pulse(age,105.0)+low*0.22*pulse(age,40.0))
-				v+=friction*(0.62 if kind=="hook_reel" else 0.32)*sin(PI*u)
-			"hook_latch","parry","perfect_parry","armor_light_hit","armor_heavy_hit","arrow_metal":
+				v+=friction*0.32*sin(PI*u)
+			"parry","perfect_parry","armor_light_hit","armor_heavy_hit","arrow_metal":
 				v=steel(t,heavy)*(1.35 if kind=="perfect_parry" else 0.85)
 				v+=(edge*0.34+friction*0.70)*pulse(t,92.0)
 				v+=(low*0.7+sin(TAU*93.0*t)*0.15)*pulse(t,23.0)
@@ -110,8 +128,4 @@ static func render(kind: String) -> AudioStreamWAV:
 	wav.format=AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate=RATE
 	wav.data=data
-	if kind=="hook_reel":
-		wav.loop_mode=AudioStreamWAV.LOOP_FORWARD
-		wav.loop_begin=0
-		wav.loop_end=count
 	return wav
