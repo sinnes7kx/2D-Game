@@ -2,6 +2,10 @@
 
 This is the engineering map of the active Godot project. Product priorities and acceptance gates remain in the root ROADMAP.md; coding agents must also follow AGENTS.md. Historical version suffixes identify compatibility boundaries, not instructions to create another duplicate of a working system.
 
+## Owner engineering and release standards
+
+The [mandatory owner standards](../../ROADMAP.md#mandatory-owner-development-standards-2026-12-03) govern all changes. Use explicit GDScript types and bounded domain interfaces; keep UI/main-thread work responsive and resource use proportionate to low-spec hardware. Prefer real integrated behavior over mock implementations. Record significant architecture decisions with context, alternatives, chosen contract, trade-offs, verification, rollback and performance evidence (or clearly state that measurement is pending). Complete cohesive player-facing releases with a regression and atmosphere/art/audio polish pass. Preserve existing item identity, resource paths, save and scene compatibility. Security findings require evidence; no invented vulnerabilities, test results or performance numbers. Render and texture quality must be verified in the intended environment; placeholder drawings are not finished assets. See the roadmap for the full atmosphere, item-design and texture-quality acceptance criteria.
+
 ## Current ownership and direction of dependencies
 
 | Domain | Active entry points | Responsibility |

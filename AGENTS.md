@@ -2,6 +2,18 @@
 
 > **Mandatory first step:** Read the root [ROADMAP.md](ROADMAP.md) **in full before planning, editing, generating, reviewing, or shipping any Ghost Girl code or asset**. This file is an execution guide; the roadmap is the canonical product brief. If these docs conflict, stop and reconcile the conflict explicitly rather than silently choosing an older interpretation.
 
+## 0. Mandatory owner standards — read before any work
+
+The [mandatory owner development standards](ROADMAP.md#mandatory-owner-development-standards-2026-12-03) are required reading before every task. Read them together with the entire roadmap, including before planning or reviewing. These are binding acceptance gates:
+
+- Build actual functional updates. Never present mocks, placeholders, isolated labs or unrun tests as completed features. Never fabricate vulnerability findings or verification evidence.
+- Use modular, strongly typed architecture, keep UI responsive, optimize resource consumption, document architectural decisions and preserve working functionality and save/item identity.
+- **Develop substantial, coherent releases rather than numerous trivial updates.** Group implementation, integration, tests, original art and polish into meaningful releases. Incremental commits are fine; urgent data-safety or regression fixes are exceptions, not the default.
+- Preserve Ghost Girl's beautiful, somber, melancholic atmosphere. Use tasteful shaders, lighting, original music and sound, and immersive environments; revisit and polish earlier work whenever finishing a section.
+- Use Diablo II and Path of Exile as item-design references for readable tooltips, memorable original names and real unique effects. Preserve honest seeded identity and approachable everyday PvE.
+- Replace drawn placeholder surface textures with real, original or licensed textured assets that suit the painterly gothic style. Preserve the approved character appearance. No repeated/recolored backgrounds or unfinished vector layout art presented as final.
+- Distinguish source implementation from actual engine testing, integration and release. Incomplete work remains incomplete. Apply the release gate in the roadmap and report limitations.
+
 ## 1. Core mission (do not invert priorities)
 
 **Ghost Girl is primarily about collecting, owning, displaying, and eventually securely trading extremely rare seeded items.** Keep the spirit of *Diablo II*: memorable loot hunting, collecting, and social prestige with **light, approachable day-to-day PvE**. Preserve *Bloodborne*-inspired deliberate combat for an **optional high-skill competitive track with top lists**. Do **not** make difficult combat, ranked placement, or boss execution mandatory for the ordinary item-collecting and showcasing experience.
@@ -57,7 +69,7 @@ Use [the live codebase architecture map](GhostGirl2/docs/CODEBASE_ARCHITECTURE.m
 ## 6. Development workflow and delivery
 
 1. **Before work:** read `ROADMAP.md` and relevant code/tests; verify requirements and save compatibility.
-2. **Implement:** prefer minimal focused changes and incremental patches over refactoring unrelated systems. Never blindly copy files from older ZIPs or conflict-marked duplicate folders.
+2. **Implement:** prefer focused, modular incremental commits within a substantial coherent release over unrelated refactoring or fragmented trivial updates. Never blindly copy files from older ZIPs or conflict-marked duplicate folders.
 3. **Test:** add a regression for each bug or item invariant. Run relevant Python/static validations and Godot headless checks if the engine is present.
 4. **Playtest:** if possible, run real Godot F5 and exercise inventory, scene transitions, loot, combat, vault, display, and old saves. If unavailable, explicitly say it was not performed.
 5. **Document:** report changed files, exact validation performed/results, untested areas, migrations, backup/downgrade instructions, and any open risks.
