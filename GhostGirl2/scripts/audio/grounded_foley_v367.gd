@@ -7,6 +7,8 @@ const HOOK_CAST: AudioStreamWAV=preload("res://assets/audio/hook/hook_cast.wav")
 const HOOK_LATCH: AudioStreamWAV=preload("res://assets/audio/hook/hook_latch.wav")
 const HOOK_REEL: AudioStreamWAV=preload("res://assets/audio/hook/hook_reel.wav")
 const HOOK_RETURN: AudioStreamWAV=preload("res://assets/audio/hook/hook_return.wav")
+const CROSSBOW_FIRE: AudioStreamWAV=preload("res://assets/audio/combat/crossbow_fire.wav")
+const CROSSBOW_RELOAD: AudioStreamWAV=preload("res://assets/audio/combat/crossbow_reload.wav")
 const LENGTHS: Dictionary={
 	"hook_cast":0.24,"hook_latch":0.25,"hook_reel":0.56,"hook_return":0.20,
 	"bow_nock":0.095,"bow_draw":0.46,"bow_release":0.19,"bow_release_heavy":0.27,
@@ -36,6 +38,8 @@ static func render(kind: String) -> AudioStreamWAV:
 		"hook_latch": source=HOOK_LATCH
 		"hook_reel": source=HOOK_REEL
 		"hook_return": source=HOOK_RETURN
+		"crossbow_fire": source=CROSSBOW_FIRE
+		"crossbow_reload": source=CROSSBOW_RELOAD
 	if source!=null:
 		var sample: AudioStreamWAV=source.duplicate() as AudioStreamWAV
 		sample.loop_mode=AudioStreamWAV.LOOP_FORWARD if kind=="hook_reel" else AudioStreamWAV.LOOP_DISABLED
@@ -54,12 +58,6 @@ static func render(kind: String) -> AudioStreamWAV:
 	var slow: float=0.0
 	var previous: float=0.0
 	var heavy: bool=kind in ["bow_release_heavy","crossbow_fire","armor_heavy_hit","perfect_parry","spell_heavy","spell_release_heavy"]
-	var links: Array[float]=[]
-	if kind=="crossbow_reload":
-		var at: float=0.005
-		while at<duration-0.032:
-			links.append(at)
-			at+=rng.randf_range(0.026,0.075)
 	for i in range(count):
 		var t: float=float(i)/RATE
 		var u: float=t/duration
@@ -72,19 +70,13 @@ static func render(kind: String) -> AudioStreamWAV:
 		previous=white
 		var v: float=0.0
 		match kind:
-			"crossbow_reload":
-				for at in links:
-					var age: float=t-at
-					if age>=0.0 and age<0.10:
-						v+=(steel(age,false)*0.68+edge*0.17*pulse(age,105.0)+low*0.22*pulse(age,40.0))
-				v+=friction*0.32*sin(PI*u)
 			"parry","perfect_parry","armor_light_hit","armor_heavy_hit","arrow_metal":
 				v=steel(t,heavy)*(1.35 if kind=="perfect_parry" else 0.85)
 				v+=(edge*0.34+friction*0.70)*pulse(t,92.0)
 				v+=(low*0.7+sin(TAU*93.0*t)*0.15)*pulse(t,23.0)
 				if kind=="perfect_parry":
 					v+=steel(t-0.025,true)*0.50+friction*0.14*pulse(t-0.07,15.0)
-			"bow_release","bow_release_heavy","crossbow_fire":
+			"bow_release","bow_release_heavy":
 				var f: float=108.0 if heavy else 146.0
 				# Damped pluck, limb snap and fletching. No ascending pitch.
 				v=(sin(TAU*f*t)*0.32+sin(TAU*f*2.013*t)*0.18+sin(TAU*f*3.052*t)*0.10+sin(TAU*f*5.11*t)*0.045)*pulse(t,40.0)

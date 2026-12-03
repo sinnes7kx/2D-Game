@@ -715,7 +715,7 @@ func _physics_process(delta: float) -> void:
 	if _gameplay_pressed("throw") and not is_throwing and carrying != null:
 		_begin_throw(world.get_throw_direction())
 	if not is_throwing:
-		if _gameplay_pressed("hook_object") and rose_hook.try_cast_object():
+		if _gameplay_pressed("hook_object") and (rose_hook.try_cast_object() or rose_hook.try_cast_anchor()):
 			_begin_hook_gesture()
 		elif _gameplay_pressed("hook_anchor") and rose_hook.try_cast_anchor():
 			_begin_hook_gesture()
@@ -2054,7 +2054,7 @@ func _advance_crossbow(delta: float) -> void:
 			crossbow_left = CROSSBOW_V236.HEAVY_RELOAD if crossbow_heavy else CROSSBOW_V236.RELOAD_TIME
 			_play_action_frames("attack_crossbow_reload_" + facing_name, crossbow_left)
 			_sync_crossbow_pose()
-			COMBAT_JUICE.play(get_tree().current_scene, global_position, "crossbow_reload", -17.0)
+			COMBAT_JUICE.play(get_tree().current_scene, global_position, "crossbow_reload", -21.0)
 	elif crossbow_stage == 2:
 		if not str(body_art.animation).contains("crossbow_reload_"):
 			_play_action_frames("attack_crossbow_reload_" + facing_name, maxf(0.05, crossbow_left))
@@ -2112,7 +2112,7 @@ func _launch_crossbow_bolt() -> void:
 		bolt.set("full_palette", crossbow_item.glow_gradient_colors())
 		root.add_child(bolt)
 		bolt.global_position = second_origin if base_count == 2 and index % 2 == 1 else origin
-	COMBAT_JUICE.play(root, origin, "crossbow_fire", -13.0 if count == 2 else -14.5)
+	COMBAT_JUICE.play(root, origin, "crossbow_fire", -16.0 if count == 2 else -17.5)
 	camera_kick = maxf(camera_kick, 1.6 if crossbow_heavy else 0.8)
 
 func _begin_bow_shot(charged: bool, airborne: bool) -> void:
@@ -2336,7 +2336,10 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	# Exactly one authentic released arrow per scored range shot; cosmetic
 	# formation wisps never report extra shots to the optional fletcher trial.
 	COMBAT_JUICE.play(root, shot_origin, "bow_release_heavy" if charged else "bow_release", -17.5 if charged else -19.0)
-	get_tree().call_group("v202_archery_range", "on_player_arrow_launched", global_position)
+	for range_node in get_tree().get_nodes_in_group("v202_archery_range"):
+		range_node.call("on_player_arrow_launched",global_position)
+		var primary: Node2D=shots[(shots.size()-1)/2]
+		range_node.call("register_practice_arrow",primary,global_position)
 
 func _reset_combo_v239() -> void:
 	twinblade_third_pending=false

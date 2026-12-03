@@ -8,6 +8,17 @@ signal equipment_changed
 const CODEX = preload("res://scripts/codex_discoveries.gd")
 var codex_discoveries: Array = []
 var rainbow_balance: int = 0
+var archery_best_streak: int=0
+
+func record_archery_best(value: int) -> bool:
+	if value<=archery_best_streak or value>1000000:
+		return false
+	var old: int=archery_best_streak
+	archery_best_streak=value
+	if not _commit_inventory_edit():
+		archery_best_streak=old
+		return false
+	return true
 # Crafting balances are separate from collectible cosmetic currency.
 var iron_v340: int = 0
 var ash_v340: int = 0
@@ -1224,6 +1235,7 @@ func _build_save_data() -> Dictionary:
 	data["moonrose_hook_finish_v325"]=hook_finish
 	data["bound_lantern_rank"]=lantern_rank
 	data["bound_hook_rank"]=hook_rank
+	data["archery_best_streak"]=archery_best_streak
 	data["iron_v340"] = iron_v340
 	data["ash_v340"] = ash_v340
 	if ground_initialized:
@@ -1380,6 +1392,7 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	hook_finish=clampi(int(data.get("moonrose_hook_finish_v325",0)),0,HOOK_FINISH_NAMES.size()-1)
 	lantern_rank=clampi(int(data.get("bound_lantern_rank",0)),0,TOOL_MAX_RANK)
 	hook_rank=clampi(int(data.get("bound_hook_rank",0)),0,TOOL_MAX_RANK)
+	archery_best_streak=clampi(int(data.get("archery_best_streak",0)),0,1000000)
 	ground_initialized=data.has("ground_drops")
 	ground_drops.clear()
 	for record in data.get("ground_drops",[]):

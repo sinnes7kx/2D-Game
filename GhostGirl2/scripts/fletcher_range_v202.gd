@@ -14,6 +14,10 @@ var score: int = 0
 var hits: int = 0
 var last_message: String = ""
 var flash: float = 0.0
+var practice_active: bool=false
+var streak: int=0
+var best_streak: int=0
+var pending_shot: int=0
 
 const STAGE_HINTS: Array[String] = [
     "I  DISTANCE · HIT THE NEAREST VANE",
@@ -31,6 +35,7 @@ func _ready() -> void:
 func restore_from_inventory(value: Node) -> void:
     inventory = value
     completed = inventory != null and inventory.has_collected(COMPLETED)
+    best_streak=int(inventory.get("archery_best_streak")) if inventory!=null and inventory.has_method("record_archery_best") else 0
     _refresh_reward()
 
 func _refresh_reward() -> void:
@@ -45,7 +50,7 @@ func _refresh_reward() -> void:
 
 func prompt_text() -> String:
     if completed:
-        return "E  FLETCHER RANGE · PERFECT SCORE RECORDED"
+        return "E  RESET PRACTICE · %d STREAK · BEST %d"%[streak,best_streak] if practice_active else "E  BEGIN BULLSEYE PRACTICE · BEST %d"%best_streak
     if active:
         return "E  RESET RANGE  ·  STAGE %d/3  ·  %d/300" % [stage + 1, score]
     return "E  BEGIN THREE-STAGE FLETCHER RANGE"
@@ -64,7 +69,10 @@ func interact() -> void:
     score = 0
     active = not completed
     if completed:
-        _say("PERFECT 300/300 · YOUR FLETCHER PRIZE IS UNLOCKED")
+        practice_active=true
+        streak=0
+        pending_shot=0
+        _say("BULLSEYE PRACTICE · HIT THE CENTER · BEST %d"%best_streak)
     else:
         _say("THREE VANES · THREE ARROWS · " + STAGE_HINTS[0])
     queue_redraw()
@@ -72,6 +80,29 @@ func interact() -> void:
 func on_player_arrow_launched(source: Vector2) -> void:
     if active and global_position.distance_squared_to(source) <= lane_radius * lane_radius:
         shots += 1
+
+func register_practice_arrow(arrow: Node2D,source: Vector2) -> void:
+    if not practice_active or not is_instance_valid(arrow) or global_position.distance_squared_to(source)>lane_radius*lane_radius:
+        return
+    if pending_shot!=0:
+        streak=0 # unresolved previous shot cannot be counted twice
+    pending_shot=arrow.get_instance_id()
+    arrow.set("practice_range",self)
+    arrow.set("practice_shot_id",pending_shot)
+
+func resolve_practice_shot(id: int,center: bool) -> void:
+    if not practice_active or id==0 or id!=pending_shot:
+        return
+    pending_shot=0
+    streak=streak+1 if center else 0
+    if streak>best_streak:
+        if inventory!=null and inventory.has_method("record_archery_best") and bool(inventory.call("record_archery_best",streak)):
+            best_streak=streak
+        elif inventory!=null and inventory.has_method("is_palette_lab_active") and bool(inventory.call("is_palette_lab_active")):
+            best_streak=streak
+    _say(("%s · STREAK %d · BEST %d"%["BULLSEYE" if center else "STREAK ENDED",streak,best_streak]))
+    flash=0.9
+    queue_redraw()
 
 func on_target_hit(index: int, charged: bool, airborne: bool) -> bool:
     if not active or stage != index:
