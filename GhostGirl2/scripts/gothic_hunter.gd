@@ -120,6 +120,8 @@ var opening_left: float = 0.0
 
 
 func _ready() -> void:
+	if warden_role_v352>0 or archetype=="graveguard":
+		set_meta("arrow_impact_material","metal")
 	hp = maximum_health
 	home_position = global_position
 	_update_enemy_animation(true)
