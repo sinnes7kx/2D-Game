@@ -262,6 +262,9 @@ func _physics_process(delta: float) -> void:
 				# Give a committed ally room rather than freezing in its attack lane.
 				var p: Dictionary=FOOTWORK.profile(FOOTWORK.role_for(warden_role_v352,archetype,is_elite),warning_reach())
 				velocity=_safe_footwork_heading(FOOTWORK.heading(offset,footwork_side,p,true))*move_speed*0.70
+			elif warden_role_v352==4 and distance<82.0 and _can_see_player(girl) and not _safe_footwork_heading(-offset.normalized()).is_zero_approx():
+				# Retain the original pike's close-distance safety step between footwork windows.
+				velocity=_safe_footwork_heading(-offset.normalized())*move_speed*0.52
 			elif distance < warning_reach() and _can_see_player(girl):
 				if archetype == "blade_hunter" and warden_role_v352<3 and not last_warden_v360 and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
 					_start_feint(offset)

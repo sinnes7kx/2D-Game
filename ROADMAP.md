@@ -1610,3 +1610,5 @@ Use metrics to improve joy and trust, not to manipulate rarity odds or trigger c
 
 ### Integrated catacomb and special-enemy review build
 - Consolidate source branches #289–292 into a single main-targeted review build. Preserve grounded audio/dodge, bound tools and fire lighting, reconstructed Entrance/Cistern, tactical footwork, and all roadmap decisions. Register both previously unregistered audio smoke scripts. No runtime certification until actual engine tests; no new content expansion. True overlapping traversal remains an acceptance gate, not a finished feature.
+
+- Integrated review follow-up: corrected explicit footwork tangent convention, retained pike close retreat, added reconstructed-room real-physics enemy fixture and a standalone two-stratum stair/bridge collision lab with engine smoke. Lab uses real layer masks but is not yet attached to normal game; no engine executable available. Production height-aware combat and traversal remain pending, no new dungeon expansion. See `GhostGirl2/docs/INTEGRATED_CATACOMB_REVIEW.md`.
