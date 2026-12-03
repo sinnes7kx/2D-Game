@@ -4,7 +4,7 @@ signal item_hover_cleared
 signal edit_eyes_requested(item: GhostItemInstance)
 signal equipment_action_failed(message: String)
 signal equipped_inspection_requested(item: GhostItemInstance)
-## Nine equipment slots including the permanently bound Moonrose Hook; eight transferable slots (legacy wings key remains head accessories); sword and wand are mutually exclusive.
+## Eight transferable equipment slots plus two permanent tools. Sword and wand remain mutually exclusive.
 var inventory
 @onready var slots: Control = $Layout/EquipmentSlots
 @onready var summary: RichTextLabel = $Layout/Details
@@ -442,6 +442,8 @@ func _refresh_tools() -> void:
 	var hook: Button=slots.get_node("Hook")
 	hook.tooltip_text="Permanent hook · %.0f reach · %.0f/s reel · Right-click to change finish"%[reach,pull]
 	hook.self_modulate=Color.WHITE
+	for state in ["icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color"]:
+		hook.add_theme_color_override(state,inventory.hook_finish_color())
 
 func _upgrade_tool(key: String) -> void:
 	if inventory==null or not inventory.upgrade_bound_tool(key):

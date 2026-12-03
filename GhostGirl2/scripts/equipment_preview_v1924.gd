@@ -154,7 +154,7 @@ func _apply_preview_zoom() -> void:
 	var dimensions: Vector2=Vector2(viewport.size)
 	var fit: float=fit_scale(dimensions)
 	actor.scale=Vector2.ONE*BASE_SCALE*fit*preview_zoom
-	actor.position=dimensions*0.5+((BASE_POSITION-ZOOM_PIVOT)+preview_pan)*fit
+	actor.position=dimensions*0.5+((BASE_POSITION-ZOOM_PIVOT)*preview_zoom+preview_pan)*fit
 
 func set_preview_zoom(value: float) -> void:
 	preview_zoom = clampf(value, 1.0, 3.0)
