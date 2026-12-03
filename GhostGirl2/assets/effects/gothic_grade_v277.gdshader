@@ -7,7 +7,7 @@ uniform float atmosphere : hint_range(0.0,0.2) = 0.042;
 uniform float bloom_amount : hint_range(0.0,0.15) = 0.0;
 uniform float lens_amount : hint_range(0.0,0.15) = 0.05;
 uniform vec3 room_tint=vec3(1.0);
-uniform vec2 room_overlay = vec2(0.0);
+uniform vec3 room_overlay = vec3(0.0);
 uniform vec2 ripple_center=vec2(-2.0);
 uniform float ripple_radius=100.0;
 uniform float ripple_phase=0.0;
@@ -62,8 +62,13 @@ void fragment() {
 	graded = mix(graded,graded*vec3(0.94,0.98,1.055),rim*lens_amount*5.0);
 	// Wide, slow-moving fog bands along the lower periphery. Keep warm
 	// sources, telegraphs and the center of the playfield clear.
-	if (room_overlay.x > 0.001 || room_overlay.y > 0.001) {
+	if (dot(room_overlay, room_overlay) > 0.000001) {
 		float warm = smoothstep(0.07, 0.29, src.r - src.b) * smoothstep(0.12, 0.55, lum);
+		// Tint only mid-shadows. Preserve black depth, faces and attack highlights.
+		float shade = smoothstep(0.012, 0.19, lum) * (1.0 - smoothstep(0.30, 0.62, lum));
+		float climate = room_overlay.z;
+		vec3 hue = vec3(max(climate, 0.0) * 0.10, max(0.0, room_overlay.y - abs(climate) * 0.10) * 0.29, max(-climate, 0.0) * 0.12);
+		graded += hue * src * shade;
 		if (room_overlay.x > 0.001) {
 			vec2 overlay_uv = SCREEN_UV;
 			float banks = sin(overlay_uv.x * 8.0 + overlay_uv.y * 5.0 + TIME * 0.14);
@@ -73,7 +78,8 @@ void fragment() {
 			float lower = smoothstep(0.40, 0.91, overlay_uv.y);
 			float bright = smoothstep(0.18, 0.56, max(src.r, max(src.g, src.b)));
 			float fog = room_overlay.x * drift * periphery * lower * (1.0 - bright) * (1.0 - warm);
-			graded = mix(graded, vec3(0.25, 0.29, 0.37), fog);
+			vec3 mist_color = mix(vec3(0.22, 0.30, 0.40), vec3(0.39, 0.31, 0.23), climate * 0.5 + 0.5);
+			graded = mix(graded, mist_color, fog);
 		}
 		// Flame color survives the cool grade without lifting neutral shadows.
 		graded += warm * room_overlay.y * (1.0 - lum) * vec3(0.38, 0.19, 0.025);

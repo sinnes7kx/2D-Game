@@ -6,9 +6,10 @@
 - *The Last Lamplight* is a sparse 57.6-second solo piano cue at 50 BPM. The Ashen rooms share one continuous loop. The original motifs for Lanternhaven, the woods and other dungeons retain their own tracks.
 - PR #279’s lantern exposure and barrier shadow behavior remain part of the local build. Gallery traversal and a full visual and listening playthrough remain open.
 
-## Ashen screen atmosphere
+## World screen atmosphere
 
-- The world color grade adds slow blue-gray mist at the lower edges and preserves warm fire tones. The Weeping Cistern has the strongest mist, the Ossuary has a lighter veil, and the Sanctum favors warm firelight. Room transitions blend the effect. Low quality skips animated mist, and Color Grade Off disables the pass. The HUD is drawn above the grade.
+- The screen grade blends room-specific mist, fire warmth and shadow color. Lanternhaven and the forge have warm tones, wet areas have cool mist, woods and gardens have a mild green cast, and the observatory and crypts favor cooler shadows. The Ashen Cistern has stronger mist than the Sanctum. Remaining rooms use a restrained default.
+- Tone and mist blend on room changes. Low quality skips animated mist, and Color Grade Off disables the pass. The HUD is drawn above the grade.
 
 ## Mandatory coding conventions (all future Ghost Girl updates)
 

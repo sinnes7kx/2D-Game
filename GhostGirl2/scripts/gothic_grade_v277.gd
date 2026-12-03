@@ -15,8 +15,8 @@ var grade_material: ShaderMaterial
 var perf_revision: int=-1
 var room_tint: Vector3=Vector3.ONE
 var target_tint: Vector3=Vector3.ONE
-var room_overlay: Vector2 = Vector2.ZERO
-var target_overlay: Vector2 = Vector2.ZERO
+var room_overlay: Vector3 = Vector3.ZERO
+var target_overlay: Vector3 = Vector3.ZERO
 var ripple_world: Vector2=Vector2.ZERO
 var ripple_age: float=1.0
 var room_initialized: bool=false
@@ -52,21 +52,32 @@ static func tint_for_room(key: String) -> Vector3:
 		"garden","garden_bridge","glasshouse": return Vector3(0.99,1.025,1.01)
 		_: return Vector3.ONE
 
-# Mist opacity and warm-light contrast are authored separately for each region.
-static func overlay_for_room(key: String) -> Vector2:
+# Mist opacity, fire warmth, and shadow temperature.
+static func overlay_for_room(key: String) -> Vector3:
+	if key == "lanternhaven" or key.begins_with("lanternhaven_"):
+		return Vector3(0.0, 0.13, 0.48)
 	match key:
-		"catacomb_ashen_cistern", "catacomb_ashen_lamplighters":
-			return Vector2(0.10, 0.12)
-		"catacomb_ashen_ossuary":
-			return Vector2(0.075, 0.085)
-		"catacomb_ashen_sanctum":
-			return Vector2(0.026, 0.11)
-		_:
-			return Vector2(0.047, 0.090) if key.begins_with("catacomb_ashen_") else Vector2.ZERO
+		"catacomb_ashen_cistern", "catacomb_ashen_lamplighters", "haven_cistern", "vow_cistern", "ebon_aqueduct":
+			return Vector3(0.10, 0.12, -0.80)
+		"catacomb_ashen_ossuary", "ironroot_catacombs", "moonwake_crypt", "crypt_gallery", "sepulchre_ossuary":
+			return Vector3(0.075, 0.085, -0.54)
+		"catacomb_ashen_sanctum", "sanctum", "chapel", "candle_reliquary", "silent_sacristy", "haven_buried_chapel":
+			return Vector3(0.026, 0.14, 0.25)
+		"weeping_brook", "hollow_veil_moor", "drowned_rose_reliquary", "willowfen_marsh", "alderfall_brook", "lily_pond", "kingdom_glasswater":
+			return Vector3(0.088, 0.055, -0.84)
+		"observatory", "moonlace_terrace", "sable_archive", "kingdom_thorn_archive":
+			return Vector3(0.031, 0.050, -0.93)
+		"garden", "garden_arbor", "garden_bridge", "glasshouse", "moonthorn_woods", "westwood_road", "kingdom_astral_garden", "briar_hollow", "veiled_rose_gardens", "silverglass_conservatory", "starless_orchard":
+			return Vector3(0.042, 0.067, -0.24)
+		"ashen_causeway", "ashglass_vault", "haven_ancient_forge", "kingdom_sootgate":
+			return Vector3(0.039, 0.15, 0.56)
+	if key.begins_with("catacomb_ashen_"):
+		return Vector3(0.047, 0.090, -0.56)
+	return Vector3(0.024, 0.070, -0.18)
 
-static func overlay_for_settings(profile: Vector2, quality: int, atmosphere_strength: float) -> Vector2:
+static func overlay_for_settings(profile: Vector3, quality: int, atmosphere_strength: float) -> Vector3:
 	var mist: float = profile.x if quality != PERF.Profile.LOW else 0.0
-	return Vector2(mist, profile.y) * atmosphere_strength
+	return Vector3(mist, profile.y, profile.z) * atmosphere_strength
 
 static func grade_allowed(key: String,quality: int,grade_preset: int) -> bool:
 	return grade_preset>0 and not (key=="hollow_veil_moor" and quality==PERF.Profile.LOW)
