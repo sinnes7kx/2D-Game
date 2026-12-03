@@ -51,8 +51,10 @@ func _refresh_reward() -> void:
 func prompt_text() -> String:
     if completed:
         return "E  RESET PRACTICE · %d STREAK · BEST %d"%[streak,best_streak] if practice_active else "E  BEGIN BULLSEYE PRACTICE · BEST %d"%best_streak
+    if practice_active:
+        return "E  RETURN TO TRIAL · %d STREAK · BEST %d"%[streak,best_streak]
     if active:
-        return "E  RESET RANGE  ·  STAGE %d/3  ·  %d/300" % [stage + 1, score]
+        return "E  SWITCH TO FREE PRACTICE · STAGE %d/3"%[stage+1]
     return "E  BEGIN THREE-STAGE FLETCHER RANGE"
 
 func interact() -> void:
@@ -63,13 +65,16 @@ func interact() -> void:
     if bow == null or bow.weapon_style() != "bow":
         _say("EQUIP A BOW TO ENTER THE FLETCHER'S TRIAL")
         return
+    var choose_practice: bool=completed or active
+    practice_active=choose_practice
+    pending_shot=0
+    streak=0
     stage = 0
     shots = 0
     hits = 0
     score = 0
-    active = not completed
-    if completed:
-        practice_active=true
+    active = not choose_practice
+    if choose_practice:
         streak=0
         pending_shot=0
         _say("BULLSEYE PRACTICE · HIT THE CENTER · BEST %d"%best_streak)

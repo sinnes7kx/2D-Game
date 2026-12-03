@@ -14,6 +14,11 @@ const ART_MARGIN: float = 10.0
 const COLUMN_GAP: float = 8.0
 const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
 var pinned: bool = false
+const SKILL_WIDTH: float=220.0
+var skill_column: VBoxContainer
+var skill_frame: PanelContainer
+var skill_text: Label
+var tooltip_fade: Tween
 var impact_label: Label
 var anomaly_label: Label
 var _current_item: Variant = null
@@ -108,6 +113,24 @@ func _ready() -> void:
         strip.name = "PaletteStrip"
         panel.get_node("Layout").add_child(strip)
         _palette_strips.append(strip)
+    skill_column=VBoxContainer.new()
+    skill_column.name="SkillExplanationColumn"
+    skill_column.custom_minimum_size.x=SKILL_WIDTH
+    columns.add_child(skill_column)
+    columns.move_child(skill_column,0)
+    skill_frame=PanelContainer.new()
+    skill_frame.name="SkillExplanationFrame"
+    skill_frame.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("94734f"),10))
+    skill_column.add_child(skill_frame)
+    skill_text=Label.new()
+    skill_text.name="SkillExplanation"
+    skill_text.custom_minimum_size.x=SKILL_WIDTH-28.0
+    skill_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    skill_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    skill_text.add_theme_font_size_override("font_size",14)
+    skill_text.add_theme_color_override("font_color",Color("e0cfdc"))
+    skill_frame.add_child(skill_text)
+    skill_column.hide()
     # Decorative descendants must never intercept backpack input.
     set_pinned(false)
     columns.minimum_size_changed.connect(_invalidate_fit)
@@ -208,6 +231,9 @@ func _visibility_changed() -> void:
     set_process(is_visible_in_tree())
     _last_mouse=Vector2.INF
     if not is_visible_in_tree():
+        if tooltip_fade!=null and tooltip_fade.is_valid():
+            tooltip_fade.kill()
+        modulate.a=1.0
         for view in _previews:
             if is_instance_valid(view["viewport"]):
                 view["viewport"].render_target_update_mode=SubViewport.UPDATE_DISABLED
@@ -252,10 +278,17 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     _current_glitter.call("bind",item,true)
     _equipped_glitter.call("bind",equipped,comparing)
     var screen: Vector2 = get_viewport_rect().size
+    _show_skill_card(item)
     _desired_popup_size=Vector2(DOUBLE_WIDTH if comparing else SINGLE_WIDTH,0.0)
     _fit_screen(screen)
     var first_show: bool = not visible
     show()
+    if first_show:
+        if tooltip_fade!=null and tooltip_fade.is_valid():
+            tooltip_fade.kill()
+        modulate.a=0.0
+        tooltip_fade=create_tween()
+        tooltip_fade.tween_property(self,"modulate:a",1.0,0.12)
     if first_show or not pinned:
         _place_popup()
 
@@ -279,6 +312,12 @@ func set_pinned(active: bool) -> void:
         current_hint.hide()
         equipped_hint.hide()
 
+func _show_skill_card(item: Variant) -> void:
+    var message: String=ITEM_MARKUP.skill_hover_details(item,"skill:granted")
+    skill_column.visible=not message.is_empty()
+    skill_text.text=message
+    _invalidate_fit()
+
 func _display_dot_hint(meta: Variant, item: Variant, target: Label) -> void:
     if not pinned or item == null or target == null:
         return
@@ -286,8 +325,8 @@ func _display_dot_hint(meta: Variant, item: Variant, target: Label) -> void:
     if message.is_empty():
         target.hide()
         return
-    target.text = message
-    target.show()
+    target.hide()
+    _show_skill_card(item)
 
 func _on_current_dot_hover(meta: Variant) -> void:
     _display_dot_hint(meta, _current_item, current_hint)
@@ -297,9 +336,11 @@ func _on_equipped_dot_hover(meta: Variant) -> void:
 
 func _on_current_dot_exit(_meta: Variant) -> void:
     current_hint.hide()
+    _show_skill_card(_current_item)
 
 func _on_equipped_dot_exit(_meta: Variant) -> void:
     equipped_hint.hide()
+    _show_skill_card(_current_item)
 
 func _quality_border(panel: PanelContainer, item: Variant) -> void:
     var metal: Color = Color("7c6347").lerp(item.quality_color(),0.55)
@@ -355,6 +396,8 @@ func _fit_screen(screen: Vector2) -> void:
     for view in _previews:
         var art: TextureRect=view["art"]
         art.custom_minimum_size.y=artwork_height(available.y)
+    if skill_column.visible:
+        w+=SKILL_WIDTH+COLUMN_GAP
     var natural: Vector2=columns.get_combined_minimum_size()
     size=Vector2(maxf(w,natural.x),maxf(1.0,natural.y))
     var fit: float=minf(1.0,minf(available.x/size.x,available.y/size.y))

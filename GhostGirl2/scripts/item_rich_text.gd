@@ -76,9 +76,12 @@ static func skill_hover_details(item: Variant, meta: String) -> String:
 	if mechanics.is_channel(kind):
 		var channel: Dictionary = mechanics.CHANNELS[kind]
 		lines.append("Hold Mouse2 · move with WASD")
-		lines.append("5 stamina to start · %.0f/s · release or dodge to stop" % float(channel["drain"]))
-	elif mechanics.cooldown(kind)>0.0:
-		lines.append("%.1fs recharge" % mechanics.cooldown(kind))
+		lines.append("Stamina: 5 to start · %.0f/s base" % float(channel["drain"]))
+		lines.append("Cooldown: release or dodge to stop")
+	else:
+		var cooldown: float=3.0 if kind=="penitent_plunge" else mechanics.cooldown(kind)
+		lines.append("Cooldown: %.1f s"%cooldown if cooldown>0.0 else "Cooldown: normal action recovery")
+		lines.append("Stamina: %.1f base · gear modifiers apply"%SKILLS.base_stamina_cost(item))
 	if preload("res://scripts/relic_arsenal_v277.gd").has_skill(kind):
 		if item.weapon_style()=="bow":
 			lines.append("Hold Shift + Mouse2 to full draw, then release")

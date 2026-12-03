@@ -14,6 +14,8 @@ const GRADE_MENU=preload("res://scripts/gothic_grade_v277.gd")
 var collector_lens: Control
 const CODEX_PANEL = preload("res://scripts/codex_panel.gd")
 var codex_panel: Control
+var progression_window: Window
+var progression_button: Button
 const COLLECTION_VAULT = preload("res://scripts/collection_vault_v181.gd")
 var collection_vault: Control
 ## Minimal node-authored HUD. No dialogue, no lore overlays, no objectives.
@@ -246,11 +248,36 @@ func _build_codex_bar() -> void:
 	map_button.custom_minimum_size=Vector2(44,40)
 	map_button.pressed.connect(_toggle_room_map)
 	bar.add_child(map_button)
+	progression_window=preload("res://scripts/ui/progression_crucible_window.gd").new()
+	progression_window.name="ProgressionCrucibleWindow"
+	add_child(progression_window)
+	for section in range(2):
+		var button: Button=Button.new()
+		button.name="PathsButton" if section==0 else "CrucibleButton"
+		button.icon=preload("res://assets/ui/codex/paths.svg") if section==0 else preload("res://assets/ui/codex/crucible.svg")
+		button.expand_icon=true
+		button.custom_minimum_size=Vector2(44,40)
+		button.focus_mode=Control.FOCUS_NONE
+		button.tooltip_text="Paths · character level and skill tree" if section==0 else "Mourning Crucible · transmutation"
+		button.pressed.connect(_open_progression_section.bind(section))
+		bar.add_child(button)
+		if section==0:
+			progression_button=button
 	codex_panel = CODEX_PANEL.new()
 	codex_panel.name = "CodexPanel"
 	$Overlay.add_child(codex_panel)
 	codex_panel.z_index = 85
 	codex_panel.connect("menu_action_requested",_on_presentation_setting)
+
+func _open_progression_section(section: int) -> void:
+	if is_menu_open() or has_cursor_item() or not is_instance_valid(progression_window):
+		return
+	_hide_item_hover()
+	progression_window.call("open_section",section)
+
+func _refresh_progression_hint() -> void:
+	if is_instance_valid(progression_button) and is_instance_valid(inventory_data):
+		progression_button.tooltip_text="Level %d · %d XP · Paths"%[inventory_data.character_level(),inventory_data.character_xp]
 
 func _open_codex_section(section: String) -> void:
 	if is_menu_open() or has_cursor_item():
@@ -309,7 +336,13 @@ static func _next_level(value: float) -> float:
 func bind_inventory(value: Node, preview_frames: SpriteFrames = null) -> void:
 	if is_instance_valid(inventory_data) and inventory_data.contents_changed.is_connected(_refresh_palette_lab_banner):
 		inventory_data.contents_changed.disconnect(_refresh_palette_lab_banner)
+	if is_instance_valid(inventory_data) and inventory_data.has_signal("progression_changed") and inventory_data.progression_changed.is_connected(_refresh_progression_hint):
+		inventory_data.progression_changed.disconnect(_refresh_progression_hint)
 	inventory_data = value
+	if is_instance_valid(progression_window) and is_instance_valid(value) and value.has_signal("progression_changed"):
+		progression_window.call("bind_inventory",value)
+		value.progression_changed.connect(_refresh_progression_hint)
+		_refresh_progression_hint()
 	if OS.is_debug_build() and value!=null and value.has_method("is_palette_lab_active"):
 		if palette_lab_banner==null:
 			palette_lab_banner=Label.new()
@@ -580,11 +613,11 @@ func _typing_in_ui() -> bool:
 	return is_instance_valid(focus) and (focus is LineEdit or focus is TextEdit)
 
 func _native_modal_open() -> bool:
-	return INPUT_POLICY.window_open(keybindings_v351) or INPUT_POLICY.window_open(artisan_v340) or INPUT_POLICY.window_open(vesper_dialog_v323) or INPUT_POLICY.window_open(debug_admin) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal")))
+	return INPUT_POLICY.window_open(progression_window) or INPUT_POLICY.window_open(keybindings_v351) or INPUT_POLICY.window_open(artisan_v340) or INPUT_POLICY.window_open(vesper_dialog_v323) or INPUT_POLICY.window_open(debug_admin) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal")))
 
 func _input(event: InputEvent) -> void:
 	# A native inventory/market dialog owns Escape/Enter and all pointer input.
-	if INPUT_POLICY.window_open(artisan_v340) or INPUT_POLICY.window_open(vesper_dialog_v323) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal"))):
+	if INPUT_POLICY.window_open(progression_window) or INPUT_POLICY.window_open(artisan_v340) or INPUT_POLICY.window_open(vesper_dialog_v323) or (is_instance_valid(inventory_panel) and bool(inventory_panel.call("has_native_modal"))):
 		return
 	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F10:
 		_toggle_debug_admin()

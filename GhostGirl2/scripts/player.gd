@@ -1043,18 +1043,7 @@ func _melee_cost(heavy: bool) -> float:
 	if thrown_weapon_busy_v273():
 		return INF
 	var base: float = _action_cost(HEAVY_ATTACK_COST if heavy else LIGHT_ATTACK_COST, false)
-	match _weapon_style():
-		"scythe": return base * 1.05
-		"halberd": return base * 1.13
-		"dagger": return base * 0.79
-		"dual_dagger": return base * 0.88
-		"dual_sword": return base * 1.14
-		"spear": return base * 1.09
-		"maul": return base * 1.25
-		"rapier": return base * 0.90
-		"axe": return base * 1.20
-		"twinblade": return base * 0.90
-		_: return base
+	return base*UNIQUE_SPECIALS_V261.melee_cost_multiplier(_weapon_style())
 
 func _attack_action_cost(heavy: bool) -> float:
 	if thrown_weapon_busy_v273():
@@ -2338,7 +2327,7 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 	COMBAT_JUICE.play(root, shot_origin, "bow_release_heavy" if charged else "bow_release", -17.5 if charged else -19.0)
 	for range_node in get_tree().get_nodes_in_group("v202_archery_range"):
 		range_node.call("on_player_arrow_launched",global_position)
-		var primary: Node2D=shots[(shots.size()-1)/2]
+		var primary: Node2D=shots[floori(float(shots.size()-1)*0.5)]
 		range_node.call("register_practice_arrow",primary,global_position)
 
 func _reset_combo_v239() -> void:
