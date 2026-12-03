@@ -1,6 +1,6 @@
 @tool
 extends StaticBody2D
-@export_enum("illusion", "bars", "victory") var kind: String = "illusion"
+@export_enum("illusion", "bars", "victory", "stair") var kind: String = "illusion"
 @export var discovery_id: String = ""
 @export var panel_size: Vector2 = Vector2(54,144)
 var inventory: Node
@@ -33,7 +33,7 @@ func refresh_victory_v353() -> void:
 		_begin_fade()
 
 func on_melee_contact_v353(heavy: bool, _power: float) -> bool:
-	if opened or opening or kind == "victory":
+	if opened or opening or kind in ["victory","stair"]:
 		return false
 	if kind == "illusion":
 		return _commit_open()
@@ -46,7 +46,7 @@ func on_melee_contact_v353(heavy: bool, _power: float) -> bool:
 	return false
 
 func pull_open_v353() -> bool:
-	return kind == "bars" and not opened and not opening and _commit_open()
+	return kind in ["bars","stair"] and not opened and not opening and _commit_open()
 
 func _commit_open() -> bool:
 	if inventory == null or discovery_id.is_empty() or not inventory.commit_discovery(discovery_id):
