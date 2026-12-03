@@ -254,6 +254,11 @@ func _collect_anchors() -> void:
 		var energy: float = 0.35
 		match path:
 			"hearth_light_v242.gd":
+				if DARKNESS_V365.is_catacomb(room_key) and str(source.name).contains("FireV365"):
+					var world: Node=actor.get("world") as Node if is_instance_valid(actor) else null
+					var inv: Node=world.get_node_or_null("Inventory") if is_instance_valid(world) else null
+					var seed_id: int=int(source.get("light_seed"))
+					source.call("configure_dungeon_fire",inv,"dungeon_fire:"+room_key+":"+str(source.name),seed_id%4==0 and not str(source.name).begins_with("Gallery"),seed_id%4==3)
 				var hearth: bool = str(source.get("kind"))=="hearth"
 				offset=Vector2(0,-32) if hearth else Vector2.ZERO
 				diameter=610.0 if hearth else 350.0
@@ -274,7 +279,7 @@ func _collect_anchors() -> void:
 			_:
 				continue # Existing flame PointLight2D nodes are not duplicated.
 		if DARKNESS_V365.is_catacomb(room_key):
-			diameter=clampf(diameter,290.0,430.0)
+			diameter=520.0 if path=="hearth_light_v242.gd" else clampf(diameter,290.0,430.0)
 			energy=0.94 if path=="hearth_light_v242.gd" else 0.78
 		anchors.append({"source":source,"offset":offset,"color":tint,"diameter":diameter,"energy":energy,"phase":float(anchors.size())*1.713})
 
@@ -336,6 +341,8 @@ func _refresh() -> void:
 		for anchor in anchors:
 			var source: Node2D = anchor["source"]
 			if not is_instance_valid(source) or not source.is_visible_in_tree():
+				continue
+			if source.has_method("is_flame_lit") and not bool(source.call("is_flame_lit")):
 				continue
 			var at: Vector2 = source.to_global(anchor["offset"])
 			var radius: float = float(anchor["diameter"])*0.5

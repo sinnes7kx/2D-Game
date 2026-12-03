@@ -228,6 +228,46 @@ const HOOK_FINISH_COLORS: Array[Color]=[Color.WHITE,Color("d9e3ef"),Color("94ccf
 # Full backpacks, stash moves and index remapping cannot dislodge it.
 var permanent_hook: GhostItemInstance
 var hook_finish: int=0
+var lantern_rank: int=0
+var hook_rank: int=0
+const TOOL_MAX_RANK: int=3
+const LANTERN_BASE_DIAMETER: float=600.0
+
+func lantern_diameter() -> float:
+	return LANTERN_BASE_DIAMETER*(1.0+0.15*lantern_rank)
+
+func tool_rank(tool: String) -> int:
+	return lantern_rank if tool=="lantern" else hook_rank
+
+func tool_upgrade_cost(tool: String) -> Vector2i:
+	if not tool in ["lantern","hook"] or tool_rank(tool)>=TOOL_MAX_RANK:
+		return Vector2i.ZERO
+	var next: int=tool_rank(tool)+1
+	return Vector2i(next,next*2) if tool=="lantern" else Vector2i(next*2,next)
+
+func upgrade_bound_tool(tool: String) -> bool:
+	if not tool in ["lantern","hook"] or not save_block_reason.is_empty():
+		return false
+	var cost: Vector2i=tool_upgrade_cost(tool)
+	if cost==Vector2i.ZERO or iron_v340<cost.x or ash_v340<cost.y:
+		return false
+	iron_v340-=cost.x
+	ash_v340-=cost.y
+	if tool=="lantern":
+		lantern_rank+=1
+	else:
+		hook_rank+=1
+	if not _commit_inventory_edit():
+		iron_v340+=cost.x
+		ash_v340+=cost.y
+		if tool=="lantern":
+			lantern_rank-=1
+		else:
+			hook_rank-=1
+		return false
+	contents_changed.emit()
+	equipment_changed.emit()
+	return true
 var contents: Array[GhostItemInstance] = []
 var grid_positions: Array[Vector2i] = []  # y = page * GRID_ROWS + local row
 var equipment: Dictionary = {"dress": -1, "wings": -1, "helm": -1, "trinket": -1, "charm": -1, "wand": -1, "sword": -1, "companion": -1}
@@ -972,6 +1012,10 @@ func _remove_item_at(index: int) -> void:
 
 func get_stat_total(stat: String) -> float:
 	var total: float = 0.0
+	if stat=="hook_range_pct":
+		total=10.0*hook_rank
+	elif stat=="hook_pull_pct":
+		total=8.0*hook_rank
 	for slot in equipment.keys():
 		var item: GhostItemInstance = get_equipped(str(slot))
 		if item != null:
@@ -1154,6 +1198,8 @@ func _build_save_data() -> Dictionary:
 		saved_vault.append(_serialize_item(item, stash_position_v284(item)))
 	var data: Dictionary={"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "grid_columns": GRID_COLUMNS, "grid_pages": GRID_PAGES, "backpack_layout_v1": BACKPACK_LAYOUT_VERSION, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
 	data["moonrose_hook_finish_v325"]=hook_finish
+	data["bound_lantern_rank"]=lantern_rank
+	data["bound_hook_rank"]=hook_rank
 	data["iron_v340"] = iron_v340
 	data["ash_v340"] = ash_v340
 	if ground_initialized:
@@ -1308,6 +1354,8 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	if data.has("ground_drops") and not valid_ground_records(data["ground_drops"]):
 		return false
 	hook_finish=clampi(int(data.get("moonrose_hook_finish_v325",0)),0,HOOK_FINISH_NAMES.size()-1)
+	lantern_rank=clampi(int(data.get("bound_lantern_rank",0)),0,TOOL_MAX_RANK)
+	hook_rank=clampi(int(data.get("bound_hook_rank",0)),0,TOOL_MAX_RANK)
 	ground_initialized=data.has("ground_drops")
 	ground_drops.clear()
 	for record in data.get("ground_drops",[]):

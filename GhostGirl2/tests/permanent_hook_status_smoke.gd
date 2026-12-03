@@ -16,6 +16,18 @@ func _verify() -> void:
     assert(bag.has_item("permanent_moonrose_hook") and bag.contents.is_empty())
     assert(not bag.unequip("hook") and not bag.can_drop(-1) and not bag.can_destroy(-1))
     assert(bag.generate_find(INVENTORY.PERMANENT_HOOK,1)==null)
+    bag.iron_v340=20
+    bag.ash_v340=20
+    assert(is_equal_approx(bag.lantern_diameter(),600.0))
+    bag.writable=false
+    assert(not bag.upgrade_bound_tool("lantern"))
+    assert(bag.lantern_rank==0 and bag.iron_v340==20 and bag.ash_v340==20)
+    bag.writable=true
+    assert(bag.upgrade_bound_tool("lantern") and bag.upgrade_bound_tool("hook"))
+    assert(is_equal_approx(bag.lantern_diameter(),690.0))
+    assert(is_equal_approx(bag.get_stat_total("hook_range_pct"),10.0))
+    assert(bag.iron_v340==17 and bag.ash_v340==17)
+    assert(not bag.upgrade_bound_tool("unknown"))
     bag.writable=false
     assert(not bag.select_hook_finish(2) and bag.hook_finish==0)
     bag.writable=true
@@ -25,8 +37,28 @@ func _verify() -> void:
     var restored: Fixture=Fixture.new()
     assert(restored._restore_save_data(saved))
     assert(restored.hook_finish==2 and restored.get_equipped("hook").collector_locked)
+    assert(restored.lantern_rank==1 and restored.hook_rank==1)
+    saved.erase("bound_lantern_rank")
+    saved.erase("bound_hook_rank")
     saved.erase("moonrose_hook_finish_v325")
     assert(restored._restore_save_data(saved) and restored.hook_finish==0)
+    assert(restored.lantern_rank==0 and restored.hook_rank==0)
+    assert(not restored.upgrade_bound_tool("unknown"))
+    var flame: Node2D=preload("res://scripts/hearth_light_v242.gd").new()
+    root.add_child(flame)
+    flame.call("configure_dungeon_fire",bag,"test_flame",false,true)
+    assert(not flame.call("is_flame_lit"))
+    assert(flame.is_in_group("interactable") and not flame.is_in_group("arrow_fire_source_v272"))
+    bag.writable=false
+    assert(not flame.call("ignite_dungeon_fire") and not bag.has_collected("test_flame"))
+    bag.writable=true
+    assert(flame.call("ignite_dungeon_fire") and bag.has_collected("test_flame"))
+    assert(not flame.is_in_group("interactable") and flame.is_in_group("arrow_fire_source_v272"))
+    assert(not flame.call("ignite_dungeon_fire"))
+    assert(restored._restore_save_data(bag._build_save_data()))
+    flame.call("configure_dungeon_fire",restored,"test_flame",false,true)
+    assert(flame.call("is_flame_lit"))
+    flame.free()
     bag.free()
     restored.free()
     var actor: Node2D=Node2D.new()

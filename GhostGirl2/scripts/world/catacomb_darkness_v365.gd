@@ -1,6 +1,6 @@
 extends Node2D
 ## Room-owned darkness; old room removal also removes its CanvasModulate.
-const AMBIENT: Color=Color(0.13,0.135,0.18,1.0)
+const AMBIENT: Color=Color(0.27,0.275,0.32,1.0)
 var room_root: Node2D
 var light_anchors: Array[Dictionary]=[]
 const GROUP_V366: String="catacomb_darkness_v366"
@@ -82,6 +82,8 @@ func sample_player_exposure(point: Vector2) -> float:
 	for entry in light_anchors:
 		var source: Node2D=entry.get("source") as Node2D
 		if not is_instance_valid(source) or not source.is_visible_in_tree():
+			continue
+		if source.has_method("is_flame_lit") and not bool(source.call("is_flame_lit")):
 			continue
 		var at: Vector2=source.to_global(entry.get("offset",Vector2.ZERO))
 		var strength: float=exposure_from_distance(point.distance_to(at),float(entry.get("diameter",320.0))*0.5)

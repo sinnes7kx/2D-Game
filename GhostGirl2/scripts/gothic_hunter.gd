@@ -127,6 +127,8 @@ var footwork_heading: Vector2=Vector2.ZERO
 
 
 func _ready() -> void:
+	if warden_role_v352>0 or archetype=="graveguard":
+		set_meta("arrow_impact_material","metal")
 	hp = maximum_health
 	home_position = global_position
 	_update_enemy_animation(true)

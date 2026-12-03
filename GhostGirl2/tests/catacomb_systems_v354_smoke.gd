@@ -46,5 +46,27 @@ func _initialize() -> void:
 		assert(nav.floor_centers.size() >= 50)
 		assert(room.has_node("Gameplay/CatacombDevicesV353"))
 		room.free()
+	var entry: Node=load("res://scenes/rooms/catacomb_ashen_entry.tscn").instantiate()
+	var floor: Dictionary={}
+	for p in entry.get_node("Gameplay/DungeonNavigationV354").floor_centers:
+		floor[Vector2i(floori(p.x/144.0),floori(p.y/144.0))]=true
+	var west:=Vector2i(2,4)
+	var east:=Vector2i(13,4)
+	var start:=Vector2i(1,6)
+	var gallery:=Vector2i(15,3)
+	assert(NAV.route_grid(start,gallery,floor,{west:true,east:true}).is_empty())
+	assert(not NAV.route_grid(start,gallery,floor,{west:true}).is_empty())
+	assert(not NAV.route_grid(start,gallery,floor,{east:true}).is_empty())
+	assert(not NAV.route_grid(gallery,Vector2i(2,3),floor,{west:true,east:true}).is_empty())
+	assert(not NAV.route_grid(gallery,Vector2i(17,3),floor,{west:true,east:true}).is_empty())
+	var shortcut: Node=entry.get_node("Gameplay/CatacombDevicesV353/PilgrimStairGate")
+	assert(shortcut.kind=="stair" and shortcut.discovery_id=="catacomb_pilgrim_stair_shortcut")
+	assert(not shortcut.on_melee_contact_v353(true,100.0))
+	var saved:=FakeInventory.new()
+	saved.flags[shortcut.discovery_id]=true
+	shortcut.restore_from_inventory(saved)
+	assert(shortcut.opened)
+	saved.free()
+	entry.free()
 	print("Catacomb systems v354 checks complete")
 	quit()

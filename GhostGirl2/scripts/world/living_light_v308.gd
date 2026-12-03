@@ -161,8 +161,10 @@ func _update_fill() -> void:
 		if lit:
 			fill.global_position=actor.global_position+Vector2(0,-8)
 			fill.color=Color("ffd6a2")
-			fill.texture_scale=365.0/128.0
-			fill.energy=1.04+0.035*sin(clock*3.1)+0.018*sin(clock*8.2)
+			var world: Node=actor.get("world") as Node
+			var inv: Node=world.get_node_or_null("Inventory") if is_instance_valid(world) else null
+			fill.texture_scale=(float(inv.call("lantern_diameter")) if inv!=null else 600.0)/128.0
+			fill.energy=1.12+0.035*sin(clock*3.1)+0.018*sin(clock*8.2)
 			if is_instance_valid(lantern_flame):
 				lantern_flame.global_position=actor.global_position+Vector2(-13,-34)
 		return

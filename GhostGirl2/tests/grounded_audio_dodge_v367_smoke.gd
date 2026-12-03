@@ -1,0 +1,31 @@
+extends SceneTree
+const PLAYER=preload("res://scripts/player.gd")
+const FOLEY=preload("res://scripts/audio/grounded_foley_v367.gd")
+const JUICE=preload("res://scripts/combat_juice_v194.gd")
+
+func _initialize() -> void:
+	var actor: CharacterBody2D=PLAYER.new()
+	actor.set("dodge_time_left",0.001)
+	assert(actor.call("is_damage_invulnerable_v367"))
+	actor.set("dodge_time_left",0.0)
+	actor.set("dodge_recovery_left_v367",PLAYER.DODGE_RECOVERY_V367)
+	assert(not actor.call("is_damage_invulnerable_v367"))
+	actor.set("invulnerable_time",0.2)
+	assert(actor.call("is_damage_invulnerable_v367"))
+	assert(PLAYER.precision_dodge_v325(0.10))
+	assert(not PLAYER.precision_dodge_v325(0.20))
+	actor.free()
+	var samples: Dictionary={}
+	for kind in FOLEY.LENGTHS:
+		var wav: AudioStreamWAV=JUICE.stream_for(str(kind))
+		assert(wav!=null and wav.mix_rate==FOLEY.RATE)
+		assert(wav.data.size()==roundi(float(FOLEY.LENGTHS[kind])*FOLEY.RATE)*2)
+		assert(wav.data.decode_s16(0)==0)
+		assert(abs(wav.data.decode_s16(wav.data.size()-2))<256)
+		samples[kind]=wav.data
+	assert(samples["dodge"]!=samples["perfect_dodge"])
+	assert(samples["parry"]!=samples["perfect_parry"])
+	assert(JUICE.stream_for("hook_reel").loop_mode==AudioStreamWAV.LOOP_FORWARD)
+	assert(JUICE.stream_for("hook_latch").loop_mode==AudioStreamWAV.LOOP_DISABLED)
+	print("Grounded audio and dodge state checks complete")
+	quit()
