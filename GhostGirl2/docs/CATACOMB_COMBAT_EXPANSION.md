@@ -27,6 +27,11 @@
 - The illustrated hunter and occultist read the actual warning, contact and stagger timers, including the authored duration of each individual frame. Bellbound’s attack keeps advancing when a hit lands, then holds its completed pose before recovery. Moving patrols face their travel direction and attack poses retain the committed direction.
 - The moor creatures, Rose Wraith and Moor Warden carry their motion into recovery. Animation clocks stop with the same menus that stop their combat.
 
+## Original sprites for roaming enemies
+
+- Mourner, Warder and Bell Keeper use individual illustrated sheets in their existing placements. Each has distinct standing, walking, windup, strike and recovery poses. The sheet mirrors left and right with a stable facing on vertical movement.
+- This replaces the earlier geometric bodies outside the special Catacomb looks. Enemy behavior, damage, collision and the existing corpse effects are retained.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
