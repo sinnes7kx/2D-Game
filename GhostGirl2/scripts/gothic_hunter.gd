@@ -680,7 +680,7 @@ func _update_enemy_animation(force: bool = false) -> void:
 	# Runs in the editor as well, so placed enemies have an editable art preview.
 	if illustrated_body == null:
 		return
-	if warden_role_v352 > 0 and WARDEN_ART_V352.texture() != null:
+	if warden_role_v352 > 0 and WARDEN_ART_V352.texture(warden_role_v352) != null:
 		illustrated_body.visible = false
 		return
 	var wants_art: bool = archetype in ["blade_hunter", "occultist"]
@@ -742,8 +742,8 @@ func _begin_enemy_death() -> void:
 	if _human_awareness_enabled_v351() and root != null and root.has_method("track_room_effect"):
 		var corpse: CharacterBody2D = preload("res://scripts/world/human_corpse_v351.gd").new()
 		if warden_role_v352 > 0:
-			corpse.corpse_art = WARDEN_ART_V352.crop(last_target)
-			corpse.death_atlas_v355 = WARDEN_ART_V352.action_texture("death")
+			corpse.corpse_art = WARDEN_ART_V352.crop(last_target,warden_role_v352)
+			corpse.death_atlas_v355 = WARDEN_ART_V352.action_texture("death",warden_role_v352)
 			corpse.death_facing_v355 = last_target
 			if corpse.corpse_art==null and _illustrated_enemy():
 				corpse.corpse_art=illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation,illustrated_body.frame)
@@ -797,11 +797,11 @@ func _draw() -> void:
 	# Legacy silhouettes remain only for mourner/warder/bell_keeper.
 	# New AnimatedSprite2D frames replace them for blade_hunter and occultist.
 	draw_circle(Vector2(0, 11), 18.0, Color(0, 0, 0, 0.20))
-	if warden_role_v352 > 0 and WARDEN_ART_V352.texture() != null:
+	if warden_role_v352 > 0 and WARDEN_ART_V352.texture(warden_role_v352) != null:
 		var defensive: bool = state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARN]
 		var region: Rect2 = WARDEN_ART_V352.pose(last_target, velocity.length_squared() > 260.0, defensive, scene_time)
 		var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
-		var atlas: Texture2D = WARDEN_ART_V352.texture()
+		var atlas: Texture2D = WARDEN_ART_V352.texture(warden_role_v352)
 		var action: String = ""
 		var action_frame: int = 0
 		if state == WARN:
@@ -830,7 +830,7 @@ func _draw() -> void:
 			action = "idle"
 			action_frame = posmod(floori(scene_time*5.0),8)
 		if not action.is_empty():
-			var painted: Texture2D = WARDEN_ART_V352.action_texture(action)
+			var painted: Texture2D = WARDEN_ART_V352.action_texture(action,warden_role_v352)
 			if painted != null:
 				atlas = painted
 				region = WARDEN_ART_V352.action_region(last_target,action_frame)
