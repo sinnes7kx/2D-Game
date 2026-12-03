@@ -102,6 +102,10 @@ var recent_hit: int = 0
 var hook_yank_left: float = 0.0
 var hook_yank_speed: float = 0.0
 var hook_yank_direction: Vector2 = Vector2.ZERO
+const BLADE_LUNGE_DURATION := 0.23
+const BELL_LUNGE_DURATION := 0.32
+const CAST_POSE_DURATION := 0.42
+var illustrated_pause_v284: bool = false
 var death_in_progress: bool = false
 var frost_slow_left: float = 0.0
 var frost_speed_factor: float = 1.0
@@ -280,7 +284,7 @@ func _physics_process(delta: float) -> void:
 				match archetype:
 					"bell_keeper", "blade_hunter":
 						state = LUNGE
-						remaining = 0.32 if archetype == "bell_keeper" else 0.23
+						remaining = BELL_LUNGE_DURATION if archetype == "bell_keeper" else BLADE_LUNGE_DURATION
 					"graveguard":
 						# Sentinel alternates a locked cleave with a jumpable root pulse.
 						var pulse_attack: bool=thorn_sentinel and thorn_pulse
@@ -306,7 +310,7 @@ func _physics_process(delta: float) -> void:
 						COMBAT_JUICE.play(get_tree().current_scene,global_position,"ground_slam" if pulse_attack or line_attack else "heavy_swing",-18.0)
 					"occultist":
 						_release_hex_bolt(girl)
-						attack_visual_hold = 0.42
+						attack_visual_hold = CAST_POSE_DURATION
 						strike_done = true
 						state = RECOVER
 						remaining = 1.65
@@ -679,7 +683,13 @@ func _process(delta: float) -> void:
 	if not Engine.is_editor_hint():
 		var root: Node=get_tree().current_scene
 		if root!=null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
+			if illustrated_body != null and illustrated_body.is_playing():
+				illustrated_pause_v284 = true
+				illustrated_body.pause()
 			return
+	if illustrated_pause_v284:
+		illustrated_pause_v284 = false
+		illustrated_body.play()
 	scene_time += delta
 	if not Engine.is_editor_hint():
 		preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and not death_in_progress,"staggered":state==STAGGER and not death_in_progress}),94.0,28.0)
@@ -728,23 +738,54 @@ func _update_enemy_animation(force: bool = false) -> void:
 	if force or illustrated_body.animation != desired:
 		illustrated_body.play(desired)
 		illustrated_body.frame = 0
-	if desired == "windup" and not Engine.is_editor_hint():
-		illustrated_body.pause()
-		var clip := illustrated_body.sprite_frames
-		var progress := clampf(1.0 - remaining / maxf(active_warning_duration, 0.01), 0.0, 1.0)
-		var frames := clip.get_frame_count(desired)
-		# The generated clips split each source pose in half, keeping the final
-		# key for its full duration when the warn meter approaches contact.
-		illustrated_body.frame = mini(frames - 1, floori(progress * float(frames)))
+	if not Engine.is_editor_hint():
+		match desired:
+			"windup":
+				_sample_illustrated_frame(desired, 1.0 - remaining / maxf(active_warning_duration, 0.01))
+			"attack":
+				var progress := 1.0 - remaining / BLADE_LUNGE_DURATION if state == LUNGE else 1.0 - attack_visual_hold / CAST_POSE_DURATION
+				_sample_illustrated_frame(desired, progress)
+			"hit":
+				_sample_illustrated_frame(desired, 1.0 - remaining / maxf(warden_stagger_duration_v361, 0.01))
+
 	if not death_in_progress:
 		# The artwork faces slightly left; mirror to track a target on the right.
-		if absf(last_target.x) > 0.12:
-			illustrated_body.flip_h = last_target.x > 0.0
+		var heading := _body_facing()
+		if absf(heading.x) > 0.12:
+			illustrated_body.flip_h = heading.x > 0.0
 		illustrated_body.modulate = Color(1.0, 0.82, 0.82) if stagger_flash > 0.0 else (Color(0.63, 0.83, 1.0) if frost_slow_left > 0.0 else Color.WHITE)
 	if Engine.is_editor_hint():
 		illustrated_body.stop()
 		illustrated_body.frame = 0
 
+
+func _sample_illustrated_frame(clip_name: String, progress: float) -> void:
+	var clip := illustrated_body.sprite_frames
+	var count := clip.get_frame_count(clip_name)
+	var duration := 0.0
+	for index in range(count):
+		duration += clip.get_frame_duration(clip_name, index)
+	var elapsed := clampf(progress, 0.0, 0.99999) * duration
+	illustrated_body.pause()
+	for index in range(count):
+		var length := clip.get_frame_duration(clip_name, index)
+		if elapsed < length:
+			illustrated_body.set_frame_and_progress(index, elapsed / length)
+			return
+		elapsed -= length
+
+func _body_facing() -> Vector2:
+	if state in [REST, PURSUE] and velocity.length_squared() > 260.0:
+		return velocity.normalized()
+	return last_target
+
+func _catacomb_attack_progress() -> float:
+	if state == LUNGE:
+		var duration := BELL_LUNGE_DURATION if archetype == "bell_keeper" else BLADE_LUNGE_DURATION
+		return 0.875 * (1.0 - remaining / duration)
+	if archetype == "bell_keeper":
+		return 1.0
+	return 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
 
 func _begin_enemy_death() -> void:
 	if death_in_progress:
@@ -831,7 +872,7 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 11), 18.0, Color(0, 0, 0, 0.20))
 	if warden_role_v352 > 0 and WARDEN_ART_V352.texture(warden_role_v352) != null:
 		var defensive: bool = state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARN]
-		var region: Rect2 = WARDEN_ART_V352.pose(last_target, velocity.length_squared() > 260.0, defensive, scene_time)
+		var region: Rect2 = WARDEN_ART_V352.pose(_body_facing(), velocity.length_squared() > 260.0, defensive, scene_time)
 		var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
 		var atlas: Texture2D = WARDEN_ART_V352.texture(warden_role_v352)
 		var action: String = ""
@@ -841,7 +882,7 @@ func _draw() -> void:
 			action_frame=WARDEN_ART_V352.phase_position(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
 		elif state == LUNGE:
 			action = "slash"
-			action_frame = WARDEN_ART_V352.phase_position(1.0-remaining/0.23,4,5)
+			action_frame = WARDEN_ART_V352.phase_position(1.0 - remaining / BLADE_LUNGE_DURATION, 4, 5)
 		elif state == RECOVER and warden_slash_recovery_v355:
 			action="guard" if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.BASH else "slash"
 			var duration: float=maxf(0.05,warden_recovery_duration_v360)
@@ -869,7 +910,7 @@ func _draw() -> void:
 			var painted: Texture2D = WARDEN_ART_V352.action_texture(action,warden_role_v352)
 			if painted != null:
 				atlas = painted
-				region = WARDEN_ART_V352.action_region(last_target, floori(action_frame))
+				region = WARDEN_ART_V352.action_region(_body_facing(), floori(action_frame))
 		# Bundled poses share a foot anchor separate from the optional art packs.
 		var bundled_anchor: bool = atlas.resource_path.begins_with(WARDEN_ART_V352.PIKE_ROOT) or atlas.resource_path.contains("/bundled_")
 		var top: float = -113.0 if bundled_anchor else -124.0
@@ -1003,22 +1044,22 @@ func _legacy_body_pose() -> Vector3:
 	var step := sin(scene_time * 13.0) * pace
 	var tell := smoothstep(0.0, 1.0, 1.0 - remaining / maxf(active_warning_duration, 0.01)) if state == WARN or state == FEINT else 0.0
 	var recoil := clampf(stagger_flash / 0.22, 0.0, 1.0)
-	var lean := last_target.x * (pace * 0.045 - tell * 0.09 - recoil * 0.09)
-	return Vector3(step * 2.5, lean, 1.0 - absf(step) * 0.032 - tell * 0.06 - recoil * 0.045)
+	var followthrough := smoothstep(0.0, 0.18, attack_visual_hold) if archetype == "graveguard" or archetype == "warder" else 0.0
+	var lean := last_target.x * (pace * 0.045 - tell * 0.09 + followthrough * 0.14 - recoil * 0.09)
+	return Vector3(step * 2.5 + last_target.x * followthrough * 6.0, lean, 1.0 - absf(step) * 0.032 - tell * 0.06 - recoil * 0.045)
 
 func _draw_catacomb_enemy() -> bool:
 	var action: String = "idle"
 	var frame_index: float = fposmod(scene_time * 5.0, 8.0)
 	if state == STAGGER:
 		action = "hit"
-		var hit_duration: float = 0.32 if archetype == "mourner" else 0.25
-		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / hit_duration, 0, 7)
+		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / maxf(warden_stagger_duration_v361, 0.01), 0, 7)
 	elif state == WARN or state == FEINT:
 		action = "windup"
 		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / maxf(active_warning_duration, 0.01), 0, 7)
 	elif attack_visual_hold > 0.0 or state == LUNGE:
 		action = "attack"
-		frame_index = WARDEN_ART_V352.phase_position(1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD, 0, 7) if attack_visual_hold > 0.0 else WARDEN_ART_V352.phase_position(1.0 - remaining / 0.32, 0, 7)
+		frame_index = WARDEN_ART_V352.phase_position(_catacomb_attack_progress(), 0, 7)
 	elif state == RECOVER:
 		action = "recover"
 		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30}.get(archetype, 0.94)
@@ -1032,7 +1073,7 @@ func _draw_catacomb_enemy() -> bool:
 	var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
 	if frost_slow_left > 0.0:
 		tint = tint * Color(0.65, 0.81, 1.0)
-	var region: Rect2 = WARDEN_ART_V352.action_region(last_target, floori(frame_index))
+	var region: Rect2 = WARDEN_ART_V352.action_region(_body_facing(), floori(frame_index))
 	draw_texture_rect_region(WARDEN_ART_V352.texture_at_position(texture, frame_index), Rect2(-65, -113, 130, 130), region, tint, false, true)
 	return true
 

@@ -23,6 +23,7 @@ var mode: int = 0 # 0 seek, 1 tell, 2 recovery, 3 stagger
 var attack_kind: int = 0 # 0 crescent sweep, 1 ground pulse, 2 line lance
 var windup_left: float = 0.0
 var windup_total: float = 0.0
+var followthrough_left: float = 0.0
 var cooldown: float = 0.6
 var stagger_left: float = 0.0
 var frost_left: float = 0.0
@@ -137,10 +138,12 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		if windup_left <= 0.0:
 			_resolve_attack(girl)
+			followthrough_left = 0.24
 			mode = 2
 			cooldown = 1.05 if health > maximum_health * 0.5 else 0.81
 		return
 	if mode == 2:
+		followthrough_left = maxf(0.0, followthrough_left - delta)
 		cooldown = maxf(0.0, cooldown - delta)
 		velocity = Vector2.ZERO
 		if cooldown <= 0.0:
@@ -340,6 +343,11 @@ func _defeat() -> void:
 	queue_free()
 
 func _process(delta: float) -> void:
+	if not Engine.is_editor_hint():
+		var room: Node = get_tree().current_scene
+		var hud: Node = room.get_node_or_null("HUD") if room != null else null
+		if hud != null and bool(hud.call("is_menu_open")):
+			return
 	elapsed += delta
 	preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and awakened and not defeated,"staggered":mode==3 and awakened and not defeated}),149.0,48.0)
 	if Engine.is_editor_hint() or awakened:
@@ -356,8 +364,9 @@ func _draw() -> void:
 	draw_circle(Vector2(0, -59), 66.0 + 4.0 * pulse, Color(hurt.r, hurt.g, hurt.b, 0.075))
 	var load_up := smoothstep(0.0, 0.85, 1.0 - windup_left / maxf(windup_total, 0.01)) if mode == 1 else 0.0
 	var hit_recoil := clampf(flash_left / 0.22, 0.0, 1.0)
-	var drift := Vector2(pulse * 2.5, 2.0 * pulse + load_up * 4.0)
-	var tilt := pulse * 0.017 - chosen_direction.x * (load_up * 0.10 + hit_recoil * 0.08)
+	var snap := smoothstep(0.0, 0.24, followthrough_left) if mode == 2 else 0.0
+	var drift := Vector2(pulse * 2.5, 2.0 * pulse + load_up * 4.0) + chosen_direction * snap * 9.0
+	var tilt := pulse * 0.017 + chosen_direction.x * (snap * 0.12 - load_up * 0.10 - hit_recoil * 0.08)
 	draw_set_transform(drift, tilt, Vector2(1.0 + load_up * 0.026, 1.0 - load_up * 0.045))
 	# A distinctive, hand-authored spectral warden silhouette, not a scaled
 	# copy or recolour of Ghost Girl's existing character atlas.
