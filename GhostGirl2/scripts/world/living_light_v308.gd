@@ -6,10 +6,12 @@ const TEXTURES=preload("res://scripts/atmosphere_textures_v278.gd")
 const CHOICES=preload("res://scripts/visual_choices_v216.gd")
 const FX_LEVEL=preload("res://scripts/fx_intensity_v1924.gd")
 const GROUP: String="living_light_v308"
+const DARKNESS_V365=preload("res://scripts/world/catacomb_darkness_v365.gd")
 const MAX_EVENTS: int=3
 var actor: Node2D
 var room_key: String=""
 var fill: PointLight2D
+var lantern_flame: Sprite2D
 var lamps: Array[PointLight2D]=[]
 var events: Array[Dictionary]=[]
 var clock: float=0.0
@@ -62,6 +64,18 @@ static func emit_light(source: Node,where: Vector2,tint: Color,diameter: float,e
 func _ready() -> void:
 	add_to_group(GROUP)
 	fill=_make_light("MoonlitPresence")
+	if DARKNESS_V365.is_catacomb(room_key):
+		fill.shadow_enabled=true
+		fill.shadow_filter=Light2D.SHADOW_FILTER_PCF5
+		lantern_flame=Sprite2D.new()
+		lantern_flame.texture=preload("res://assets/effects/v311/spectral_mote.png")
+		lantern_flame.scale=Vector2(12,12)/lantern_flame.texture.get_size()
+		lantern_flame.modulate=Color("ffdaa1")
+		var emissive:=CanvasItemMaterial.new()
+		emissive.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		lantern_flame.material=emissive
+		lantern_flame.z_index=12
+		add_child(lantern_flame)
 	for i in range(MAX_EVENTS):
 		lamps.append(_make_light("TransientLight%02d"%i))
 		events.append({})
@@ -139,6 +153,19 @@ func _sample_equipment() -> void:
 		target_strength=amount
 
 func _update_fill() -> void:
+	if DARKNESS_V365.is_catacomb(room_key):
+		var lit: bool=DARKNESS_V365.lantern_enabled and is_instance_valid(actor) and actor.is_visible_in_tree()
+		fill.enabled=lit
+		if is_instance_valid(lantern_flame):
+			lantern_flame.visible=lit
+		if lit:
+			fill.global_position=actor.global_position+Vector2(0,-8)
+			fill.color=Color("ffd6a2")
+			fill.texture_scale=365.0/128.0
+			fill.energy=1.04+0.035*sin(clock*3.1)+0.018*sin(clock*8.2)
+			if is_instance_valid(lantern_flame):
+				lantern_flame.global_position=actor.global_position+Vector2(-13,-34)
+		return
 	var active: bool=SETTINGS.strength()>0.0 and PERF.profile!=PERF.Profile.LOW and is_instance_valid(actor) and actor.is_visible_in_tree()
 	fill.enabled=active
 	if not active:

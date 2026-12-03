@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/catacomb_ashen_cistern.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="fire365"]
 [ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="enemy"]
 [ext_resource type="Resource" path="res://items/moon_gem.tres" id="loot"]
 [ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
@@ -309,3 +310,38 @@ horizontal_alignment = 1
 
 [node name="From_lanternhaven" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(360, 936)
+
+[node name="FireV365_8" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(504,904)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36508
+
+[node name="FireV365_9" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(1080,328)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36509
+
+[node name="FireV365_10" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(1656,328)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36510
+
+[node name="FireV365_11" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(1512,1480)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36511
+
+[node name="CisternToGalleryV365" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1656, 360)
+script = ExtResource("portal")
+interaction_name = "Ascend to the entrance gallery"
+destination = "catacomb_ashen_entry"
+opened = true
+draw_portal_effect = false
+
+[node name="From_catacomb_ashen_entry" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1800,360)

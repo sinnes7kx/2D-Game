@@ -1,8 +1,8 @@
 extends RefCounted
 ## Remap gameplay actions, not UI/debug shortcuts. Preserve controller events.
 const FILE = "user://ghost_girl_keybindings_v351.cfg"
-const ACTIONS = ["left","right","up","down","sprint","sneak","dodge","jump","interact","drop","throw","hook_object","hook_anchor","attack_light","attack_heavy","parry","use_dew","target_lock","skill_special","corpse_drag"]
-const LABELS = {"left":"Move left","right":"Move right","up":"Move up","down":"Move down","sprint":"Sprint","sneak":"Sneak (hold)","dodge":"Backstep","jump":"Jump","interact":"Interact","drop":"Drop object","throw":"Throw object","hook_object":"Rose-hook pull","hook_anchor":"Rose-hook traverse","attack_light":"Light attack","attack_heavy":"Heavy attack","parry":"Parry","use_dew":"Heal","target_lock":"Target lock","skill_special":"Unique skill","corpse_drag":"Drag / release body"}
+const ACTIONS = ["left","right","up","down","sprint","sneak","dodge","jump","interact","drop","throw","hook_object","hook_anchor","attack_light","attack_heavy","parry","use_dew","target_lock","skill_special","corpse_drag","lantern_toggle"]
+const LABELS = {"left":"Move left","right":"Move right","up":"Move up","down":"Move down","sprint":"Sprint","sneak":"Sneak (hold)","dodge":"Backstep","jump":"Jump","interact":"Interact","drop":"Drop object","throw":"Throw object","hook_object":"Rose-hook pull","hook_anchor":"Rose-hook traverse","attack_light":"Light attack","attack_heavy":"Heavy attack","parry":"Parry","use_dew":"Heal","target_lock":"Target lock","skill_special":"Unique skill","corpse_drag":"Drag / release body","lantern_toggle":"Dungeon lantern"}
 static var defaults: Dictionary = {}
 static var installed: bool = false
 
@@ -55,6 +55,11 @@ static func install() -> void:
 		var key := InputEventKey.new()
 		key.physical_keycode = KEY_V
 		InputMap.action_add_event("corpse_drag", key)
+	if not InputMap.has_action("lantern_toggle"):
+		InputMap.add_action("lantern_toggle")
+		var lantern_key:=InputEventKey.new()
+		lantern_key.physical_keycode=KEY_J
+		InputMap.action_add_event("lantern_toggle",lantern_key)
 	if not installed:
 		for action in ACTIONS:
 			if InputMap.has_action(action):

@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/catacomb_ashen_entry.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="fire365"]
 [ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="enemy"]
 [ext_resource type="Resource" path="res://items/moon_gem.tres" id="loot"]
 [ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="chest"]
@@ -18,6 +19,9 @@ size = Vector2(54, 144)
 
 [sub_resource type="RectangleShape2D" id="gate1"]
 size = Vector2(54, 144)
+
+[sub_resource type="RectangleShape2D" id="stair_gate365"]
+size = Vector2(144,54)
 
 [sub_resource type="CircleShape2D" id="lever_shape"]
 radius = 16.0
@@ -60,7 +64,10 @@ polygon = PackedVector2Array(0,288,2736,288,2736,432,0,432)
 polygon = PackedVector2Array(0,432,720,432,720,576,0,576)
 
 [node name="Wall4" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(1584,432,2736,432,2736,576,1584,576)
+polygon = PackedVector2Array(1584,432,1872,432,1872,576,1584,576)
+
+[node name="GalleryEastWallV365" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2304,432,2736,432,2736,576,2304,576)
 
 [node name="Wall5" type="CollisionPolygon2D" parent="Collisions/Walls"]
 polygon = PackedVector2Array(0,576,720,576,720,720,0,720)
@@ -69,7 +76,10 @@ polygon = PackedVector2Array(0,576,720,576,720,720,0,720)
 polygon = PackedVector2Array(864,576,1440,576,1440,720,864,720)
 
 [node name="Wall7" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(1584,576,2736,576,2736,720,1584,720)
+polygon = PackedVector2Array(1584,576,1872,576,1872,720,1584,720)
+
+[node name="GalleryStairEastV365" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2016,576,2736,576,2736,720,2016,720)
 
 [node name="Wall8" type="CollisionPolygon2D" parent="Collisions/Walls"]
 polygon = PackedVector2Array(0,720,144,720,144,864,0,864)
@@ -268,7 +278,7 @@ shrine_id = "catacomb_ashen_entry_ember"
 
 [node name="DungeonNavigationV354" type="Node2D" parent="Gameplay"]
 script = ExtResource("nav")
-floor_centers = PackedVector2Array(792,504,936,504,1080,504,1224,504,1368,504,1512,504,792,648,1512,648,216,792,360,792,504,792,792,792,1512,792,1944,792,2088,792,2232,792,2376,792,216,936,360,936,504,936,648,936,792,936,936,936,1080,936,1224,936,1368,936,1512,936,1656,936,1800,936,1944,936,2088,936,2232,936,2376,936,2520,936,216,1080,360,1080,504,1080,792,1080,1944,1080,2088,1080,2232,1080,2376,1080,792,1224,792,1368,792,1512,936,1512,1080,1512,1224,1512,1368,1512,1512,1512)
+floor_centers = PackedVector2Array(792,504,936,504,1080,504,1224,504,1368,504,1512,504,792,648,1512,648,216,792,360,792,504,792,792,792,1512,792,1944,792,2088,792,2232,792,2376,792,216,936,360,936,504,936,648,936,792,936,936,936,1080,936,1224,936,1368,936,1512,936,1656,936,1800,936,1944,936,2088,936,2232,936,2376,936,2520,936,216,1080,360,1080,504,1080,792,1080,1944,1080,2088,1080,2232,1080,2376,1080,792,1224,792,1368,792,1512,936,1512,1080,1512,1224,1512,1368,1512,1512,1512,1944,504,2088,504,2232,504,1944,648)
 
 [node name="lanternhaven" type="Node2D" parent="Gameplay/Portals"]
 position = Vector2(216, 1080)
@@ -294,3 +304,64 @@ horizontal_alignment = 1
 
 [node name="From_lanternhaven" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(360, 936)
+
+[node name="FireV365_0" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(504,904)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36500
+
+[node name="FireV365_1" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(936,472)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36501
+
+[node name="FireV365_2" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(2088,904)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36502
+
+[node name="FireV365_3" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(792,1480)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36503
+
+[node name="GalleryToCisternV365" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(2260, 504)
+script = ExtResource("portal")
+interaction_name = "Descend the cistern stair"
+destination = "catacomb_ashen_cistern"
+opened = true
+draw_portal_effect = false
+
+[node name="From_catacomb_ashen_cistern" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2150,504)
+
+[node name="GalleryGateV365" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1944,648)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("barrier")
+kind = "stair"
+discovery_id = "catacomb_gallery_stair_v365"
+panel_size = Vector2(144,54)
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/GalleryGateV365"]
+shape = SubResource("stair_gate365")
+
+[node name="GalleryLeverV365" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1944,504)
+script = ExtResource("lever")
+target_path = NodePath("../GalleryGateV365")
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/GalleryLeverV365"]
+shape = SubResource("lever_shape")
+
+[node name="GalleryFireV365" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(2088,472)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36520

@@ -9,8 +9,8 @@ const FALLBACK_SCORE: String="res://assets/audio/lanterns_after_rain_v314.wav"
 const WOODLAND_BED=preload("res://assets/audio/wind_in_the_blackwood.wav")
 const WOODLAND_CUE=preload("res://assets/audio/blackwood_distant_branches.wav")
 const WATER_CUE=preload("res://assets/audio/quiet_water_ripple.wav")
-const DAMP_ROOMS: Array[String] = ["ebon_aqueduct","vow_cistern","willowfen_marsh","silverglass_conservatory","moonlace_terrace","alderfall_brook"]
-const RUIN_ROOMS: Array[String] = ["hollow_bell_abbey","ironroot_catacombs","sable_archive","ashglass_vault","bellwether_court","thornwake_cemetery","briarbound_sanctuary","silent_sacristy"]
+const DAMP_ROOMS: Array[String] = ["catacomb_ashen_cistern","ebon_aqueduct","vow_cistern","willowfen_marsh","silverglass_conservatory","moonlace_terrace","alderfall_brook"]
+const RUIN_ROOMS: Array[String] = ["hollow_bell_abbey","ironroot_catacombs","sable_archive","ashglass_vault","bellwether_court","thornwake_cemetery","briarbound_sanctuary","silent_sacristy","catacomb_ashen_entry","catacomb_ashen_ossuary","catacomb_ashen_watch","catacomb_ashen_sanctum"]
 var room_key: String=""
 var landmarks: Node2D
 var listener_actor: Node2D

@@ -71,6 +71,7 @@ var last_noise_v354: float = -100.0
 var investigate_pause_v354: float = 0.0
 var state: int = REST
 const AWARENESS_V351 = preload("res://scripts/combat/human_awareness_v351.gd")
+const DARKNESS_V366=preload("res://scripts/world/catacomb_darkness_v365.gd")
 var awareness_v351: float = 0.0
 var awareness_facing_v351: Vector2 = Vector2.DOWN
 var last_seen_v351: Vector2
@@ -957,9 +958,11 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	heal_react_v351 = maxf(0.0, heal_react_v351 - delta)
 	var offset: Vector2 = girl.global_position - global_position
 	var distance: float = offset.length()
-	var visible_player: bool = distance < notice_range and _can_see_player(girl)
+	var exposure: float=DARKNESS_V366.player_exposure(self,girl)
+	var sight_reach: float=DARKNESS_V366.detection_reach(notice_range,exposure)
+	var visible_player: bool=distance<sight_reach and _can_see_player(girl)
 	var dot: float = awareness_facing_v351.dot(offset.normalized()) if distance > 0.1 else 1.0
-	var gain: float = AWARENESS_V351.sight_gain(distance, notice_range, dot, bool(girl.get("sneaking_v351"))) if visible_player else 0.0
+	var gain: float=AWARENESS_V351.sight_gain(distance,sight_reach,dot,bool(girl.get("sneaking_v351")))*DARKNESS_V366.sight_strength(exposure,distance) if visible_player else 0.0
 	if awareness_v351 >= 1.0 and visible_player:
 		last_seen_v351 = girl.global_position
 		search_left_v351 = 6.0

@@ -834,6 +834,7 @@ func _has_weight(plate: Node2D, candidates: Array) -> bool:
 	return false
 
 func _process(_delta: float) -> void:
+	_tick_catacomb_lantern_v365()
 	_tick_village_schedule_v340(_delta)
 	_tick_room_warm(_delta)
 	current_target = _choose_target()
@@ -2019,3 +2020,11 @@ func _interaction_visible_v361(target: Node2D) -> bool:
 		return true
 	var collider: Node=hit.get("collider") as Node
 	return collider==target or (is_instance_valid(collider) and target.is_ancestor_of(collider))
+
+func _tick_catacomb_lantern_v365() -> void:
+	var darkness=preload("res://scripts/world/catacomb_darkness_v365.gd")
+	if not darkness.is_catacomb(room) or ui.is_menu_open() or ui.has_cursor_item():
+		return
+	if Input.is_action_just_pressed("lantern_toggle"):
+		darkness.lantern_enabled=not darkness.lantern_enabled
+		ui.show_pickup("LANTERN LIT" if darkness.lantern_enabled else "LANTERN EXTINGUISHED",Color("d9c5a5"))

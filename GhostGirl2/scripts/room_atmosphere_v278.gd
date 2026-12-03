@@ -28,6 +28,7 @@ var pending: float = 0.0
 var revision: int = -1
 var perf_revision: int = -1
 var initialized: bool = false
+const DARKNESS_V365=preload("res://scripts/world/catacomb_darkness_v365.gd")
 
 # Only the foreground veil clears gently around the character. Far fog
 # preserves the painted room's depth, and LOW still disables near fog.
@@ -66,6 +67,8 @@ static func detail_strength(key: String,quality: int,amount: float) -> float:
 	return (0.62 if quality==PERF.Profile.HIGH else 0.46)*clampf(amount,0.0,1.0)
 
 static func profile(key: String) -> Dictionary:
+	if DARKNESS_V365.is_catacomb(key):
+		return {"ink":Color("666779"),"far":0.035,"near":0.009,"drift":1.1}
 	if key.begins_with("lanternhaven_"):
 		return {"ink":Color("a58e93"),"far":0.0,"near":0.0,"drift":0.0}
 	if key=="briarbound_sanctuary":
@@ -133,6 +136,12 @@ func _ready() -> void:
 		return
 	SETTINGS.ensure_loaded()
 	_collect_anchors()
+	if DARKNESS_V365.is_catacomb(room_key):
+		var dark: Node2D=DARKNESS_V365.new()
+		dark.name="CatacombDarknessV365"
+		dark.room_root=room_root
+		dark.light_anchors=anchors
+		add_child(dark)
 	var bounds: Rect2 = _room_bounds()
 	var painted: Sprite2D=room_root.get_node_or_null("PaintedRoom") as Sprite2D
 	if woodland_room(room_key) and is_instance_valid(painted) and painted.material==null:
@@ -150,7 +159,9 @@ func _ready() -> void:
 		lamp.name="NearbyLight%02d"%i
 		lamp.texture=TEXTURES.light()
 		lamp.blend_mode=Light2D.BLEND_MODE_ADD
-		lamp.shadow_enabled=false
+		lamp.shadow_enabled=DARKNESS_V365.is_catacomb(room_key)
+		if lamp.shadow_enabled:
+			lamp.shadow_filter=Light2D.SHADOW_FILTER_PCF5
 		lamp.range_z_min=-50
 		lamp.range_z_max=35
 		lamp.range_layer_min=0
@@ -262,6 +273,9 @@ func _collect_anchors() -> void:
 				energy=0.34
 			_:
 				continue # Existing flame PointLight2D nodes are not duplicated.
+		if DARKNESS_V365.is_catacomb(room_key):
+			diameter=clampf(diameter,290.0,430.0)
+			energy=0.94 if path=="hearth_light_v242.gd" else 0.78
 		anchors.append({"source":source,"offset":offset,"color":tint,"diameter":diameter,"energy":energy,"phase":float(anchors.size())*1.713})
 
 func _process(delta: float) -> void:
@@ -308,6 +322,10 @@ func _refresh() -> void:
 			mat.set_shader_parameter("density",float(p["far"] if rect==far_mist else p["near"])*strength)
 			mat.set_shader_parameter("drift",float(p["drift"])*(1.0 if rect==far_mist else 1.65))
 	var budget: int = room_light_budget(room_key,PERF.profile,SETTINGS.light_budget())
+	var illumination_strength: float=strength
+	if DARKNESS_V365.is_catacomb(room_key):
+		budget=maxi(budget,3)
+		illumination_strength=1.0
 	var candidates: Array[Dictionary] = []
 	if budget>0 and is_instance_valid(actor):
 		var camera: Camera2D = actor.get_node_or_null("Camera2D") as Camera2D
@@ -353,9 +371,12 @@ func _refresh() -> void:
 		lamp.global_position=entry["at"]
 		lamp.texture_scale=float(entry["diameter"])/128.0
 		lamp.color=entry["color"]
-		lamp.energy=float(entry["energy"])*strength*flicker*(1.12 if room_key=="lanternhaven" else 1.0)
+		lamp.energy=float(entry["energy"])*illumination_strength*flicker*(1.12 if room_key=="lanternhaven" else 1.0)
 		# Small emissive bloom at the source, not a full-screen glow pass.
 		halo.global_position=entry["at"]
-		halo.scale=Vector2.ONE*(float(entry["diameter"])*0.46/64.0)
+		# In the dungeon the unshaded cosmetic halo is only a flame core;
+		# the shadowed PointLight2D supplies the actual pool of light.
+		var bloom_scale: float=0.10 if DARKNESS_V365.is_catacomb(room_key) else 0.46
+		halo.scale=Vector2.ONE*(float(entry["diameter"])*bloom_scale/64.0)
 		var tint: Color = entry["color"]
 		halo.modulate=Color(tint.r,tint.g,tint.b,(0.17 if room_key=="lanternhaven" else 0.12)*strength*flicker)
