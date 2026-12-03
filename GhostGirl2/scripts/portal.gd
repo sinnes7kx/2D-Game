@@ -4,6 +4,8 @@ extends Node2D
 @export var interaction_name: String = "Garden gate"
 @export var destination: String = "garden"
 @export var opened: bool = false
+@export var test_only_v364: bool = false
+const CATACOMB_TEST_ROOMS_V364: Array[String] = ["catacomb_ashen_entry", "catacomb_ashen_ossuary", "catacomb_ashen_cistern", "catacomb_ashen_watch", "catacomb_ashen_sanctum"]
 @export var draw_portal_effect: bool = true:
 	set(value):
 		draw_portal_effect = value
@@ -12,6 +14,10 @@ extends Node2D
 var pulse: float = 0.0
 
 func _ready() -> void:
+	if test_only_v364 and not Engine.is_editor_hint() and not OS.is_debug_build():
+		hide()
+		set_process(false)
+		return
 	set_process(draw_portal_effect)
 	if not Engine.is_editor_hint():
 		add_to_group("interactable")
@@ -38,3 +44,7 @@ func _draw() -> void:
 			var a: float = pulse * 0.5 + float(j) * TAU / 9.0
 			var p := Vector2(cos(a) * 27.0, -18.0 + sin(a) * 14.0)
 			draw_circle(p, 2.2, Color(0.98, 0.87, 1.0, 0.75))
+
+# Direct tester links are deliberately separate from progression gates.
+static func is_catacomb_test_link_v364(source: String, target: String) -> bool:
+	return (source=="lanternhaven" and target in CATACOMB_TEST_ROOMS_V364) or (target=="lanternhaven" and source in CATACOMB_TEST_ROOMS_V364)

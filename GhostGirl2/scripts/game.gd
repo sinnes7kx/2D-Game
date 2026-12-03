@@ -784,6 +784,8 @@ func refresh_vigil_hud() -> void:
 		ui.call("set_bellglass_status", room == "hollow_veil_moor", inventory.has_collected("v132_moor_warden_defeated"), echo_count)
 
 func _portal_unlocked(destination: String) -> bool:
+	if preload("res://scripts/portal.gd").is_catacomb_test_link_v364(room,destination):
+		return OS.is_debug_build()
 	var gate_key: String = room + ">" + destination
 	if KINGDOM_GATES_V350.has(gate_key):
 		for flag in KINGDOM_GATES_V350[gate_key]:
@@ -1203,6 +1205,8 @@ func interact() -> void:
 		return
 	if target.is_in_group("room_portal"):
 		var destination: String = str(target.get("destination"))
+		if preload("res://scripts/portal.gd").is_catacomb_test_link_v364(room,destination) and not _portal_unlocked(destination):
+			return
 		if room == "garden" and destination == "chapel" and not garden_key_used:
 			if inventory.has_item("moon_rose_key"):
 				garden_key_used = true
