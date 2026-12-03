@@ -58,6 +58,7 @@ func _verify() -> void:
 	assert(VARIANTS.walk_frame("jailer", 0.5) < VARIANTS.walk_frame("bellbound", 0.5))
 	_verify_legacy_frames()
 	_verify_world_hunter_art()
+	_verify_bell_keeper_looks()
 	await _verify_attack_playback()
 	await _verify_death_handoff()
 	print("Six catacomb variants passed directional keyframes, in-between poses and combat death handoff checks")
@@ -133,6 +134,23 @@ func _verify_world_hunter_art() -> void:
 		actor.free()
 
 
+func _verify_bell_keeper_looks() -> void:
+	var scene: PackedScene = load("res://scenes/rooms/kingdom_bell_ossuary.tscn")
+	var room := scene.instantiate()
+	var verdigris = room.get_node("Gameplay/Enemies/Encounter0")
+	var cinder = room.get_node("Gameplay/Enemies/CinderCarillon")
+	assert(verdigris.archetype == "bell_keeper" and cinder.archetype == "bell_keeper")
+	assert(verdigris.bell_keeper_look == "verdigris" and cinder.bell_keeper_look == "cinder")
+	assert(verdigris._world_hunter_atlas() != cinder._world_hunter_atlas())
+	for actor in [verdigris, cinder]:
+		var texture: Texture2D = actor._world_hunter_atlas()
+		assert(texture.get_size() == Vector2(2048, 1024))
+		actor.state = actor.LUNGE
+		actor.remaining = actor.BELL_LUNGE_DURATION
+		assert(actor._world_hunter_frame() == Vector2i(0, 3))
+	room.free()
+
+
 func _verify_attack_playback() -> void:
 	var room := Node2D.new()
 	root.add_child(room)
@@ -167,6 +185,7 @@ func _verify_attack_playback() -> void:
 	hunter._physics_process(0.11)
 	hunter._update_enemy_animation()
 	assert(sprite.animation == &"attack" and sprite.frame == 0 and target.hits == 0)
+	assert(is_equal_approx(hunter.strike_ribbon_left, hunter.STRIKE_RIBBON_DURATION))
 	target.position.x = 45.0
 	hunter._physics_process(0.14)
 	hunter._update_enemy_animation()

@@ -1,5 +1,6 @@
 @tool
 extends CharacterBody2D
+const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 ## Two original, lightweight Hollow Veil Moor creatures.
 ## Editor-visible silhouettes, generous windup warnings and very little health.
 ## No new damage effects are attached to the visual particles.
@@ -265,11 +266,14 @@ func _draw() -> void:
 			var mote: Vector2 = Vector2.from_angle(theta) * (27.0 + 5.0 * sin(clock * 2.1 + float(n))) + Vector2(0.0, -26.0)
 			draw_circle(mote, 1.4, Color(0.85, 0.70, 0.91, 0.45))
 	if windup > 0.0:
-		var progress: float = 1.0 - windup / windup_total
-		var alert: Color = Color(0.96, 0.44, 0.60, 0.28 + progress * 0.56)
-		draw_arc(Vector2(0, -22), (37.0 if creature_kind == "hush_moth" else 74.0), 0.0, TAU, 40, alert, 2.3, true)
-		if creature_kind == "hush_moth":
-			draw_line(Vector2(0, -22), heading * 41.0 + Vector2(0, -22), alert, 1.7, true)
+		var progress := 1.0 - windup / windup_total
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, heading.angle(), 63.0 if is_moth else 94.0, acos(0.22) if is_moth else PI, progress, Color("e287a0", 0.66))
+	elif snap > 0.0:
+		if is_moth:
+			ATTACK_RIBBON.strike(self, Vector2(0, -22), heading.angle(), 56.0, 0.66, 1.0 - snap, Color("e9beb2"))
+		else:
+			ATTACK_RIBBON.wave(self, Vector2.ZERO, lerpf(28.0, 94.0, 1.0 - snap), 8.0, Color("9ee8cb", snap * 0.55))
+
 
 func _spawn_death_burst() -> void:
 	var root: Node = get_tree().current_scene

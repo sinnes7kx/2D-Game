@@ -96,6 +96,7 @@ opened = false
 [node name="Encounter0" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(380, 540)
 archetype = "bell_keeper"
+bell_keeper_look = "verdigris"
 patrol_offsets_v351 = PackedVector2Array(0,0,0,150,85,150,85,0)
 maximum_health = 52.0
 notice_range = 300.0
@@ -117,6 +118,20 @@ windup_duration = 0.88
 strike_damage = 9.0
 loot_template = ExtResource("loot")
 loot_seed = 350031
+loot_quality = "random"
+
+[node name="CinderCarillon" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1080, 990)
+archetype = "bell_keeper"
+bell_keeper_look = "cinder"
+patrol_offsets_v351 = PackedVector2Array(0,0,180,0,180,115,0,115)
+maximum_health = 58.0
+notice_range = 275.0
+move_speed = 69.0
+windup_duration = 0.98
+strike_damage = 9.0
+loot_template = ExtResource("loot")
+loot_seed = 350036
 loot_quality = "random"
 
 [node name="Encounter2" parent="Gameplay/Enemies" instance=ExtResource("enemy")]

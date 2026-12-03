@@ -1,5 +1,6 @@
 @tool
 extends CharacterBody2D
+const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 ## Original optional wilderness boss. Persistent defeat, nonpersistent encounter.
 ## Every attack has a visible windup, one damage decision, and a recovery gap.
 ## Spell/arrow visuals never create additional hit events.
@@ -393,14 +394,11 @@ func _draw() -> void:
 	draw_rect(Rect2(-76, -177, 152, 8), Color("201821"), true)
 	draw_rect(Rect2(-74, -175, 148.0 * clampf(health / maximum_health, 0.0, 1.0), 4), Color("bd768d") if health < maximum_health * 0.5 else Color("b7a1cb"), true)
 	if mode == 1:
-		var progress: float = 1.0 - windup_left / maxf(0.01, windup_total)
-		var alpha: float = 0.27 + 0.56 * progress
-		var ink: Color = Color(1.0, 0.59, 0.72, alpha)
+		var progress := 1.0 - windup_left / maxf(0.01, windup_total)
+		var ink := Color("f29db5", 0.72)
 		if attack_kind == 1:
-			draw_arc(Vector2(0, 0), 228.0, 0.0, TAU, 72, ink, 3.0, true)
-			draw_arc(Vector2(0, 0), 228.0 * progress, 0.0, TAU, 66, ink, 2.0, true)
+			ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, 0.0, 228.0, PI, progress, ink)
 		elif attack_kind == 0:
-			draw_arc(Vector2(0, 0), 155.0, chosen_direction.angle() - PI * 0.54, chosen_direction.angle() + PI * 0.54, 42, ink, 3.0, true)
+			ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, chosen_direction.angle(), 155.0, acos(-0.05), progress, ink)
 		else:
-			draw_line(Vector2.ZERO, chosen_direction * 330.0, ink, 7.0, true)
-			draw_line(Vector2.ZERO, chosen_direction * 330.0, Color(1.0, 0.85, 0.91, alpha * 0.54), 2.0, true)
+			ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, chosen_direction, 330.0, 51.0, progress, ink)
