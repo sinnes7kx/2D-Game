@@ -398,6 +398,41 @@ static func _render_shatter(kind: String) -> AudioStreamWAV:
 	wav.data = data
 	return wav
 
+# Ordinary LMB shots get a separate short, dry string snap. Keep the
+# original draw, nock and charged-release samples unchanged.
+static func _render_quick_bow_release() -> AudioStreamWAV:
+	var duration: float = 0.115
+	var count: int = roundi(duration * RATE)
+	var pcm: PackedByteArray = PackedByteArray()
+	pcm.resize(count * 2)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 57212
+	var low: float = 0.0
+	var mid: float = 0.0
+	for i in range(count):
+		var t: float = float(i) / RATE
+		var noise: float = rng.randf_range(-1.0, 1.0)
+		low = lerpf(low, noise, 0.045)
+		mid = lerpf(mid, noise, 0.31)
+		var friction: float = mid - low
+		var string_body: float = (sin(TAU * 195.0 * t) * 0.20 + sin(TAU * 392.5 * t) * 0.09 + sin(TAU * 596.7 * t) * 0.04) * exp(-t * 76.0)
+		var snap: float = (noise - mid) * 0.18 * exp(-t * 205.0)
+		var feather: float = friction * (0.50 * exp(-t * 58.0) + 0.23 * exp(-pow((t - 0.026) / 0.016, 2.0)))
+		var envelope: float = minf(1.0, t / 0.0015) * clampf((duration - t) / 0.012, 0.0, 1.0)
+		var value: float = (string_body + snap + feather) * envelope * 0.78
+		pcm.encode_s16(i * 2, roundi(clampf(value, -0.88, 0.88) * 32767.0))
+	var stream: AudioStreamWAV = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.stereo = false
+	stream.data = pcm
+	return stream
+
+static func bow_release_cue(charged: bool, quick_shot: bool) -> String:
+	if charged:
+		return "bow_release_heavy"
+	return "bow_release_light" if quick_shot else "bow_release"
+
 # Short, damped wooden impacts and string release, not a long synthesized buzz.
 static func _render_wood_and_string(kind: String) -> AudioStreamWAV:
 	var bow: bool = kind.begins_with("bow_release")
@@ -485,6 +520,8 @@ static func stream_for(kind: String) -> AudioStreamWAV:
 	return _cached[kind] as AudioStreamWAV
 
 static func _render(kind: String) -> AudioStreamWAV:
+	if kind == "bow_release_light":
+		return _render_quick_bow_release()
 	if GROUNDED_FOLEY_V367.handles(kind):
 		return GROUNDED_FOLEY_V367.render(kind)
 	if kind in ["parry","perfect_parry"]:

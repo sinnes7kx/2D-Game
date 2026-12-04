@@ -1616,7 +1616,7 @@ func _begin_dodge() -> void:
 	dodge_direction = dodge_direction.normalized()
 	dodge_time_left = DODGE_DURATION
 	body_art.speed_scale = 1.0
-	COMBAT_JUICE.play(get_tree().current_scene, global_position, "dodge", -15.0)
+	COMBAT_JUICE.play(get_tree().current_scene, global_position, "dodge", -19.0)
 	PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -6), "landing", 0.48, -dodge_direction, roundi(visual_time * 91.0))
 	counter_window = 0.0
 	backstep_origin = global_position
@@ -2212,7 +2212,7 @@ func _begin_bow_shot(charged: bool, airborne: bool) -> void:
 		if facing_eight_name in DIAGONAL_ART_V247.DIRECTIONS:
 			action_animation_rate=PLAYBACK.play_quick_bow_release(body_art,bow_duration)
 		COMBAT_JUICE.play(get_tree().current_scene,global_position,"bow_nock",-24.0)
-		_launch_bow_arrow(bow_firing_direction, false)
+		_launch_bow_arrow(bow_firing_direction, false, true)
 
 # Charge travel uses normal world collision and water modifiers, without
 # sprinting or resetting the held animation. The actual released strike
@@ -2289,7 +2289,8 @@ func _release_bow_charge() -> void:
 			_play_action_frames(aerial_release, 0.22)
 	if fully_drawn:
 		_emit_air_wake("charged", bow_firing_direction)
-		# The heavy bow release already has its own string/arrow transient.
+		# Restore the original fully-drawn air layer alongside the string release.
+		COMBAT_JUICE.play(get_tree().current_scene, global_position, "charged_swing", -16.5)
 		camera_kick = maxf(camera_kick, 1.7)
 		camera_push = bow_firing_direction.normalized() * 1.2
 	PLAYBACK.apply_bow_release(body_art,action_animation_rate)
@@ -2298,7 +2299,7 @@ func _release_bow_charge() -> void:
 	bow_draw_time = 0.0
 	bow_draw_airborne = false
 
-func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
+func _launch_bow_arrow(heading: Vector2, charged: bool, quick_shot: bool = false) -> void:
 	if world == null or world.inventory == null:
 		return
 	var equipped: GhostItemInstance = world.inventory.get_equipped("sword")
@@ -2391,7 +2392,7 @@ func _launch_bow_arrow(heading: Vector2, charged: bool) -> void:
 		shot.global_position = shot_origin
 	# Exactly one authentic released arrow per scored range shot; cosmetic
 	# formation wisps never report extra shots to the optional fletcher trial.
-	COMBAT_JUICE.play(root, shot_origin, "bow_release_heavy" if charged else "bow_release", -17.5 if charged else -19.0)
+	COMBAT_JUICE.play(root, shot_origin, COMBAT_JUICE.bow_release_cue(charged, quick_shot), -17.5 if charged else -19.0)
 	for range_node in get_tree().get_nodes_in_group("v202_archery_range"):
 		range_node.call("on_player_arrow_launched",global_position)
 		var primary: Node2D=shots[floori(float(shots.size()-1)*0.5)]
