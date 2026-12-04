@@ -23,7 +23,12 @@ func _initialize() -> void:
 		assert(wav.data.decode_s16(0)==0)
 		assert(abs(wav.data.decode_s16(wav.data.size()-2))<256)
 		samples[kind]=wav.data
-	assert(samples["dodge"]!=samples["perfect_dodge"])
+	assert(JUICE._render("dodge").data == JUICE._render_air_sweep("dodge").data)
+	assert(JUICE._render("perfect_dodge").data == JUICE._render_air_sweep("dodge").data)
+	assert(JUICE._render("evade").data == JUICE._render_foley("evade").data)
+	for kind in ["spell", "spell_heavy", "spell_release", "spell_release_heavy", "spell_hit"]:
+		assert(JUICE._render(kind).data == JUICE._render_wand(kind).data)
+		assert(JUICE.stream_for(kind) == JUICE.stream_for(kind))
 	assert(samples["parry"]!=samples["perfect_parry"])
 	assert(JUICE.stream_for("hook_reel").loop_mode==AudioStreamWAV.LOOP_FORWARD)
 	assert(JUICE.stream_for("hook_latch").loop_mode==AudioStreamWAV.LOOP_DISABLED)

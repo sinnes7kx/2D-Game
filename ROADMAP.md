@@ -1701,3 +1701,5 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 
 ### Bow foley restoration (owner correction; listening acceptance pending)
 - The grounded foley dispatcher had shadowed the original bow nock, draw, normal/charged release and metallic-arrow contact renderers. Restore the exact previous renderer paths and the fully-drawn air layer from the pre-grounded-audio main snapshot. Only deliberate quick light shots use a new short dry snap; releasing a partial heavy draw retains its former normal release. Crossbow, hook, elemental contact FX/audio, melee, bow damage and recovery are unchanged. Existing arrow foley smoke extended for exact renderer routing, separate cue choice, PCM bounds and caching; Godot and in-game listening remain pending.
+
+- Follow-up: also restore legacy wand cast/release/hit and dodge/evade/perfect dodge audio dispatch, including earlier normal dodge volume. Keep recent mechanical dodge behavior. Document CC0 game audio and recorded weapon library candidates; no third-party sample imported or auditioned. Tests authored, runtime/listening pending. See `GhostGirl2/docs/BOW_WAND_DODGE_AUDIO_RESTORE.md`.

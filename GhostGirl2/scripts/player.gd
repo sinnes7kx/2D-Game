@@ -1616,7 +1616,7 @@ func _begin_dodge() -> void:
 	dodge_direction = dodge_direction.normalized()
 	dodge_time_left = DODGE_DURATION
 	body_art.speed_scale = 1.0
-	COMBAT_JUICE.play(get_tree().current_scene, global_position, "dodge", -15.0)
+	COMBAT_JUICE.play(get_tree().current_scene, global_position, "dodge", -19.0)
 	PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -6), "landing", 0.48, -dodge_direction, roundi(visual_time * 91.0))
 	counter_window = 0.0
 	backstep_origin = global_position
