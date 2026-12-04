@@ -2736,6 +2736,7 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 	var contact_point: Vector2=Vector2.INF
 	var contact_surface: String="flesh"
 	var afflictions := preload("res://scripts/combat/afflictions_v331.gd")
+	var awareness_rules := preload("res://scripts/combat/human_awareness_v351.gd")
 	var discharge: bool = heavy_attack and afflictions.profile(sword).get("kind") == "electrocuted"
 	var direct_hits: Array[int] = []
 	var shock_contacts: Array[Dictionary] = []
@@ -2765,7 +2766,11 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			continue
 		if discharge:
 			direct_hits.append(candidate.get_instance_id())
-		candidate.call("hit", power * defense_factor_v352, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0) * defense_factor_v352)
+		var contact_power: float = power * defense_factor_v352
+		var resolved_power: float = awareness_rules.opening_damage(candidate, contact_power, self) if not second_edge else contact_power
+		candidate.call("hit", resolved_power, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0) * defense_factor_v352)
+		if resolved_power > contact_power:
+			world.ui.show_pickup("SNEAK ATTACK")
 		if before>0.0 and is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
 			var applied := afflictions.apply_confirmed(candidate, sword, before, heavy_attack, target_surface)
 			if discharge and applied:

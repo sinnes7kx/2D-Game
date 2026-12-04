@@ -1,5 +1,6 @@
 @tool
 extends CharacterBody2D
+const PRESSURE = preload("res://scripts/combat/enemy_pressure.gd")
 ## Deliberate, visibly telegraphed combat. Editable per-enemy aggression,
 ## windup, damage, stagger, and seeded Diablo-style ground loot.
 const HIT_EFFECT_SCRIPT: Script = preload("res://scripts/combat_impact.gd")
@@ -125,6 +126,7 @@ var fire_alert_left: float = 0.0
 var fire_alert_point: Vector2 = Vector2.ZERO
 var remaining: float = 0.0
 var active_warning_duration: float = 0.70
+var active_recovery_duration: float = 0.94
 var hp: float = 56.0
 var scene_time: float = 0.0
 var stagger_flash: float = 0.0
@@ -275,16 +277,16 @@ func _advance_hunter(delta: float) -> void:
 	var offset: Vector2 = girl.global_position - global_position
 	var distance: float = offset.length()
 	warden_defense_cooldown_v352 = maxf(0.0, warden_defense_cooldown_v352 - delta)
-	if warden_role_v352 > 0 and _advance_warden_v352(girl, delta):
-		return
-	if _human_awareness_enabled_v351() and _advance_awareness_v351(girl, delta):
+	if _advance_awareness_v351(girl, delta):
 		_reset_footwork()
+		return
+	if warden_role_v352 > 0 and _advance_warden_v352(girl, delta):
 		return
 	if state in [REST, PURSUE] and distance > 1.0:
 		last_target = offset.normalized()
 	match state:
 		REST:
-			if distance < notice_range and _can_see_player(girl) and (not _human_awareness_enabled_v351() or awareness_v351 >= 1.0):
+			if awareness_v351 >= AWARENESS_V351.THRESHOLD and distance < notice_range and _can_see_player(girl):
 				state = PURSUE
 			elif fire_alert_left > 0.0 and global_position.distance_to(fire_alert_point) < 210.0:
 				velocity = (global_position - fire_alert_point).normalized() * move_speed * 0.70
@@ -305,47 +307,47 @@ func _advance_hunter(delta: float) -> void:
 					_start_warning(offset, maxf(0.46, windup_duration * 0.78))
 				else:
 					_reset_footwork()
-					velocity = _pursuit_heading(offset.normalized()) * move_speed * 1.4
+					velocity = _pursuit_heading(offset.normalized()) * alerted_speed() * 1.12
 			elif _human_awareness_enabled_v351() and heal_react_v351 <= 0.0 and float(girl.get("healing_time_left")) > 0.12 and distance < attack_distance + 150.0 and _can_see_player(girl):
 				heal_react_v351 = 4.5
 				if distance <= warning_reach():
 					_start_warning(offset, windup_duration * 0.85)
 				else:
 					_reset_footwork()
-					velocity = _pursuit_heading(offset.normalized()) * move_speed * 1.35
+					velocity = _pursuit_heading(offset.normalized()) * alerted_speed() * 1.08
 			elif _advance_special_footwork(girl,offset,delta):
 				pass
 			elif archetype == "occultist":
 				if distance < 340.0 and _can_see_player(girl) and distance > 75.0:
 					_start_warning(offset, 1.05)
 				elif distance < 175.0:
-					velocity = _pursuit_heading(-offset.normalized()) * move_speed * 0.80
+					velocity = _pursuit_heading(-offset.normalized()) * alerted_speed() * 0.80
 				else:
-					velocity = _pursuit_heading(offset.normalized()) * move_speed * 0.84
+					velocity = _pursuit_heading(offset.normalized()) * alerted_speed() * 0.84
 			elif warden_role_v352>0 and distance<warning_reach()+38.0 and not _warden_attack_lane_v357(girl):
 				# Give a committed ally room rather than freezing in its attack lane.
 				var p: Dictionary=FOOTWORK.profile(FOOTWORK.role_for(warden_role_v352,archetype,is_elite),warning_reach())
-				velocity=_safe_footwork_heading(FOOTWORK.heading(offset,footwork_side,p,true))*move_speed*0.70
+				velocity=_safe_footwork_heading(FOOTWORK.heading(offset,footwork_side,p,true))*alerted_speed()*0.70
 			elif warden_role_v352==4 and distance<82.0 and _can_see_player(girl) and not _safe_footwork_heading(-offset.normalized()).is_zero_approx():
 				# Retain the original pike's close-distance safety step between footwork windows.
-				velocity=_safe_footwork_heading(-offset.normalized())*move_speed*0.52
+				velocity=_safe_footwork_heading(-offset.normalized())*alerted_speed()*0.52
 			elif distance < warning_reach() and _can_see_player(girl):
 				if archetype == "blade_hunter" and warden_role_v352<3 and not last_warden_v360 and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
 					_start_feint(offset)
 				else:
 					_start_warning(offset, windup_duration)
 			else:
-				velocity = _pursuit_heading(offset.normalized()) * move_speed
+				velocity = _pursuit_heading(offset.normalized()) * alerted_speed()
 		CIRCLE:
 			var circle_sideways: Vector2 = Vector2(-last_target.y, last_target.x) * flank_side
 			var circle_drift: Vector2 = (circle_sideways * 0.83 + offset.normalized() * 0.32).normalized()
-			velocity = _pursuit_heading(circle_drift) * move_speed * 0.72
+			velocity = _pursuit_heading(circle_drift) * alerted_speed() * 0.72
 			if remaining <= 0.0 or distance < attack_distance * 0.85:
 				state = PURSUE
 		FEINT:
 			# A clearly different, dimmer warning. Sidesteps for 0.30 s, then
 			# begins the normal telegraphed real strike. Never deals damage.
-			velocity = Vector2(-last_target.y, last_target.x) * (move_speed * 0.55 * feint_side)
+			velocity = Vector2(-last_target.y, last_target.x) * (alerted_speed() * 0.55 * feint_side)
 			if remaining <= 0.0:
 				_start_warning(girl.global_position - global_position, windup_duration * 0.92)
 		WARN:
@@ -381,10 +383,10 @@ func _advance_hunter(delta: float) -> void:
 								return
 							if girl.has_method("register_confirmed_evade"):
 								girl.call("register_confirmed_evade",self,global_position)
-							girl.call("receive_damage",strike_damage,global_position)
+							girl.call("receive_damage",_attack_damage(),global_position)
 						strike_done=true
 						state=RECOVER
-						remaining=1.80 if thorn_sentinel else 1.45
+						remaining=_attack_recovery(1.80 if thorn_sentinel else 1.45, not in_contact)
 						attack_visual_hold=0.18
 						if pulse_attack:
 							PHYSICAL_FEEL.burst(get_parent(),global_position,"slam",1.05,Vector2.ZERO,loot_seed+attack_pattern_count)
@@ -398,31 +400,30 @@ func _advance_hunter(delta: float) -> void:
 						attack_visual_hold = CAST_POSE_DURATION
 						strike_done = true
 						state = RECOVER
-						remaining = 1.65
+						remaining = _attack_recovery(1.65)
 					_:
 						var in_reach: bool = distance < attack_distance + (42.0 if archetype == "warder" else 27.0)
 						var in_arc: bool = archetype == "warder" or (distance > 0.01 and last_target.dot(offset.normalized()) > 0.15)
-						var clear_path: bool = catacomb_look == "none" or (_can_see_player(girl) and _visible_point_v351(girl.global_position))
+						var clear_path: bool = _can_see_player(girl) and _visible_point_v351(girl.global_position)
 						if not strike_done and in_reach and in_arc and clear_path:
 							if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
 								return
 							if girl.has_method("register_confirmed_evade"):
 								girl.call("register_confirmed_evade", self, global_position)
-							girl.call("receive_damage", strike_damage, global_position)
+							girl.call("receive_damage", _attack_damage(), global_position)
 						strike_done = true
 						state = RECOVER
-						remaining = 0.84 if archetype == "mourner" else 1.12
+						remaining = _attack_recovery(0.84 if archetype == "mourner" else 1.12, not (in_reach and in_arc and clear_path))
 						attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
 		LUNGE:
-			var lunge_speed: float = 4.6 if archetype == "bell_keeper" else 3.4
-			velocity = last_target * move_speed * lunge_speed
+			velocity = last_target * PRESSURE.lunge(move_speed, archetype == "bell_keeper")
 			var reach: float = 76.0 if archetype == "bell_keeper" else 63.0
 			if not strike_done and distance < reach and distance > 0.01 and last_target.dot(offset.normalized()) > -0.1 and _can_see_player(girl) and _visible_point_v351(girl.global_position):
 				if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
 					return
 				if girl.has_method("register_confirmed_evade"):
 					girl.call("register_confirmed_evade", self, global_position)
-				girl.call("receive_damage", strike_damage, global_position)
+				girl.call("receive_damage", _attack_damage(), global_position)
 				strike_done = true
 				if catacomb_look != "none" or (archetype == "bell_keeper" and bell_keeper_look != "standard"):
 					attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
@@ -434,7 +435,8 @@ func _advance_hunter(delta: float) -> void:
 					# A whiffed lunge has a clearly exposed recovery; players can
 					# exploit it using the pre-existing counter/damage system.
 					opening_left = 0.90
-				remaining = 1.30 if archetype == "bell_keeper" else (1.20 if opening_left > 0.0 else 0.94)
+				remaining = _attack_recovery(1.30 if archetype == "bell_keeper" else (1.20 if opening_left > 0.0 else 0.94), not strike_done)
+				warden_recovery_duration_v360 = remaining
 		RECOVER:
 			velocity = Vector2.ZERO
 			if archetype == "occultist" and remaining > 0.60 and distance < 450.0:
@@ -525,6 +527,16 @@ static func thorn_line_contact(offset: Vector2,axis: Vector2,airborne: bool) -> 
 	var along: float=offset.dot(unit)
 	return along>=0.0 and along<=THORN_LINE_REACH and absf(offset.cross(unit))<=THORN_LINE_HALF
 
+func alerted_speed() -> float:
+	return PRESSURE.pursuit(move_speed, "graveguard" if warden_role_v352 == 3 else archetype)
+
+func _attack_damage() -> float:
+	return PRESSURE.damage(strike_damage)
+
+func _attack_recovery(authored: float, missed: bool = false) -> float:
+	active_recovery_duration = PRESSURE.recovery(authored, missed)
+	return active_recovery_duration
+
 func _start_warning(offset: Vector2, windup: float) -> void:
 	_reset_footwork()
 	footwork_wait=0.25
@@ -544,6 +556,7 @@ func _start_warning(offset: Vector2, windup: float) -> void:
 		windup=maxf(windup,1.30)
 	elif thorn_line:
 		windup=maxf(windup,1.45)
+	windup = PRESSURE.windup(windup, thorn_pulse or thorn_line or warden_role_v352 > 0 or archetype in ["graveguard", "wax_bailiff", "kneeling_reliquary", "confessor"])
 	state = WARN
 	remaining = windup
 	active_warning_duration = maxf(0.05, windup)
@@ -568,11 +581,11 @@ func _release_illustrated_strike(girl: CharacterBody2D, in_reach: bool, recovery
 			return
 		if girl.has_method("register_confirmed_evade"):
 			girl.call("register_confirmed_evade", self, global_position)
-		girl.call("receive_damage", strike_damage, global_position)
+		girl.call("receive_damage", _attack_damage(), global_position)
 	strike_done = true
 	state = RECOVER
-	remaining = recovery
-	opening_left = 0.95
+	remaining = _attack_recovery(recovery, not in_reach)
+	opening_left = minf(0.95, remaining)
 	attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
 	COMBAT_JUICE.play(get_tree().current_scene, global_position, sound, -20.0)
 
@@ -618,7 +631,7 @@ func _release_hex_bolt(girl: CharacterBody2D) -> void:
 	if has_meta("vigil_owner"):
 		bolt.set_meta("vigil_owner",get_meta("vigil_owner"))
 		bolt.add_to_group("vigil_projectile")
-	bolt.set("damage", strike_damage)
+	bolt.set("damage", _attack_damage())
 	# Every third occultist bolt has a shallow, readable weaving trajectory.
 	# Still ONE raycast projectile and the exact same per-bolt damage.
 	occultist_bolt_count += 1
@@ -687,7 +700,7 @@ func _advance_special_footwork(girl: CharacterBody2D,offset: Vector2,delta: floa
 			footwork_wait=float(p["rest"])
 			_reset_footwork()
 			return false
-	velocity=footwork_heading*move_speed*float(p["pace"])
+	velocity=footwork_heading*alerted_speed()*float(p["pace"])*0.82
 	return true
 
 func _pursuit_heading(desired: Vector2) -> Vector2:
@@ -980,7 +993,7 @@ func _begin_enemy_death() -> void:
 		root.add_child(death_flash)
 		death_flash.global_position = global_position
 	var animated_corpse := false
-	if (_human_awareness_enabled_v351() or catacomb_look != "none") and root != null and root.has_method("track_room_effect"):
+	if (_human_corpse_enabled_v351() or catacomb_look != "none") and root != null and root.has_method("track_room_effect"):
 		var corpse: CharacterBody2D = preload("res://scripts/world/human_corpse_v351.gd").new()
 		if warden_role_v352 > 0:
 			corpse.corpse_art = WARDEN_ART_V352.crop(last_target,warden_role_v352)
@@ -1081,7 +1094,7 @@ func _draw() -> void:
 			action_frame=WARDEN_ART_V352.phase_position(1.0-remaining/maxf(0.05,warden_stagger_duration_v361),0,7)
 		elif velocity.length_squared()>260.0:
 			action = "walk"
-			action_frame = fposmod(scene_time * 9.0, 8.0)
+			action_frame = fposmod(scene_time * 9.0 * clampf(velocity.length() / 120.0, 0.7, 2.0), 8.0)
 		else:
 			action = "idle"
 			action_frame = fposmod(scene_time * 5.0, 8.0)
@@ -1196,7 +1209,7 @@ func _draw_attack_tell(progress: float) -> void:
 	elif archetype == "occultist":
 		ATTACK_RIBBON.warning_lane(self, Vector2(0, -30), last_target, 310.0, 14.0, progress, Color("c4a0e5", 0.62))
 	elif archetype in ["bell_keeper", "blade_hunter"]:
-		var reach := move_speed * (4.6 * BELL_LUNGE_DURATION if archetype == "bell_keeper" else 3.4 * BLADE_LUNGE_DURATION)
+		var reach := PRESSURE.lunge(move_speed, archetype == "bell_keeper") * (BELL_LUNGE_DURATION if archetype == "bell_keeper" else BLADE_LUNGE_DURATION)
 		reach += 76.0 if archetype == "bell_keeper" else 63.0
 		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, reach, 24.0, progress, ink)
 	else:
@@ -1260,8 +1273,8 @@ func _world_hunter_action_frame() -> Vector2i:
 		var progress := 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
 		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 3, 7), 1)
 	if state == RECOVER:
-		var duration := CONFESSOR_RECOVERY if archetype == "confessor" else 1.30
-		var progress := 1.0 - remaining / (duration - DUNGEON_ART.ATTACK_HOLD)
+		var duration := active_recovery_duration
+		var progress := 1.0 - remaining / maxf(0.05, duration - DUNGEON_ART.ATTACK_HOLD)
 		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 2)
 	if state == STAGGER and archetype == "confessor":
 		var progress := 1.0 - remaining / maxf(warden_stagger_duration_v361, 0.01)
@@ -1280,13 +1293,13 @@ func _world_hunter_frame(columns: int = 8) -> Vector2i:
 		var progress := 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
 		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, split - 1), 3)
 	if state == RECOVER:
-		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30, "confessor": CONFESSOR_RECOVERY, "shroud_weaver": WEAVER_RECOVERY, "wax_bailiff": BAILIFF_RECOVERY, "kneeling_reliquary": RELIQUARY_RECOVERY}[archetype]
+		var recovery: float = maxf(0.05, active_recovery_duration)
 		return Vector2i(WARDEN_ART_V352.phase_frame(1.0 - remaining / recovery, split, columns - 1), 3)
 	if state == STAGGER:
 		return Vector2i(split - 1, 3)
 	if velocity.length_squared() > 260.0:
 		var cadence: float = {"mourner": 11.0, "warder": 9.0, "bell_keeper": 12.0, "confessor": 8.0, "shroud_weaver": 10.0, "wax_bailiff": 8.0, "kneeling_reliquary": 7.0}[archetype]
-		return Vector2i(posmod(floori(scene_time * cadence * columns / 8.0), columns), 1)
+		return Vector2i(posmod(floori(scene_time * cadence * clampf(velocity.length() / 120.0, 0.7, 2.0) * columns / 8.0), columns), 1)
 	return Vector2i(posmod(floori(scene_time * 7.0 * columns / 8.0), columns), 0)
 
 func _legacy_body_pose() -> Vector3:
@@ -1312,7 +1325,7 @@ func _draw_catacomb_enemy() -> bool:
 		frame_index = WARDEN_ART_V352.phase_position(_catacomb_attack_progress(), 0, 7)
 	elif state == RECOVER:
 		action = "recover"
-		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30}.get(archetype, 0.94)
+		var recovery: float = maxf(0.05, active_recovery_duration)
 		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / recovery, 0, 7)
 	elif velocity.length_squared() > 260.0:
 		action = "walk"
@@ -1328,7 +1341,16 @@ func _draw_catacomb_enemy() -> bool:
 	return true
 
 func _human_awareness_enabled_v351() -> bool:
+	# All hunters use directional acquisition, not the former radial fallback.
+	return true
+
+func _human_corpse_enabled_v351() -> bool:
+	# Keep existing corpse/art eligibility independent from visual awareness.
 	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper","confessor","shroud_weaver","wax_bailiff","kneeling_reliquary"])
+
+func sneak_attack_eligible() -> bool:
+	var protected_enemy: bool = is_elite or warden_role_v352 > 0 or last_warden_v360 or thorn_sentinel or foundry_guardian_v340 or kingdom_guardian_v350 > 0 or archetype in ["graveguard", "grave_executioner", "wax_bailiff", "kneeling_reliquary"]
+	return affliction_health() > 0.0 and not hanging_v353 and AWARENESS_V351.can_execute(awareness_v351, maximum_health, protected_enemy, state == REST)
 
 func _visible_point_v351(point: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(global_position, point, 2, [get_rid()])
@@ -1347,9 +1369,12 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	var distance: float = offset.length()
 	var exposure: float=DARKNESS_V366.player_exposure(self,girl)
 	var sight_reach: float=DARKNESS_V366.detection_reach(notice_range,exposure)
-	var visible_player: bool=distance<sight_reach and _can_see_player(girl)
+	# Use the actual displayed body facing, including patrol movement and
+	# committed attack poses, rather than a stale or player-facing vector.
+	awareness_facing_v351 = _body_facing().normalized()
 	var dot: float = awareness_facing_v351.dot(offset.normalized()) if distance > 0.1 else 1.0
-	var gain: float=AWARENESS_V351.sight_gain(distance,sight_reach,dot,bool(girl.get("sneaking_v351")))*DARKNESS_V366.sight_strength(exposure,distance) if visible_player else 0.0
+	var visible_player: bool = AWARENESS_V351.sight_sector(distance, sight_reach, dot) > 0 and _can_see_player(girl)
+	var gain: float = AWARENESS_V351.sight_gain(distance, sight_reach, dot, bool(girl.get("sneaking_v351"))) * DARKNESS_V366.sight_strength(exposure, distance) if visible_player else 0.0
 	if awareness_v351 >= 1.0 and visible_player:
 		last_seen_v351 = girl.global_position
 		search_left_v351 = 6.0
@@ -1365,7 +1390,8 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	if scan_left_v351 <= 0.0:
 		scan_left_v351 = 0.28
 		if awareness_v351 < 1.0 and gain <= 0.0:
-			var noise_range: float = 45.0 if bool(girl.get("sneaking_v351")) else 125.0
+			# Quiet crouch movement never gives a rear proximity alert.
+			var noise_range: float = 0.0 if bool(girl.get("sneaking_v351")) else 125.0
 			if trail_id_v353 < 0 and girl.velocity.length() > 15.0 and distance < noise_range and _visible_point_v351(girl.global_position):
 				receive_suspicion_v351(girl.global_position)
 			if investigate_pause_v354 <= 0.0 and (trail_id_v353 < 0 or global_position.distance_to(last_seen_v351) <= 42.0 or search_left_v351 <= 0.0):
@@ -1374,7 +1400,7 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 				if not is_instance_valid(body) or body.is_queued_for_deletion() or global_position.distance_to(body.global_position) > notice_range * 0.65 or body.discovered_by.has(get_instance_id()):
 					continue
 				var heading: Vector2 = (body.global_position - global_position).normalized()
-				if awareness_facing_v351.dot(heading) < 0.30 or not _visible_point_v351(body.global_position):
+				if AWARENESS_V351.sight_sector(global_position.distance_to(body.global_position), notice_range * 0.65, awareness_facing_v351.dot(heading)) == 0 or not _visible_point_v351(body.global_position):
 					continue
 				body.discovered_by[get_instance_id()] = true
 				trail_id_v353 = -1
@@ -1401,7 +1427,7 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 		if toward.length() > 32.0:
 			awareness_facing_v351 = toward.normalized()
 			last_target = awareness_facing_v351
-			velocity = _route_heading_v354(last_seen_v351) * move_speed * 0.65
+			velocity = _route_heading_v354(last_seen_v351) * (alerted_speed() * 0.82 if awareness_v351 >= 1.0 else move_speed * 0.65) * frost_speed_factor
 			if velocity.length_squared() > 0.01:
 				awareness_facing_v351 = velocity.normalized()
 				last_target = awareness_facing_v351
@@ -1541,7 +1567,7 @@ func _inspect_blood_v353() -> void:
 		var continuation: bool = same_trail and int(stain.get("sequence")) == trail_index_v353 + 1
 		if trail_id_v353 >= 0 and search_left_v351 > 0.0 and not continuation:
 			continue
-		if not continuation and awareness_facing_v351.dot(offset.normalized()) < 0.30:
+		if not continuation and AWARENESS_V351.sight_sector(offset.length(), 170.0, awareness_facing_v351.dot(offset.normalized())) == 0:
 			continue
 		var score: float = offset.length() if not continuation else -1000.0 + float(int(stain.get("sequence")) - trail_index_v353)*10.0+offset.length()*0.01
 		if score < best:
@@ -1618,12 +1644,12 @@ func _release_warden_pattern_v360(girl: CharacterBody2D) -> void:
 	if contact:
 		if girl.has_method("register_confirmed_evade"):
 			girl.call("register_confirmed_evade",self,global_position)
-		girl.call("receive_damage",strike_damage*float(p["damage"]),global_position)
+		girl.call("receive_damage",_attack_damage()*float(p["damage"]),global_position)
 	strike_done=true
 	velocity=Vector2.ZERO
 	state=RECOVER
 	warden_slash_recovery_v355=true
-	warden_recovery_duration_v360=float(p["recovery"])
+	warden_recovery_duration_v360=_attack_recovery(float(p["recovery"]), not contact)
 	remaining=warden_recovery_duration_v360
 	opening_left=0.85 if not contact else 0.0
 	attack_visual_hold=0.18

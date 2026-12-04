@@ -1,5 +1,8 @@
 @tool
 extends CharacterBody2D
+const PRESSURE = preload("res://scripts/combat/enemy_pressure.gd")
+const AWARENESS = preload("res://scripts/combat/human_awareness_v351.gd")
+const DARKNESS = preload("res://scripts/world/catacomb_darkness_v365.gd")
 const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 ## Two original, lightweight Hollow Veil Moor creatures.
 ## Editor-visible silhouettes, generous windup warnings and very little health.
@@ -25,6 +28,9 @@ var slow_left: float = 0.0
 var slow_factor: float = 1.0
 var hit_flash: float = 0.0
 var heading: Vector2 = Vector2.DOWN
+var awareness_v351: float = 0.0
+var last_seen_v351: Vector2 = Vector2.ZERO
+var search_left_v351: float = 0.0
 var roost: Vector2 = Vector2.ZERO
 var attack_cooldown: float = 0.35
 var hurt_once: bool = false
@@ -76,6 +82,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var to_girl: Vector2 = girl.global_position - global_position
 	var distance: float = to_girl.length()
+	var visible_alert: bool = _advance_sight(girl, delta)
 	if stagger > 0.0:
 		stagger = maxf(0.0, stagger - delta)
 		velocity *= 0.52
@@ -88,10 +95,10 @@ func _physics_process(delta: float) -> void:
 			var reach: float = 63.0 if creature_kind == "hush_moth" else 94.0
 			var aligned: bool = creature_kind == "gloom_lantern" or (distance > 0.01 and heading.dot(to_girl.normalized()) > 0.22)
 			if not hurt_once and distance < reach and aligned and _can_see(girl):
-				girl.call("receive_damage", attack_damage, global_position)
+				girl.call("receive_damage", PRESSURE.damage(attack_damage), global_position)
 			hurt_once = true
-			recovery = 0.95 if creature_kind == "hush_moth" else 1.45
-			attack_cooldown = recovery + 0.35
+			recovery = _recovery_total()
+			attack_cooldown = recovery + 0.15
 		move_and_slide()
 		return
 	if recovery > 0.0:
@@ -99,16 +106,21 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
-	if distance < (57.0 if creature_kind == "hush_moth" else 88.0) and attack_cooldown <= 0.0:
-		windup = 0.58 if creature_kind == "hush_moth" else 0.95
+	if visible_alert and distance < (57.0 if creature_kind == "hush_moth" else 88.0) and attack_cooldown <= 0.0:
+		windup = _windup_total()
 		heading = to_girl.normalized() if distance > 0.01 else Vector2.DOWN
 		hurt_once = false
 		velocity = Vector2.ZERO
-	elif distance < alert_distance and global_position.distance_to(roost) < alert_distance * 1.75 and distance > 0.01:
+	elif visible_alert and global_position.distance_to(roost) < alert_distance * 1.75 and distance > 0.01:
 		var direction: Vector2 = to_girl.normalized()
 		if creature_kind == "hush_moth" and distance < 115.0:
 			direction = direction.rotated(0.44 * sin(clock * 1.3 + float(posmod(loot_seed, 7))))
-		velocity = direction * chase_speed * slow_factor
+		velocity = direction * PRESSURE.pursuit(chase_speed, creature_kind) * slow_factor
+	elif search_left_v351 > 0.0 and awareness_v351 > 0.08 and global_position.distance_to(roost) < alert_distance * 1.75:
+		var step: Vector2 = last_seen_v351 - global_position
+		velocity = step.normalized() * (PRESSURE.pursuit(chase_speed, creature_kind) * 0.82 if awareness_v351 >= 1.0 else chase_speed * 0.48) * slow_factor if step.length() > 25.0 else Vector2.ZERO
+		if velocity.is_zero_approx():
+			heading = heading.rotated(delta * 1.2)
 	elif fire_alert_left > 0.0 and distance > alert_distance and global_position.distance_to(fire_alert_point) < 210.0:
 		velocity = (global_position - fire_alert_point).normalized() * chase_speed * 0.70 * slow_factor
 	elif disturbance_left > 0.0 and distance > 155.0 and global_position.distance_to(disturbance_point) > 42.0:
@@ -119,7 +131,43 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = Vector2.ZERO
 	velocity = FIRE_STEERING.avoid_fire(self, velocity)
+	if velocity.length_squared() > 1.0:
+		heading = velocity.normalized()
 	move_and_slide()
+
+func _windup_total() -> float:
+	return 0.40 if creature_kind == "hush_moth" else 0.68
+
+func _recovery_total() -> float:
+	return 0.59 if creature_kind == "hush_moth" else 0.90
+
+func _advance_sight(girl: CharacterBody2D, delta: float) -> bool:
+	var offset: Vector2 = girl.global_position - global_position
+	var distance: float = offset.length()
+	var exposure: float = DARKNESS.player_exposure(self, girl)
+	var reach: float = DARKNESS.detection_reach(alert_distance, exposure)
+	var dot: float = heading.dot(offset.normalized()) if distance > 0.1 else 1.0
+	var visible_player: bool = AWARENESS.sight_sector(distance, reach, dot) > 0 and _can_see(girl)
+	var gain: float = AWARENESS.sight_gain(distance, reach, dot, bool(girl.get("sneaking_v351"))) * DARKNESS.sight_strength(exposure, distance) if visible_player else 0.0
+	if gain > 0.0:
+		awareness_v351 = minf(1.0, awareness_v351 + gain * delta)
+		last_seen_v351 = girl.global_position
+		search_left_v351 = 6.0
+	else:
+		search_left_v351 = maxf(0.0, search_left_v351 - delta)
+		if search_left_v351 <= 0.0:
+			awareness_v351 = maxf(0.0, awareness_v351 - delta * 0.22)
+	return visible_player and awareness_v351 >= 1.0
+
+func hear_noise_v354(point: Vector2, _strength: float) -> void:
+	if health <= 0.0 or awareness_v351 >= 1.0:
+		return
+	awareness_v351 = maxf(awareness_v351, 0.38)
+	last_seen_v351 = point
+	search_left_v351 = 5.0
+
+func sneak_attack_eligible() -> bool:
+	return affliction_health() > 0.0 and not is_in_group("v132_warden_summons") and AWARENESS.can_execute(awareness_v351, max_health, false, windup <= 0.0 and recovery <= 0.0 and stagger <= 0.0)
 
 func on_environment_threat(world_point: Vector2, seconds: float) -> void:
 	if health <= 0.0 or windup > 0.0 or stagger > 0.0:
@@ -217,6 +265,10 @@ func _apply_periodic_damage(damage: float) -> bool:
 func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 	if Engine.is_editor_hint() or health <= 0.0:
 		return
+	if awareness_v351 < 1.0:
+		last_seen_v351 = global_position
+	awareness_v351 = 1.0
+	search_left_v351 = 6.0
 	health -= damage
 	hit_flash = 0.20
 	if health <= 0.0:
@@ -238,6 +290,10 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 
 func _draw() -> void:
 	LIGHT_BLIND.draw_marker(self,Vector2(0,-66),light_blind_clock)
+	if health > 0.0 and awareness_v351 > 0.08:
+		var alert_ink: Color = Color("df6359") if awareness_v351 >= 1.0 else Color("e2be59")
+		draw_line(Vector2(0,-83),Vector2(0,-74),alert_ink,2.0,true)
+		draw_circle(Vector2(0,-70),1.6,alert_ink)
 	# Interleaved opaque poses preserve each creature’s original flight cadence.
 	# Movement, damage and telegraphs remain in this script; the texture is
 	# only presentation and cannot change hit counts or collision geometry.
@@ -249,8 +305,8 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 2), 23.0, Color(0.05, 0.02, 0.07, 0.19))
 	var sprite_rect: Rect2 = Rect2(-59.0, -86.0, 118.0, 118.0) if creature_kind == "hush_moth" else Rect2(-63.0, -92.0, 126.0, 126.0)
 	var is_moth := creature_kind == "hush_moth"
-	var windup_total := 0.58 if is_moth else 0.95
-	var recovery_total := 0.95 if is_moth else 1.45
+	var windup_total := _windup_total()
+	var recovery_total := _recovery_total()
 	var coil := 1.0 - smoothstep(0.0, windup_total, windup) if windup > 0.0 else 0.0
 	var snap := smoothstep(recovery_total - 0.19, recovery_total, recovery) if stagger <= 0.0 else 0.0
 	var drift := heading * (snap * (9.0 if is_moth else 4.0) - coil * 4.0)
