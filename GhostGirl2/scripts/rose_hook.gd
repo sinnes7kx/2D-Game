@@ -61,7 +61,7 @@ func try_cast_object() -> bool:
 				target.call("pull_felling_hook", girl.global_position)
 		_start_retract()
 		return true
-	return _cast(MODE_OBJECT)
+	return _cast(MODE_OBJECT, get_global_mouse_position())
 
 func is_tree_latched() -> bool:
 	return mode == MODE_TREE and phase == PHASE_PULL and is_instance_valid(target)
@@ -70,13 +70,15 @@ func try_cast_anchor() -> bool:
 	if is_tree_latched():
 		_start_retract()
 		return true
-	return _cast(MODE_ANCHOR)
+	return _cast(MODE_ANCHOR, get_global_mouse_position())
 
-func _cast(new_mode: int) -> bool:
+func _cast(new_mode: int, aim: Vector2) -> bool:
+	if is_instance_valid(girl.world) and girl.world.has_method("rose_hook_available") and not girl.world.rose_hook_available():
+		return false
 	if phase != PHASE_IDLE or cooldown > 0.0 or girl.get("carrying") != null:
 		return false
 	var from: Vector2 = girl.get_node("Hand").global_position
-	var mouse_direction: Vector2 = get_global_mouse_position() - from
+	var mouse_direction: Vector2 = aim - from
 	if mouse_direction.length_squared() < 9.0:
 		return false
 	var destination: Vector2 = from + mouse_direction.normalized() * _effective_range()

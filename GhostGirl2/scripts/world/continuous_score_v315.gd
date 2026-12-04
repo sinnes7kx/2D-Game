@@ -51,7 +51,7 @@ static func track_for(key: String) -> String:
 		return "town"
 	if key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","willowfen_marsh","starless_orchard","alderfall_brook","briarbound_sanctuary"]:
 		return "woods"
-	if key in ["moonwake_crypt","crypt_gallery","chapel","cloister","sanctum","hollow_bell_abbey","ebon_aqueduct","ironroot_catacombs","sable_archive","vow_cistern","ashglass_vault","bellwether_court","candle_reliquary","sepulchre_ossuary","sepulchre_thorn","sepulchre_crownless","drowned_rose_reliquary","silent_sacristy"]:
+	if key in ["opening_crypt","moonwake_crypt","crypt_gallery","chapel","cloister","sanctum","hollow_bell_abbey","ebon_aqueduct","ironroot_catacombs","sable_archive","vow_cistern","ashglass_vault","bellwether_court","candle_reliquary","sepulchre_ossuary","sepulchre_thorn","sepulchre_crownless","drowned_rose_reliquary","silent_sacristy"]:
 		return "depths"
 	return "exploration"
 

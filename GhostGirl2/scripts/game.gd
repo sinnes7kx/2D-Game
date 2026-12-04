@@ -38,6 +38,7 @@ const KINGDOM_BOSSES_V350 = {
 	"kingdom_queens_reliquary": "kingdom_queen_victory"
 }
 const ROOMS = {
+	"opening_crypt": "res://scenes/rooms/opening_crypt.tscn",
 	"catacomb_ashen_entry": "res://scenes/rooms/catacomb_ashen_entry.tscn",
 	"catacomb_ashen_ossuary": "res://scenes/rooms/catacomb_ashen_ossuary.tscn",
 	"catacomb_ashen_cistern": "res://scenes/rooms/catacomb_ashen_cistern.tscn",
@@ -115,6 +116,7 @@ var warm_origin: String=""
 var warm_attempted: Dictionary={}
 var prefetched_rooms: Dictionary={}
 var room_visit: int=0
+var westwood_visits := 0
 var warm_visit: int=-1
 var warm_scan_left: float=0.0
 var room_load_source: String="cold"
@@ -288,6 +290,7 @@ const ROSES_SCENE: PackedScene = preload("res://scenes/grasping_roses_v127.tscn"
 const WORLD_DROP_SCENE: PackedScene = preload("res://scenes/world_drop.tscn")
 const WORLD_SAVE_FILE: String = "user://ghost_girl_world_v1.json"
 const ROOM_TITLES = {
+	"opening_crypt": "THE BELL CRYPT",
 	"catacomb_ashen_entry": "ASHEN CATACOMBS",
 	"catacomb_ashen_ossuary": "HANGING OSSUARY",
 	"catacomb_ashen_cistern": "WEEPING CISTERN",
@@ -370,6 +373,15 @@ const MIRROR_ANSWERS = [2, 0, 3]
 const VILLAGE_SCHEDULE_V340 = preload("res://scripts/world/village_schedule_v340.gd")
 var village_clock_v340: float = 180.0
 var village_phase_v340: int = 1
+const OPENING_CRYPT := "opening_crypt"
+const OPENING_STARTED := "opening_crypt_started"
+const OPENING_ESCAPED := "opening_crypt_escaped"
+const OPENING_GATE := "opening_crypt_brass_gate"
+const HOOK_RELIQUARY := preload("res://scripts/world/crypt_hook_reliquary.gd")
+
+func rose_hook_available() -> bool:
+	return room != OPENING_CRYPT or inventory.has_collected(HOOK_RELIQUARY.CLAIM)
+
 var room: String = "lanternhaven"
 var portals: Dictionary = {}
 var puzzle_tokens: Dictionary = {}
@@ -410,7 +422,6 @@ func _ready() -> void:
 	preload("res://scripts/input/keybindings_v351.gd").install()
 	reticle.player = player
 	ui.bind_inventory(inventory, player.body_art.sprite_frames)
-	_grant_v14_first_sword()
 	player.get_node("EquipmentVisuals").bind_inventory(inventory)
 	player.get_node("Ghost/WeaponLayers").bind_inventory(inventory)
 	player.get_node("Ghost/BowPaletteV139").bind_inventory(inventory)
@@ -426,10 +437,17 @@ func _ready() -> void:
 	wand_glimmer.call("bind_inventory", inventory)
 	inventory.equipment_changed.connect(_on_equipment_changed)
 	_restore_world_progress()
-	_bind_room()
-	_spawn_saved_ground_records()
-	_update_camera_limits()
-	player.snap_render_after_teleport()
+	var fresh_save: bool = not inventory.has_saved_inventory()
+	var entered_crypt := false
+	if not inventory.has_collected(OPENING_ESCAPED) and (fresh_save or inventory.has_collected(OPENING_STARTED)):
+		inventory.commit_discovery(OPENING_STARTED)
+		entered_crypt = _enter_room(OPENING_CRYPT)
+	if not entered_crypt:
+		_grant_v14_first_sword()
+		_bind_room()
+		_spawn_saved_ground_records()
+		_update_camera_limits()
+		player.snap_render_after_teleport()
 	ui.set_dew(player.dew_charges, player.MAX_DEW)
 	if OS.is_debug_build():
 		call_deferred("_deliver_relic_samples_v282")
@@ -514,6 +532,14 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	if room == "westwood_road":
+		westwood_visits += 1
+		var alternate: Node = room_view.get_node_or_null("Gameplay/AlternateApproach")
+		if alternate != null and westwood_visits % 2 == 0:
+			for marker in alternate.get_children():
+				var enemy: Node2D = room_view.get_node_or_null("Gameplay/Enemies/" + str(marker.name))
+				if enemy != null:
+					enemy.global_position = marker.global_position
 	_apply_village_schedule_v340(true)
 	if KINGDOM_BOSSES_V350.has(room) and inventory.has_collected(str(KINGDOM_BOSSES_V350[room])):
 		var defeated: Node = room_view.get_node_or_null("Gameplay/Enemies/Guardian")
@@ -853,6 +879,8 @@ func _process(_delta: float) -> void:
 		ui.set_prompt("G  DROP    T  THROW" if player.carrying != null else switch_hint)
 	elif current_target.is_in_group("dungeon_fire"):
 		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact")+"  "+str(current_target.call("fire_prompt")))
+	elif current_target.is_in_group("crypt_hook_reliquary"):
+		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact") + "  TAKE THE ROSE HOOK")
 	elif current_target.is_in_group("dungeon_lever_v354"):
 		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact") + "  " + str(current_target.get("action_text")))
 	elif current_target.is_in_group("arena_challenge_v279"):
@@ -1014,6 +1042,9 @@ func interact() -> void:
 				ui.show_pickup("FLAME KINDLED",Color("eac58b"))
 			else:
 				ui.show_pickup("COULD NOT SAVE FLAME · TRY AGAIN")
+		return
+	if target.is_in_group("crypt_hook_reliquary"):
+		ui.show_pickup(str(target.call("claim", inventory)), Color("ead38c"))
 		return
 	if target.is_in_group("dungeon_lever_v354"):
 		var ray := PhysicsRayQueryParameters2D.create(player.global_position,target.global_position,2,[player.get_rid()])
@@ -1217,6 +1248,15 @@ func interact() -> void:
 		return
 	if target.is_in_group("room_portal"):
 		var destination: String = str(target.get("destination"))
+		if room == OPENING_CRYPT:
+			if not inventory.has_collected(OPENING_GATE) or not rose_hook_available():
+				return
+			if not inventory.commit_discovery(OPENING_ESCAPED):
+				ui.show_pickup("THE EXIT COULD NOT BE SAVED · TRY AGAIN")
+				return
+			if _enter_room(destination):
+				_grant_v14_first_sword()
+			return
 		if preload("res://scripts/portal.gd").is_catacomb_test_link_v364(room,destination) and not _portal_unlocked(destination):
 			return
 		if room == "garden" and destination == "chapel" and not garden_key_used:

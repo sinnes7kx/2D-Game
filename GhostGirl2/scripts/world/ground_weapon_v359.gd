@@ -18,7 +18,7 @@ var strings: Array[Color]=[]
 var pigment: Color=Color.WHITE
 var surface: Color=Color.WHITE
 
-func configure(item: GhostItemInstance) -> bool:
+func configure(item: GhostItemInstance, fallback: bool = false) -> bool:
 	if item==null or item.definition==null or item.get_slot()!="sword":
 		return false
 	var natural: GhostItemInstance=item
@@ -32,10 +32,12 @@ func configure(item: GhostItemInstance) -> bool:
 	second_profile=ART.weapon_profile(look,base,1)
 	if profile.is_empty():
 		return false
-	if style=="blade" and not natural.uses_modular_single_sword():
+	if style=="blade" and not natural.uses_modular_single_sword() and not fallback:
 		return false # Preserve authored legacy blade artwork.
 	if style in ["rapier","axe"] and not MODELS.MODELS.has(base):
-		return false
+		if not fallback:
+			return false
+		style = "blade"
 	if style not in ["blade","dagger","dual_sword","dual_dagger","spear","maul","halberd","scythe","twinblade","bow","crossbow","rapier","axe"]:
 		return false
 	pigment=natural.weapon_base_color()

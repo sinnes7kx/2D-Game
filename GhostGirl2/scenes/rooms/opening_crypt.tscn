@@ -1,0 +1,186 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world/opening_crypt.webp" id="bg"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
+[ext_resource type="Script" path="res://scripts/world/crypt_hook_reliquary.gd" id="hook"]
+[ext_resource type="Script" path="res://scripts/world/catacomb_barrier_v353.gd" id="gate"]
+[ext_resource type="Script" path="res://scripts/world/catacomb_lever_v353.gd" id="lever"]
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet"]
+[ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="torch"]
+
+[ext_resource type="PackedScene" path="res://scenes/rose_wraith.tscn" id="wraith"]
+[ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="coffer"]
+[ext_resource type="Resource" path="res://items/moon_gem.tres" id="trinket"]
+
+[sub_resource type="RectangleShape2D" id="gate_shape"]
+size = Vector2(60, 158)
+
+[sub_resource type="CircleShape2D" id="ring"]
+radius = 21.0
+
+[node name="TheBellCrypt" type="Node2D"]
+y_sort_enabled = true
+
+[node name="PaintedRoom" type="Sprite2D" parent="."]
+z_index = -50
+texture = ExtResource("bg")
+centered = false
+scale = Vector2(2, 2)
+metadata/logical_room_size = Vector2(1600, 1000)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(302, 354)
+
+[node name="Collisions" type="StaticBody2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Wall0" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 0, 160, 0, 160, 1000, 0, 1000)
+
+[node name="Wall1" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(1440, 0, 1600, 0, 1600, 1000, 1440, 1000)
+
+[node name="Wall2" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(160, 0, 1440, 0, 1440, 120, 160, 120)
+
+[node name="Wall3" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(160, 880, 1440, 880, 1440, 1000, 160, 1000)
+
+[node name="Wall4" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(480, 120, 555, 120, 555, 570, 480, 570)
+
+[node name="Wall5" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(1000, 120, 1060, 120, 1060, 645, 1000, 645)
+
+[node name="Wall6" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(1000, 803, 1060, 803, 1060, 880, 1000, 880)
+
+[node name="Wall7" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(555, 396, 702, 396, 702, 461, 555, 461)
+
+[node name="Wall8" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(714, 662, 892, 662, 892, 716, 714, 716)
+
+[node name="Wall9" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(1140, 245, 1305, 245, 1305, 297, 1140, 297)
+
+[node name="Gameplay" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="PuzzlePieces" type="Node2D" parent="Gameplay"]
+
+[node name="Plates" type="Node2D" parent="Gameplay"]
+
+[node name="Carryables" type="Node2D" parent="Gameplay"]
+
+[node name="Memories" type="Node2D" parent="Gameplay"]
+
+[node name="Effects" type="Node2D" parent="Gameplay"]
+
+[node name="CatacombDevicesV353" type="Node2D" parent="Gameplay"]
+
+[node name="RoseHook" type="Node2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(772, 275)
+script = ExtResource("hook")
+
+[node name="SluiceGate" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1030, 724)
+script = ExtResource("gate")
+kind = "stair"
+discovery_id = "opening_crypt_brass_gate"
+panel_size = Vector2(60, 158)
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/SluiceGate"]
+shape = SubResource("gate_shape")
+
+[node name="BrassRing" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(862, 514)
+script = ExtResource("lever")
+target_path = NodePath("../SluiceGate")
+hook_only = true
+action_text = "CATCH THE BRASS RING"
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/BrassRing"]
+shape = SubResource("ring")
+
+[node name="EmptyHookPeg" type="Node2D" parent="Gameplay"]
+position = Vector2(381, 404)
+script = ExtResource("quiet")
+kind = "book"
+detail_title = "The burial ledger"
+remark = "The hook went down with the bell keeper. He lies in the east recess, beyond the passage that bends around the tombs."
+
+[node name="CounterweightNote" type="Node2D" parent="Gameplay"]
+position = Vector2(920, 694)
+script = ExtResource("quiet")
+kind = "book"
+detail_title = "A bell keeper’s warning"
+remark = "The handwheel broke. The brass ring in the north alcove still pulls the gate. Stand where you can see it past the low tomb."
+
+[node name="Portals" type="Node2D" parent="Gameplay"]
+
+[node name="lanternhaven" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(1290, 733)
+script = ExtResource("portal")
+interaction_name = "Climb toward Lanternhaven"
+destination = "lanternhaven"
+opened = true
+stair_direction = 1
+draw_portal_effect = false
+
+[node name="Lantern0" type="Node2D" parent="Gameplay"]
+position = Vector2(290, 366)
+script = ExtResource("torch")
+kind = "lantern"
+light_seed = 816
+
+[node name="Lantern1" type="Node2D" parent="Gameplay"]
+position = Vector2(767, 266)
+script = ExtResource("torch")
+kind = "lantern"
+light_seed = 817
+
+[node name="Lantern2" type="Node2D" parent="Gameplay"]
+position = Vector2(845, 554)
+script = ExtResource("torch")
+kind = "lantern"
+light_seed = 818
+
+[node name="Lantern3" type="Node2D" parent="Gameplay"]
+position = Vector2(1248, 738)
+script = ExtResource("torch")
+kind = "lantern"
+light_seed = 819
+
+[node name="Lantern4" type="Node2D" parent="Gameplay"]
+position = Vector2(658, 753)
+script = ExtResource("torch")
+kind = "lantern"
+light_seed = 820
+
+[node name="Enemies" type="Node2D" parent="Gameplay"]
+
+[node name="TheBellKeeper" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+position = Vector2(1140, 360)
+max_health = 24.0
+move_speed = 65.0
+aggro_radius = 190.0
+damage_to_player = 5.0
+
+[node name="TreasureChests" type="Node2D" parent="Gameplay"]
+
+[node name="BellKeepersCoffer" parent="Gameplay/TreasureChests" instance=ExtResource("coffer")]
+position = Vector2(1330, 197)
+chest_id = "opening_crypt_bellkeepers_coffer"
+loot_data = ExtResource("trinket")
+loot_seed = 66142
+guaranteed_quality = "normal"
+
+[node name="DistantVigil" type="Node2D" parent="Gameplay"]
+position = Vector2(1320, 240)
+script = ExtResource("torch")
+kind = "lantern"
+light_seed = 822
