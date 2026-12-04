@@ -82,6 +82,7 @@ full_tests=(
   blood_runoff_smoke.gd
   targeted_rain_smoke.gd
   opening_crypt_smoke.gd
+  world_event_feedback_smoke.gd
   water_discharge_smoke.gd
   catacomb_test_portals_v364_smoke.gd
   damage_header_v356_smoke.gd
@@ -271,7 +272,7 @@ if [[ "$mode" == full ]]; then
 fi
 for test in "${quick_tests[@]}"; do
   echo "TEST: $test"
-  if [[ "$test" == cistern_conductive_basin_smoke.gd || "$test" == water_discharge_smoke.gd || "$test" == blood_runoff_smoke.gd || "$test" == targeted_rain_smoke.gd || "$test" == opening_crypt_smoke.gd ]]; then
+  if [[ "$test" == cistern_conductive_basin_smoke.gd || "$test" == water_discharge_smoke.gd || "$test" == blood_runoff_smoke.gd || "$test" == targeted_rain_smoke.gd || "$test" == opening_crypt_smoke.gd || "$test" == world_event_feedback_smoke.gd ]]; then
     (
       test_home="$(mktemp -d)"
       trap 'rm -rf -- "$test_home"' EXIT

@@ -1691,3 +1691,9 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 - A new profile wakes inside a closed coffin in Bell Crypt. The stone lid moves over a 2.45-second sequence, then grounded movement feels heavy until an outfit is equipped in the crypt. The burial coffer offers the existing Dusk Needle before the optional Bell Keeper. Grave Linen in the keeper’s coffer grants 8–10% movement speed. Existing saves preserve item identity and town start.
 - Settings now include Low, Medium and High shadow quality. They cap fixed shadow-casting lights at one, three and eight, with hard, soft and softer filtering, subject to the room light budget. Bell Crypt walls, its gate and Westwood pine trunks cast shadows. Catacomb stealth still uses its existing logical exposure rules.
 - Slightly closer default camera. Grounded distance drives quieter sneak steps and distinct stone, soil and shallow-water sounds. Fire, frost and light arrows/bolts have particle trails and confirmed contacts have material-specific bursts and original spatial sounds. Electrocution uses separate crackle and spark assets. No changes to damage, collision or drop odds from feedback.
+
+### Physical events and transitions
+
+- Heavy grounded enemies play positional footfalls after actual movement and give nearby players a small camera response. A sentry on the Ashen Entry gallery projects muffled footsteps and falling dust into the marked passage below. The foreground effects use the existing FX, impact-volume and shake settings.
+- Ordinary portals fade out and in with eased timing around the room swap. The original room loader remains synchronous for scripted setup and recovery. Room transition validation covered duplicate requests, room-owned cleanup and the Bell Crypt exit.
+- Rose Hook keeps its travel and reel speeds. A hard latch layers a short low strike beneath the existing click, scatters material debris, and moves the camera slightly according to distance.

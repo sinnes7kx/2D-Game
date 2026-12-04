@@ -60,12 +60,20 @@ func _verify() -> void:
 	assert(player.rose_hook._cast(player.rose_hook.MODE_OBJECT, ring.global_position))
 	await create_timer(0.35).timeout
 	assert(gate.opening)
+	var seat := preload("res://assets/audio/elemental/hook_seat.wav")
+	var latch_voices := get_nodes_in_group("ghost_impact_audio")
+	assert(latch_voices.any(func(voice: Node) -> bool: return voice is AudioStreamPlayer2D and voice.stream == seat))
 	await create_timer(1.25).timeout
 	assert(gate.opened and gate.collision_layer == 0)
 	player.global_position = game.room_view.get_node("Gameplay/Portals/lanternhaven").global_position
 	await physics_frame
 	game.interact()
+	assert(game.crossing_room and game.room == "opening_crypt")
+	game.interact()
+	while game.crossing_room:
+		await process_frame
 	assert(game.room == "lanternhaven" and game.inventory.has_collected("opening_crypt_escaped"))
+	assert(is_zero_approx(game.room_fade.color.a))
 	assert(game.get_node("ContinuousScoreV315").get("current_track") == "town")
 	game.queue_free()
 	await process_frame

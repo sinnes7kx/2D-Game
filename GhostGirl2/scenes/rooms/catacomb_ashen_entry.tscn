@@ -19,6 +19,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/stone_stair_treads.png" id="gallery_treads"]
 
+[ext_resource type="Script" path="res://scripts/world/overhead_footsteps.gd" id="overhead"]
+
 [sub_resource type="RectangleShape2D" id="gate0"]
 size = Vector2(54, 144)
 
@@ -446,3 +448,21 @@ remark = "They carried the dead beneath the nave, then climbed the old stair to 
 
 [node name="CatacombCue" type="Marker2D" parent="AtmosphereAnchors"]
 position = Vector2(936, 1512)
+
+[node name="GalleryFootsteps" type="Node2D" parent="Gameplay"]
+script = ExtResource("overhead")
+upper = Rect2(1960, 463, 438, 82)
+lower = Rect2(1960, 886, 438, 100)
+
+[node name="GallerySentry" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(2376, 504)
+archetype = "warder"
+catacomb_look = "jailer"
+heavy_footsteps = true
+maximum_health = 38.0
+notice_range = 140.0
+move_speed = 55.0
+windup_duration = 1.14
+strike_damage = 6.0
+loot_seed = 353117
+patrol_offsets_v351 = PackedVector2Array(0, 0, -288, 0)
