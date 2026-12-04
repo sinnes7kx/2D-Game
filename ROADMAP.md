@@ -1697,3 +1697,7 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 - Heavy grounded enemies play positional footfalls after actual movement and give nearby players a small camera response. A sentry on the Ashen Entry gallery projects muffled footsteps and falling dust into the marked passage below. The foreground effects use the existing FX, impact-volume and shake settings.
 - Ordinary portals fade out and in with eased timing around the room swap. The original room loader remains synchronous for scripted setup and recovery. Room transition validation covered duplicate requests, room-owned cleanup and the Bell Crypt exit.
 - Rose Hook keeps its travel and reel speeds. A hard latch layers a short low strike beneath the existing click, scatters material debris, and moves the camera slightly according to distance.
+
+
+### Bow foley restoration (owner correction; listening acceptance pending)
+- The grounded foley dispatcher had shadowed the original bow nock, draw, normal/charged release and metallic-arrow contact renderers. Restore the exact previous renderer paths and the fully-drawn air layer from the pre-grounded-audio main snapshot. Only deliberate quick light shots use a new short dry snap; releasing a partial heavy draw retains its former normal release. Crossbow, hook, elemental contact FX/audio, melee, bow damage and recovery are unchanged. Existing arrow foley smoke extended for exact renderer routing, separate cue choice, PCM bounds and caching; Godot and in-game listening remain pending.
