@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scripts/world/catacomb_barrier_v353.gd" id="barrier"]
 [ext_resource type="Script" path="res://scripts/world/catacomb_lever_v353.gd" id="lever"]
 [ext_resource type="Script" path="res://scripts/world/catacomb_trap_v353.gd" id="trap"]
+[ext_resource type="Script" path="res://scripts/water_body.gd" id="basin_water"]
+[ext_resource type="Script" path="res://scripts/world/catacomb_conduit.gd" id="conduit"]
 [ext_resource type="Script" path="res://scripts/world/dungeon_navigation_v354.gd" id="nav"]
 [ext_resource type="Resource" path="res://items/catacomb_ashen_cistern_relic_v353.tres" id="relic"]
 
@@ -274,6 +276,31 @@ script = ExtResource("lever")
 target_path = NodePath("../SpikePlate")
 
 [node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/TrapLever"]
+shape = SubResource("lever_shape")
+
+[node name="ConductiveBasin" type="Area2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1188, 1495)
+z_index = -1
+script = ExtResource("basin_water")
+water_kind = "marsh"
+water_label = "Cistern runoff"
+fishing_enabled = false
+
+[node name="WaterPolygon" type="CollisionPolygon2D" parent="Gameplay/CatacombDevicesV353/ConductiveBasin"]
+polygon = PackedVector2Array(-174, -21, -151, -39, 151, -39, 174, -21, 174, 24, 152, 39, -151, 39, -174, 24)
+
+[node name="Conduit" type="Node2D" parent="Gameplay/CatacombDevicesV353/ConductiveBasin"]
+show_behind_parent = true
+script = ExtResource("conduit")
+
+[node name="ConduitLever" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1452, 1480)
+script = ExtResource("lever")
+target_path = NodePath("../ConductiveBasin/Conduit")
+action_text = "CHARGE THE WATER"
+prompt_text = "CHARGE THE CISTERN POOL"
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/ConduitLever"]
 shape = SubResource("lever_shape")
 
 [node name="BodyRecess" type="Node2D" parent="Gameplay"]

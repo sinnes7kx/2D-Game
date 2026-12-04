@@ -59,6 +59,12 @@
 - The Cistern stair, upper return landing and gallery gate use photographed stone treads instead of the earlier flat tread marks. A low lantern at the eastern landing gives the lower approach a landmark while the gate continues to occlude the light.
 - The minimap uses the Catacomb wall polygons and gives the stairs distinct up and down marks. The gallery gate marker updates only once the fade releases the collision and shadow.
 
+## Conductive basin in Weeping Cistern
+
+- The Pike Warden patrols through a shallow basin. The lever beside the eastern lantern charges the water by hand or via the Rose Hook callback. A chain rattle and a cold ripple precede a single discharge. The southern ledge stays dry, and airborne targets and spell-created ice are insulated.
+- Godot smoke validation covered normal interaction, the hook callback, warning timing, cooldown, one hit per activation, damage to the Pike Warden and player, dry ground, jumping, ice and occlusion by a wall. The idle, charging and discharge states were inspected in the normal room renderer.
+- Conductivity is implemented for this electrical mechanism. Lightning propagation from attacks in other rooms remains open.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
