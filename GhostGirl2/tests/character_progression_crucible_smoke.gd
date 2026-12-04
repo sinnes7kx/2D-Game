@@ -1,12 +1,16 @@
 extends SceneTree
 const RULES=preload("res://scripts/character_progression.gd")
 const SETS=preload("res://scripts/equipment_set_bonuses.gd")
+const WINDOW=preload("res://scripts/ui/progression_crucible_window.gd")
 class TestInventory extends "res://scripts/inventory.gd":
 	var writable: bool=true
 	func save_game() -> bool:
 		return writable
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
 	assert(RULES.level(79)==1 and RULES.level(80)==2)
 	assert(RULES.level(RULES.threshold(30))==30)
 	assert(not RULES.can_learn("tempo",10000,{}))
@@ -35,6 +39,56 @@ func _initialize() -> void:
 		gems.append(gem)
 		inv.contents.append(gem)
 		inv.grid_positions.append(Vector2i(i,0))
+	var window=WINDOW.new()
+	root.add_child(window)
+	window.bind_inventory(inv)
+	window._populate_gems()
+	assert(window.cube_grid.columns==3 and window.cube_slots.size()==12)
+	assert(window.bag_slots.size()==12 and window.nodes.size()==RULES.NODES.size())
+	assert(window.connections.size()==7)
+	for key in window.nodes:
+		assert(window.nodes[key].icon!=null and window.nodes[key].text.is_empty())
+	assert(window._stage_candidate(gems[0], 5))
+	assert(not window._stage_candidate(gems[0], 6))
+	assert(window._stage_candidate(gems[1]) and window._stage_candidate(gems[2]))
+	assert(not window.transmute.disabled and inv.contents==gems)
+	var payload: Dictionary={"owner":window.get_instance_id(),"item":gems[0],"from":5}
+	assert(window.can_drop_ingredient(window.cube_slots[8],payload))
+	window.drop_ingredient(window.cube_slots[8],payload)
+	assert(window.staged[8]==gems[0] and window.staged[5]==null)
+	assert(not window.can_drop_ingredient(window.cube_slots[9],payload))
+	gems[0].collector_locked=true
+	window._populate_gems()
+	assert(window.staged[8]==null and window.transmute.disabled)
+	assert(not window._stage_candidate(gems[0]))
+	gems[0].collector_locked=false
+	window._populate_gems()
+	assert(window._stage_candidate(gems[0]))
+	window._remove_slot(0)
+	assert(window.transmute.disabled and inv.contents==gems)
+	# Point preview and confirmation are separate; failed commits retain ranks.
+	inv.writable=true
+	assert(inv.gain_character_xp(120) and inv.character_level()==3)
+	window.open_section(0)
+	window._learn("edge")
+	assert(window.pending_skill=="edge" and not inv.skill_ranks.has("edge"))
+	window._cancel_skill()
+	window.skill_confirm.hide()
+	assert(not inv.skill_ranks.has("edge"))
+	window._learn("edge")
+	inv.writable=false
+	window._commit_skill()
+	window.skill_confirm.hide()
+	assert(not inv.skill_ranks.has("edge"))
+	inv.writable=true
+	window._learn("edge")
+	window._commit_skill()
+	window.skill_confirm.hide()
+	assert(int(inv.skill_ranks.get("edge",0))==1)
+	window.hide()
+	assert(window._selected_count()==0 and inv.contents==gems)
+	window.free()
+	inv.writable=false
 	gems[0].collector_locked=true
 	assert(not inv.crucible_eligible(gems[0]))
 	gems[0].collector_locked=false
