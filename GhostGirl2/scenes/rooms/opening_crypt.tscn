@@ -8,7 +8,7 @@
 [ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet"]
 [ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="torch"]
 
-[ext_resource type="PackedScene" path="res://scenes/rose_wraith.tscn" id="wraith"]
+[ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="bell_keeper"]
 [ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="coffer"]
 [ext_resource type="Resource" path="res://items/moon_gem.tres" id="trinket"]
 
@@ -163,12 +163,16 @@ light_seed = 820
 
 [node name="Enemies" type="Node2D" parent="Gameplay"]
 
-[node name="TheBellKeeper" parent="Gameplay/Enemies" instance=ExtResource("wraith")]
+[node name="TheBellKeeper" parent="Gameplay/Enemies" instance=ExtResource("bell_keeper")]
 position = Vector2(1140, 360)
-max_health = 24.0
-move_speed = 65.0
-aggro_radius = 190.0
-damage_to_player = 5.0
+archetype = "bell_keeper"
+catacomb_look = "bellbound"
+maximum_health = 28.0
+move_speed = 46.0
+notice_range = 175.0
+windup_duration = 1.15
+strike_damage = 5.0
+patrol_offsets_v351 = PackedVector2Array(0, 0, 220, 0)
 
 [node name="TreasureChests" type="Node2D" parent="Gameplay"]
 
