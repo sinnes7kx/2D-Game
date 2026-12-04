@@ -14,6 +14,8 @@
 [ext_resource type="Script" path="res://scripts/world/dungeon_navigation_v354.gd" id="nav"]
 [ext_resource type="Resource" path="res://items/catacomb_ashen_cistern_relic_v353.tres" id="relic"]
 
+[ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/stone_stair_treads.png" id="gallery_treads"]
+
 [sub_resource type="RectangleShape2D" id="gate0"]
 size = Vector2(54, 144)
 
@@ -27,6 +29,12 @@ y_sort_enabled = true
 texture = ExtResource("bg")
 centered = false
 z_index = -50
+
+[node name="GalleryStairTreads" type="Sprite2D" parent="."]
+position = Vector2(1656, 358)
+scale = Vector2(0.67, 0.55)
+z_index = -48
+texture = ExtResource("gallery_treads")
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
@@ -341,6 +349,7 @@ light_seed = 36511
 position = Vector2(1656, 360)
 script = ExtResource("portal")
 interaction_name = "Ascend to the entrance gallery"
+stair_direction = 1
 destination = "catacomb_ashen_entry"
 opened = true
 draw_portal_effect = false
