@@ -5,6 +5,7 @@ var age: float = 0.0
 var noticed: Dictionary = {}
 var trail_id: int = -1
 var sequence: int = 0
+var washed: float = 0.0
 func _ready() -> void:
 	add_to_group("blood_evidence_v352")
 	add_to_group("blood_cleanable_v354")
@@ -17,7 +18,7 @@ func _process(delta: float) -> void:
 	if age >= 160.0:
 		queue_free()
 	else:
-		modulate.a = lerpf(0.9,0.12,clampf(age/160.0,0.0,1.0))
+		modulate.a = lerpf(0.9,0.12,clampf(age/160.0,0.0,1.0)) * (1.0 - washed)
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, heading.angle(), Vector2(1.0,0.38))
 	draw_circle(Vector2.ZERO, 12.0, Color("592835"))
@@ -29,3 +30,9 @@ func clean_v354() -> void:
 	remove_from_group("blood_cleanable_v354")
 	hide()
 	queue_free()
+
+
+func wash_blood(fraction: float) -> void:
+	washed = minf(1.0, washed + fraction)
+	if is_equal_approx(washed, 1.0):
+		clean_v354()

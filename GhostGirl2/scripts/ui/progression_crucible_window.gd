@@ -147,8 +147,13 @@ func _refresh_paths() -> void:
 		var required: String=str(profile["requires"])
 		var button: Button=nodes[key]
 		button.text="%s  %d/3 · +%.1f%% %s per rank"%[profile["name"],rank,profile["amount"],GhostPaletteLibrary.stat_label(str(profile["stat"]))]
+		if key == "rain":
+			button.text = "Rain  %d/1 · Wash away blood, then cast again to pool water" % rank
 		button.disabled=not RULES.can_learn(key,xp,inventory.skill_ranks) or inventory.is_palette_lab_active()
 		button.tooltip_text="Requires "+str(RULES.NODES[required]["name"])+" rank 1" if not required.is_empty() else "Spend one path point"
+		if key == "rain" and rank > 0:
+			var binding := preload("res://scripts/input/keybindings_v351.gd").label("cast_rain")
+			button.tooltip_text = "Aim at the ground and press %s · 22 base stamina · 3 s cooldown" % binding
 
 func _learn(key: String) -> void:
 	if inventory!=null:

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/world/blood_runoff.gd" id="blood_runoff"]
 [ext_resource type="Texture2D" path="res://assets/world/catacombs/catacomb_cistern_reconstruction.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="fire365"]
@@ -300,6 +301,9 @@ polygon = PackedVector2Array(-174, -21, -151, -39, 151, -39, 174, -21, 174, 24, 
 show_behind_parent = true
 script = ExtResource("conduit")
 
+[node name="BasinRunoff" type="Node" parent="Gameplay/CatacombDevicesV353/ConductiveBasin"]
+script = ExtResource("blood_runoff")
+
 [node name="ConduitLever" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
 position = Vector2(1452, 1480)
 script = ExtResource("lever")
@@ -396,7 +400,7 @@ position = Vector2(2232, 1368)
 script = ExtResource("quiet")
 kind = "water"
 detail_title = "The last water"
-remark = "The reservoir once fed the lamps and washbasins above. In the still water, the ceiling seems deeper than the well."
+remark = "The reservoir once fed the lamps and washbasins above. Blood disperses in the shallows. On the dry stones it dries black."
 
 [node name="AtmosphereAnchors" type="Node2D" parent="."]
 
