@@ -108,8 +108,8 @@ static func draw_straight(canvas: Node2D,geometry: Dictionary,profile: Dictionar
 	if geometry.is_empty() or profile.is_empty():
 		return
 	ART.draw_grip(canvas,geometry["grip"],geometry["root"],geometry["grip_width"],profile,phase)
-	ART.draw_blade(canvas,geometry["root"],geometry["tip"],geometry["width"],profile,phase)
 	var guard: Vector2 = geometry.get("guard", Vector2.ZERO)
+	ART.draw_blade(canvas, geometry["root"], geometry["tip"], geometry["width"], profile, phase, guard.x <= 0.0)
 	if guard.x <= 0.0:
 		return
 	var root: Vector2 = geometry["root"]

@@ -1678,4 +1678,4 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 
 ### Forged single-sword visual pass
 
-- Vesper Arming Sword, Thornveil Sabre, Ossuary Falchion and Penitent Longsword now have separate blade widths and crossguard profiles. Ground drops, the inspection lens and held weapons use the same silhouette parameters. Existing material, guard variation, seed, combat reach and wrist anchors are preserved. Godot geometry and animation smoke checks passed.
+- Vesper Arming Sword, Thornveil Sabre, Ossuary Falchion and Penitent Longsword now have separate blade widths and crossguard profiles. Ground drops, the inspection lens and held weapons use the same silhouette parameters. Existing material, seeded guard width variation, combat reach and wrist anchors are preserved. Godot geometry and animation smoke checks passed.

@@ -267,7 +267,7 @@ static func draw_grip(canvas: Node2D, start: Vector2, end: Vector2, width: float
 		canvas.draw_line(at - normal * w * 0.59, at + normal * w * 0.59, trim.darkened(0.48), 2.0, true)
 		canvas.draw_line(at - normal * w * 0.52 - axis * 0.40, at + normal * w * 0.52 - axis * 0.40, trim.lightened(0.20), 0.65, true)
 
-static func draw_blade(canvas: Node2D, root: Vector2, tip: Vector2, width: float, p: Dictionary, phase: float = -1.0) -> void:
+static func draw_blade(canvas: Node2D, root: Vector2, tip: Vector2, width: float, p: Dictionary, phase: float = -1.0, draw_guard: bool = true) -> void:
 	if root.distance_squared_to(tip) < 16.0 or p.is_empty():
 		return
 	var left: PackedVector2Array = edge_points(root, tip, width, p, -1.0)
@@ -328,7 +328,8 @@ static func draw_blade(canvas: Node2D, root: Vector2, tip: Vector2, width: float
 			2: canvas.draw_circle(at, minf(0.85, extent), mark)
 			3: canvas.draw_line(at - axis * 1.3, at + axis * 1.3, mark, 0.65, true)
 			4: canvas.draw_polyline(PackedVector2Array([at - normal * extent, at + axis, at + normal * extent, at - axis, at - normal * extent]), mark, 0.55, true)
-	_draw_guard(canvas, root, axis, normal, width, p)
+	if draw_guard:
+		_draw_guard(canvas, root, axis, normal, width, p)
 
 # Bevels are built strictly inside the same four-point outlines used by
 # weapon glow and attachment guides; every seeded shape keeps its exact tip.
