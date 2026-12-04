@@ -53,6 +53,12 @@ var strike_ribbon_left: float = 0.0
 const CONFESSOR_REACH := 165.0
 const CONFESSOR_HALF_WIDTH := 22.0
 const CONFESSOR_RECOVERY := 1.65
+const WORLD_HUNTER_ACTIONS := {
+	"confessor": preload("res://assets/enemies/world_hunters/confessor_actions.png"),
+	"verdigris": preload("res://assets/enemies/world_hunters/verdigris_actions.png"),
+	"cinder": preload("res://assets/enemies/world_hunters/cinder_actions.png"),
+}
+const CONFESSOR_FALL := preload("res://assets/enemies/world_hunters/confessor_fall.png")
 const WORLD_HUNTER_ART := {
 	"mourner": preload("res://assets/enemies/world_hunters/mourner.png"),
 	"warder": preload("res://assets/enemies/world_hunters/warder.png"),
@@ -360,7 +366,7 @@ func _physics_process(delta: float) -> void:
 					girl.call("register_confirmed_evade", self, global_position)
 				girl.call("receive_damage", strike_damage, global_position)
 				strike_done = true
-				if catacomb_look != "none":
+				if catacomb_look != "none" or (archetype == "bell_keeper" and bell_keeper_look != "standard"):
 					attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
 			if remaining <= 0.0:
 				state = RECOVER
@@ -864,6 +870,11 @@ func _begin_enemy_death() -> void:
 			corpse.corpse_art = DUNGEON_ART.crop(catacomb_look, last_target)
 			corpse.death_atlas_v355 = DUNGEON_ART.sheet(catacomb_look, "death")
 			corpse.death_facing_v355 = last_target
+		elif archetype == "confessor":
+			corpse.death_atlas_v355 = CONFESSOR_FALL
+			corpse.death_facing_v355 = last_target
+			corpse.side_view_death = true
+			corpse.death_flip = world_hunter_flip
 		elif _illustrated_enemy():
 			corpse.corpse_art = illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation, illustrated_body.frame)
 		animated_corpse = corpse.death_atlas_v355 != null
@@ -1092,6 +1103,11 @@ func _world_hunter_atlas() -> Texture2D:
 
 func _draw_world_hunter(atlas: Texture2D) -> void:
 	var pose := _world_hunter_frame()
+	var action_frame := _world_hunter_action_frame()
+	var action_atlas: Texture2D = WORLD_HUNTER_ACTIONS.get(archetype if archetype == "confessor" else bell_keeper_look)
+	if action_atlas != null and action_frame.x >= 0:
+		atlas = action_atlas
+		pose = action_frame
 	var tint := Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
 	if frost_slow_left > 0.0:
 		tint *= Color(0.65, 0.81, 1.0)
@@ -1100,6 +1116,25 @@ func _draw_world_hunter(atlas: Texture2D) -> void:
 	draw_set_transform(-last_target * recoil * 5.0, -last_target.x * recoil * 0.115, scale)
 	draw_texture_rect_region(atlas, Rect2(-72.0, -125.0, 144.0, 144.0), Rect2(Vector2(pose) * 256.0, Vector2(256.0, 256.0)), tint, false, true)
 	draw_set_transform(Vector2.ZERO)
+
+func _world_hunter_action_frame() -> Vector2i:
+	if state == WARN or state == FEINT:
+		var progress := 1.0 - remaining / maxf(active_warning_duration, 0.01)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 0)
+	if state == LUNGE and attack_visual_hold <= 0.0:
+		var progress := 1.0 - remaining / BELL_LUNGE_DURATION
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 2), 1)
+	if attack_visual_hold > 0.0 and state in [LUNGE, RECOVER]:
+		var progress := 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 3, 7), 1)
+	if state == RECOVER:
+		var duration := CONFESSOR_RECOVERY if archetype == "confessor" else 1.30
+		var progress := 1.0 - remaining / (duration - DUNGEON_ART.ATTACK_HOLD)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 2)
+	if state == STAGGER and archetype == "confessor":
+		var progress := 1.0 - remaining / maxf(warden_stagger_duration_v361, 0.01)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 3)
+	return Vector2i(-1, -1)
 
 func _world_hunter_frame() -> Vector2i:
 	if state == WARN or state == FEINT:

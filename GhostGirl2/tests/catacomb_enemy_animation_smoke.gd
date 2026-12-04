@@ -65,6 +65,7 @@ func _verify() -> void:
 	_verify_legacy_frames()
 	_verify_world_hunter_art()
 	_verify_bell_keeper_looks()
+	_verify_keyed_world_actions()
 	await _verify_attack_playback()
 	await _verify_confessor()
 	await _verify_death_handoff()
@@ -158,6 +159,30 @@ func _verify_bell_keeper_looks() -> void:
 	room.free()
 
 
+func _verify_keyed_world_actions() -> void:
+	var scene: PackedScene = load("res://scenes/gothic_hunter.tscn")
+	var hunter = scene.instantiate()
+	for look in ["confessor", "verdigris", "cinder"]:
+		var texture: Texture2D = hunter.WORLD_HUNTER_ACTIONS[look]
+		var image := Image.load_from_file(texture.resource_path)
+		var rows := 4 if look == "confessor" else 3
+		assert(image.get_size() == Vector2i(2048, rows * 256))
+		for row in range(rows):
+			var seen: Dictionary = {}
+			for frame in range(8):
+				var tile := image.get_region(Rect2i(frame * 256, row * 256, 256, 256))
+				assert(tile.get_used_rect().has_area())
+				seen[hash(tile.get_data())] = true
+			assert(seen.size() == 8)
+	hunter.archetype = "bell_keeper"
+	hunter.state = hunter.LUNGE
+	hunter.remaining = hunter.BELL_LUNGE_DURATION
+	assert(hunter._world_hunter_action_frame() == Vector2i(0, 1))
+	hunter.attack_visual_hold = VARIANTS.ATTACK_HOLD
+	assert(hunter._world_hunter_action_frame() == Vector2i(3, 1))
+	hunter.free()
+
+
 func _verify_attack_playback() -> void:
 	var room := Node2D.new()
 	root.add_child(room)
@@ -235,7 +260,7 @@ func _verify_confessor() -> void:
 	assert(not confessor.confessor_contact(Vector2(-1.0, 0.0), Vector2.RIGHT))
 	confessor.get_parent().remove_child(confessor)
 	sacristy.free()
-	var room := Node2D.new()
+	var room := CombatRoom.new()
 	root.add_child(room)
 	current_scene = room
 	var target := CombatTarget.new()
@@ -279,6 +304,13 @@ func _verify_confessor() -> void:
 	confessor._start_warning(Vector2.RIGHT, 0.07)
 	confessor._physics_process(0.08)
 	assert(target.hits == 1 and confessor.state == confessor.RECOVER)
+	confessor.hit(confessor.hp * 2.0)
+	assert(room.bodies.size() == 1)
+	var body = room.bodies[0]
+	assert(body.side_view_death and body.death_atlas_v355.get_size() == Vector2(2048, 256))
+	assert(body.collision_layer == 0 and not body.is_in_group("human_corpse_v351"))
+	await create_timer(1.0, false, true).timeout
+	assert(body.is_in_group("human_corpse_v351") and body.collision_layer == 16)
 	room.queue_free()
 	await process_frame
 
