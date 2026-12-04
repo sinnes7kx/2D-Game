@@ -88,4 +88,4 @@ func _draw() -> void:
 		"dagger":
 			CONTRACT.draw_straight(self,CONTRACT.straight_geometry("forge_dagger" if base in ["cinderveil_dirk_v238","reliquary_knife_v238","silkglass_dirk_v276"] else "dagger",PackedVector2Array([Vector2(-14,0),Vector2(30,0)])),profile,0.0)
 		"blade":
-			CONTRACT.draw_straight(self,CONTRACT.straight_geometry("blade",span),profile,0.0)
+			CONTRACT.draw_straight(self,CONTRACT.straight_geometry("blade", span, 0, base),profile,0.0)
