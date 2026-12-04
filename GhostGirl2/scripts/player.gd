@@ -381,6 +381,7 @@ func _install_directional_frames() -> void:
 
 # Reset interpolation AFTER a teleport so rooms and shrines never streak.
 func snap_render_after_teleport() -> void:
+	ash_footfall_distance = 0.0
 	silk_motion.call("reset")
 	reset_physics_interpolation()
 	var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
@@ -388,6 +389,7 @@ func snap_render_after_teleport() -> void:
 		camera.reset_smoothing()
 
 var sneaking_v351: bool = false
+var ash_footfall_distance: float = 0.0
 var dragged_corpse_v351: Node2D
 var cleaning_blood_v357: Node2D
 var clean_progress_v357: float=0.0
@@ -777,7 +779,16 @@ func _physics_process(delta: float) -> void:
 			body_art.pause()
 			var frame_count: int = body_art.sprite_frames.get_frame_count(sneak_clip)
 			body_art.frame = clampi(2 + (int(visual_time * 4.0) % 2 if moving else 0), 0, frame_count - 1)
+	var before_step := global_position
 	move_and_slide()
+	if str(world.room).begins_with("catacomb_ashen_"):
+		var travelled := global_position.distance_to(before_step)
+		if moving and travelled > 0.1:
+			ash_footfall_distance += travelled
+			var stride := 39.0 if sneaking_v351 else 62.0
+			if ash_footfall_distance >= stride:
+				ash_footfall_distance = fmod(ash_footfall_distance, stride)
+				COMBAT_JUICE.play(get_tree().current_scene, global_position, "stone_heel", -33.0 if sneaking_v351 else -24.0)
 
 func can_leave_footprints() -> bool:
 	var clip := str(body_art.animation)

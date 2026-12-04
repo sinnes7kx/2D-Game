@@ -42,6 +42,13 @@
 - Silent Sacristy houses a gaunt penitent with a rusted, candle-covered grille for a face. Its attack opens the grille and thrusts a long arm down a locked lane. A sidestep or parry exposes an opening while it pulls the arm back inside.
 - The distinct idle, gait, opening, reach and closing poses use the normal hunter animation path. The strike respects walls and can only resolve once per windup.
 
+## Ashen creatures, movement and foley
+
+- Shroud Weaver now patrols the Hanging Ossuary with a loom for a head and a narrow spindle thrust. Wax Bailiff patrols the Weeping Cistern with a blank wax seal for a face and a wide, slower strike. Each has 16 display samples for each idle, gait and windup sequence, and 16 combined strike/recovery samples based on individual illustrated keys. Existing placements and loot seeds supplied the encounter slots.
+- Ghost Girl's four ordinary cardinal walk loops use 32 samples and retain their original stride timing, keyframes and accessory index mapping. Weapon attacks and diagonal walk resources were not resampled.
+- Recorded CC0 foley from Kenney adds alternating glancing metal, heavier plate impacts, bell releases and restrained positional stone footfalls. Footfalls follow actual grounded distance in Ashen rooms and are quieter while sneaking.
+- Godot was used to activate all five debug portal pairs in both directions. Each arrival matched its authored marker and was clear of wall collision; an isolated inventory save/reload preserved the discovery flags.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
@@ -55,7 +62,7 @@
 ### 0. Immediate test access
 - [x] Five labeled direct debug portals in Lanternhaven's southern plaza to Ashen Catacombs, Hanging Ossuary, Weeping Cistern, Warden's Watch and Last Warden's Sanctum.
 - [x] A return-to-town test portal near the entrance of each section, and separate arrival markers. No required quest/discovery flags set by travel.
-- [ ] Verify travel both directions, save/reload behavior and real engine collision/placement in Godot. Editor/F5 and debug exports only; normal release routes, victory gates and progression remain intact. Standard loot and discovery persistence still applies during tester visits; use a backed-up test save.
+- [x] Verify travel both directions, save/reload behavior and real engine collision/placement in Godot. Editor/F5 and debug exports only; normal release routes, victory gates and progression remain intact. Standard loot and discovery persistence still applies during tester visits; use a backed-up test save.
 
 ### 1. Finish the dungeon as an authored level
 - [ ] Redesign all five sections as recognizable, memorable spaces inspired by Elden Ring catacombs and Bloodborne Chalice Dungeons, not a row of same-width grid corridors. Keep narrow threatening routes but add distinct junctions, sightline breaks, burial chambers, ambush doorways, short loops, vertical-feeling spaces where feasible, meaningful landmarks and shortcuts opening back toward earlier safe areas.

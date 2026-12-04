@@ -66,6 +66,8 @@ func _verify() -> void:
 	_verify_world_hunter_art()
 	_verify_bell_keeper_looks()
 	_verify_keyed_world_actions()
+	_verify_dense_sprite_and_recorded_audio()
+	_verify_ashen_creatures()
 	await _verify_attack_playback()
 	await _verify_confessor()
 	await _verify_death_handoff()
@@ -157,6 +159,72 @@ func _verify_bell_keeper_looks() -> void:
 		actor.remaining = actor.BELL_LUNGE_DURATION
 		assert(actor._world_hunter_frame() == Vector2i(0, 3))
 	room.free()
+
+
+func _verify_dense_sprite_and_recorded_audio() -> void:
+	var walk := preload("res://scripts/walk_inbetweens_v223.gd")
+	var sprite := AnimatedSprite2D.new()
+	sprite.sprite_frames = load("res://resources/ghost_girl_frames.tres").duplicate()
+	var original: Texture2D = sprite.sprite_frames.get_frame_texture("walk_front", 0)
+	walk.install(sprite)
+	for facing in ["front", "right", "back", "left"]:
+		var clip: String = "walk_" + facing
+		assert(sprite.sprite_frames.get_frame_count(clip) == 32)
+		assert(is_equal_approx(sprite.sprite_frames.get_animation_speed(clip), 32.0))
+		assert(walk.source_pose_index(sprite.sprite_frames, clip, 31) == 0)
+	assert(sprite.sprite_frames.get_frame_texture("walk_front", 0) == original)
+	sprite.free()
+	var juice := preload("res://scripts/combat_juice_v194.gd")
+	var fixture := Node2D.new()
+	root.add_child(fixture)
+	for cue in ["armor_light_hit", "armor_heavy_hit", "bell_chain", "stone_heel"]:
+		juice.play(fixture, Vector2.ZERO, cue)
+	assert(fixture.get_child_count() == 4)
+	var alternating := fixture.get_child(0).stream as AudioStreamRandomizer
+	assert(alternating != null and alternating.streams_count == 2)
+	for index in range(1, 4):
+		var voice := fixture.get_child(index) as AudioStreamPlayer2D
+		assert(voice.stream is AudioStreamWAV and voice.stream.get_length() > 0.06)
+	fixture.free()
+
+func _verify_ashen_creatures() -> void:
+	var fixture := Node2D.new()
+	root.add_child(fixture)
+	current_scene = fixture
+	var target := CombatTarget.new()
+	fixture.add_child(target)
+	target.add_to_group("ghost_girl_player")
+	for entry in [["ossuary", "Encounter4", "shroud_weaver"], ["cistern", "Encounter3", "wax_bailiff"]]:
+		var scene: PackedScene = load("res://scenes/rooms/catacomb_ashen_%s.tscn" % entry[0])
+		var room := scene.instantiate()
+		var actor = room.get_node("Gameplay/Enemies/" + str(entry[1]))
+		assert(actor.archetype == entry[2])
+		var texture: Texture2D = actor._world_hunter_atlas()
+		assert(texture.get_size() == Vector2(4096, 1024))
+		actor.state = actor.WARN
+		actor.active_warning_duration = 0.98
+		actor.remaining = 0.01
+		assert(actor._world_hunter_frame(16) == Vector2i(15, 2))
+		actor.state = actor.RECOVER
+		actor.attack_visual_hold = VARIANTS.ATTACK_HOLD
+		assert(actor._world_hunter_frame(16) == Vector2i(0, 3))
+		actor.get_parent().remove_child(actor)
+		room.free()
+		actor.position = Vector2.ZERO
+		fixture.add_child(actor)
+		actor.set_physics_process(false)
+		actor.set_process(false)
+		target.hits = 0
+		target.position = Vector2(90.0, 27.0)
+		actor._start_warning(Vector2.RIGHT, 0.07)
+		actor._physics_process(0.08)
+		assert(target.hits == (1 if entry[2] == "wax_bailiff" else 0))
+		target.position = Vector2(90.0, 0.0)
+		actor._start_warning(Vector2.RIGHT, 0.07)
+		actor._physics_process(0.08)
+		assert(target.hits == (2 if entry[2] == "wax_bailiff" else 1))
+		actor.free()
+	fixture.free()
 
 
 func _verify_keyed_world_actions() -> void:
