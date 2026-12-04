@@ -7,6 +7,15 @@ const CHOICES = preload("res://scripts/visual_choices_v216.gd")
 const FX = preload("res://scripts/fx_intensity_v1924.gd")
 const DIAGONAL = preload("res://scripts/ghost_diagonal_art_v247.gd")
 
+# Physical crossguard dimensions are authored per base. Material and seed
+# accents still come from the equipped item's existing appearance.
+const SINGLE_SWORDS := {
+	"vesper_arming_sword_v235": Vector3(4.7, 11.0, 0.0),
+	"thornveil_sabre_v235": Vector3(3.7, 9.0, 6.0),
+	"ossuary_falchion_v235": Vector3(6.6, 8.0, -3.0),
+	"penitent_longsword": Vector3(5.2, 14.0, -7.0),
+}
+
 static func equipped(body: AnimatedSprite2D) -> GhostItemInstance:
 	if not is_instance_valid(body):
 		return null
@@ -44,7 +53,7 @@ static func single_span(body: AnimatedSprite2D,clip: String,frame: int) -> Packe
 
 # Exact metal geometry measured from the actual physical rig. No hitbox data.
 # Named geometry fields keep grip start, blade root, tip and widths independent.
-static func straight_geometry(style: String,span: PackedVector2Array,hand: int=0) -> Dictionary:
+static func straight_geometry(style: String,span: PackedVector2Array,hand: int=0,base: String="") -> Dictionary:
 	if span.size()!=2 or span[0].distance_squared_to(span[1])<36.0:
 		return {}
 	var a: Vector2 = span[0]
@@ -55,6 +64,7 @@ static func straight_geometry(style: String,span: PackedVector2Array,hand: int=0
 	var extension: float = 0.0
 	var grip_width: float = 3.0
 	var width: float = 4.2
+	var guard := Vector2.ZERO
 	match style:
 		"dual_sword":
 			start=-9.0
@@ -78,10 +88,13 @@ static func straight_geometry(style: String,span: PackedVector2Array,hand: int=0
 			grip_width=2.4
 			width=2.8
 		"blade":
-			pass
+			if SINGLE_SWORDS.has(base):
+				var design: Vector3 = SINGLE_SWORDS[base]
+				width = design.x
+				guard = Vector2(design.y, design.z)
 		_:
 			return {}
-	return {"grip":a+axis*start,"root":a+axis*minf(root,a.distance_to(b)*0.90),"tip":b+axis*extension,"grip_width":grip_width,"width":width}
+	return {"grip":a+axis*start,"root":a+axis*minf(root,a.distance_to(b)*0.90),"tip":b+axis*extension,"grip_width":grip_width,"width":width,"guard":guard}
 
 static func edge_paths(geometry: Dictionary,profile: Dictionary) -> Array[PackedVector2Array]:
 	var paths: Array[PackedVector2Array] = []
@@ -95,7 +108,26 @@ static func draw_straight(canvas: Node2D,geometry: Dictionary,profile: Dictionar
 	if geometry.is_empty() or profile.is_empty():
 		return
 	ART.draw_grip(canvas,geometry["grip"],geometry["root"],geometry["grip_width"],profile,phase)
-	ART.draw_blade(canvas,geometry["root"],geometry["tip"],geometry["width"],profile,phase)
+	var guard: Vector2 = geometry.get("guard", Vector2.ZERO)
+	ART.draw_blade(canvas, geometry["root"], geometry["tip"], geometry["width"], profile, phase, guard.x <= 0.0)
+	if guard.x <= 0.0:
+		return
+	var root: Vector2 = geometry["root"]
+	var axis := root.direction_to(geometry["tip"])
+	var across := axis.orthogonal() * guard.x * clampf(float(profile.get("guard_span", 1.0)), 0.8, 1.25)
+	var curve := PackedVector2Array([
+		root - across + axis * guard.y,
+		root - across * 0.52 + axis * guard.y * 0.38,
+		root,
+		root + across * 0.52 + axis * guard.y * 0.38,
+		root + across + axis * guard.y,
+	])
+	var metal: Color = profile.get("ornament_ink", profile["accent"])
+	canvas.draw_polyline(curve, metal.darkened(0.55), 4.4, true)
+	canvas.draw_polyline(curve, metal.darkened(0.15), 2.7, true)
+	canvas.draw_polyline(curve, metal.lightened(0.25), 0.8, true)
+	canvas.draw_circle(root, 2.7, metal, true, -1.0, true)
+
 
 static func draw_light(canvas: Node2D,paths: Array[PackedVector2Array],colors: Array[Color],look: Dictionary,phase: float,scale: float) -> void:
 	LIGHT.draw_blade_light(canvas,paths,colors,look,phase,scale)

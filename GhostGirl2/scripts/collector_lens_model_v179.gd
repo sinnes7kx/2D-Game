@@ -194,7 +194,7 @@ func _draw() -> void:
 		# Weapon signatures are drawn along the same edge as equipped art.
 
 func _draw_straight(style: String,hand: int) -> void:
-	var geometry: Dictionary=RENDER.straight_geometry(style,RENDER.preview_span(style,hand),hand)
+	var geometry: Dictionary=RENDER.straight_geometry(style, RENDER.preview_span(style, hand), hand, str(item.definition.item_id))
 	RENDER.draw_straight(self,geometry,profiles[hand],elapsed)
 	segments.append_array(RENDER.edge_paths(geometry,profiles[hand]))
 

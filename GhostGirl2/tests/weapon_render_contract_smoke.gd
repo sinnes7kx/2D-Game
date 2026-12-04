@@ -13,6 +13,22 @@ const AXE_MATERIAL=preload("res://scripts/weapon_models_v283.gd")
 const CROSSBOW=preload("res://scripts/crossbow_v236.gd")
 
 func _initialize() -> void:
+	var sword_span := PackedVector2Array([Vector2(12, 8), Vector2(84, 34)])
+	var signatures: Dictionary = {}
+	for base in RENDER.SINGLE_SWORDS:
+		var data := load("res://items/" + base + ".tres") as GhostItemData
+		var item := GhostItemGenerator.create(data, 13531, "rare")
+		var before := item.cosmetic_snapshot()
+		var stats := item.all_stats()
+		var finish := ART.weapon_profile(item.collector_appearance(), base)
+		var geometry := RENDER.straight_geometry("blade", sword_span, 0, base)
+		var guard: Vector2 = geometry["guard"]
+		var blades := RENDER.edge_paths(geometry, finish)
+		assert(guard.x > 0.0 and blades[0][-1] == sword_span[1] and blades[1][-1] == sword_span[1])
+		signatures[Vector3(geometry["width"], guard.x, guard.y)] = true
+		assert(item.cosmetic_snapshot() == before and item.all_stats() == stats)
+	assert(signatures.size() == RENDER.SINGLE_SWORDS.size())
+	assert(RENDER.straight_geometry("blade", sword_span)["guard"] == Vector2.ZERO)
 	var profile: Dictionary = {"width_scale":1.0,"shape":0,"shoulder":1.0,"taper":1.0}
 	for texture in [ART.BRUSHED_ART,ART.DAMASCUS_ART,ART.LEATHER_ART,ART.WOOD_ART]:
 		assert(texture.get_size()==Vector2(192,64))
