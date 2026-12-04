@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="bell_keeper"]
 [ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="coffer"]
 [ext_resource type="Resource" path="res://items/moon_gem.tres" id="trinket"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer.png" id="coffer_closed"]
+[ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="coffer_open"]
 
 [sub_resource type="RectangleShape2D" id="gate_shape"]
 size = Vector2(60, 158)
@@ -31,7 +33,7 @@ metadata/logical_room_size = Vector2(1600, 1000)
 [node name="SpawnPoints" type="Node2D" parent="."]
 
 [node name="Default" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(302, 354)
+position = Vector2(304, 332)
 
 [node name="Collisions" type="StaticBody2D" parent="."]
 collision_layer = 2
@@ -67,6 +69,9 @@ polygon = PackedVector2Array(714, 662, 892, 662, 892, 716, 714, 716)
 [node name="Wall9" type="CollisionPolygon2D" parent="Collisions"]
 polygon = PackedVector2Array(1140, 245, 1305, 245, 1305, 297, 1140, 297)
 
+[node name="BurialBier" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(226, 231, 262, 231, 276, 250, 276, 373, 260, 387, 225, 387, 208, 371, 208, 250)
+
 [node name="Gameplay" type="Node2D" parent="."]
 y_sort_enabled = true
 
@@ -83,7 +88,7 @@ y_sort_enabled = true
 [node name="CatacombDevicesV353" type="Node2D" parent="Gameplay"]
 
 [node name="RoseHook" type="Node2D" parent="Gameplay/CatacombDevicesV353"]
-position = Vector2(772, 275)
+position = Vector2(789, 302)
 script = ExtResource("hook")
 
 [node name="SluiceGate" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
@@ -111,19 +116,19 @@ position = Vector2(381, 404)
 script = ExtResource("quiet")
 kind = "book"
 detail_title = "The burial ledger"
-remark = "The hook went down with the bell keeper. He lies in the east recess, beyond the passage that bends around the tombs."
+remark = "Buried with her hook. Follow the votive cups to the unsealed tomb."
 
 [node name="CounterweightNote" type="Node2D" parent="Gameplay"]
 position = Vector2(920, 694)
 script = ExtResource("quiet")
 kind = "book"
 detail_title = "A bell keeper’s warning"
-remark = "The handwheel broke. The brass ring in the north alcove still pulls the gate. Stand where you can see it past the low tomb."
+remark = "The handwheel broke. The brass chain still reaches the gate. Its ring hangs beyond the low tomb."
 
 [node name="Portals" type="Node2D" parent="Gameplay"]
 
 [node name="lanternhaven" type="Node2D" parent="Gameplay/Portals"]
-position = Vector2(1290, 733)
+position = Vector2(1284, 688)
 script = ExtResource("portal")
 interaction_name = "Climb toward Lanternhaven"
 destination = "lanternhaven"
@@ -181,6 +186,8 @@ position = Vector2(1330, 197)
 chest_id = "opening_crypt_bellkeepers_coffer"
 loot_data = ExtResource("trinket")
 loot_seed = 66142
+closed_art = ExtResource("coffer_closed")
+opened_art = ExtResource("coffer_open")
 guaranteed_quality = "normal"
 
 [node name="DistantVigil" type="Node2D" parent="Gameplay"]
@@ -188,3 +195,8 @@ position = Vector2(1320, 240)
 script = ExtResource("torch")
 kind = "lantern"
 light_seed = 822
+
+[node name="AtmosphereAnchors" type="Node2D" parent="."]
+
+[node name="CatacombCue" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(743, 305)

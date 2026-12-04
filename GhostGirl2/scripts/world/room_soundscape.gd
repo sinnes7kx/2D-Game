@@ -97,13 +97,13 @@ func _has_scene_score() -> bool:
 static func woodland_cue_allowed(key: String) -> bool:
 	if key=="catacomb_ashen_sanctum":
 		return false # Leave the final vigil to the continuous piano score and bed.
-	return key in DAMP_ROOMS or key in RUIN_ROOMS or key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","westwood_road","weeping_brook","lanternhaven","starless_orchard","veiled_rose_gardens"]
+	return key == "opening_crypt" or key in DAMP_ROOMS or key in RUIN_ROOMS or key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","westwood_road","weeping_brook","lanternhaven","starless_orchard","veiled_rose_gardens"]
 
 static func cue_stream(key: String,index: int) -> AudioStream:
 	# Authored local texture: distant paper and one muted bell in the former guardhouse.
 	if key=="catacomb_ashen_ossuary":
 		return PAPER_CUE
-	if key=="catacomb_ashen_watch":
+	if key in ["opening_crypt", "catacomb_ashen_watch"]:
 		return BELL_CUE
 	if key in DAMP_ROOMS or key in RUIN_ROOMS or key in ["weeping_brook","lanternhaven"]:
 		return WATER_CUE
@@ -164,7 +164,7 @@ func _ready() -> void:
 		woodland_cue.volume_db=-60.0
 		woodland_cue.max_polyphony=1
 		add_child(woodland_cue)
-		cue_left=8.0+float(posmod(room_key.hash(),9))
+		cue_left = 1.15 if room_key == "opening_crypt" else 8.0 + float(posmod(room_key.hash(), 9))
 	set_process(bed!=null or drip!=null or woodland_cue!=null)
 
 static func approach_gain(current: float,target: float,delta: float) -> float:
@@ -183,13 +183,13 @@ func _update_woodland_cue(delta: float,target: float,volume: float) -> void:
 		return
 	woodland_cue.volume_db=cue_trim_db(woodland_cue.stream)+AMBIENCE_TRIM_DB+volume
 	cue_left=maxf(0.0,cue_left-maxf(delta,0.0))
-	if cue_left>0.0 or woodland_cue.playing:
+	if cue_left > 0.0 or woodland_cue.playing or (room_key == "opening_crypt" and cue_index > 0):
 		return
 	woodland_cue.stream=cue_stream(room_key,cue_index)
 	woodland_cue.volume_db=cue_trim_db(woodland_cue.stream)+AMBIENCE_TRIM_DB+volume
 	var landmark: Marker2D=landmarks.get_node_or_null("AtmosphereAnchors/CatacombCue") as Marker2D if is_instance_valid(landmarks) else null
 	woodland_cue.global_position=landmark.global_position if is_instance_valid(landmark) else listener_actor.global_position+cue_offset(room_key,cue_index)
-	woodland_cue.pitch_scale=0.93+float(posmod(cue_index*7,15))*0.01
+	woodland_cue.pitch_scale = 0.72 if room_key == "opening_crypt" else 0.93 + float(posmod(cue_index * 7, 15)) * 0.01
 	woodland_cue.play()
 	cue_index+=1
 	cue_left=cue_interval(room_key,cue_index)

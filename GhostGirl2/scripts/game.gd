@@ -406,6 +406,8 @@ var last_shrine_room: String = "lanternhaven"
 var last_shrine_point: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
+	var fresh_save: bool = not inventory.has_saved_inventory()
+	var start_in_crypt: bool = not inventory.has_collected(OPENING_ESCAPED) and (fresh_save or inventory.has_collected(OPENING_STARTED))
 	var grade: CanvasLayer = preload("res://scripts/gothic_grade_v277.gd").new()
 	grade.name="GothicGradeV277"
 	add_child(grade)
@@ -414,7 +416,7 @@ func _ready() -> void:
 	add_child(light_feedback)
 	var score: AudioStreamPlayer=preload("res://scripts/world/continuous_score_v315.gd").new()
 	score.name="ContinuousScoreV315"
-	score.call("set_room",room)
+	score.call("set_room", OPENING_CRYPT if start_in_crypt else room)
 	add_child(score)
 	player.world = self
 	player.add_to_group("town_resident_visitor_v318")
@@ -437,9 +439,8 @@ func _ready() -> void:
 	wand_glimmer.call("bind_inventory", inventory)
 	inventory.equipment_changed.connect(_on_equipment_changed)
 	_restore_world_progress()
-	var fresh_save: bool = not inventory.has_saved_inventory()
 	var entered_crypt := false
-	if not inventory.has_collected(OPENING_ESCAPED) and (fresh_save or inventory.has_collected(OPENING_STARTED)):
+	if start_in_crypt:
 		inventory.commit_discovery(OPENING_STARTED)
 		entered_crypt = _enter_room(OPENING_CRYPT)
 	if not entered_crypt:
@@ -449,7 +450,7 @@ func _ready() -> void:
 		_update_camera_limits()
 		player.snap_render_after_teleport()
 	ui.set_dew(player.dew_charges, player.MAX_DEW)
-	if OS.is_debug_build():
+	if OS.is_debug_build() and not start_in_crypt and not inventory.has_collected(OPENING_STARTED):
 		call_deferred("_deliver_relic_samples_v282")
 
 
@@ -532,6 +533,7 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	ui.painted_hud.call("set_rose_hook_available", rose_hook_available())
 	if room == "westwood_road":
 		westwood_visits += 1
 		var alternate: Node = room_view.get_node_or_null("Gameplay/AlternateApproach")
@@ -959,7 +961,7 @@ func _process(_delta: float) -> void:
 # Contextual hint only when aiming at a live rose-seal switch; never add
 # permanent HUD clutter during exploration or combat.
 func _rose_switch_hint() -> String:
-	if player == null or player.rose_hook == null or ui.is_menu_open():
+	if player == null or player.rose_hook == null or ui.is_menu_open() or not rose_hook_available():
 		return ""
 	if player.rose_hook.is_tree_latched():
 		return "Q  FELL TREE · F  RELEASE HOOK"
@@ -973,6 +975,10 @@ func _rose_switch_hint() -> String:
 		var target: Node2D = node as Node2D
 		var delta_to: Vector2 = target.global_position - origin
 		if delta_to.length() < player.rose_hook._effective_range() and delta_to.length() > 45.0 and delta_to.normalized().dot(pointer.normalized()) > 0.94:
+			if room == OPENING_CRYPT:
+				var hit: Dictionary = player.rose_hook._raycast(origin, target.global_position)
+				if hit.get("collider") != target or inventory.has_collected(OPENING_GATE):
+					continue
 			return str(node.call("hook_prompt")) if node.has_method("hook_prompt") else "F  RELEASE ROSE SEAL"
 	return ""
 
@@ -1020,7 +1026,7 @@ func _choose_target():
 			continue
 		# Loot cannot be retrieved through walls; catacomb gates must not
 		# allow interactions on their far side either.
-		if (room.begins_with("catacomb_") or spatial.is_in_group("world_loot")) and not _interaction_visible_v361(spatial):
+		if (room == OPENING_CRYPT or room.begins_with("catacomb_") or spatial.is_in_group("world_loot")) and not _interaction_visible_v361(spatial):
 			continue
 		# Favor the object in front when two normal interactables overlap.
 		var rank: float = distance + (16.0 if forward < 0.0 else 0.0)
@@ -1045,6 +1051,7 @@ func interact() -> void:
 		return
 	if target.is_in_group("crypt_hook_reliquary"):
 		ui.show_pickup(str(target.call("claim", inventory)), Color("ead38c"))
+		ui.painted_hud.call("set_rose_hook_available", rose_hook_available())
 		return
 	if target.is_in_group("dungeon_lever_v354"):
 		var ray := PhysicsRayQueryParameters2D.create(player.global_position,target.global_position,2,[player.get_rid()])

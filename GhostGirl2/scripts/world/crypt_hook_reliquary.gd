@@ -2,7 +2,7 @@ extends Node2D
 
 const CLAIM := "opening_crypt_rose_hook"
 const KEYS := preload("res://scripts/input/keybindings_v351.gd")
-const HOOK := preload("res://items/permanent_moonrose_hook.tres")
+const HOOK_ART := preload("res://assets/vfx/rose_hook_00.png")
 
 func _ready() -> void:
 	add_to_group("interactable")
@@ -20,5 +20,4 @@ func claim(inventory: Node) -> String:
 	return "ROSE HOOK · AIM AT THE BRASS RING AND PRESS %s" % KEYS.label("hook_object")
 
 func _draw() -> void:
-	if HOOK.icon != null:
-		draw_texture_rect(HOOK.icon, Rect2(-24, -45, 48, 48), false, Color("f5cb92"))
+	draw_texture_rect_region(HOOK_ART, Rect2(-26, -45, 52, 43), Rect2(22, 36, 122, 100), Color("f9d1ab"))

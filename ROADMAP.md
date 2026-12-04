@@ -1676,6 +1676,12 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 - Ground weapons keep transparent held art or a detached model. A rectangular inventory card is rejected on the floor, with model fallback for existing legacy blades. The separate per-weapon held-art and animation finish pass remains open.
 - Sixteen textured pines form denser stands around the Westwood Road. Trunks have localized collision off the main walking line. On alternating Westwood arrivals, three existing wraiths emerge from the flank routes instead of the center approach. Their loot seeds and rewards are preserved. Broader encounter variability remains open.
 
+### Bell Crypt first impression
+
+- A textured burial bier frames the waking position. Candles lead to the unsealed tomb, a brass chain traces the gate linkage, and cool light frames real stair treads at the exit. The guarded coffer uses authored material art. Rose Hook appears in the action strip after discovery, and the aiming hint requires a clear shot.
+- *Under the Bell* is an original 46 BPM solo piano cue with 13 note attacks and a quiet opening. A single distant bell precedes it. The scene score switches to Lanternhaven on exit and follows the existing volume controls.
+
+
 ### Forged single-sword visual pass
 
 - Vesper Arming Sword, Thornveil Sabre, Ossuary Falchion and Penitent Longsword now have separate blade widths and crossguard profiles. Ground drops, the inspection lens and held weapons use the same silhouette parameters. Existing material, seeded guard width variation, combat reach and wrist anchors are preserved. Godot geometry and animation smoke checks passed.
