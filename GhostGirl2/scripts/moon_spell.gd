@@ -167,7 +167,10 @@ func _hit_cover(hit: Dictionary) -> void:
 func _hit_enemy(victim: Node2D) -> void:
 	# The visible extra wisps never multiply the hitbox or this damage event.
 	struck_ids[victim.get_instance_id()] = true
-	victim.call("hit", damage, 1.0 if not charged else 1.25)
+	var contact_power: float = damage
+	if not returning and not secondary_projectile:
+		contact_power = preload("res://scripts/combat/human_awareness_v351.gd").opening_damage(victim, contact_power, caster)
+	victim.call("hit", contact_power, 1.0 if not charged else 1.25)
 	ELEMENTS.apply_status(victim,element_index,damage)
 	_spawn_contact_effect(victim.global_position + Vector2(0.0, -25.0))
 	if is_instance_valid(caster) and caster.has_method("on_wand_projectile_hit"):

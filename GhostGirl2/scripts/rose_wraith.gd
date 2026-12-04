@@ -1,6 +1,8 @@
 @tool
 extends CharacterBody2D
 const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
+const AWARENESS = preload("res://scripts/combat/human_awareness_v351.gd")
+const DARKNESS = preload("res://scripts/world/catacomb_darkness_v365.gd")
 ## Light introductory enemy: chasing rose-wraith, clickable target for wand spells.
 ## Temporary visual draft, not an aggressive survival mechanic.
 @export var max_health: float = 35.0
@@ -22,6 +24,10 @@ var windup_left: float = 0.0
 var recovery_left: float = 0.0
 var stagger_left: float = 0.0
 var attack_heading: Vector2 = Vector2.DOWN
+var sight_heading: Vector2 = Vector2.DOWN
+var awareness_v351: float = 0.0
+var last_seen_v351: Vector2 = Vector2.ZERO
+var search_left_v351: float = 0.0
 var impact_flash: float = 0.0
 var frost_slow_left: float = 0.0
 var frost_speed_factor: float = 1.0
@@ -82,13 +88,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var towards: Vector2 = girl.global_position - global_position
 	var distance: float = towards.length()
+	var sees_alerted_player: bool = _advance_sight(girl, delta)
 	if windup_left > 0.0:
 		windup_left = maxf(0.0, windup_left - delta)
 		velocity = Vector2.ZERO
 		if windup_left <= 0.0:
 			# The strike only lands when the ghost remains in reach and within
 			# the clearly telegraphed attack direction.
-			if distance < 66.0 and distance > 1.0 and attack_heading.dot(towards.normalized()) > 0.20:
+			if distance < 66.0 and distance > 1.0 and attack_heading.dot(towards.normalized()) > 0.20 and _clear_sight(girl.global_position):
 				if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
 					return
 				if girl.has_method("register_confirmed_evade"):
@@ -103,12 +110,20 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
-	if distance < 67.0 and contact_cooldown <= 0.0:
-		attack_heading = towards.normalized() if distance > 1.0 else Vector2.DOWN
+	if sees_alerted_player and distance < 67.0 and contact_cooldown <= 0.0:
+		attack_heading = towards.normalized() if distance > 1.0 else sight_heading
+		sight_heading = attack_heading
 		windup_left = 0.52
 		velocity = Vector2.ZERO
-	elif distance < aggro_radius:
+	elif sees_alerted_player:
 		velocity = towards.normalized() * move_speed * frost_speed_factor if distance > 1.0 else Vector2.ZERO
+	elif search_left_v351 > 0.0 and awareness_v351 > 0.08:
+		var step: Vector2 = last_seen_v351 - global_position
+		if step.length() > 25.0 and _clear_sight(last_seen_v351):
+			velocity = step.normalized() * move_speed * 0.48 * frost_speed_factor
+		else:
+			velocity = Vector2.ZERO
+			sight_heading = sight_heading.rotated(delta * 1.35)
 	elif fire_alert_left > 0.0 and global_position.distance_to(fire_alert_point) < 210.0:
 		velocity = (global_position - fire_alert_point).normalized() * move_speed * 0.65 * frost_speed_factor
 	elif disturbance_left > 0.0 and global_position.distance_to(disturbance_point) > 42.0:
@@ -116,7 +131,42 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = Vector2(sin(time_counter * 0.4), cos(time_counter * 0.6)) * (move_speed * 0.15 * frost_speed_factor)
 	velocity = FIRE_STEERING.avoid_fire(self, velocity)
+	if velocity.length_squared() > 1.0:
+		sight_heading = velocity.normalized()
 	move_and_slide()
+
+func _clear_sight(point: Vector2) -> bool:
+	var ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, point, 2, [get_rid()])
+	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+
+func _advance_sight(girl: CharacterBody2D, delta: float) -> bool:
+	var offset: Vector2 = girl.global_position - global_position
+	var distance: float = offset.length()
+	var exposure: float = DARKNESS.player_exposure(self, girl)
+	var reach: float = DARKNESS.detection_reach(aggro_radius, exposure)
+	var axis: Vector2 = attack_heading if windup_left > 0.0 else sight_heading
+	var dot: float = axis.dot(offset.normalized()) if distance > 0.1 else 1.0
+	var visible_player: bool = AWARENESS.sight_sector(distance, reach, dot) > 0 and _clear_sight(girl.global_position)
+	var gain: float = AWARENESS.sight_gain(distance, reach, dot, bool(girl.get("sneaking_v351"))) * DARKNESS.sight_strength(exposure, distance) if visible_player else 0.0
+	if gain > 0.0:
+		awareness_v351 = minf(AWARENESS.THRESHOLD, awareness_v351 + gain * delta)
+		last_seen_v351 = girl.global_position
+		search_left_v351 = 6.0
+	else:
+		search_left_v351 = maxf(0.0, search_left_v351 - delta)
+		if search_left_v351 <= 0.0:
+			awareness_v351 = maxf(0.0, awareness_v351 - delta * 0.22)
+	return visible_player and awareness_v351 >= AWARENESS.THRESHOLD
+
+func hear_noise_v354(point: Vector2, _strength: float) -> void:
+	if health <= 0.0 or awareness_v351 >= AWARENESS.THRESHOLD:
+		return
+	awareness_v351 = maxf(awareness_v351, 0.38)
+	last_seen_v351 = point
+	search_left_v351 = 5.0
+
+func sneak_attack_eligible() -> bool:
+	return affliction_health() > 0.0 and AWARENESS.can_execute(awareness_v351, max_health, false, windup_left <= 0.0 and recovery_left <= 0.0 and stagger_left <= 0.0 and hook_yank_left <= 0.0)
 
 func on_environment_threat(world_point: Vector2, seconds: float) -> void:
 	if health <= 0.0 or windup_left > 0.0 or stagger_left > 0.0:
@@ -222,6 +272,11 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 	if Engine.is_editor_hint() or health <= 0.0:
 		return
 	var applied_damage: float = damage * (1.12 if recovery_left > 0.0 else 1.0)
+	# Surviving a blow is an alert, but does not reveal the attacker through walls.
+	if awareness_v351 < AWARENESS.THRESHOLD:
+		last_seen_v351 = global_position
+	awareness_v351 = AWARENESS.THRESHOLD
+	search_left_v351 = 6.0
 	health -= applied_damage
 	contact_cooldown = maxf(contact_cooldown, 0.34)
 	windup_left = 0.0
@@ -242,6 +297,10 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 
 func _draw() -> void:
 	LIGHT_BLIND.draw_marker(self,Vector2(0,-57),light_blind_clock)
+	if health > 0.0 and awareness_v351 > 0.08:
+		var alert_ink: Color = Color("df6359") if awareness_v351 >= AWARENESS.THRESHOLD else Color("e2be59")
+		draw_line(Vector2(0,-76),Vector2(0,-67),alert_ink,2.0,true)
+		draw_circle(Vector2(0,-63),1.6,alert_ink)
 	var beat: float = sin(time_counter * 2.7)
 	var body: Color = Color(0.92, 0.51, 0.59, 0.78) if impact_flash > 0.0 else Color(0.61, 0.50, 0.76, 0.66)
 	if frost_slow_left>0.0 and impact_flash<=0.0:
@@ -260,8 +319,9 @@ func _draw() -> void:
 	draw_circle(Vector2(0, -19), 24.0 + beat * 2.0, Color(0.76, 0.47, 0.83, 0.07))
 	draw_colored_polygon(PackedVector2Array([Vector2(-20,-17), Vector2(-24,16), Vector2(-12,8), Vector2(-2,18), Vector2(12,7), Vector2(23,16), Vector2(18,-17)]), body)
 	draw_circle(Vector2(0,-25),22.0,Color(0.66,0.87,1.0,0.85) if frost_slow_left>0.0 else Color(0.64,0.59,0.75,0.85))
-	draw_circle(Vector2(-8,-27),4.8, Color("181022"))
-	draw_circle(Vector2(8,-27),4.8, Color("181022"))
+	var gaze: Vector2 = (attack_heading if windup_left > 0.0 else sight_heading) * 3.0
+	draw_circle(Vector2(-8,-27)+gaze,4.8, Color("181022"))
+	draw_circle(Vector2(8,-27)+gaze,4.8, Color("181022"))
 	draw_circle(Vector2(0,-4),5.0,Color(0.75,0.35,0.57,0.6))
 	draw_set_transform(Vector2.ZERO)
 	for i in range(5):

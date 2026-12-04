@@ -148,7 +148,10 @@ func _physics_process(delta: float) -> void:
 			hit_ids[target_id] = true
 			ignited_v272=_fire_at_v272(start,point)
 			var material: String = ARROW_AUDIO.material_for(target, "flesh")
-			target.call("hit", ARCHERY_ENV.impact_power(damage,ignited_v272), UNIQUE_ELEMENTS.stagger_power(contact_stagger_v276(),fixed_element))
+			var contact_power: float = ARCHERY_ENV.impact_power(damage, ignited_v272)
+			if physical_archery and not returning and not secondary_projectile:
+				contact_power = preload("res://scripts/combat/human_awareness_v351.gd").opening_damage(target, contact_power, caster)
+			target.call("hit", contact_power, UNIQUE_ELEMENTS.stagger_power(contact_stagger_v276(),fixed_element))
 			confirmed_contact_v276(target,point)
 			if fixed_element==3 and is_instance_valid(target) and not target.is_queued_for_deletion() and target.has_method("apply_light_blindness"):
 				target.call("apply_light_blindness")

@@ -1,10 +1,14 @@
 extends SceneTree
 const DARK=preload("res://scripts/world/catacomb_darkness_v365.gd")
+const AWARENESS=preload("res://scripts/combat/human_awareness_v351.gd")
+const HUNTER=preload("res://scripts/gothic_hunter.gd")
+const WRAITH=preload("res://scripts/rose_wraith.gd")
 
 func _initialize() -> void:
 	call_deferred("_verify")
 
 func _verify() -> void:
+	_verify_directional_openings()
 	assert(is_equal_approx(DARK.exposure_from_distance(0.0,180.0),1.0))
 	assert(is_zero_approx(DARK.exposure_from_distance(180.0,180.0)))
 	assert(DARK.exposure_from_distance(60.0,180.0)>DARK.exposure_from_distance(150.0,180.0))
@@ -61,3 +65,48 @@ func _verify_gallery_map() -> void:
 	actor.free()
 	entry.free()
 	cistern.free()
+
+
+func _verify_directional_openings() -> void:
+	assert(AWARENESS.sight_sector(20.0, 300.0, -1.0) == 0)
+	assert(AWARENESS.sight_sector(20.0, 300.0, 0.0) == 0)
+	assert(AWARENESS.sight_sector(80.0, 300.0, 0.5) == 1)
+	assert(AWARENESS.sight_sector(200.0, 300.0, 0.5) == 0)
+	assert(AWARENESS.sight_sector(200.0, 300.0, 0.95) == 2)
+	assert(AWARENESS.sight_sector(301.0, 300.0, 1.0) == 0)
+	assert(is_zero_approx(AWARENESS.sight_gain(1.0, 300.0, -1.0, false)))
+	assert(AWARENESS.sight_gain(80.0, 300.0, 1.0, false) > AWARENESS.sight_gain(80.0, 300.0, 0.5, false))
+	assert(AWARENESS.sight_gain(80.0, 300.0, 1.0, true) < AWARENESS.sight_gain(80.0, 300.0, 1.0, false))
+	var actor: Node2D = Node2D.new()
+	root.add_child(actor)
+	actor.add_to_group("ghost_girl_player")
+	var hunter = HUNTER.new()
+	assert(hunter.sneak_attack_eligible())
+	assert(is_equal_approx(AWARENESS.opening_damage(hunter, 8.0, actor), hunter.hp))
+	hunter.awareness_v351 = 1.0
+	assert(is_equal_approx(AWARENESS.opening_damage(hunter, 8.0, actor), 8.0))
+	hunter.awareness_v351 = 0.0
+	hunter.is_elite = true
+	assert(not hunter.sneak_attack_eligible())
+	hunter.is_elite = false
+	hunter.warden_role_v352 = 1
+	assert(not hunter.sneak_attack_eligible())
+	hunter.warden_role_v352 = 0
+	hunter.maximum_health = AWARENESS.STRONG_HEALTH
+	assert(not hunter.sneak_attack_eligible())
+	hunter.maximum_health = 56.0
+	hunter.state = HUNTER.WARN
+	assert(not hunter.sneak_attack_eligible())
+	hunter.state = HUNTER.REST
+	assert(is_equal_approx(AWARENESS.opening_damage(hunter, 8.0, null), 8.0))
+	hunter.free()
+	var wraith = WRAITH.new()
+	assert(wraith.sneak_attack_eligible())
+	assert(is_equal_approx(AWARENESS.opening_damage(wraith, 8.0, actor), wraith.health))
+	wraith.awareness_v351 = 1.0
+	assert(not wraith.sneak_attack_eligible())
+	wraith.awareness_v351 = 0.0
+	wraith.windup_left = 0.2
+	assert(not wraith.sneak_attack_eligible())
+	wraith.free()
+	actor.free()

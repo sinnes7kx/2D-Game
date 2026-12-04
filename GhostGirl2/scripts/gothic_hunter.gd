@@ -275,16 +275,16 @@ func _advance_hunter(delta: float) -> void:
 	var offset: Vector2 = girl.global_position - global_position
 	var distance: float = offset.length()
 	warden_defense_cooldown_v352 = maxf(0.0, warden_defense_cooldown_v352 - delta)
-	if warden_role_v352 > 0 and _advance_warden_v352(girl, delta):
-		return
-	if _human_awareness_enabled_v351() and _advance_awareness_v351(girl, delta):
+	if _advance_awareness_v351(girl, delta):
 		_reset_footwork()
+		return
+	if warden_role_v352 > 0 and _advance_warden_v352(girl, delta):
 		return
 	if state in [REST, PURSUE] and distance > 1.0:
 		last_target = offset.normalized()
 	match state:
 		REST:
-			if distance < notice_range and _can_see_player(girl) and (not _human_awareness_enabled_v351() or awareness_v351 >= 1.0):
+			if awareness_v351 >= AWARENESS_V351.THRESHOLD and distance < notice_range and _can_see_player(girl):
 				state = PURSUE
 			elif fire_alert_left > 0.0 and global_position.distance_to(fire_alert_point) < 210.0:
 				velocity = (global_position - fire_alert_point).normalized() * move_speed * 0.70
@@ -980,7 +980,7 @@ func _begin_enemy_death() -> void:
 		root.add_child(death_flash)
 		death_flash.global_position = global_position
 	var animated_corpse := false
-	if (_human_awareness_enabled_v351() or catacomb_look != "none") and root != null and root.has_method("track_room_effect"):
+	if (_human_corpse_enabled_v351() or catacomb_look != "none") and root != null and root.has_method("track_room_effect"):
 		var corpse: CharacterBody2D = preload("res://scripts/world/human_corpse_v351.gd").new()
 		if warden_role_v352 > 0:
 			corpse.corpse_art = WARDEN_ART_V352.crop(last_target,warden_role_v352)
@@ -1328,7 +1328,16 @@ func _draw_catacomb_enemy() -> bool:
 	return true
 
 func _human_awareness_enabled_v351() -> bool:
+	# All hunters use directional acquisition, not the former radial fallback.
+	return true
+
+func _human_corpse_enabled_v351() -> bool:
+	# Keep existing corpse/art eligibility independent from visual awareness.
 	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper","confessor","shroud_weaver","wax_bailiff","kneeling_reliquary"])
+
+func sneak_attack_eligible() -> bool:
+	var protected_enemy: bool = is_elite or warden_role_v352 > 0 or last_warden_v360 or thorn_sentinel or foundry_guardian_v340 or kingdom_guardian_v350 > 0 or archetype in ["graveguard", "grave_executioner", "wax_bailiff", "kneeling_reliquary"]
+	return affliction_health() > 0.0 and not hanging_v353 and AWARENESS_V351.can_execute(awareness_v351, maximum_health, protected_enemy, state == REST)
 
 func _visible_point_v351(point: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(global_position, point, 2, [get_rid()])
@@ -1347,9 +1356,12 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	var distance: float = offset.length()
 	var exposure: float=DARKNESS_V366.player_exposure(self,girl)
 	var sight_reach: float=DARKNESS_V366.detection_reach(notice_range,exposure)
-	var visible_player: bool=distance<sight_reach and _can_see_player(girl)
+	# Use the actual displayed body facing, including patrol movement and
+	# committed attack poses, rather than a stale or player-facing vector.
+	awareness_facing_v351 = _body_facing().normalized()
 	var dot: float = awareness_facing_v351.dot(offset.normalized()) if distance > 0.1 else 1.0
-	var gain: float=AWARENESS_V351.sight_gain(distance,sight_reach,dot,bool(girl.get("sneaking_v351")))*DARKNESS_V366.sight_strength(exposure,distance) if visible_player else 0.0
+	var visible_player: bool = AWARENESS_V351.sight_sector(distance, sight_reach, dot) > 0 and _can_see_player(girl)
+	var gain: float = AWARENESS_V351.sight_gain(distance, sight_reach, dot, bool(girl.get("sneaking_v351"))) * DARKNESS_V366.sight_strength(exposure, distance) if visible_player else 0.0
 	if awareness_v351 >= 1.0 and visible_player:
 		last_seen_v351 = girl.global_position
 		search_left_v351 = 6.0
@@ -1365,7 +1377,8 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	if scan_left_v351 <= 0.0:
 		scan_left_v351 = 0.28
 		if awareness_v351 < 1.0 and gain <= 0.0:
-			var noise_range: float = 45.0 if bool(girl.get("sneaking_v351")) else 125.0
+			# Quiet crouch movement never gives a rear proximity alert.
+			var noise_range: float = 0.0 if bool(girl.get("sneaking_v351")) else 125.0
 			if trail_id_v353 < 0 and girl.velocity.length() > 15.0 and distance < noise_range and _visible_point_v351(girl.global_position):
 				receive_suspicion_v351(girl.global_position)
 			if investigate_pause_v354 <= 0.0 and (trail_id_v353 < 0 or global_position.distance_to(last_seen_v351) <= 42.0 or search_left_v351 <= 0.0):
@@ -1374,7 +1387,7 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 				if not is_instance_valid(body) or body.is_queued_for_deletion() or global_position.distance_to(body.global_position) > notice_range * 0.65 or body.discovered_by.has(get_instance_id()):
 					continue
 				var heading: Vector2 = (body.global_position - global_position).normalized()
-				if awareness_facing_v351.dot(heading) < 0.30 or not _visible_point_v351(body.global_position):
+				if AWARENESS_V351.sight_sector(global_position.distance_to(body.global_position), notice_range * 0.65, awareness_facing_v351.dot(heading)) == 0 or not _visible_point_v351(body.global_position):
 					continue
 				body.discovered_by[get_instance_id()] = true
 				trail_id_v353 = -1
@@ -1541,7 +1554,7 @@ func _inspect_blood_v353() -> void:
 		var continuation: bool = same_trail and int(stain.get("sequence")) == trail_index_v353 + 1
 		if trail_id_v353 >= 0 and search_left_v351 > 0.0 and not continuation:
 			continue
-		if not continuation and awareness_facing_v351.dot(offset.normalized()) < 0.30:
+		if not continuation and AWARENESS_V351.sight_sector(offset.length(), 170.0, awareness_facing_v351.dot(offset.normalized())) == 0:
 			continue
 		var score: float = offset.length() if not continuation else -1000.0 + float(int(stain.get("sequence")) - trail_index_v353)*10.0+offset.length()*0.01
 		if score < best:
