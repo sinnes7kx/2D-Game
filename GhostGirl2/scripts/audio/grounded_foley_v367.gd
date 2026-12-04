@@ -11,12 +11,10 @@ const CROSSBOW_FIRE: AudioStreamWAV=preload("res://assets/audio/combat/crossbow_
 const CROSSBOW_RELOAD: AudioStreamWAV=preload("res://assets/audio/combat/crossbow_reload.wav")
 const LENGTHS: Dictionary={
 	"hook_cast":0.24,"hook_latch":0.25,"hook_reel":0.56,"hook_return":0.20,
-	"bow_nock":0.095,"bow_draw":0.46,"bow_release":0.19,"bow_release_heavy":0.27,
 	"crossbow_fire":0.19,"crossbow_reload":0.38,
 	"dagger_charge":0.34,"throw_charge":0.62,"throw_ready":0.22,
-	"spell":0.29,"spell_heavy":0.48,"spell_release":0.25,"spell_release_heavy":0.38,"spell_hit":0.22,
-	"dodge":0.33,"evade":0.20,"perfect_dodge":0.56,"parry":0.23,"perfect_parry":0.48,
-	"armor_light_hit":0.23,"armor_heavy_hit":0.32,"arrow_metal":0.23
+	"parry":0.23,"perfect_parry":0.48,
+	"armor_light_hit":0.23,"armor_heavy_hit":0.32
 }
 
 static func handles(kind: String) -> bool:
