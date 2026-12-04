@@ -1,5 +1,5 @@
 extends RefCounted
-## v2.23: conservative procedural walking in-betweens.
+## Cardinal walk in-betweens for the original Ghost Girl artwork.
 ## Only the four ordinary walk clips are expanded; weapon/attack frame
 ## indexes and every original source image stay unchanged.
 const STEADY = preload("res://scripts/steady_weapon_idles_v195.gd")
@@ -7,6 +7,14 @@ const GUARD = preload("res://scripts/frame_guard_v186.gd")
 const META: String = "v223_walk_subframes"
 const SUBSTEPS: int = 3
 const KEYFRAMES: int = 8
+const DENSE_STEPS := 4
+const DENSE_META := "v223_dense_walk"
+const DENSE_ART := {
+	"front": preload("res://assets/ghost/walk_detail/front.png"),
+	"right": preload("res://assets/ghost/walk_detail/right.png"),
+	"back": preload("res://assets/ghost/walk_detail/back.png"),
+	"left": preload("res://assets/ghost/walk_detail/left.png"),
+}
 static var _cache: Dictionary = {}
 
 static func source_pose_index(frames: SpriteFrames, name: String, frame: int) -> int:
@@ -21,15 +29,16 @@ static func source_pose_index(frames: SpriteFrames, name: String, frame: int) ->
 	var expanded: Dictionary = frames.get_meta(META, {})
 	if not expanded.has(name):
 		return frame
-	# Intermediate 1 keeps the current contour; intermediate 2 uses the
-	# next contour. Eye/accessory guides follow that same nearest keyframe.
-	return posmod(floori(float(frame + 1) / SUBSTEPS), int(expanded[name]))
+	# Eye and accessory guides use the same nearest key as each intermediate.
+	var steps := DENSE_STEPS if bool(frames.get_meta(DENSE_META, {}).get(name, false)) else SUBSTEPS
+	return posmod(floori(float(frame + (steps >> 1)) / steps), int(expanded[name]))
 
 static func install(body: AnimatedSprite2D) -> void:
 	if body == null or body.sprite_frames == null:
 		return
 	var frames: SpriteFrames = body.sprite_frames
 	var expanded: Dictionary = frames.get_meta(META, {})
+	var dense: Dictionary = frames.get_meta(DENSE_META, {})
 	for face in ["front", "back", "left", "right"]:
 		var name: String = "walk_" + face
 		if expanded.has(name) or not frames.has_animation(name) or not frames.get_animation_loop(name):
@@ -41,19 +50,45 @@ static func install(body: AnimatedSprite2D) -> void:
 		for i in range(KEYFRAMES):
 			keys.append(frames.get_frame_texture(name, i))
 			weights.append(frames.get_frame_duration(name, i))
-		var generated: Array[Texture2D] = _intermediates(keys)
-		if generated.size() != KEYFRAMES * SUBSTEPS:
+		var generated := _dense_walk(keys, face)
+		var steps := DENSE_STEPS
+		if generated.is_empty():
+			generated = _intermediates(keys)
+			steps = SUBSTEPS
+		if generated.size() != KEYFRAMES * steps:
 			continue # A bad or missing image leaves the entire original clip intact.
 		var speed: float = frames.get_animation_speed(name)
 		frames.remove_animation(name)
 		frames.add_animation(name)
 		frames.set_animation_loop(name, true)
-		frames.set_animation_speed(name, speed * SUBSTEPS)
+		frames.set_animation_speed(name, speed * steps)
 		for i in range(KEYFRAMES):
-			for j in range(SUBSTEPS):
-				frames.add_frame(name, generated[i * SUBSTEPS + j], weights[i])
+			for j in range(steps):
+				frames.add_frame(name, generated[i * steps + j], weights[i])
 		expanded[name] = KEYFRAMES
+		dense[name] = steps == DENSE_STEPS
 	frames.set_meta(META, expanded)
+	frames.set_meta(DENSE_META, dense)
+
+static func _dense_walk(keys: Array[Texture2D], face: String) -> Array[Texture2D]:
+	var size := Vector2i(keys[0].get_size()) if keys[0] != null else Vector2i.ZERO
+	for i in range(KEYFRAMES):
+		var expected := "res://assets/ghost/weapon_body_v110/walk_%s_%02d.png" % [face, i]
+		if keys[i] == null or keys[i].resource_path != expected:
+			return []
+	var atlas: Texture2D = DENSE_ART[face]
+	if atlas == null or Vector2i(atlas.get_size()) != size * Vector2i(KEYFRAMES, DENSE_STEPS - 1):
+		return []
+	var result: Array[Texture2D] = []
+	for column in range(KEYFRAMES):
+		result.append(keys[column])
+		for row in range(DENSE_STEPS - 1):
+			var cell := AtlasTexture.new()
+			cell.atlas = atlas
+			cell.region = Rect2(Vector2i(column, row) * size, size)
+			cell.filter_clip = true
+			result.append(cell)
+	return result
 
 static func _intermediates(keys: Array[Texture2D]) -> Array[Texture2D]:
 	var result: Array[Texture2D] = []

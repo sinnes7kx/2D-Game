@@ -13,7 +13,7 @@ const COMBAT_RESPONSE_V157: Script = preload("res://scripts/combat_response_v157
 const GRAVEGUARD_ART: Texture2D = preload("res://assets/enemies/graveguard/graveguard.svg")
 const BLADE_HUNTER_FRAMES: SpriteFrames = preload("res://assets/enemies/blade_hunter/animations.tres")
 const OCCULTIST_FRAMES: SpriteFrames = preload("res://assets/enemies/occultist/animations.tres")
-@export_enum("mourner", "warder", "bell_keeper", "blade_hunter", "occultist", "graveguard", "confessor") var archetype: String = "mourner"
+@export_enum("mourner", "warder", "bell_keeper", "blade_hunter", "occultist", "graveguard", "confessor", "shroud_weaver", "wax_bailiff") var archetype: String = "mourner"
 @export var maximum_health: float = 56.0
 @export var move_speed: float = 95.0
 @export var notice_range: float = 510.0
@@ -59,11 +59,19 @@ const WORLD_HUNTER_ACTIONS := {
 	"cinder": preload("res://assets/enemies/world_hunters/cinder_actions.png"),
 }
 const CONFESSOR_FALL := preload("res://assets/enemies/world_hunters/confessor_fall.png")
+const WEAVER_REACH := 195.0
+const WEAVER_HALF_WIDTH := 15.0
+const BAILIFF_REACH := 116.0
+const BAILIFF_HALF_ANGLE := 1.18
+const BAILIFF_RECOVERY := 1.86
+const WEAVER_RECOVERY := 1.15
 const WORLD_HUNTER_ART := {
 	"mourner": preload("res://assets/enemies/world_hunters/mourner.png"),
 	"warder": preload("res://assets/enemies/world_hunters/warder.png"),
 	"bell_keeper": preload("res://assets/enemies/world_hunters/bell_keeper.png"),
 	"confessor": preload("res://assets/enemies/world_hunters/confessor.png"),
+	"shroud_weaver": preload("res://assets/enemies/world_hunters/shroud_weaver.png"),
+	"wax_bailiff": preload("res://assets/enemies/world_hunters/wax_bailiff.png"),
 }
 var world_hunter_flip: bool = false
 const DUNGEON_ART := preload("res://scripts/combat/catacomb_enemy_art.gd")
@@ -162,8 +170,8 @@ func _ready() -> void:
 			collision_mask = 0
 			$SpellHurtbox.set_deferred("monitorable", false)
 			$SpellHurtbox.set_deferred("collision_layer", 0)
-		if archetype=="graveguard":
-			set_meta("arrow_impact_material","metal")
+		if warden_role_v352 > 0 or archetype in ["graveguard", "wax_bailiff"]:
+			set_meta("arrow_impact_material", "metal")
 
 func can_leave_footprints() -> bool:
 	return state in [REST, PURSUE] and hook_yank_left <= 0.0 and velocity.length_squared() > 400.0
@@ -311,7 +319,12 @@ func _physics_process(delta: float) -> void:
 						state = LUNGE
 						remaining = BELL_LUNGE_DURATION if archetype == "bell_keeper" else BLADE_LUNGE_DURATION
 					"confessor":
-						_release_confessor(girl, offset)
+						_release_illustrated_strike(girl, confessor_contact(offset, last_target), CONFESSOR_RECOVERY, "blunt_swing")
+					"shroud_weaver":
+						_release_illustrated_strike(girl, lane_contact(offset, last_target, WEAVER_REACH, WEAVER_HALF_WIDTH), WEAVER_RECOVERY, "rapier_thrust")
+					"wax_bailiff":
+						var in_sweep := offset.length_squared() <= BAILIFF_REACH * BAILIFF_REACH and (offset.is_zero_approx() or last_target.dot(offset.normalized()) >= cos(BAILIFF_HALF_ANGLE))
+						_release_illustrated_strike(girl, in_sweep, BAILIFF_RECOVERY, "blunt_heavy_swing")
 					"graveguard":
 						# Sentinel alternates a locked cleave with a jumpable root pulse.
 						var pulse_attack: bool=thorn_sentinel and thorn_pulse
@@ -492,14 +505,16 @@ func _start_warning(offset: Vector2, windup: float) -> void:
 
 
 static func confessor_contact(offset: Vector2, axis: Vector2) -> bool:
+	return lane_contact(offset, axis, CONFESSOR_REACH, CONFESSOR_HALF_WIDTH)
+
+static func lane_contact(offset: Vector2, axis: Vector2, reach: float, half_width: float) -> bool:
 	if axis.is_zero_approx():
 		return false
 	var heading := axis.normalized()
 	var along := offset.dot(heading)
-	return along >= 0.0 and along <= CONFESSOR_REACH and absf(heading.cross(offset)) <= CONFESSOR_HALF_WIDTH
+	return along >= 0.0 and along <= reach and absf(heading.cross(offset)) <= half_width
 
-func _release_confessor(girl: CharacterBody2D, offset: Vector2) -> void:
-	var in_reach := confessor_contact(offset, last_target)
+func _release_illustrated_strike(girl: CharacterBody2D, in_reach: bool, recovery: float, sound: String) -> void:
 	if not strike_done and in_reach and _can_see_player(girl) and _visible_point_v351(girl.global_position):
 		if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact", self)):
 			return
@@ -508,10 +523,10 @@ func _release_confessor(girl: CharacterBody2D, offset: Vector2) -> void:
 		girl.call("receive_damage", strike_damage, global_position)
 	strike_done = true
 	state = RECOVER
-	remaining = CONFESSOR_RECOVERY
+	remaining = recovery
 	opening_left = 0.95
 	attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
-	COMBAT_JUICE.play(get_tree().current_scene, global_position, "blunt_swing", -20.0)
+	COMBAT_JUICE.play(get_tree().current_scene, global_position, sound, -20.0)
 
 func _emit_attack_release_cue() -> void:
 	strike_ribbon_left = STRIKE_RIBBON_DURATION
@@ -525,6 +540,8 @@ func _emit_attack_release_cue() -> void:
 		"jailer": "blunt_heavy_swing",
 		"bellbound": "surface_metal",
 	}.get(catacomb_look, ""))
+	if archetype == "bell_keeper":
+		release_sound = "bell_chain"
 	if not release_sound.is_empty():
 		COMBAT_JUICE.play(root, global_position, release_sound, -19.0)
 	if get_tree().get_nodes_in_group("combat_feedback_v157").size() >= 18:
@@ -1061,6 +1078,10 @@ func _draw_attack_tell(progress: float) -> void:
 		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), profile["reach"], profile["half"], progress, ink)
 	elif archetype == "confessor":
 		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, CONFESSOR_REACH, CONFESSOR_HALF_WIDTH, progress, Color("cdb293", 0.69))
+	elif archetype == "shroud_weaver":
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, WEAVER_REACH, WEAVER_HALF_WIDTH, progress, Color("bfb2cf", 0.66))
+	elif archetype == "wax_bailiff":
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), BAILIFF_REACH, BAILIFF_HALF_ANGLE, progress, Color("e6ad78", 0.68))
 	elif thorn_sentinel and thorn_line:
 		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, THORN_LINE_REACH, THORN_LINE_HALF, progress, Color("c499d9", 0.62))
 	elif thorn_sentinel and thorn_pulse:
@@ -1084,8 +1105,10 @@ func _draw_attack_ribbon(progress: float) -> void:
 	var ink := Color("efb992") if archetype in ["bell_keeper", "warder"] else Color("ebc6b2")
 	if locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.PULSE or (thorn_sentinel and thorn_pulse):
 		ATTACK_RIBBON.wave(self, Vector2.ZERO, lerpf(28.0, 130.0, progress), 12.0, Color(ink, (1.0 - progress) * 0.55))
-	elif archetype == "confessor":
-		ATTACK_RIBBON.strike(self, at, angle, 106.0, 0.30, progress, Color("cdb293"))
+	elif archetype in ["confessor", "shroud_weaver"]:
+		ATTACK_RIBBON.strike(self, at, angle, 116.0, 0.30, progress, Color("cdb293"))
+	elif archetype == "wax_bailiff":
+		ATTACK_RIBBON.strike(self, at, angle, 99.0, BAILIFF_HALF_ANGLE, progress, Color("efb992"))
 	elif locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.THRUST or (thorn_sentinel and thorn_line):
 		ATTACK_RIBBON.strike(self, at, angle, 106.0, 0.23, progress, ink)
 	else:
@@ -1102,7 +1125,7 @@ func _world_hunter_atlas() -> Texture2D:
 	return WORLD_HUNTER_ART[archetype]
 
 func _draw_world_hunter(atlas: Texture2D) -> void:
-	var pose := _world_hunter_frame()
+	var pose := _world_hunter_frame(roundi(atlas.get_width() / 256.0))
 	var action_frame := _world_hunter_action_frame()
 	var action_atlas: Texture2D = WORLD_HUNTER_ACTIONS.get(archetype if archetype == "confessor" else bell_keeper_look)
 	if action_atlas != null and action_frame.x >= 0:
@@ -1136,25 +1159,26 @@ func _world_hunter_action_frame() -> Vector2i:
 		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 3)
 	return Vector2i(-1, -1)
 
-func _world_hunter_frame() -> Vector2i:
+func _world_hunter_frame(columns: int = 8) -> Vector2i:
+	var split := columns >> 1
 	if state == WARN or state == FEINT:
 		var progress := 1.0 - remaining / maxf(active_warning_duration, 0.01)
-		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 2)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, columns - 1), 2)
 	if state == LUNGE:
 		var progress := 1.0 - remaining / BELL_LUNGE_DURATION
-		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 3), 3)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, split - 1), 3)
 	if attack_visual_hold > 0.0 and state == RECOVER:
 		var progress := 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
-		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 3), 3)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, split - 1), 3)
 	if state == RECOVER:
-		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30, "confessor": CONFESSOR_RECOVERY}[archetype]
-		return Vector2i(WARDEN_ART_V352.phase_frame(1.0 - remaining / recovery, 4, 7), 3)
+		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30, "confessor": CONFESSOR_RECOVERY, "shroud_weaver": WEAVER_RECOVERY, "wax_bailiff": BAILIFF_RECOVERY}[archetype]
+		return Vector2i(WARDEN_ART_V352.phase_frame(1.0 - remaining / recovery, split, columns - 1), 3)
 	if state == STAGGER:
-		return Vector2i(3, 3)
+		return Vector2i(split - 1, 3)
 	if velocity.length_squared() > 260.0:
-		var cadence: float = {"mourner": 11.0, "warder": 9.0, "bell_keeper": 12.0, "confessor": 8.0}[archetype]
-		return Vector2i(posmod(floori(scene_time * cadence), 8), 1)
-	return Vector2i(posmod(floori(scene_time * 7.0), 8), 0)
+		var cadence: float = {"mourner": 11.0, "warder": 9.0, "bell_keeper": 12.0, "confessor": 8.0, "shroud_weaver": 10.0, "wax_bailiff": 8.0}[archetype]
+		return Vector2i(posmod(floori(scene_time * cadence * columns / 8.0), columns), 1)
+	return Vector2i(posmod(floori(scene_time * 7.0 * columns / 8.0), columns), 0)
 
 func _legacy_body_pose() -> Vector3:
 	var pace := clampf(velocity.length() / 120.0, 0.0, 1.0)
@@ -1195,7 +1219,7 @@ func _draw_catacomb_enemy() -> bool:
 	return true
 
 func _human_awareness_enabled_v351() -> bool:
-	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper","confessor"])
+	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper","confessor","shroud_weaver","wax_bailiff"])
 
 func _visible_point_v351(point: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(global_position, point, 2, [get_rid()])
