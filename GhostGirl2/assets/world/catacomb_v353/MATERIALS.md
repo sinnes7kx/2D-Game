@@ -4,3 +4,5 @@ The stair tread texture uses the Cobblestone Floor 05 diffuse photograph from Po
 
 - [Cobblestone Floor 05](https://polyhaven.com/a/cobblestone_floor_05)
 - [Poly Haven license](https://polyhaven.com/license)
+
+The Bell Crypt backdrop also uses Cobblestone Floor 05. Its stonework, collision layout and lighting are assembled for this room.

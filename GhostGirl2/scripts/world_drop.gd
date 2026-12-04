@@ -49,6 +49,11 @@ func _ready() -> void:
 			var picked_quality: String = "" if guaranteed_quality == "random" else guaranteed_quality
 			sample = GhostItemGenerator.create(item_data, loot_seed, picked_quality)
 		if sample != null:
+			if floor_icon == null and sample.get_slot() == "wand":
+				var wand := preload("res://scripts/wand_anchors_v216.gd").preview_texture(sample.visual_seed())
+				if wand != null and weapon_silhouette(wand.get_image()):
+					floor_icon = wand
+					floor_angle = deg_to_rad(12.0)
 			floor_quality_v358=sample.quality
 			_prepare_weapon_profile_v358(sample)
 			_prepare_ground_model_v359(sample)
@@ -128,6 +133,9 @@ func _prepare_floor_art() -> void:
 		var pixels: Image = floor_icon.get_image()
 		if pixels!=null and pixels.is_compressed() and pixels.decompress()!=OK:
 			pixels=null
+		if data != null and data.equip_slot in ["sword", "wand"] and not weapon_silhouette(pixels):
+			floor_icon = null
+			pixels = null
 		if pixels != null and not pixels.is_empty():
 			var bounds: Rect2i = pixels.get_used_rect()
 			if bounds.has_area() and bounds.size != pixels.get_size():
@@ -140,6 +148,25 @@ func _prepare_floor_art() -> void:
 	floor_angle = deg_to_rad(float(posmod(loot_seed, 23) - 11))
 	if data != null and data.equip_slot in ["sword", "wand"]:
 		floor_angle += deg_to_rad(12.0 if floor_held_v358 else -38.0)
+
+# Weapon cards are valid inventory art but cover the floor when dropped.
+# Sample opacity across the outer image as well as the actual used bounds.
+static func weapon_silhouette(pixels: Image) -> bool:
+	if pixels == null or pixels.is_empty() or pixels.detect_alpha() == Image.ALPHA_NONE:
+		return false
+	var bounds := pixels.get_used_rect()
+	if not bounds.has_area():
+		return false
+	if maxf(bounds.size.x, bounds.size.y) > 2.4 * minf(bounds.size.x, bounds.size.y):
+		return true
+	var opaque := 0
+	for row in range(12):
+		for column in range(12):
+			var x := bounds.position.x + int((float(column) + 0.5) * bounds.size.x / 12.0)
+			var y := bounds.position.y + int((float(row) + 0.5) * bounds.size.y / 12.0)
+			if pixels.get_pixel(x, y).a > 0.70:
+				opaque += 1
+	return opaque < 108
 
 func _process(delta: float) -> void:
 	time_counter += delta
@@ -243,7 +270,7 @@ func _prepare_weapon_profile_v358(item: GhostItemInstance) -> void:
 
 func _prepare_ground_model_v359(item: GhostItemInstance) -> void:
 	var model: Node2D=GROUND_MODEL_V359.new()
-	if not model.configure(item):
+	if not model.configure(item, floor_icon == null):
 		model.free()
 		return
 	ground_model_v359=model

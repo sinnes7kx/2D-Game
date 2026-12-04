@@ -1434,6 +1434,9 @@ func _backup_migration_source() -> bool:
 	migration_backup_tag=".pre-grid6"
 	return true
 
+func has_saved_inventory() -> bool:
+	return FileAccess.file_exists(SAVE_FILE) or FileAccess.file_exists(LEGACY_SAVE_FILE) or FileAccess.file_exists(LEGACY_GROUND_FILE)
+
 func load_game() -> void:
 	var source: String = SAVE_FILE if FileAccess.file_exists(SAVE_FILE) else LEGACY_SAVE_FILE
 	if not FileAccess.file_exists(source):
