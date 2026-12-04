@@ -39,6 +39,7 @@ var cooldown: float = 0.0
 var safe_cast_origin: Vector2 = Vector2.ZERO
 var normal_player_collision_mask: int = 6
 var yanked_enemy: bool = false
+const CONTACT_FX := preload("res://scripts/impact_spawner_v149.gd")
 const JUICE_V367=preload("res://scripts/combat_juice_v194.gd")
 var reel_voice_v367: AudioStreamPlayer2D
 var return_voice_started: bool=false
@@ -212,7 +213,15 @@ func _physics_process(delta: float) -> void:
 			phase = PHASE_PULL
 			clock = 0.0
 			hook_tip.play("latch")
-			JUICE_V367.play(get_tree().current_scene,end_point,"hook_latch",-17.0)
+			var world := get_tree().current_scene
+			JUICE_V367.play(world, end_point, "hook_latch", -15.0)
+			var solid := mode == MODE_SWITCH or mode == MODE_ANCHOR
+			if solid:
+				JUICE_V367.play(world, end_point, "hook_seat", -16.0)
+				var surface := "metal" if mode == MODE_SWITCH else "stone"
+				CONTACT_FX.burst(world, end_point, surface, 0.68, start_point.direction_to(end_point), 367)
+			if girl.has_method("on_world_impact"):
+				girl.call("on_world_impact", end_point, 3.2 if solid else 1.8)
 			impact_petals.global_position = end_point
 			impact_petals.restart()
 			impact_petals.emitting = true

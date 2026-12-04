@@ -7,7 +7,7 @@ import wave
 
 RATE = 24000
 OUTPUT = Path("assets/audio/elemental")
-LENGTHS = {"fire": 0.29, "cold": 0.35, "light": 0.28, "shock": 0.25, "earth_step": 0.16, "water_step": 0.24}
+LENGTHS = {"fire": 0.29, "cold": 0.35, "light": 0.28, "shock": 0.25, "earth_step": 0.16, "water_step": 0.24, "heavy_step": 0.35, "overhead_step": 0.39, "hook_seat": 0.32}
 
 
 def render(kind, duration):
@@ -34,6 +34,20 @@ def render(kind, duration):
             value += 0.21 * sin(tau * (133 - 230 * t) * t) * exp(-18 * t)
         elif kind == "earth_step":
             value = 0.54 * grit * exp(-41 * t) + 0.23 * sin(tau * 75 * t) * exp(-32 * t)
+        elif kind in ("heavy_step", "overhead_step"):
+            overhead = kind == "overhead_step"
+            value = (0.36 if overhead else 0.44) * sin(tau * (66 - 45 * t) * t) * exp(-13 * t)
+            value += low * (0.60 if overhead else 0.42) * exp(-19 * t)
+            if not overhead:
+                value += 0.63 * grit * exp(-52 * t)
+            if t > 0.045:
+                value += low * 0.18 * exp(-(t - 0.045) * 29)
+        elif kind == "hook_seat":
+            value = 0.41 * grit * exp(-66 * t) + 0.31 * sin(tau * 115 * t) * exp(-29 * t)
+            if t > 0.036:
+                delay = t - 0.036
+                value += 0.19 * sin(tau * 669 * delay) * exp(-31 * delay) * min(1.0, delay * 820)
+                value += 0.11 * sin(tau * 1241 * delay) * exp(-44 * delay)
         else:
             value = (0.66 * grit + 0.16 * sin(tau * (310 - 430 * t) * t)) * exp(-21 * t)
         envelope = min(t * 950, 1.0, (duration - t) * 125)

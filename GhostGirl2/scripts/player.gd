@@ -408,6 +408,9 @@ func _physics_process(delta: float) -> void:
 	sneaking_v351 = false
 	if world == null or waking_in_coffin:
 		return
+	if bool(world.get("crossing_room")):
+		velocity = Vector2.ZERO
+		return
 	var menu_open: bool=world.ui.is_menu_open()
 	var can_walk: bool=menu_open and world.ui.has_method("allows_inventory_walk") and bool(world.ui.call("allows_inventory_walk"))
 	if menu_open or world.ui.has_cursor_item() or not Input.is_action_pressed("interact") or not Input.is_action_pressed("sneak"):
@@ -1363,6 +1366,8 @@ func is_damage_invulnerable_v367() -> bool:
 	return dodge_time_left>0.0 or invulnerable_time>0.0
 
 func receive_damage(amount: float, attacker_position: Vector2 = Vector2.ZERO, element: int = -1) -> void:
+	if world != null and bool(world.get("crossing_room")):
+		return
 	if amount > 0.0 and not is_damage_invulnerable_v367():
 		cancel_cleaning_v357()
 		release_corpse_v351()

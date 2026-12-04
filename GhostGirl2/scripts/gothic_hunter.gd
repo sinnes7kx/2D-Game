@@ -195,7 +195,31 @@ var afflictions: RefCounted
 const LIGHT_BLIND=preload("res://scripts/combat/light_blindness.gd")
 var light_blind_clock: float=0.0
 
+const OVERHEAD_FOLEY := preload("res://scripts/world/overhead_footsteps.gd")
+@export var heavy_footsteps := false
+var heavy_step_distance := 0.0
+
 func _physics_process(delta: float) -> void:
+	var before := global_position
+	_advance_hunter(delta)
+	if Engine.is_editor_hint() or hp <= 0.0 or hook_yank_left > 0.0 or state not in [REST, PURSUE, CIRCLE]:
+		return
+	if not (heavy_footsteps or is_elite or warden_role_v352 > 0 or archetype in ["graveguard", "grave_executioner", "wax_bailiff", "kneeling_reliquary"]):
+		return
+	heavy_step_distance += minf(before.distance_to(global_position), 22.0)
+	if heavy_step_distance < 48.0:
+		return
+	heavy_step_distance = fmod(heavy_step_distance, 48.0)
+	var listener := get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
+	if listener == null or OVERHEAD_FOLEY.report(self, listener):
+		return
+	if listener.global_position.distance_squared_to(global_position) > 560.0 * 560.0:
+		return
+	COMBAT_JUICE.play(get_parent(), global_position, "heavy_step", -20.0)
+	if listener.has_method("on_world_impact"):
+		listener.call("on_world_impact", global_position, 2.4)
+
+func _advance_hunter(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	var root: Node = get_tree().current_scene

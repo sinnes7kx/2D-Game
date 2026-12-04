@@ -19,6 +19,9 @@ static func streams() -> Dictionary:
 		"element_cold": preload("res://assets/audio/elemental/cold.wav"),
 		"element_light": preload("res://assets/audio/elemental/light.wav"),
 		"element_shock": preload("res://assets/audio/elemental/shock.wav"),
+		"heavy_step": preload("res://assets/audio/elemental/heavy_step.wav"),
+		"overhead_step": preload("res://assets/audio/elemental/overhead_step.wav"),
+		"hook_seat": preload("res://assets/audio/elemental/hook_seat.wav"),
 		"earth_step": preload("res://assets/audio/elemental/earth_step.wav"),
 		"water_step": preload("res://assets/audio/elemental/water_step.wav"),
 	}

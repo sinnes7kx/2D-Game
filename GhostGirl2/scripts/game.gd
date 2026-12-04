@@ -405,7 +405,40 @@ var flower_progress: int = 0
 var last_shrine_room: String = "lanternhaven"
 var last_shrine_point: Vector2 = Vector2.ZERO
 
+var crossing_room := false
+var room_fade: ColorRect
+
+func _make_room_fade() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "RoomTransition"
+	layer.layer = 31
+	add_child(layer)
+	room_fade = ColorRect.new()
+	room_fade.color = Color(0.027, 0.024, 0.033, 0.0)
+	room_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(room_fade)
+	layer.hide()
+
+func _cross_room(destination: String, from_opening: bool = false) -> void:
+	if crossing_room or not ROOMS.has(destination):
+		return
+	crossing_room = true
+	var layer := room_fade.get_parent() as CanvasLayer
+	layer.show()
+	var darken := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	darken.tween_property(room_fade, "color:a", 1.0, 0.14)
+	await darken.finished
+	if _enter_room(destination) and from_opening:
+		_grant_v14_first_sword()
+	var reveal := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	reveal.tween_property(room_fade, "color:a", 0.0, 0.30)
+	await reveal.finished
+	layer.hide()
+	crossing_room = false
+
 func _ready() -> void:
+	_make_room_fade()
 	var fresh_save: bool = not inventory.has_saved_inventory()
 	var start_in_crypt: bool = not inventory.has_collected(OPENING_ESCAPED) and (fresh_save or inventory.has_collected(OPENING_STARTED))
 	var grade: CanvasLayer = preload("res://scripts/gothic_grade_v277.gd").new()
@@ -1042,6 +1075,8 @@ func _on_creative_river_notice(message: String) -> void:
 	ui.show_pickup(message, Color("dfc8b3"))
 
 func interact() -> void:
+	if crossing_room:
+		return
 	var target = _choose_target()
 	if target == null:
 		return
@@ -1264,8 +1299,7 @@ func interact() -> void:
 			if not inventory.commit_discovery(OPENING_ESCAPED):
 				ui.show_pickup("THE EXIT COULD NOT BE SAVED · TRY AGAIN")
 				return
-			if _enter_room(destination):
-				_grant_v14_first_sword()
+			_cross_room(destination, true)
 			return
 		if preload("res://scripts/portal.gd").is_catacomb_test_link_v364(room,destination) and not _portal_unlocked(destination):
 			return
@@ -1284,7 +1318,7 @@ func interact() -> void:
 		if destination == "haven_undercroft" and room == "lanternhaven_east_cellar":
 			target.set("opened", _portal_unlocked(destination))
 		if bool(target.get("opened")):
-			_enter_room(destination)
+			_cross_room(destination)
 		return
 	if puzzle_tokens.has(target.name):
 		_touch_puzzle_piece(str(target.name))
