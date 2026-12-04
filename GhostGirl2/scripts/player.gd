@@ -1,4 +1,5 @@
 extends CharacterBody2D
+const ELEMENTAL_FEEDBACK := preload("res://scripts/combat/elemental_feedback.gd")
 ## Original 2D Ghost Girl. 4 directions, editor-authored SpriteFrames.
 ## New gesture frames (hook_front / back / left / right) contain the ornate
 ## rose hook at her hand, with slight reach/lean animation during casting.
@@ -382,7 +383,7 @@ func _install_directional_frames() -> void:
 
 # Reset interpolation AFTER a teleport so rooms and shrines never streak.
 func snap_render_after_teleport() -> void:
-	ash_footfall_distance = 0.0
+	footfall_distance = 0.0
 	silk_motion.call("reset")
 	reset_physics_interpolation()
 	var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
@@ -390,15 +391,22 @@ func snap_render_after_teleport() -> void:
 		camera.reset_smoothing()
 
 var sneaking_v351: bool = false
-var ash_footfall_distance: float = 0.0
+var footfall_distance: float = 0.0
 var dragged_corpse_v351: Node2D
 var cleaning_blood_v357: Node2D
 var clean_progress_v357: float=0.0
 const CLEAN_SECONDS_V357: float=1.15
 
+var waking_in_coffin := false
+
+func crypt_footing() -> float:
+	if world == null or world.room != "opening_crypt":
+		return 1.0
+	return 0.78 if world.inventory.get_equipped("dress") == null else 1.0
+
 func _physics_process(delta: float) -> void:
 	sneaking_v351 = false
-	if world == null:
+	if world == null or waking_in_coffin:
 		return
 	var menu_open: bool=world.ui.is_menu_open()
 	var can_walk: bool=menu_open and world.ui.has_method("allows_inventory_walk") and bool(world.ui.call("allows_inventory_walk"))
@@ -749,7 +757,7 @@ func _physics_process(delta: float) -> void:
 	sneaking_v351 = not menu_open and carrying == null and Input.is_action_pressed("sneak")
 	var sprinting: bool = moving and not menu_open and not sneaking_v351 and Input.is_action_pressed("sprint") and stamina > 12.0
 	var speed_bonus: float = world.inventory.get_stat_total("move_speed_pct") if world.inventory != null else 0.0
-	var desired_speed: float = (SPRINT_SPEED if sprinting else WALK_SPEED) * (1.0 + speed_bonus / 100.0) * weapon_weight_speed(_weapon_style())
+	var desired_speed: float = (SPRINT_SPEED if sprinting else WALK_SPEED) * (1.0 + speed_bonus / 100.0) * weapon_weight_speed(_weapon_style()) * crypt_footing()
 	var travel_facing: Vector2=(direction.normalized() if moving else facing) if menu_open else _free_facing_direction(direction)
 	desired_speed*=GROUNDED.facing_speed_factor(direction,travel_facing)
 	if sneaking_v351:
@@ -800,20 +808,27 @@ func _physics_process(delta: float) -> void:
 			body_art.frame = clampi(2 + (int(visual_time * 4.0) % 2 if moving else 0), 0, frame_count - 1)
 	var before_step := global_position
 	move_and_slide()
-	if str(world.room).begins_with("catacomb_ashen_"):
-		var travelled := global_position.distance_to(before_step)
-		if moving and travelled > 0.1:
-			ash_footfall_distance += travelled
-			var stride := 39.0 if sneaking_v351 else 62.0
-			if ash_footfall_distance >= stride:
-				ash_footfall_distance = fmod(ash_footfall_distance, stride)
-				COMBAT_JUICE.play(get_tree().current_scene, global_position, "stone_heel", -33.0 if sneaking_v351 else -24.0)
+	var travelled := global_position.distance_to(before_step)
+	if moving and travelled > 0.1:
+		footfall_distance += travelled
+		var stride := 39.0 if sneaking_v351 else (68.0 if sprinting else 56.0)
+		if footfall_distance >= stride:
+			footfall_distance = fmod(footfall_distance, stride)
+			var surface := "earth_step" if str(world.room) in ["westwood_road", "moonthorn_woods", "hollow_veil_moor", "briar_hollow", "weeping_brook"] else "stone_heel"
+			for node in get_tree().get_nodes_in_group("water_body"):
+				var water := node as GhostWaterBody
+				if water != null and water.contains_world_point(global_position) and not water.is_frozen_at(global_position):
+					surface = "water_step"
+					break
+			COMBAT_JUICE.play(get_tree().current_scene, global_position, surface, -33.0 if sneaking_v351 else -23.0)
 
 func can_leave_footprints() -> bool:
 	var clip := str(body_art.animation)
 	return not equipment_preview_only and jump_time_left <= 0.0 and dodge_time_left <= 0.0 and not rose_hook.is_pulling_player() and (clip.begins_with("walk_") or clip.contains("_walk_")) and velocity.length_squared() > 400.0
 
 func _process(delta: float) -> void:
+	if waking_in_coffin:
+		return
 	visual_time += delta
 	landing_recoil_left = maxf(0.0, landing_recoil_left - delta)
 	camera_kick = maxf(0.0, camera_kick - delta * 22.0)
@@ -2748,6 +2763,7 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 		if before>0.0 and is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
 			var applied := afflictions.apply_confirmed(candidate, sword, before, heavy_attack, target_surface)
 			if discharge and applied:
+				ELEMENTAL_FEEDBACK.impact(self, target_point, ELEMENTAL_FEEDBACK.SHOCK, attack_direction)
 				shock_contacts.append({"point": candidate.global_position, "damage": before - afflictions.health_of(candidate)})
 		if sword != null and sword.active_weapon_mod(world.room == "lanternhaven") == "frostbite" and is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and candidate.has_method("apply_frost_slow"):
 			candidate.call("apply_frost_slow", 1.5, 0.78)

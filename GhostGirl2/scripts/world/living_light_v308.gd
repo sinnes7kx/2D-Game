@@ -65,8 +65,6 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	fill=_make_light("MoonlitPresence")
 	if DARKNESS_V365.is_catacomb(room_key):
-		fill.shadow_enabled=true
-		fill.shadow_filter=Light2D.SHADOW_FILTER_PCF5
 		lantern_flame=Sprite2D.new()
 		lantern_flame.texture=preload("res://assets/effects/v311/spectral_mote.png")
 		lantern_flame.scale=Vector2(12,12)/lantern_flame.texture.get_size()
@@ -154,6 +152,7 @@ func _sample_equipment() -> void:
 
 func _update_fill() -> void:
 	if DARKNESS_V365.is_catacomb(room_key):
+		SETTINGS.apply_shadow(fill, true)
 		var lit: bool=DARKNESS_V365.lantern_enabled and is_instance_valid(actor) and actor.is_visible_in_tree()
 		fill.enabled=lit
 		if is_instance_valid(lantern_flame):

@@ -5,6 +5,9 @@ const BRIDGE=preload("res://scripts/elemental_ice_bridge_v139.gd")
 const SIGIL=preload("res://scripts/elemental_light_secret_v139.gd")
 const WATER=preload("res://scripts/water_body.gd")
 
+const FEEDBACK := preload("res://scripts/combat/elemental_feedback.gd")
+const FOLEY := preload("res://scripts/combat/recorded_impact_foley.gd")
+
 func _initialize() -> void:
 	call_deferred("_verify")
 
@@ -94,6 +97,21 @@ func _verify() -> void:
 	assert(patches.size()==1)
 	assert((patches[0]["a"] as Vector2).is_equal_approx(Vector2(24,0)))
 	assert((patches[0]["b"] as Vector2).is_equal_approx(Vector2(116,0)))
+	current_scene = probe
+	var projectile := Node2D.new()
+	probe.add_child(projectile)
+	FEEDBACK.trail(projectile, 0, Vector2.RIGHT)
+	assert(not projectile.has_node("ElementTrail"))
+	FEEDBACK.trail(projectile, 1, Vector2.RIGHT)
+	assert(projectile.get_node("ElementTrail") is CPUParticles2D)
+	var samples := FOLEY.streams()
+	var textures: Dictionary = {}
+	for kind in range(1, FEEDBACK.SHOCK + 1):
+		FEEDBACK.impact(projectile, Vector2(70, 5), kind)
+		assert(samples[FEEDBACK.SOUNDS[kind]] is AudioStreamWAV)
+		textures[FEEDBACK.TEXTURES[kind]] = true
+	assert(textures.size() == 4 and get_nodes_in_group("elemental_impact").size() == 4)
+	current_scene = null
 	probe.free()
 	print("PASS: ordered elemental wand contacts, Light wall occlusion, direct ice bridge and first water bank")
 	quit(0)

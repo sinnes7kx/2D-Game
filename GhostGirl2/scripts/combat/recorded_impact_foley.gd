@@ -15,6 +15,12 @@ static func streams() -> Dictionary:
 		"perfect_parry": METAL_HEAVY,
 		"bell_chain": HEAVY_BELL,
 		"stone_heel": STONE_STEP,
+		"element_fire": preload("res://assets/audio/elemental/fire.wav"),
+		"element_cold": preload("res://assets/audio/elemental/cold.wav"),
+		"element_light": preload("res://assets/audio/elemental/light.wav"),
+		"element_shock": preload("res://assets/audio/elemental/shock.wav"),
+		"earth_step": preload("res://assets/audio/elemental/earth_step.wav"),
+		"water_step": preload("res://assets/audio/elemental/water_step.wav"),
 	}
 
 static func _alternating_metal() -> AudioStreamRandomizer:

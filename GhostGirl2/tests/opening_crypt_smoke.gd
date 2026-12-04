@@ -1,6 +1,7 @@
 extends SceneTree
 # Launch with an isolated XDG data and config directory.
 const SOUNDS := preload("res://scripts/world/room_soundscape.gd")
+const SETTINGS := preload("res://scripts/atmosphere_settings_v278.gd")
 const DROP := preload("res://scripts/world_drop.gd")
 
 func _initialize() -> void:
@@ -14,7 +15,25 @@ func _verify() -> void:
 	assert(not game.ui.painted_hud.hook_icon.visible and game.inventory.vault.is_empty())
 	assert(SOUNDS.woodland_cue_allowed("opening_crypt") and SOUNDS.cue_stream("opening_crypt", 0) == SOUNDS.BELL_CUE)
 	var player: CharacterBody2D = game.player
+	assert(player.waking_in_coffin and not player.visible and is_equal_approx(player.crypt_footing(), 0.78))
+	var coffin: Node2D = game.room_view.get_node("CoffinAwakening")
+	assert(player.global_position.is_equal_approx(coffin.global_position + Vector2(0, 81)))
+	await create_timer(2.7).timeout
+	assert(not player.waking_in_coffin and player.visible and game.inventory.has_collected("opening_crypt_awakened"))
+	assert(player.global_position.is_equal_approx(game.room_view.get_node("SpawnPoints/Default").global_position))
 	player.set_physics_process(false)
+	var fixtures: Node = game.room_view.get_node("Gameplay/TreasureChests")
+	assert(fixtures.get_node("BurialArms").loot_data.item_id == "dusk_needle")
+	var linen: GhostItemInstance = game.inventory.add_loot(fixtures.get_node("BellKeepersCoffer").loot_data, 66142, "normal")
+	assert(linen != null and game.inventory.equip_at(game.inventory.contents.find(linen)))
+	assert(is_equal_approx(player.crypt_footing(), 1.0) and game.inventory.get_stat_total("move_speed_pct") >= 8.0)
+	var lamp := PointLight2D.new()
+	for i in range(3):
+		SETTINGS.shadow_quality = i
+		SETTINGS.apply_shadow(lamp, true)
+		assert(lamp.shadow_enabled and lamp.shadow_filter == i and SETTINGS.shadow_budget() == [1, 3, 8][i])
+	SETTINGS.shadow_quality = SETTINGS.ShadowQuality.MEDIUM
+	lamp.free()
 	var devices: Node2D = game.room_view.get_node("Gameplay/CatacombDevicesV353")
 	var gate: Node2D = devices.get_node("SluiceGate")
 	var ring: Node2D = devices.get_node("BrassRing")
@@ -27,7 +46,7 @@ func _verify() -> void:
 	game.queue_free()
 	await process_frame
 	game = await _launch()
-	assert(game.room == "opening_crypt" and game.rose_hook_available())
+	assert(game.room == "opening_crypt" and game.rose_hook_available() and not game.player.waking_in_coffin)
 	player = game.player
 	player.set_physics_process(false)
 	devices = game.room_view.get_node("Gameplay/CatacombDevicesV353")

@@ -4,6 +4,11 @@ const PERF = preload("res://scripts/performance_profiles_v230.gd")
 const CONFIG: String = "user://ghost_girl_atmosphere_v278.cfg"
 const NAMES: Array[String] = ["OFF","SUBTLE","CINEMATIC"]
 static var preset: int = 2
+enum ShadowQuality { LOW, MEDIUM, HIGH }
+const SHADOW_NAMES := ["Low", "Medium", "High"]
+const SHADOW_BUDGETS := [1, 3, 8]
+const SHADOW_FILTERS := [Light2D.SHADOW_FILTER_NONE, Light2D.SHADOW_FILTER_PCF5, Light2D.SHADOW_FILTER_PCF13]
+static var shadow_quality: int = ShadowQuality.MEDIUM
 static var audio_preset: int=3
 static var music_preset: int=4
 const MUSIC_NAMES: Array[String] = ["Off","50%","100%","10%","25%"]
@@ -20,6 +25,7 @@ static func ensure_loaded() -> void:
 	var config: ConfigFile = ConfigFile.new()
 	if config.load(CONFIG)==OK:
 		preset=clampi(int(config.get_value("graphics","atmosphere",2)),0,2)
+		shadow_quality = clampi(int(config.get_value("graphics", "shadows", ShadowQuality.MEDIUM)), 0, 2)
 		audio_preset=clampi(int(config.get_value("audio","ambience",3)),0,4)
 		music_preset=clampi(int(config.get_value("audio","music",4)),0,4)
 
@@ -29,6 +35,25 @@ static func cycle() -> String:
 	revision+=1
 	_write()
 	return NAMES[preset]
+
+static func cycle_shadows() -> String:
+	ensure_loaded()
+	shadow_quality = (shadow_quality + 1) % SHADOW_NAMES.size()
+	revision += 1
+	_write()
+	return SHADOW_NAMES[shadow_quality]
+
+static func shadow_budget() -> int:
+	ensure_loaded()
+	return SHADOW_BUDGETS[shadow_quality]
+
+static func apply_shadow(lamp: Light2D, eligible: bool) -> void:
+	ensure_loaded()
+	var filter: Light2D.ShadowFilter = SHADOW_FILTERS[shadow_quality]
+	if lamp.shadow_enabled != eligible:
+		lamp.shadow_enabled = eligible
+	if lamp.shadow_filter != filter:
+		lamp.shadow_filter = filter
 
 static func cycle_audio() -> String:
 	ensure_loaded()
@@ -54,6 +79,7 @@ static func _write() -> void:
 	var config: ConfigFile=ConfigFile.new()
 	config.load(CONFIG)
 	config.set_value("graphics","atmosphere",preset)
+	config.set_value("graphics", "shadows", shadow_quality)
 	config.set_value("audio","ambience",audio_preset)
 	config.set_value("audio","music",music_preset)
 	config.save(CONFIG)

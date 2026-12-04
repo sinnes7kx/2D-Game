@@ -155,6 +155,13 @@ func _ready() -> void:
 		dark.room_root=room_root
 		dark.light_anchors=anchors
 		add_child(dark)
+	elif room_key == "opening_crypt":
+		DARKNESS_V365.install_wall_occluders(self, room_root.get_node_or_null("Collisions"))
+		var gate := room_root.get_node_or_null("Gameplay/CatacombDevicesV353/SluiceGate")
+		if gate != null:
+			gate.call("enable_catacomb_shadow_v366")
+	elif room_key == "westwood_road":
+		_install_trunk_occluders()
 	var bounds: Rect2 = _room_bounds()
 	var painted: Sprite2D=room_root.get_node_or_null("PaintedRoom") as Sprite2D
 	if woodland_room(room_key) and is_instance_valid(painted) and painted.material==null:
@@ -178,9 +185,6 @@ func _ready() -> void:
 		lamp.name="NearbyLight%02d"%i
 		lamp.texture=TEXTURES.light()
 		lamp.blend_mode=Light2D.BLEND_MODE_ADD
-		lamp.shadow_enabled=DARKNESS_V365.is_catacomb(room_key)
-		if lamp.shadow_enabled:
-			lamp.shadow_filter=Light2D.SHADOW_FILTER_PCF5
 		lamp.range_z_min=-50
 		lamp.range_z_max=35
 		lamp.range_layer_min=0
@@ -228,6 +232,19 @@ func _ready() -> void:
 		garden.set("actor",actor)
 		garden.set("room_key",room_key)
 		add_child(garden)
+
+func _install_trunk_occluders() -> void:
+	var shape := OccluderPolygon2D.new()
+	var outline := PackedVector2Array()
+	for i in range(10):
+		outline.append(Vector2.from_angle(TAU * float(i) / 10.0) * Vector2(18, 12))
+	shape.polygon = outline
+	for trunk in get_tree().get_nodes_in_group("westwood_shadow_trunk"):
+		if not room_root.is_ancestor_of(trunk):
+			continue
+		var occluder := LightOccluder2D.new()
+		occluder.occluder = shape
+		trunk.add_child(occluder)
 
 func _room_bounds() -> Rect2:
 	var painted: Sprite2D = room_root.get_node_or_null("PaintedRoom") as Sprite2D
@@ -384,10 +401,13 @@ func _refresh() -> void:
 		else:
 			var nearest: Dictionary=candidates[0]
 			painted.call("set_water_light",nearest["at"],nearest["color"],float(nearest["energy"])*strength)
+	var shadowed_room := DARKNESS_V365.is_catacomb(room_key) or room_key in ["opening_crypt", "westwood_road"]
+	var shadow_budget := SETTINGS.shadow_budget() if shadowed_room else 0
 	for i in range(lights.size()):
 		var lamp: PointLight2D = lights[i]
 		var active: bool = i<budget and i<candidates.size()
 		lamp.enabled=active
+		SETTINGS.apply_shadow(lamp, active and i < shadow_budget)
 		var halo: Sprite2D = halos[i]
 		halo.visible=active
 		if not active:
