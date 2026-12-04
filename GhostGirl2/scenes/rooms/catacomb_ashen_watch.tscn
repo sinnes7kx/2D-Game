@@ -244,6 +244,19 @@ loot_template = ExtResource("loot")
 warden_role_v352 = 1
 patrol_offsets_v351 = PackedVector2Array(0,0,144,0)
 
+[node name="KneelingReliquary" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1080, 504)
+archetype = "kneeling_reliquary"
+maximum_health = 58.0
+notice_range = 175.0
+move_speed = 49.0
+attack_distance = 122.0
+windup_duration = 1.12
+strike_damage = 12.0
+loot_template = ExtResource("loot")
+loot_seed = 353136
+patrol_offsets_v351 = PackedVector2Array(0,0,144,0,-144,0)
+
 [node name="Barrier0" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
 position = Vector2(1224, 936)
 collision_layer = 2

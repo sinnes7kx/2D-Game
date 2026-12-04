@@ -4,7 +4,7 @@
 
 - The bundled shield Warden, Greatblade and Pike have distinct silhouettes. Pilgrim, Jailer and Bellbound appear in the Entry, Weeping Cistern, Warden’s Watch and Hanging Ossuary. Attacks and directional death animations use eight distinct frames. The fallen body becomes available to drag or hook after the final pose.
 - *The Last Lamplight* is a sparse 57.6-second solo piano cue at 50 BPM. The Ashen rooms share one continuous loop. The original motifs for Lanternhaven, the woods and other dungeons retain their own tracks.
-- PR #279’s lantern exposure and barrier shadow behavior remain part of the local build. Gallery traversal and a full visual and listening playthrough remain open.
+- PR #279’s lantern exposure and barrier shadow behavior remain part of the local build. Gallery traversal now has a focused runtime check below. A full visual and listening playthrough remains open.
 
 ## World screen atmosphere
 
@@ -48,6 +48,11 @@
 - Ghost Girl's four ordinary cardinal walk loops use 32 samples and retain their original stride timing, keyframes and accessory index mapping. Weapon attacks and diagonal walk resources were not resampled.
 - Recorded CC0 foley from Kenney adds alternating glancing metal, heavier plate impacts, bell releases and restrained positional stone footfalls. Footfalls follow actual grounded distance in Ashen rooms and are quieter while sneaking.
 - Godot was used to activate all five debug portal pairs in both directions. Each arrival matched its authored marker and was clear of wall collision; an isolated inventory save/reload preserved the discovery flags.
+
+## The Kneeling Reliquary and the entrance gallery
+
+- The Kneeling Reliquary patrols the northern walk in Warden’s Watch. It opens its shrine doors, plants its hands and releases a ground pulse. Jumping at contact, leaving the radius or taking cover avoids the attack. The movement, kneel, slam and recovery use dedicated illustrated keys and 16 sampled poses per loop.
+- The Cistern stair and the reciprocal entrance gallery stair were exercised with the normal interaction path. The upper lever opened the gate after its fade and removed the shadow and collision together. Returning via the stairs after an isolated save/reload restored the unlocked shortcut.
 
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
