@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/catacomb_ashen_watch.svg" id="bg"]
+[ext_resource type="Texture2D" path="res://assets/world/catacombs/catacomb_watch_reconstruction.svg" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="fire365"]
 [ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="enemy"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/world/catacomb_trap_v353.gd" id="trap"]
 [ext_resource type="Script" path="res://scripts/world/dungeon_navigation_v354.gd" id="nav"]
 [ext_resource type="Resource" path="res://items/catacomb_ashen_watch_relic_v353.tres" id="relic"]
+[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet"]
 
 [ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/concealed_wall_watch.svg" id="concealed_wall"]
 
@@ -50,95 +51,80 @@ position = Vector2(2410, 936)
 collision_layer = 2
 collision_mask = 0
 
-[node name="Wall0" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,0,2736,0,2736,144,0,144)
+[node name="AuthoredWall0" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,0,3168,0,3168,144,0,144)
 
-[node name="Wall1" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,144,2736,144,2736,288,0,288)
+[node name="AuthoredWall1" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,144,2304,144,2304,288,0,288)
 
-[node name="Wall2" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,288,2736,288,2736,432,0,432)
+[node name="AuthoredWall2" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,288,1008,288,1008,432,0,432)
 
-[node name="Wall3" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,432,720,432,720,576,0,576)
+[node name="AuthoredWall3" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1728,288,2304,288,2304,432,1728,432)
 
-[node name="Wall4" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(1728,432,2016,432,2016,576,1728,576)
+[node name="AuthoredWall4" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2880,144,3168,144,3168,432,2880,432)
 
-[node name="Wall5" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(2160,432,2736,432,2736,576,2160,576)
+[node name="AuthoredWall5" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,432,576,432,576,720,0,720)
 
-[node name="Wall6" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,576,720,576,720,720,0,720)
+[node name="AuthoredWall6" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1728,432,2016,432,2016,720,1728,720)
 
-[node name="Wall7" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(864,576,1584,576,1584,720,864,720)
+[node name="AuthoredWall7" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2160,432,2304,432,2304,720,2160,720)
 
-[node name="Wall8" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(1728,576,2016,576,2016,720,1728,720)
+[node name="AuthoredWall8" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1008,576,1440,576,1440,864,1008,864)
 
-[node name="Wall9" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(2160,576,2736,576,2736,720,2160,720)
-
-[node name="Wall10" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,720,144,720,144,864,0,864)
-
-[node name="Wall11" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(576,720,720,720,720,864,576,864)
-
-[node name="Wall12" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(864,720,1440,720,1440,864,864,864)
-
-[node name="Wall13" type="CollisionPolygon2D" parent="Collisions/Walls"]
+[node name="AuthoredWall9" type="CollisionPolygon2D" parent="Collisions/Walls"]
 polygon = PackedVector2Array(1872,720,2016,720,2016,864,1872,864)
 
-[node name="Wall14" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(2448,720,2736,720,2736,864,2448,864)
+[node name="AuthoredWall10" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2448,432,3168,432,3168,864,2448,864)
 
-[node name="Wall15" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,864,144,864,144,1008,0,1008)
+[node name="AuthoredWall11" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2880,864,3168,864,3168,1008,2880,1008)
 
-[node name="Wall16" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(2592,864,2736,864,2736,1008,2592,1008)
+[node name="AuthoredWall12" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,720,144,720,144,1152,0,1152)
 
-[node name="Wall17" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,1008,144,1008,144,1152,0,1152)
-
-[node name="Wall18" type="CollisionPolygon2D" parent="Collisions/Walls"]
+[node name="AuthoredWall13" type="CollisionPolygon2D" parent="Collisions/Walls"]
 polygon = PackedVector2Array(576,1008,720,1008,720,1152,576,1152)
 
-[node name="Wall19" type="CollisionPolygon2D" parent="Collisions/Walls"]
+[node name="AuthoredWall14" type="CollisionPolygon2D" parent="Collisions/Walls"]
 polygon = PackedVector2Array(864,1008,1440,1008,1440,1152,864,1152)
 
-[node name="Wall20" type="CollisionPolygon2D" parent="Collisions/Walls"]
+[node name="AuthoredWall15" type="CollisionPolygon2D" parent="Collisions/Walls"]
 polygon = PackedVector2Array(1872,1008,2160,1008,2160,1152,1872,1152)
 
-[node name="Wall21" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(2448,1008,2736,1008,2736,1152,2448,1152)
-
-[node name="Wall22" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,1152,720,1152,720,1296,0,1296)
-
-[node name="Wall23" type="CollisionPolygon2D" parent="Collisions/Walls"]
+[node name="AuthoredWall16" type="CollisionPolygon2D" parent="Collisions/Walls"]
 polygon = PackedVector2Array(864,1152,1584,1152,1584,1296,864,1296)
 
-[node name="Wall24" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(1728,1152,2736,1152,2736,1296,1728,1296)
+[node name="AuthoredWall17" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1728,1152,2304,1152,2304,1296,1728,1296)
 
-[node name="Wall25" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,1296,720,1296,720,1440,0,1440)
+[node name="AuthoredWall18" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(3024,1008,3168,1008,3168,1296,3024,1296)
 
-[node name="Wall26" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(1728,1296,2736,1296,2736,1440,1728,1440)
+[node name="AuthoredWall19" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1728,1296,2592,1296,2592,1584,1728,1584)
 
-[node name="Wall27" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,1440,2736,1440,2736,1584,0,1584)
+[node name="AuthoredWall20" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(2880,1296,3168,1296,3168,1584,2880,1584)
 
-[node name="Wall28" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,1584,2736,1584,2736,1728,0,1728)
+[node name="AuthoredWall21" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,1152,720,1152,720,1728,0,1728)
 
-[node name="Wall29" type="CollisionPolygon2D" parent="Collisions/Walls"]
-polygon = PackedVector2Array(0,1728,2736,1728,2736,1872,0,1872)
+[node name="AuthoredWall22" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1152,1440,1296,1440,1296,1728,1152,1728)
+
+[node name="AuthoredWall23" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(1728,1584,3168,1584,3168,1728,1728,1728)
+
+[node name="AuthoredWall24" type="CollisionPolygon2D" parent="Collisions/Walls"]
+polygon = PackedVector2Array(0,1728,3168,1728,3168,2016,0,2016)
 
 [node name="Gameplay" type="Node2D" parent="."]
 y_sort_enabled = true
@@ -254,8 +240,32 @@ attack_distance = 122.0
 windup_duration = 1.12
 strike_damage = 12.0
 loot_template = ExtResource("loot")
-loot_seed = 353136
+loot_seed = 353137
 patrol_offsets_v351 = PackedVector2Array(0,0,144,0,-144,0)
+
+[node name="AdditionalEncounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1080, 360)
+archetype = "warder"
+catacomb_look = "jailer"
+maximum_health = 55.0
+notice_range = 215.0
+move_speed = 66.0
+windup_duration = 0.95
+strike_damage = 8.0
+loot_seed = 353135
+loot_template = ExtResource("loot")
+
+[node name="AdditionalEncounter2" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(2808, 1368)
+archetype = "bell_keeper"
+catacomb_look = "bellbound"
+maximum_health = 52.0
+notice_range = 215.0
+move_speed = 66.0
+windup_duration = 0.95
+strike_damage = 8.0
+loot_seed = 353136
+loot_template = ExtResource("loot")
 
 [node name="Barrier0" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
 position = Vector2(1224, 936)
@@ -316,7 +326,7 @@ guaranteed_quality = "unique"
 
 [node name="DungeonNavigationV354" type="Node2D" parent="Gameplay"]
 script = ExtResource("nav")
-floor_centers = PackedVector2Array(792,504,936,504,1080,504,1224,504,1368,504,1512,504,1656,504,2088,504,792,648,1656,648,2088,648,216,792,360,792,504,792,792,792,1512,792,1656,792,1800,792,2088,792,2232,792,2376,792,216,936,360,936,504,936,648,936,792,936,936,936,1080,936,1224,936,1368,936,1512,936,1656,936,1800,936,1944,936,2088,936,2232,936,2376,936,2520,936,216,1080,360,1080,504,1080,792,1080,1512,1080,1656,1080,1800,1080,2232,1080,2376,1080,792,1224,1656,1224,792,1368,936,1368,1080,1368,1224,1368,1368,1368,1512,1368,1656,1368)
+floor_centers = PackedVector2Array(2376,216,2520,216,2664,216,2808,216,1080,360,1224,360,1368,360,1512,360,1656,360,2376,360,2520,360,2664,360,2808,360,648,504,792,504,936,504,1080,504,1224,504,1368,504,1512,504,1656,504,2088,504,2376,504,648,648,792,648,936,648,1512,648,1656,648,2088,648,2376,648,216,792,360,792,504,792,648,792,792,792,936,792,1512,792,1656,792,1800,792,2088,792,2232,792,2376,792,216,936,360,936,504,936,648,936,792,936,936,936,1080,936,1224,936,1368,936,1512,936,1656,936,1800,936,1944,936,2088,936,2232,936,2376,936,2520,936,2664,936,2808,936,216,1080,360,1080,504,1080,792,1080,1512,1080,1656,1080,1800,1080,2232,1080,2376,1080,2520,1080,2664,1080,2808,1080,2952,1080,792,1224,1656,1224,2376,1224,2520,1224,2664,1224,2808,1224,2952,1224,792,1368,936,1368,1080,1368,1224,1368,1368,1368,1512,1368,1656,1368,2664,1368,2808,1368,792,1512,936,1512,1080,1512,1368,1512,1512,1512,1656,1512,2664,1512,2808,1512,792,1656,936,1656,1080,1656,1368,1656,1512,1656,1656,1656)
 
 [node name="lanternhaven" type="Node2D" parent="Gameplay/Portals"]
 position = Vector2(216, 1080)
@@ -366,3 +376,53 @@ position = Vector2(1512,1336)
 script = ExtResource("fire365")
 kind = "lantern"
 light_seed = 36515
+
+[node name="FuneralStairGate" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(2376, 504)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("barrier")
+kind = "stair"
+discovery_id = "catacomb_ossuary_watch_stair"
+panel_size = Vector2(144,54)
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/FuneralStairGate"]
+shape = SubResource("gate1")
+
+[node name="FuneralStairRelease" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(2376, 648)
+script = ExtResource("lever")
+target_path = NodePath("../FuneralStairGate")
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/FuneralStairRelease"]
+shape = SubResource("lever_shape")
+
+[node name="FuneralStair" type="Node2D" parent="Gameplay/Portals"]
+position = Vector2(2376, 216)
+script = ExtResource("portal")
+destination = "catacomb_ashen_ossuary"
+interaction_name = "Descend the funeral stair"
+opened = false
+draw_portal_effect = false
+
+[node name="From_catacomb_ashen_ossuary" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(2520, 216)
+
+[node name="PrisonRegister" type="Node2D" parent="Gameplay"]
+position = Vector2(2664, 1224)
+script = ExtResource("quiet")
+kind = "book"
+detail_title = "A sentence never served"
+remark = "The final prisoner was granted freedom on the day the gates were sealed. The key is still listed as missing."
+
+[node name="WatchBell" type="Node2D" parent="Gameplay"]
+position = Vector2(2520, 216)
+script = ExtResource("quiet")
+kind = "bell"
+detail_title = "The funeral stair"
+remark = "A narrow stair falls away toward the Ossuary. There is no guard left to forbid the passage."
+
+[node name="AtmosphereAnchors" type="Node2D" parent="."]
+
+[node name="CatacombCue" type="Marker2D" parent="AtmosphereAnchors"]
+position = Vector2(2664, 1224)

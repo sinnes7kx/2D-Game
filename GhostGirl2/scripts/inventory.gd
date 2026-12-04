@@ -8,6 +8,108 @@ signal equipment_changed
 const CODEX = preload("res://scripts/codex_discoveries.gd")
 var codex_discoveries: Array = []
 var rainbow_balance: int = 0
+var archery_best_streak: int=0
+signal progression_changed
+const PROGRESSION=preload("res://scripts/character_progression.gd")
+const SET_BONUSES=preload("res://scripts/equipment_set_bonuses.gd")
+const CONDENSED_SAPPHIRE: GhostItemData=preload("res://items/condensed_moon_sapphire.tres")
+var character_xp: int=0
+var skill_ranks: Dictionary={}
+
+func character_level() -> int:
+	return PROGRESSION.level(character_xp)
+
+func gain_character_xp(amount: int) -> bool:
+	if amount<=0 or palette_lab_active or not save_block_reason.is_empty():
+		return false
+	var before: int=character_xp
+	character_xp=mini(PROGRESSION.threshold(PROGRESSION.MAX_LEVEL),before+mini(amount,100))
+	if character_xp==before:
+		return false
+	if not save_game():
+		character_xp=before
+		return false
+	progression_changed.emit()
+	return true
+
+func learn_skill_node(key: String) -> bool:
+	if palette_lab_active or not save_block_reason.is_empty() or not PROGRESSION.can_learn(key,character_xp,skill_ranks):
+		return false
+	var old: Dictionary=skill_ranks.duplicate()
+	skill_ranks[key]=int(skill_ranks.get(key,0))+1
+	if not save_game():
+		skill_ranks=old
+		return false
+	progression_changed.emit()
+	equipment_changed.emit()
+	return true
+
+func equipped_set_count() -> int:
+	var count: int=0
+	for slot in equipment.keys():
+		if SET_BONUSES.qualifies(get_equipped(str(slot))):
+			count+=1
+	return count
+
+func crucible_eligible(item: GhostItemInstance) -> bool:
+	if item==null or item.definition==null or item.definition.item_id!="moon_gem" or item.definition.unique or item.quality!="normal":
+		return false
+	var index: int=contents.find(item)
+	return is_backpack_index(index) and not item.collector_locked and not item.collector_favorite and item.exhibition_slot<0 and not item.ethereal and not item.rainbow_skin and not item.has_chrome() and item.special_effect_v303==0 and item.socketed.is_empty() and item.saved_cosmetic_looks.is_empty()
+
+func crucible_candidates() -> Array[GhostItemInstance]:
+	var result: Array[GhostItemInstance]=[]
+	for item in contents:
+		if crucible_eligible(item):
+			result.append(item)
+	return result
+
+# One explicit recipe, one atomic ownership commit. No random rare crafting.
+func transmute_sapphires(selected: Array[GhostItemInstance]) -> GhostItemInstance:
+	last_add_failure=""
+	if palette_lab_active or not save_block_reason.is_empty() or selected.size()!=3:
+		last_add_failure="TRANSMUTATION UNAVAILABLE"
+		return null
+	var indices: Array[int]=[]
+	for item in selected:
+		if not crucible_eligible(item) or indices.has(contents.find(item)):
+			last_add_failure="SELECT THREE DISTINCT UNPROTECTED MOON SAPPHIRES"
+			return null
+		indices.append(contents.find(item))
+	var previous_contents: Array[GhostItemInstance]=contents.duplicate()
+	var previous_positions: Array[Vector2i]=grid_positions.duplicate()
+	var previous_equipment: Dictionary=equipment.duplicate()
+	var previous_codex: Array=codex_discoveries.duplicate(true)
+	indices.sort()
+	indices.reverse()
+	for index in indices:
+		_remove_item_at(index)
+	var output: GhostItemInstance=GhostItemGenerator.create(CONDENSED_SAPPHIRE,absi(hash(str(selected[0].item_seed)+":"+str(selected[1].item_seed)+":"+str(selected[2].item_seed))),"normal")
+	output.stamp_origin("crafted_mourning_crucible")
+	var pos: Vector2i=_first_open(output)
+	if pos.x>=0:
+		contents.append(output)
+		grid_positions.append(pos)
+		if save_game():
+			contents_changed.emit()
+			equipment_changed.emit()
+			return output
+	contents=previous_contents
+	grid_positions=previous_positions
+	equipment=previous_equipment
+	codex_discoveries=previous_codex
+	last_add_failure="SAVE OR SPACE UNAVAILABLE · INGREDIENTS UNCHANGED"
+	return null
+
+func record_archery_best(value: int) -> bool:
+	if value<=archery_best_streak or value>1000000:
+		return false
+	var old: int=archery_best_streak
+	archery_best_streak=value
+	if not _commit_inventory_edit():
+		archery_best_streak=old
+		return false
+	return true
 # Crafting balances are separate from collectible cosmetic currency.
 var iron_v340: int = 0
 var ash_v340: int = 0
@@ -228,6 +330,37 @@ const HOOK_FINISH_COLORS: Array[Color]=[Color.WHITE,Color("d9e3ef"),Color("94ccf
 # Full backpacks, stash moves and index remapping cannot dislodge it.
 var permanent_hook: GhostItemInstance
 var hook_finish: int=0
+var lantern_rank: int=0
+var hook_rank: int=0
+const TOOL_MAX_RANK: int=3
+const LANTERN_BASE_DIAMETER: float=600.0
+
+func lantern_diameter() -> float:
+	return LANTERN_BASE_DIAMETER*(1.0+0.15*lantern_rank)
+
+func tool_rank(tool: String) -> int:
+	return lantern_rank if tool=="lantern" else hook_rank
+
+func can_upgrade_bound_tool(tool: String) -> bool:
+	return tool in ["lantern","hook"] and tool_rank(tool)<TOOL_MAX_RANK and save_block_reason.is_empty()
+
+func upgrade_bound_tool(tool: String) -> bool:
+	if not can_upgrade_bound_tool(tool):
+		return false
+	if tool=="lantern":
+		lantern_rank+=1
+	else:
+		hook_rank+=1
+	if not _commit_inventory_edit():
+		if tool=="lantern":
+			lantern_rank-=1
+		else:
+			hook_rank-=1
+		return false
+	contents_changed.emit()
+	equipment_changed.emit()
+	return true
+
 var contents: Array[GhostItemInstance] = []
 var grid_positions: Array[Vector2i] = []  # y = page * GRID_ROWS + local row
 var equipment: Dictionary = {"dress": -1, "wings": -1, "helm": -1, "trinket": -1, "charm": -1, "wand": -1, "sword": -1, "companion": -1}
@@ -245,6 +378,9 @@ var unresolved_backpack: Array[Dictionary] = []
 var save_block_reason: String = ""
 # Process-lifetime sandbox; a scene reload cannot re-enable saving.
 static var palette_lab_active: bool=false
+# Debug-only live instances stay out of serialization and preserve temporary palettes.
+var admin_ground_instances: Dictionary[String,GhostItemInstance]={}
+var last_admin_drop_id: String=""
 var migration_backup_source: String = ""
 var migration_backup_tag: String=".pre-grid6"
 
@@ -845,16 +981,37 @@ func make_palette_test_sample(template: GhostItemData,quality: String,seed_value
 	item.birth_roll_uid_v1=""
 	return item
 
-func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: bool=false,seed_value: int=0,uid: String="") -> GhostItemInstance:
+func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: bool=false,seed_value: int=0,uid: String="",room_id: String="",point: Vector2=Vector2.ZERO,preview_code: String="",preview_tier: int=-1) -> GhostItemInstance:
+	last_admin_drop_id=""
+	last_add_failure=""
 	var item: GhostItemInstance=make_palette_test_sample(template,quality,seed_value,uid)
 	if item==null:
+		last_add_failure="TEST ITEM UNAVAILABLE"
 		return null
 	var pos: Vector2i=_first_open(item)
 	if pos.x<0:
-		return null
-	# Set the guard before emitting any signals or equipping the new item.
-	# Nothing created during this run can overwrite the real inventory.
+		if not ground_initialized or not save_block_reason.is_empty() or room_id.is_empty() or not point.is_finite() or item.definition.resource_path.is_empty():
+			last_add_failure="NO FITTING SPACE · GROUND UNAVAILABLE"
+			return null
+		var key: String="admin_"+GhostCosmeticRNGV152.fresh_uid()
+		if ground_index_for(key)>=0:
+			last_add_failure="TEST DROP ID COLLISION"
+			return null
+		# The sandbox guard is set BEFORE creating the record. Real saves never
+		# receive a test item, even if a ground pickup triggers a transaction.
+		palette_lab_active=true
+		item.set_debug_palette_preview(preview_code,preview_tier)
+		var record: Dictionary=_serialize_item(item,Vector2i(-1,-1))
+		record["id"]=key
+		record["room"]=room_id
+		record["x"]=point.x
+		record["y"]=point.y
+		ground_drops.append(record)
+		admin_ground_instances[key]=item
+		last_admin_drop_id=key
+		return item
 	palette_lab_active=true
+	item.set_debug_palette_preview(preview_code,preview_tier)
 	contents.append(item)
 	grid_positions.append(pos)
 	if equip_now:
@@ -862,6 +1019,12 @@ func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: 
 	contents_changed.emit()
 	equipment_changed.emit()
 	return item
+
+func ground_record_item(record: Dictionary) -> GhostItemInstance:
+	var key: String=str(record.get("id",""))
+	if OS.is_debug_build() and palette_lab_active and admin_ground_instances.has(key):
+		return admin_ground_instances[key]
+	return _deserialize_item(record)
 
 func add_existing_item(item: GhostItemInstance) -> GhostItemInstance:
 	return _commit_acquired_item(item)
@@ -971,12 +1134,19 @@ func _remove_item_at(index: int) -> void:
 		equipment[slot] = -1 if old == index else (old - 1 if old > index else old)
 
 func get_stat_total(stat: String) -> float:
-	var total: float = 0.0
+	var total: float = PROGRESSION.bonus(stat,skill_ranks)
+	var set_count: int=0
+	if stat=="hook_range_pct":
+		total+=10.0*hook_rank
+	elif stat=="hook_pull_pct":
+		total+=8.0*hook_rank
 	for slot in equipment.keys():
 		var item: GhostItemInstance = get_equipped(str(slot))
 		if item != null:
 			total += float(item.all_stats().get(stat, 0.0))
-	return total
+			if SET_BONUSES.qualifies(item):
+				set_count+=1
+	return total+SET_BONUSES.bonus(stat,set_count)
 
 # Ground ownership shares the backpack/vault transaction. The world node
 # is only a view of this record; it cannot independently mint a pickup.
@@ -1053,11 +1223,14 @@ func collect_ground(key: String,room_id: String) -> GhostItemInstance:
 	if index<0 or str(ground_drops[index].get("room",""))!=room_id:
 		last_add_failure="GROUND TREASURE UNAVAILABLE"
 		return null
-	var item: GhostItemInstance=_deserialize_item(ground_drops[index])
+	var item: GhostItemInstance=ground_record_item(ground_drops[index])
 	if item==null:
 		last_add_failure="TREASURE RESOURCE UNAVAILABLE · RECORD PRESERVED"
 		return null
-	return _commit_acquired_item(item,"",index)
+	var acquired: GhostItemInstance=_commit_acquired_item(item,"",index)
+	if acquired!=null:
+		admin_ground_instances.erase(key)
+	return acquired
 
 # Validate the complete legacy payload before accepting any of its records.
 # Missing resource files are retained as records, not silently deleted.
@@ -1154,6 +1327,11 @@ func _build_save_data() -> Dictionary:
 		saved_vault.append(_serialize_item(item, stash_position_v284(item)))
 	var data: Dictionary={"items": saved_items, "equipment": equipment.duplicate(true), "collected": collected_pickups.duplicate(true), "grid_rows": GRID_ROWS, "grid_columns": GRID_COLUMNS, "grid_pages": GRID_PAGES, "backpack_layout_v1": BACKPACK_LAYOUT_VERSION, "vault": saved_vault, "unresolved_backpack": unresolved_backpack.duplicate(true), "codex_discoveries": codex_discoveries.duplicate(true), "rainbow_balance": rainbow_balance}
 	data["moonrose_hook_finish_v325"]=hook_finish
+	data["bound_lantern_rank"]=lantern_rank
+	data["bound_hook_rank"]=hook_rank
+	data["archery_best_streak"]=archery_best_streak
+	data["character_xp"]=character_xp
+	data["skill_ranks"]=skill_ranks.duplicate()
 	data["iron_v340"] = iron_v340
 	data["ash_v340"] = ash_v340
 	if ground_initialized:
@@ -1308,6 +1486,11 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	if data.has("ground_drops") and not valid_ground_records(data["ground_drops"]):
 		return false
 	hook_finish=clampi(int(data.get("moonrose_hook_finish_v325",0)),0,HOOK_FINISH_NAMES.size()-1)
+	lantern_rank=clampi(int(data.get("bound_lantern_rank",0)),0,TOOL_MAX_RANK)
+	hook_rank=clampi(int(data.get("bound_hook_rank",0)),0,TOOL_MAX_RANK)
+	archery_best_streak=clampi(int(data.get("archery_best_streak",0)),0,1000000)
+	character_xp=clampi(int(data.get("character_xp",0)),0,PROGRESSION.threshold(PROGRESSION.MAX_LEVEL))
+	skill_ranks=PROGRESSION.restore_ranks(data.get("skill_ranks",{}),character_xp)
 	ground_initialized=data.has("ground_drops")
 	ground_drops.clear()
 	for record in data.get("ground_drops",[]):

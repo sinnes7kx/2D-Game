@@ -41,6 +41,8 @@ var hit_ids: Dictionary = {}
 var can_return: bool = false
 var returning: bool = false
 var secondary_projectile: bool = false
+var practice_range: Node
+var practice_shot_id: int=0
 var trail_points: Array[Vector2] = []
 const BOW_IMPACT_V129: Script = preload("res://scripts/bow_impact_v129.gd")
 const CONTACT_FX=preload("res://scripts/impact_spawner_v149.gd")
@@ -228,6 +230,10 @@ func _check_elemental_barrier(wall: Dictionary, ignited: bool) -> bool:
 		return false
 	return bool(bridge.call("on_elemental_arrow_hit",2,formation_index,charged,launched_in_air))
 
+func _exit_tree() -> void:
+	if is_instance_valid(practice_range) and practice_shot_id!=0 and practice_range.is_inside_tree():
+		practice_range.call("resolve_practice_shot",practice_shot_id,false)
+
 func _check_world_elements(start: Vector2, end: Vector2) -> bool:
 	var segment: Vector2 = end - start
 	var length_sq: float = segment.length_squared()
@@ -237,6 +243,18 @@ func _check_world_elements(start: Vector2, end: Vector2) -> bool:
 		if not is_instance_valid(candidate) or not (candidate is Node2D) or candidate.is_queued_for_deletion():
 			continue
 		if not candidate.has_method("on_elemental_arrow_hit"):
+			continue
+		if candidate.has_method("practice_contact") and bool(candidate.get_parent().get("practice_active")):
+			if candidate.get_parent()!=practice_range or practice_shot_id==0:
+				continue
+			var miss: float=float(candidate.call("practice_contact",start,end))
+			if miss>=0.0:
+				practice_range.call("resolve_practice_shot",practice_shot_id,miss<=6.0)
+				practice_shot_id=0
+				candidate.call("practice_flash")
+				_impact(end,"wood")
+				queue_free()
+				return true
 			continue
 		var projection: float = clampf((candidate.global_position - start).dot(segment) / length_sq, 0.0, 1.0)
 		var contact: Vector2 = start + segment * projection

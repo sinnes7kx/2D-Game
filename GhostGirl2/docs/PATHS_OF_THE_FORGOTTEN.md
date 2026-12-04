@@ -1,0 +1,19 @@
+# Paths of the Forgotten — combat and collector progression review
+
+## Implemented source scope
+
+- Original offline-generated PCM crossbow fire/reload and hook latch replacements; existing hook cast, flight, reel and return assets are unchanged. Audition and actual playback must be checked in Godot before acceptance.
+- Fletcher range retains its one-time 300/300 reward. E toggles trial/free practice before completion; after completion E begins or resets free practice. Physical primary bow arrows launched in the lane resolve against the painted 6 px bullseye (29 px target). Misses reset the current streak; the best is persisted with the existing save transaction. Duplicate projectiles do not multiply streaks. No new loot reward for repeated practice.
+- Contextual hook action tries the object hook then anchor traversal; one visible action-bar cell. The old explicit traverse binding remains a compatibility shortcut.
+- Equipment snapshots refresh the actual equipped visual layers at a chosen phase and capture an isolated viewport once; no live actor or item mutation. Capture is bounded to six process frames per request.
+- Framed skill description column is placed to the left of the hovered item card. Base stamina costs and existing dedicated cooldown values are shown; skills without dedicated cooldowns use normal recovery. Mana is not a game resource in this build. Short opening fades for tooltip and Paths/Crucible.
+- Character XP from hunter and wraith deaths in the active room, excluding Colosseum and debug palette sandbox. 10 XP ordinary / 24 elite; level cap 30. One point per level; nine passive nodes in three prerequisite branches, each with three ranks. Initial values are balance proposals. No level restrictions on previously owned equipment.
+- Existing set-quality equipment (excluding companion/hook/broken) participates in the first Vigil of the Forgotten set. Cumulative equipped 2/3/4-piece thresholds: +6% vitality, +6% stamina recovery, +6% melee and spell power. Uses live inventory stat aggregation rather than rerolling items.
+- Four ordinary additional encounters in Ossuary/Watch, with separate authored positions and unique loot seeds, using existing enemy artwork.
+- Separate Mourning Crucible utility, original cube icon (not Black Testament). First recipe: explicitly select three distinct ordinary unprotected Moon Sapphires; confirmation consumes them to craft a Condensed Moon Sapphire (+8% spell power when socketed). No equipment, unique, rare, protected, or preview items allowed. The exact backpack/equipment snapshots are rolled back if the save or output placement fails. Crafted origin is stamped, not advertised as a natural drop.
+
+## Save and acceptance
+
+New optional progression and streak keys default to zero/empty for old saves. Skill ranks are validated against XP and prerequisites. No original character artwork changes, no item level gates, no changes to existing individual rolls. Debug sandbox remains unsaved. Tests extended for range center, duplicate resolution, miss reset, point prerequisites, XP/rank/streak failed writes, protected ingredients, atomic transmutation and set threshold rules. Registered in full smoke suite.
+
+Source review only. Godot not available in the connector environment, so these tests were authored but not executed; no parser, runtime, visual/audio, frame-time or save migration pass claimed. Test on a backed-up save. Before merging, run headless import/full smoke, F5, check actual audio levels, both hook modes, archery miss/center behavior, snapshots and tooltip layout at small window sizes, level gain/spend/reload, set equip/unequip, and successful/failed cube craft. A full multi-family set catalogue, drag-and-drop cube grid, additional recipes, new enemy artwork, other boss XP sources, and broad world fade transitions remain future work.

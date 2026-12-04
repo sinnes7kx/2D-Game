@@ -209,6 +209,8 @@ func _apply_periodic_damage(damage: float) -> bool:
 	health=maxf(0.0,health-damage)
 	if health<=0.0:
 		var game: Node=get_tree().current_scene
+		if game!=null and game.has_method("record_character_defeat"):
+			game.call("record_character_defeat",self,false)
 		if game!=null and game.has_method("grant_enemy_loot"):
 			game.grant_enemy_loot(drop_data,randi(),drop_quality,global_position)
 		_spawn_death_burst()
@@ -231,6 +233,8 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 	impact.global_position = global_position + Vector2(0, -30)
 	if health <= 0.0:
 		var game: Node = get_tree().current_scene
+		if game!=null and game.has_method("record_character_defeat"):
+			game.call("record_character_defeat",self,false)
 		if game != null and game.has_method("grant_enemy_loot"):
 			game.grant_enemy_loot(drop_data, randi(), drop_quality, global_position)
 		_spawn_death_burst()

@@ -67,6 +67,11 @@ quick_tests=(
   eastern_depths_smoke.gd
 )
 full_tests=(
+  character_progression_crucible_smoke.gd
+  height_traversal_smoke.gd
+  catacomb_mobile_enemy_smoke.gd
+  grounded_audio_dodge_v367_smoke.gd
+  score_volume_v368_smoke.gd
   catacomb_darkness_v365_smoke.gd
   catacomb_enemy_animation_smoke.gd
   gothic_screen_overlay_smoke.gd
@@ -246,7 +251,7 @@ fi
 "$GODOT" --headless --editor --path GhostGirl2 --import
 # Check important entrypoints explicitly: the editor import may log a parse
 # error without failing its exit status. Check-only does not run gameplay.
-for script in wand_idle_glimmer game hearth_light_v242 world/textured_weather_v311; do
+for script in wand_idle_glimmer game hearth_light_v242 world/textured_weather_v311 gothic_hunter world/height_traversal world/height_traversal_lab; do
   "$GODOT" --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
 done
 if [[ "$mode" == full ]]; then

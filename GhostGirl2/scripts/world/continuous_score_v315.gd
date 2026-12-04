@@ -8,6 +8,19 @@ const WOODS=preload("res://assets/audio/a_light_between_trees_piano.wav")
 const DEPTHS=preload("res://assets/audio/unremembered_vows_piano.wav")
 const ASHEN := preload("res://assets/audio/the_last_lamplight_piano.wav")
 const BASE_DB: float=-32.0
+# Measured active 400 ms RMS of the actual source PCM, with a relative
+# -10 dB gate. Reference: Lanternhaven (-24.36 dBFS). Fixed attenuation
+# preserves musical dynamics, avoids clipping and costs nothing per frame.
+const TRACK_TRIM_DB_V368: Dictionary={
+	"town":0.0,
+	"exploration":-7.66,
+	"woods":-8.05,
+	"depths":-7.78,
+	"ashen":-5.04
+}
+
+static func score_volume_db_v368(track: String,level: float) -> float:
+	return BASE_DB+float(TRACK_TRIM_DB_V368.get(track,0.0))+linear_to_db(maxf(0.001,clampf(level,0.0,1.0)))
 var gain: float=0.0
 var retired: bool=false
 var current_town: bool=false
@@ -97,11 +110,12 @@ func _switch_track(remember_previous: bool=true) -> void:
 	# Mute before stopping and reset the old paused state explicitly.
 	# Exactly one AudioStreamPlayer owns the score; never layer songs.
 	gain=0.0
-	volume_db=BASE_DB+linear_to_db(0.001)
+	volume_db=score_volume_db_v368(current_track,0.0)
 	stop()
 	stream_paused=false
 	current_track=requested_track
 	current_town=current_track=="town"
+	volume_db=score_volume_db_v368(current_track,0.0)
 	stream=track_stream(current_track)
 	if stream!=null:
 		var length: float=stream.get_length()
@@ -117,13 +131,13 @@ func _process(delta: float) -> void:
 	gain=minf(gain,target)
 	if requested_track!=current_track:
 		gain=move_toward(gain,0.0,maxf(0.0,delta)*1.6)
-		volume_db=BASE_DB+linear_to_db(maxf(0.001,gain))
+		volume_db=score_volume_db_v368(current_track,gain)
 		if gain<=0.005:
 			_switch_track()
 		return
 	if target>0.0 and stream_paused:
 		stream_paused=false
 	gain=AUDIO.approach_gain(gain,target,delta)
-	volume_db=BASE_DB+linear_to_db(maxf(0.001,gain))
+	volume_db=score_volume_db_v368(current_track,gain)
 	if target<=0.0 and gain<=0.005:
 		stream_paused=true

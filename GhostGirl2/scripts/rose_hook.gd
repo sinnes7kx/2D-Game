@@ -39,12 +39,19 @@ var cooldown: float = 0.0
 var safe_cast_origin: Vector2 = Vector2.ZERO
 var normal_player_collision_mask: int = 6
 var yanked_enemy: bool = false
+const JUICE_V367=preload("res://scripts/combat_juice_v194.gd")
+var reel_voice_v367: AudioStreamPlayer2D
+var return_voice_started: bool=false
 
 func _ready() -> void:
 	hook_tip.visible = false
 	moon_thread.visible = false
 	impact_petals.emitting = false
 	normal_player_collision_mask = girl.collision_mask
+	reel_voice_v367=AudioStreamPlayer2D.new()
+	reel_voice_v367.name="ChainReelV367"
+	reel_voice_v367.max_distance=680.0
+	add_child(reel_voice_v367)
 
 func try_cast_object() -> bool:
 	if is_tree_latched():
@@ -133,6 +140,7 @@ func _cast(new_mode: int) -> bool:
 	hook_tip.play("cast")
 	moon_thread.visible = true
 	moon_thread.clear_points()
+	JUICE_V367.play(get_tree().current_scene,from,"hook_cast",-15.0)
 	return true
 
 func _raycast(from: Vector2, to: Vector2) -> Dictionary:
@@ -189,7 +197,9 @@ func _physics_process(delta: float) -> void:
 	# Gap-only blockers (collision layer 8) stop walking but not a hook traverse.
 	girl.collision_mask = normal_player_collision_mask & ~8 if is_pulling_player() else normal_player_collision_mask
 	if phase == PHASE_IDLE:
+		_stop_reel_v367()
 		return
+	_update_reel_v367()
 	if target == null or not is_instance_valid(target):
 		_start_retract()
 	clock += delta
@@ -200,11 +210,13 @@ func _physics_process(delta: float) -> void:
 			phase = PHASE_PULL
 			clock = 0.0
 			hook_tip.play("latch")
+			JUICE_V367.play(get_tree().current_scene,end_point,"hook_latch",-17.0)
 			impact_petals.global_position = end_point
 			impact_petals.restart()
 			impact_petals.emitting = true
 			if is_instance_valid(target) and target.has_method("on_hook_latched"):
 				target.call("on_hook_latched")
+			_update_reel_v367()
 			if mode == MODE_SWITCH:
 				preload("res://scripts/world/world_noise_v354.gd").emit(girl,end_point,160.0,0.7)
 				_start_retract()
@@ -287,11 +299,15 @@ func _start_retract() -> void:
 	if is_tree_latched() and target.has_method("clear_felling_preview"):
 		target.call("clear_felling_preview")
 	end_point = hook_tip.global_position
+	_stop_reel_v367()
+	return_voice_started=false
 	phase = PHASE_RETRACT
 	clock = 0.0
 	hook_tip.play("retract")
+	_update_reel_v367()
 
 func _finish() -> void:
+	_stop_reel_v367()
 	if is_tree_latched() and target.has_method("clear_felling_preview"):
 		target.call("clear_felling_preview")
 	phase = PHASE_IDLE
@@ -336,3 +352,35 @@ func _stat(stat_id: String) -> float:
 
 func _effective_range() -> float:
 	return maximum_range * (1.0 + _stat("hook_range_pct") / 100.0)
+
+func _update_reel_v367() -> void:
+	if not is_instance_valid(reel_voice_v367):
+		return
+	var returning: bool=phase==PHASE_RETRACT
+	var moving: bool=returning or (phase==PHASE_PULL and mode in [MODE_OBJECT,MODE_ANCHOR] and is_instance_valid(target) and not target.is_in_group("enemies"))
+	if not moving or JUICE_V367.sound_level<=0.0:
+		_stop_reel_v367()
+		return
+	var root: Node=get_tree().current_scene
+	var hud: Node=root.get_node_or_null("HUD") if root!=null else null
+	var paused: bool=hud!=null and preload("res://scripts/ui/input_policy.gd").world_paused(hud)
+	if paused:
+		reel_voice_v367.stream_paused=true
+		return
+	reel_voice_v367.stream_paused=false
+	reel_voice_v367.volume_db=(-18.0 if returning else -22.0)+linear_to_db(maxf(0.001,JUICE_V367.sound_level))
+	reel_voice_v367.pitch_scale=1.0
+	if returning:
+		# One 200 ms return, never restart an ended or muted one-shot.
+		if not return_voice_started:
+			return_voice_started=true
+			reel_voice_v367.stream=JUICE_V367.stream_for("hook_return")
+			reel_voice_v367.play()
+	elif not reel_voice_v367.playing:
+		reel_voice_v367.stream=JUICE_V367.stream_for("hook_reel")
+		reel_voice_v367.play()
+
+func _stop_reel_v367() -> void:
+	if is_instance_valid(reel_voice_v367):
+		reel_voice_v367.stop()
+		reel_voice_v367.stream_paused=false

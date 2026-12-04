@@ -19,6 +19,25 @@ func on_elemental_arrow_hit(_element: int, _formation: int, charged: bool, airbo
         return true
     return false
 
+# Use the actual painted disc center, not the stand's ground origin.
+func practice_contact(start: Vector2,end: Vector2) -> float:
+    var range_node: Node=get_parent()
+    if range_node==null or not bool(range_node.get("practice_active")):
+        return -1.0
+    var center: Vector2=to_global(Vector2(0,-35))
+    var segment: Vector2=end-start
+    if segment.length_squared()<0.001:
+        return -1.0
+    var along: float=(center-start).dot(segment)/segment.length_squared()
+    if along<0.0 or along>1.0:
+        return -1.0
+    var miss: float=center.distance_to(start+segment*along)
+    return miss if miss<=29.0 else -1.0
+
+func practice_flash() -> void:
+    glow=1.0
+    queue_redraw()
+
 func _process(delta: float) -> void:
     if glow > 0.0:
         glow = maxf(0.0, glow - delta * 1.45)

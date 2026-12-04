@@ -76,9 +76,12 @@ static func skill_hover_details(item: Variant, meta: String) -> String:
 	if mechanics.is_channel(kind):
 		var channel: Dictionary = mechanics.CHANNELS[kind]
 		lines.append("Hold Mouse2 · move with WASD")
-		lines.append("5 stamina to start · %.0f/s · release or dodge to stop" % float(channel["drain"]))
-	elif mechanics.cooldown(kind)>0.0:
-		lines.append("%.1fs recharge" % mechanics.cooldown(kind))
+		lines.append("Stamina: 5 to start · %.0f/s base" % float(channel["drain"]))
+		lines.append("Cooldown: release or dodge to stop")
+	else:
+		var cooldown: float=3.0 if kind=="penitent_plunge" else mechanics.cooldown(kind)
+		lines.append("Cooldown: %.1f s"%cooldown if cooldown>0.0 else "Cooldown: normal action recovery")
+		lines.append("Stamina: %.1f base · gear modifiers apply"%SKILLS.base_stamina_cost(item))
 	if preload("res://scripts/relic_arsenal_v277.gd").has_skill(kind):
 		if item.weapon_style()=="bow":
 			lines.append("Hold Shift + Mouse2 to full draw, then release")
@@ -217,6 +220,10 @@ static func item_info(item: Variant, advanced: bool = false, hover_layout: bool 
 	if slot != "sword":
 		var category_line: String = "UNIQUE JEWEL" if unique_socketable else escape(category.to_upper())
 		out.append(_hover_center("[font_size=14][color=%s]%s[/color][/font_size]" % [GOLD if unique_socketable else MUTED,category_line],hover_layout))
+	if preload("res://scripts/equipment_set_bonuses.gd").qualifies(item):
+		out.append(_hover_center("[color=#9bcfb4][b]Vigil of the Forgotten[/b][/color]",hover_layout))
+		for line in preload("res://scripts/equipment_set_bonuses.gd").description().split("\n"):
+			out.append(_hover_center("[font_size=13][color=#9bcfb4]%s[/color][/font_size]"%escape(line),hover_layout))
 	var ability: String = SKILLS.label(item)
 	var elemental: Dictionary=preload("res://scripts/combat/unique_elements.gd").tooltip_profile(item)
 	var affliction: Dictionary=preload("res://scripts/combat/afflictions_v331.gd").profile(item)

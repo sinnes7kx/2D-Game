@@ -7,6 +7,8 @@ const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 
 const RELIQUARY_ART=preload("res://scripts/world/reliquary_painting.gd")
 const KINGDOM_GATES_V350 = {
+	"catacomb_ashen_ossuary>catacomb_ashen_watch": ["catacomb_ossuary_watch_stair"],
+	"catacomb_ashen_watch>catacomb_ashen_ossuary": ["catacomb_ossuary_watch_stair"],
 	"catacomb_ashen_sanctum>haven_undercroft": ["ashen_last_warden_victory"],
 	"haven_undercroft>catacomb_ashen_sanctum": ["ashen_last_warden_victory"],
 	"haven_ancient_forge>kingdom_sootgate": [
@@ -849,6 +851,8 @@ func _process(_delta: float) -> void:
 		if switch_hint.is_empty() and player.carrying == null:
 			switch_hint = _rose_weight_hint()
 		ui.set_prompt("G  DROP    T  THROW" if player.carrying != null else switch_hint)
+	elif current_target.is_in_group("dungeon_fire"):
+		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact")+"  "+str(current_target.call("fire_prompt")))
 	elif current_target.is_in_group("dungeon_lever_v354"):
 		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact") + "  " + str(current_target.get("action_text")))
 	elif current_target.is_in_group("arena_challenge_v279"):
@@ -1003,6 +1007,13 @@ func _on_creative_river_notice(message: String) -> void:
 func interact() -> void:
 	var target = _choose_target()
 	if target == null:
+		return
+	if target.is_in_group("dungeon_fire"):
+		if room_view.is_ancestor_of(target) and _interaction_visible_v361(target):
+			if bool(target.call("ignite_dungeon_fire")):
+				ui.show_pickup("FLAME KINDLED",Color("eac58b"))
+			else:
+				ui.show_pickup("COULD NOT SAVE FLAME · TRY AGAIN")
 		return
 	if target.is_in_group("dungeon_lever_v354"):
 		var ray := PhysicsRayQueryParameters2D.create(player.global_position,target.global_position,2,[player.get_rid()])
@@ -1554,6 +1565,18 @@ func cast_relic_area_v288(kind: String,relic_owner: GhostItemInstance,target_pos
 		"roses": return cast_grasping_roses(target_position,relic_owner)
 	return false
 
+# Only actual enemy death paths call this. Arena and debug sessions do not
+# mint permanent character progress.
+func record_character_defeat(enemy: Node,elite: bool=false) -> void:
+	if not is_instance_valid(enemy) or enemy.has_meta("character_xp_recorded") or not is_instance_valid(room_view) or not room_view.is_ancestor_of(enemy) or room=="colosseum":
+		return
+	enemy.set_meta("character_xp_recorded",true)
+	var before: int=inventory.character_level()
+	var amount: int=preload("res://scripts/character_progression.gd").defeat_xp(elite)
+	if inventory.gain_character_xp(amount) and inventory.character_level()>before:
+		preload("res://scripts/ui/level_up_effect.gd").play_on(player)
+		ui.show_pickup("LEVEL %d · 1 NEW PATH POINT"%inventory.character_level(),Color("d9c0eb"))
+
 func grant_enemy_loot(data: GhostItemData, seed_value: int, quality_choice: String, point: Vector2=Vector2.INF) -> void:
 	if data==null:
 		return
@@ -1699,6 +1722,30 @@ func drop_inventory_item(index: int) -> bool:
 	ui.show_pickup("DROPPED · " + removed.display_name(), removed.quality_color())
 	return true
 
+# Debug laboratory route: overflow is a real world pickup in the unsaved
+# session only. Normal drops and their durable ownership remain unchanged.
+func spawn_admin_test_item(template: GhostItemData,quality: String,seed_value: int,uid: String,code: String,tier: int) -> GhostItemInstance:
+	if not OS.is_debug_build() or not is_instance_valid(player) or not is_instance_valid(inventory):
+		return null
+	var point: Vector2=player.global_position
+	var item: GhostItemInstance=inventory.spawn_palette_test_item(template,quality,false,seed_value,uid,room,point,code,tier)
+	if item==null or inventory.last_admin_drop_id.is_empty():
+		return item
+	var ground: Node2D=WORLD_DROP_SCENE.instantiate() as Node2D
+	if ground==null:
+		# The session record still exists and is recoverable on room reload.
+		return item
+	ground.set("item_data",item.definition)
+	ground.set("dropped_instance",item)
+	ground.set("persistent_drop_id",inventory.last_admin_drop_id)
+	ground.set("loot_seed",item.item_seed)
+	ground.set("guaranteed_quality",item.quality)
+	ground.set("animate_landing",true)
+	add_child(ground)
+	ground.global_position=point
+	removed_room_items.append(ground)
+	return item
+
 func _spawn_saved_ground_records() -> void:
 	for record in inventory.ground_drops:
 		if str(record.get("room", "")) != room:
@@ -1709,7 +1756,7 @@ func _spawn_saved_ground_records() -> void:
 		var data: GhostItemData = load(res_path) as GhostItemData
 		if data == null:
 			continue
-		var item: GhostItemInstance = inventory._deserialize_item(record)
+		var item: GhostItemInstance = inventory.ground_record_item(record)
 		if item == null:
 			continue
 		var ground: Node2D = WORLD_DROP_SCENE.instantiate() as Node2D

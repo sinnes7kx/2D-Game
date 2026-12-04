@@ -5,6 +5,11 @@ const ROLL=preload("res://scripts/special_effect_roll_v303.gd")
 const CHOICES=preload("res://scripts/visual_choices_v216.gd")
 const INV=preload("res://scripts/inventory.gd")
 const ITEM=preload("res://items/vesper_rapier.tres")
+class OverflowFixture extends "res://scripts/inventory.gd":
+	var full: bool=true
+	func _first_open(item: GhostItemInstance) -> Vector2i:
+		return Vector2i(-1,-1) if full else super._first_open(item)
+
 func _initialize() -> void:
 	call_deferred("_verify")
 func _verify() -> void:
@@ -48,5 +53,24 @@ func _verify() -> void:
 		assert(item.all_stats()==stats and bag._serialize_item(item,Vector2i.ZERO)==original)
 		lens.free()
 		bag.free()
+	if OS.is_debug_build():
+		var fixture: OverflowFixture=OverflowFixture.new()
+		fixture.ground_initialized=true
+		var prior: bool=INV.palette_lab_active
+		var dropped: GhostItemInstance=fixture.spawn_palette_test_item(ITEM,"rare",false,123456,"","test_room",Vector2(20,30),"777888",2)
+		assert(dropped!=null and fixture.contents.is_empty() and fixture.ground_drops.size()==1)
+		var key: String=fixture.last_admin_drop_id
+		assert(key.begins_with("admin_") and fixture.is_palette_lab_active() and not fixture.save_game())
+		assert(fixture.ground_record_item(fixture.ground_drops[0])==dropped)
+		assert(dropped.debug_palette_code=="777888")
+		assert(fixture.collect_ground(key,"test_room")==null and fixture.ground_drops.size()==1)
+		fixture.full=false
+		assert(fixture.collect_ground(key,"wrong_room")==null)
+		assert(fixture.collect_ground(key,"test_room")==dropped)
+		assert(fixture.contents.size()==1 and fixture.ground_drops.is_empty())
+		assert(fixture.collect_ground(key,"test_room")==null)
+		assert(not fixture.admin_ground_instances.has(key))
+		INV.palette_lab_active=prior
+		fixture.free()
 	print("PASS: clean relic frame, coherent palettes, independent debug effect, original roll preservation")
 	quit(0)

@@ -19,7 +19,7 @@ func _verify() -> void:
 	var water: GhostWaterBody = devices.get_node("ConductiveBasin")
 	var conduit: Node2D = water.get_node("Conduit")
 	var lever: Node2D = devices.get_node("ConduitLever")
-	player.global_position = lever.global_position + Vector2(32, 0)
+	player.global_position = lever.global_position + Vector2(-32, 0)
 	pike.global_position = water.global_position + Vector2(-95, 14)
 	assert(water.contains_world_point(pike.global_position))
 	assert(not water.contains_world_point(player.global_position))

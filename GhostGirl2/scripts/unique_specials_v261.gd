@@ -34,6 +34,25 @@ static func label(item: Variant) -> String:
 	var id: String = kind(item)
 	return ARSENAL.label(id) if ARSENAL.has_skill(id) else str(NAMES.get(id,""))
 
+# The same weapon-weight rule is consumed by player.gd, not a fictional mana pool.
+static func melee_cost_multiplier(style: String) -> float:
+	return float({"scythe":1.05,"halberd":1.13,"dagger":0.79,"dual_dagger":0.88,"dual_sword":1.14,"spear":1.09,"maul":1.25,"rapier":0.90,"axe":1.20,"twinblade":0.90}.get(style,1.0))
+
+static func base_stamina_cost(item: Variant) -> float:
+	var id: String=kind(item)
+	if id.is_empty():
+		return 0.0
+	if id=="seraph_descent":
+		return preload("res://scripts/seraph_descent_v292.gd").COST
+	if id=="ivory_duelist_rapier_v286":
+		return 18.0
+	if MECHANICS_V288.is_channel(id):
+		return 5.0
+	match item.weapon_style():
+		"bow": return 29.0
+		"crossbow": return 26.0
+		_: return 30.0*melee_cost_multiplier(item.weapon_style())
+
 static func count(_id: String) -> int:
 	return 1
 

@@ -511,3 +511,10 @@ func _draw_wearable_category(p: Vector2, color: Color, glow: float, category: in
 			draw_line(p-Vector2(2.0,0),p+Vector2(2.0,0),ink,0.8,true)
 			draw_line(p-Vector2(0,2.0),p+Vector2(0,2.0),ink,0.8,true)
 		8: draw_line(p-Vector2(3.0,0),p+Vector2(3.0,0),ink,1.1,true)
+
+# Called only by the isolated equipment preview, before its single render.
+func prepare_equipment_snapshot(phase: float) -> void:
+	aura_time=maxf(0.0,phase)
+	refresh()
+	_process(0.0)
+	queue_redraw()

@@ -1,6 +1,7 @@
 extends SceneTree
 const PATTERNS=preload("res://scripts/combat/warden_patterns_v360.gd")
 const TACTICS=preload("res://scripts/combat/warden_tactics_v352.gd")
+const FOOTWORK=preload("res://scripts/combat/special_enemy_footwork.gd")
 const NAV=preload("res://scripts/world/dungeon_navigation_v354.gd")
 
 func _initialize() -> void:
@@ -16,6 +17,22 @@ func _initialize() -> void:
 	assert(not PATTERNS.parryable("pulse"))
 	assert(TACTICS.choose(3,2,false,100.0)==0)
 	assert(TACTICS.choose(4,3,false,100.0)==TACTICS.EVADE)
+	assert(FOOTWORK.role_for(0,"mourner",false).is_empty())
+	assert(FOOTWORK.role_for(0,"warder",false).is_empty())
+	assert(FOOTWORK.role_for(0,"graveguard",true)=="heavy")
+	assert(FOOTWORK.role_for(4,"blade_hunter",false)=="pike")
+	for role in ["duelist","caster","pike","captain","warden","greatblade","heavy","charger"]:
+		var p: Dictionary=FOOTWORK.profile(role,100.0)
+		var near_heading: Vector2=FOOTWORK.heading(Vector2.RIGHT*float(p["near"])*0.5,1.0,p)
+		var far_heading: Vector2=FOOTWORK.heading(Vector2.RIGHT*(float(p["far"])+20.0),1.0,p)
+		assert(near_heading.x<0.0 and far_heading.x>0.0)
+		assert(absf(near_heading.y)>0.1 and is_equal_approx(near_heading.length(),1.0))
+		assert(FOOTWORK.heading(Vector2.RIGHT*100.0,-1.0,p).y<0.0)
+		assert(FOOTWORK.heading(Vector2.RIGHT*100.0,1.0,p,true).x<0.0)
+		assert(FOOTWORK.can_start(p,100.0,0.0) and not FOOTWORK.can_start(p,100.0,0.5))
+		assert(not FOOTWORK.can_start(p,float(p["limit"])+1.0,0.0))
+		assert(float(p["duration"])<=1.05 and float(p["rest"])>=0.95)
+	assert(FOOTWORK.heading(Vector2.ZERO,1.0,FOOTWORK.profile("pike",150.0)).is_zero_approx())
 	var cells: Dictionary={Vector2i(0,0):true,Vector2i(1,0):true,Vector2i(2,0):true,Vector2i(0,1):true,Vector2i(1,1):true,Vector2i(2,1):true}
 	assert(NAV.route_grid(Vector2i.ZERO,Vector2i(2,0),cells,{Vector2i(1,0):true}).size()==4)
 	for key in ["watch","cistern","sanctum"]:
