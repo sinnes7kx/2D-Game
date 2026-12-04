@@ -1,5 +1,6 @@
 @tool
 extends CharacterBody2D
+const PRESSURE = preload("res://scripts/combat/enemy_pressure.gd")
 const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 ## Original optional wilderness boss. Persistent defeat, nonpersistent encounter.
 ## Every attack has a visible windup, one damage decision, and a recovery gap.
@@ -141,7 +142,7 @@ func _physics_process(delta: float) -> void:
 			_resolve_attack(girl)
 			followthrough_left = 0.24
 			mode = 2
-			cooldown = 1.05 if health > maximum_health * 0.5 else 0.81
+			cooldown = 0.72 if health > maximum_health * 0.5 else 0.56
 		return
 	if mode == 2:
 		followthrough_left = maxf(0.0, followthrough_left - delta)
@@ -159,7 +160,7 @@ func _physics_process(delta: float) -> void:
 	if distance < (145.0 if health > maximum_health * 0.5 else 175.0):
 		_start_attack(towards)
 	else:
-		velocity = towards.normalized() * move_speed * slow_factor if distance > 2.0 else Vector2.ZERO
+		velocity = towards.normalized() * PRESSURE.pursuit(move_speed, "boss") * slow_factor if distance > 2.0 else Vector2.ZERO
 		move_and_slide()
 
 func _start_attack(towards: Vector2) -> void:
@@ -168,7 +169,7 @@ func _start_attack(towards: Vector2) -> void:
 	attack_kind = attack_index % 3
 	attack_index += 1
 	chosen_direction = towards.normalized() if towards.length_squared() > 1.0 else Vector2.DOWN
-	windup_total = 0.82 if attack_kind == 0 else (1.15 if attack_kind == 1 else 0.94)
+	windup_total = 0.62 if attack_kind == 0 else (0.90 if attack_kind == 1 else 0.72)
 	windup_left = windup_total
 
 func _resolve_attack(girl: CharacterBody2D) -> void:
@@ -185,7 +186,7 @@ func _resolve_attack(girl: CharacterBody2D) -> void:
 		hits = false
 	if hits and _can_see(girl):
 		var amount: float = swipe_damage if attack_kind == 0 else (shockwave_damage if attack_kind == 1 else beam_damage)
-		girl.call("receive_damage", amount, global_position, 3 if attack_kind==2 else -1)
+		girl.call("receive_damage", PRESSURE.damage(amount, true), global_position, 3 if attack_kind==2 else -1)
 	flash_left = 0.17
 	_release_attack_echo()
 
@@ -304,6 +305,11 @@ func _summon_hush_moths() -> void:
 		container.add_child(moth)
 		moth.add_to_group("v132_warden_summons")
 		moth.global_position = global_position + Vector2(-105.0 if n == 0 else 105.0, 75.0)
+		if is_instance_valid(aggro_player):
+			moth.set("awareness_v351", 1.0)
+			moth.set("last_seen_v351", aggro_player.global_position)
+			moth.set("heading", (aggro_player.global_position - moth.global_position).normalized())
+			moth.set("search_left_v351", 6.0)
 
 func _defeat() -> void:
 	defeated = true

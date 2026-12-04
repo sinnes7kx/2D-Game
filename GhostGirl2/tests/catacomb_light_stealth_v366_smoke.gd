@@ -1,4 +1,7 @@
 extends SceneTree
+const PRESSURE=preload("res://scripts/combat/enemy_pressure.gd")
+const MOTION=preload("res://scripts/combat/grounded_motion.gd")
+const CREATURE=preload("res://scripts/moor_creature_v129.gd")
 const DARK=preload("res://scripts/world/catacomb_darkness_v365.gd")
 const AWARENESS=preload("res://scripts/combat/human_awareness_v351.gd")
 const HUNTER=preload("res://scripts/gothic_hunter.gd")
@@ -9,6 +12,7 @@ func _initialize() -> void:
 
 func _verify() -> void:
 	_verify_directional_openings()
+	_verify_enemy_pressure()
 	assert(is_equal_approx(DARK.exposure_from_distance(0.0,180.0),1.0))
 	assert(is_zero_approx(DARK.exposure_from_distance(180.0,180.0)))
 	assert(DARK.exposure_from_distance(60.0,180.0)>DARK.exposure_from_distance(150.0,180.0))
@@ -110,3 +114,27 @@ func _verify_directional_openings() -> void:
 	assert(not wraith.sneak_attack_eligible())
 	wraith.free()
 	actor.free()
+
+
+func _verify_enemy_pressure() -> void:
+	assert(PRESSURE.pursuit(95.0) == 285.0)
+	assert(PRESSURE.pursuit(90.0, "rose_wraith") == 320.0)
+	assert(PRESSURE.pursuit(102.0, "boss") > MOTION.SPRINT_SPEED)
+	for role in ["mourner", "warder", "graveguard", "blade_hunter", "occultist", "hush_moth", "gloom_lantern"]:
+		assert(PRESSURE.pursuit(80.0, role) > MOTION.SPRINT_SPEED)
+	assert(PRESSURE.pursuit(999.0) == PRESSURE.MAX_PURSUIT)
+	assert(PRESSURE.windup(0.70) < 0.70)
+	assert(PRESSURE.windup(0.10) >= 0.34)
+	assert(PRESSURE.windup(0.10, true) >= 0.52)
+	assert(PRESSURE.recovery(1.0, true) > PRESSURE.recovery(1.0))
+	assert(PRESSURE.damage(10.0) == 15.0)
+	assert(PRESSURE.lunge(95.0, false) > 95.0 * 3.4)
+	var hunter = HUNTER.new()
+	assert(hunter.alerted_speed() > MOTION.SPRINT_SPEED)
+	assert(hunter.move_speed == 95.0)
+	hunter.free()
+	var creature = CREATURE.new()
+	assert(creature.sneak_attack_eligible())
+	creature.awareness_v351 = 1.0
+	assert(not creature.sneak_attack_eligible())
+	creature.free()

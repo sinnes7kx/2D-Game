@@ -1,5 +1,8 @@
 @tool
 extends CharacterBody2D
+const PRESSURE = preload("res://scripts/combat/enemy_pressure.gd")
+const ATTACK_TELL: float = 0.38
+const ATTACK_RECOVERY: float = 0.48
 const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 const AWARENESS = preload("res://scripts/combat/human_awareness_v351.gd")
 const DARKNESS = preload("res://scripts/world/catacomb_darkness_v365.gd")
@@ -100,9 +103,9 @@ func _physics_process(delta: float) -> void:
 					return
 				if girl.has_method("register_confirmed_evade"):
 					girl.call("register_confirmed_evade",self,global_position)
-				girl.call("receive_damage", damage_to_player, global_position)
-			recovery_left = 0.77
-			contact_cooldown = 0.78
+				girl.call("receive_damage", PRESSURE.damage(damage_to_player), global_position)
+			recovery_left = ATTACK_RECOVERY
+			contact_cooldown = ATTACK_RECOVERY + 0.05
 		move_and_slide()
 		return
 	if recovery_left > 0.0:
@@ -113,14 +116,14 @@ func _physics_process(delta: float) -> void:
 	if sees_alerted_player and distance < 67.0 and contact_cooldown <= 0.0:
 		attack_heading = towards.normalized() if distance > 1.0 else sight_heading
 		sight_heading = attack_heading
-		windup_left = 0.52
+		windup_left = ATTACK_TELL
 		velocity = Vector2.ZERO
 	elif sees_alerted_player:
-		velocity = towards.normalized() * move_speed * frost_speed_factor if distance > 1.0 else Vector2.ZERO
+		velocity = towards.normalized() * PRESSURE.pursuit(move_speed, "rose_wraith") * frost_speed_factor if distance > 1.0 else Vector2.ZERO
 	elif search_left_v351 > 0.0 and awareness_v351 > 0.08:
 		var step: Vector2 = last_seen_v351 - global_position
 		if step.length() > 25.0 and _clear_sight(last_seen_v351):
-			velocity = step.normalized() * move_speed * 0.48 * frost_speed_factor
+			velocity = step.normalized() * (PRESSURE.pursuit(move_speed, "rose_wraith") * 0.82 if awareness_v351 >= 1.0 else move_speed * 0.48) * frost_speed_factor
 		else:
 			velocity = Vector2.ZERO
 			sight_heading = sight_heading.rotated(delta * 1.35)
@@ -306,11 +309,11 @@ func _draw() -> void:
 	if frost_slow_left>0.0 and impact_flash<=0.0:
 		body=Color(0.58,0.82,1.0,0.72)
 	if windup_left > 0.0:
-		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, attack_heading.angle(), 66.0, acos(0.20), 1.0 - windup_left / 0.52, Color("f287a7", 0.64))
-	elif recovery_left > 0.60 and stagger_left <= 0.0:
-		ATTACK_RIBBON.strike(self, Vector2(0, -21), attack_heading.angle(), 61.0, 0.82, (0.77 - recovery_left) / 0.17, Color("ef9bb4"))
-	var load_up := 1.0 - smoothstep(0.0, 0.52, windup_left) if windup_left > 0.0 else 0.0
-	var snap := smoothstep(0.54, 0.77, recovery_left) if stagger_left <= 0.0 else 0.0
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, attack_heading.angle(), 66.0, acos(0.20), 1.0 - windup_left / ATTACK_TELL, Color("f287a7", 0.64))
+	elif recovery_left > ATTACK_RECOVERY - 0.17 and stagger_left <= 0.0:
+		ATTACK_RIBBON.strike(self, Vector2(0, -21), attack_heading.angle(), 61.0, 0.82, (ATTACK_RECOVERY - recovery_left) / 0.17, Color("ef9bb4"))
+	var load_up := 1.0 - smoothstep(0.0, ATTACK_TELL, windup_left) if windup_left > 0.0 else 0.0
+	var snap := smoothstep(ATTACK_RECOVERY - 0.23, ATTACK_RECOVERY, recovery_left) if stagger_left <= 0.0 else 0.0
 	var lean := velocity.x * 0.001 + attack_heading.x * (snap * 0.15 - load_up * 0.10)
 	var recoil := clampf(impact_flash / 0.20, 0.0, 1.0)
 	var hover := attack_heading * (snap * 8.0 - load_up * 4.0 - recoil * 5.0)
