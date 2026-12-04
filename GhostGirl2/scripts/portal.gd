@@ -5,6 +5,8 @@ extends Node2D
 @export var destination: String = "garden"
 @export var opened: bool = false
 @export var test_only_v364: bool = false
+enum StairDirection { NONE, ASCEND, DESCEND }
+@export var stair_direction: StairDirection = StairDirection.NONE
 const CATACOMB_TEST_ROOMS_V364: Array[String] = ["catacomb_ashen_entry", "catacomb_ashen_ossuary", "catacomb_ashen_cistern", "catacomb_ashen_watch", "catacomb_ashen_sanctum"]
 @export var draw_portal_effect: bool = true:
 	set(value):

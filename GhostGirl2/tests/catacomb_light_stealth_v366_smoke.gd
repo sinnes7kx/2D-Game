@@ -2,6 +2,9 @@ extends SceneTree
 const DARK=preload("res://scripts/world/catacomb_darkness_v365.gd")
 
 func _initialize() -> void:
+	call_deferred("_verify")
+
+func _verify() -> void:
 	assert(is_equal_approx(DARK.exposure_from_distance(0.0,180.0),1.0))
 	assert(is_zero_approx(DARK.exposure_from_distance(180.0,180.0)))
 	assert(DARK.exposure_from_distance(60.0,180.0)>DARK.exposure_from_distance(150.0,180.0))
@@ -23,5 +26,34 @@ func _initialize() -> void:
 	gate.call("_open_immediate")
 	assert(not shadow.visible)
 	room.free()
+	_verify_gallery_map()
 	print("Catacomb light exposure and barrier occlusion checks complete")
 	quit()
+
+func _verify_gallery_map() -> void:
+	var map := preload("res://scripts/ui/room_minimap.gd").new()
+	root.add_child(map)
+	map.size = Vector2(430.0, 270.0)
+	var actor := Node2D.new()
+	root.add_child(actor)
+	var entry: Node2D = load("res://scenes/rooms/catacomb_ashen_entry.tscn").instantiate()
+	root.add_child(entry)
+	map.bind_room(entry, actor)
+	assert(map.stairs.size() == 1 and map.stairs[0].stair_direction == 2)
+	assert(map.stair_gates.size() == 1 and map.stair_states[0] == 0)
+	assert(not map.wall_faces.is_empty())
+	var gate := map.stair_gates[0]
+	gate._open_immediate()
+	map._refresh_stair_states()
+	assert(map.stair_states[0] == 1)
+	assert(entry.get_node("GalleryStairTreads").texture != null)
+	assert(entry.get_node("Gameplay/Effects/GalleryLandingLantern").is_in_group("arrow_fire_source_v272"))
+	var cistern: Node2D = load("res://scenes/rooms/catacomb_ashen_cistern.tscn").instantiate()
+	root.add_child(cistern)
+	map.bind_room(cistern, actor)
+	assert(map.stairs.size() == 1 and map.stairs[0].stair_direction == 1)
+	assert(map.stair_gates.is_empty() and not map.wall_faces.is_empty())
+	map.free()
+	actor.free()
+	entry.free()
+	cistern.free()

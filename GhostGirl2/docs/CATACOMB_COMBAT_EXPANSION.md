@@ -54,6 +54,11 @@
 - The Kneeling Reliquary patrols the northern walk in Warden’s Watch. It opens its shrine doors, plants its hands and releases a ground pulse. Jumping at contact, leaving the radius or taking cover avoids the attack. The movement, kneel, slam and recovery use dedicated illustrated keys and 16 sampled poses per loop.
 - The Cistern stair and the reciprocal entrance gallery stair were exercised with the normal interaction path. The upper lever opened the gate after its fade and removed the shadow and collision together. Returning via the stairs after an isolated save/reload restored the unlocked shortcut.
 
+## Gallery wayfinding
+
+- The Cistern stair, upper return landing and gallery gate use photographed stone treads instead of the earlier flat tread marks. A low lantern at the eastern landing gives the lower approach a landmark while the gate continues to occlude the light.
+- The minimap uses the Catacomb wall polygons and gives the stairs distinct up and down marks. The gallery gate marker updates only once the fade releases the collision and shadow.
+
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
 - Use literal tab characters for GDScript indentation. Never indent GDScript with spaces or mix tabs and spaces. Apply this to newly created scripts and every modified code block, including tests and tools. Preserve the required syntax of non-GDScript file formats.
