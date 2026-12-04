@@ -1685,3 +1685,9 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 ### Forged single-sword visual pass
 
 - Vesper Arming Sword, Thornveil Sabre, Ossuary Falchion and Penitent Longsword now have separate blade widths and crossguard profiles. Ground drops, the inspection lens and held weapons use the same silhouette parameters. Existing material, seeded guard width variation, combat reach and wrist anchors are preserved. Godot geometry and animation smoke checks passed.
+
+### Coffin awakening and sensory combat feedback
+
+- A new profile wakes inside a closed coffin in Bell Crypt. The stone lid moves over a 2.45-second sequence, then grounded movement feels heavy until an outfit is equipped in the crypt. The burial coffer offers the existing Dusk Needle before the optional Bell Keeper. Grave Linen in the keeper’s coffer grants 8–10% movement speed. Existing saves preserve item identity and town start.
+- Settings now include Low, Medium and High shadow quality. They cap fixed shadow-casting lights at one, three and eight, with hard, soft and softer filtering, subject to the room light budget. Bell Crypt walls, its gate and Westwood pine trunks cast shadows. Catacomb stealth still uses its existing logical exposure rules.
+- Slightly closer default camera. Grounded distance drives quieter sneak steps and distinct stone, soil and shallow-water sounds. Fire, frost and light arrows/bolts have particle trails and confirmed contacts have material-specific bursts and original spatial sounds. Electrocution uses separate crackle and spark assets. No changes to damage, collision or drop odds from feedback.

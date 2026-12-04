@@ -1,4 +1,5 @@
 extends Node2D
+const ELEMENTAL_FEEDBACK := preload("res://scripts/combat/elemental_feedback.gd")
 const RelicPaletteV139 = preload("res://scripts/procedural_relic_palette_v139.gd")
 const ARROW_AUDIO = preload("res://scripts/arrow_impact_audio_v233.gd")
 const ARCHERY_ENV = preload("res://scripts/archery_environment_v272.gd")
@@ -55,6 +56,7 @@ var glow_c: Color = Color("a6dbfa")
 func _ready() -> void:
 	z_index = 30
 	direction = direction.normalized() if direction.length_squared() > 0.0 else Vector2.RIGHT
+	ELEMENTAL_FEEDBACK.trail(self, ARCHERY_ENV.effective_element(element_index, ignited_v272), direction)
 	# Bolts own a short seeded trail and do not allocate the long arrow lantern.
 	if is_crossbow_bolt:
 		queue_redraw()
@@ -165,6 +167,8 @@ func _physics_process(delta: float) -> void:
 			if returning:
 				queue_free()
 				return
+	if end_ignited and not ignited_v272:
+		ELEMENTAL_FEEDBACK.trail(self, 1, direction)
 	ignited_v272=end_ignited
 	if not wall.is_empty():
 		var cover: Object = wall.get("collider")
@@ -330,6 +334,7 @@ func _impact(where: Vector2, surface: String = "stone") -> void:
 		return
 	# One positional sound per existing confirmed collision, even with glow Off.
 	ARROW_AUDIO.play(root, where, surface, charged)
+	ELEMENTAL_FEEDBACK.impact(self, where, ARCHERY_ENV.effective_element(element_index, ignited_v272), direction)
 	# Physical contact feedback belongs to every shot, not the shiny roll.
 	var kind: String=physical_impact_kind(surface)
 	var strength: float=0.72 if charged or is_crossbow_bolt else 0.48

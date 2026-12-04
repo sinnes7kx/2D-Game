@@ -10,9 +10,12 @@
 
 [ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="bell_keeper"]
 [ext_resource type="PackedScene" path="res://scenes/treasure_chest.tscn" id="coffer"]
-[ext_resource type="Resource" path="res://items/moon_gem.tres" id="trinket"]
 [ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer.png" id="coffer_closed"]
 [ext_resource type="Texture2D" path="res://assets/world/props/briar_rosewood_coffer_open.png" id="coffer_open"]
+
+[ext_resource type="Script" path="res://scripts/world/coffin_awakening.gd" id="coffin"]
+[ext_resource type="Resource" path="res://items/dusk_needle.tres" id="starter_blade"]
+[ext_resource type="Resource" path="res://items/grave_linen.tres" id="grave_linen"]
 
 [sub_resource type="RectangleShape2D" id="gate_shape"]
 size = Vector2(60, 158)
@@ -71,6 +74,10 @@ polygon = PackedVector2Array(1140, 245, 1305, 245, 1305, 297, 1140, 297)
 
 [node name="BurialBier" type="CollisionPolygon2D" parent="Collisions"]
 polygon = PackedVector2Array(226, 231, 262, 231, 276, 250, 276, 373, 260, 387, 225, 387, 208, 371, 208, 250)
+
+[node name="CoffinAwakening" type="Node2D" parent="."]
+position = Vector2(242, 226)
+script = ExtResource("coffin")
 
 [node name="Gameplay" type="Node2D" parent="."]
 y_sort_enabled = true
@@ -181,10 +188,19 @@ patrol_offsets_v351 = PackedVector2Array(0, 0, 220, 0)
 
 [node name="TreasureChests" type="Node2D" parent="Gameplay"]
 
+[node name="BurialArms" parent="Gameplay/TreasureChests" instance=ExtResource("coffer")]
+position = Vector2(716, 322)
+chest_id = "opening_crypt_burial_arms"
+loot_data = ExtResource("starter_blade")
+loot_seed = 140014
+guaranteed_quality = "normal"
+closed_art = ExtResource("coffer_closed")
+opened_art = ExtResource("coffer_open")
+
 [node name="BellKeepersCoffer" parent="Gameplay/TreasureChests" instance=ExtResource("coffer")]
 position = Vector2(1330, 197)
 chest_id = "opening_crypt_bellkeepers_coffer"
-loot_data = ExtResource("trinket")
+loot_data = ExtResource("grave_linen")
 loot_seed = 66142
 closed_art = ExtResource("coffer_closed")
 opened_art = ExtResource("coffer_open")

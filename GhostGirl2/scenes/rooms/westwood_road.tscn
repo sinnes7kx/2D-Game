@@ -355,7 +355,7 @@ destination = "alderfall_brook"
 interaction_name = "Follow the alder path to the brook"
 opened = true
 
-[node name="PineStand0" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand0" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(200, 530)
 collision_layer = 2
 collision_mask = 0
@@ -370,7 +370,7 @@ offset = Vector2(-150.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand0"]
 shape = SubResource("trunk")
 
-[node name="PineStand1" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand1" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(310, 509)
 collision_layer = 2
 collision_mask = 0
@@ -385,7 +385,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand1"]
 shape = SubResource("trunk")
 
-[node name="PineStand2" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand2" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(470, 580)
 collision_layer = 2
 collision_mask = 0
@@ -400,7 +400,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand2"]
 shape = SubResource("trunk")
 
-[node name="PineStand3" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand3" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(610, 465)
 collision_layer = 2
 collision_mask = 0
@@ -415,7 +415,7 @@ offset = Vector2(-150.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand3"]
 shape = SubResource("trunk")
 
-[node name="PineStand4" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand4" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(820, 563)
 collision_layer = 2
 collision_mask = 0
@@ -430,7 +430,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand4"]
 shape = SubResource("trunk")
 
-[node name="PineStand5" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand5" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(1050, 615)
 collision_layer = 2
 collision_mask = 0
@@ -445,7 +445,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand5"]
 shape = SubResource("trunk")
 
-[node name="PineStand6" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand6" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(1250, 560)
 collision_layer = 2
 collision_mask = 0
@@ -460,7 +460,7 @@ offset = Vector2(-150.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand6"]
 shape = SubResource("trunk")
 
-[node name="PineStand7" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand7" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(1530, 622)
 collision_layer = 2
 collision_mask = 0
@@ -475,7 +475,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand7"]
 shape = SubResource("trunk")
 
-[node name="PineStand8" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand8" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(1840, 556)
 collision_layer = 2
 collision_mask = 0
@@ -490,7 +490,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand8"]
 shape = SubResource("trunk")
 
-[node name="PineStand9" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand9" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(2110, 542)
 collision_layer = 2
 collision_mask = 0
@@ -505,7 +505,7 @@ offset = Vector2(-150.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand9"]
 shape = SubResource("trunk")
 
-[node name="PineStand10" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand10" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(2320, 478)
 collision_layer = 2
 collision_mask = 0
@@ -520,7 +520,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand10"]
 shape = SubResource("trunk")
 
-[node name="PineStand11" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand11" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(2610, 553)
 collision_layer = 2
 collision_mask = 0
@@ -535,7 +535,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand11"]
 shape = SubResource("trunk")
 
-[node name="PineStand12" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand12" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(675, 1160)
 collision_layer = 2
 collision_mask = 0
@@ -550,7 +550,7 @@ offset = Vector2(-150.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand12"]
 shape = SubResource("trunk")
 
-[node name="PineStand13" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand13" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(965, 1187)
 collision_layer = 2
 collision_mask = 0
@@ -565,7 +565,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand13"]
 shape = SubResource("trunk")
 
-[node name="PineStand14" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand14" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(2285, 1105)
 collision_layer = 2
 collision_mask = 0
@@ -580,7 +580,7 @@ offset = Vector2(-168.5, -608)
 [node name="Trunk" type="CollisionShape2D" parent="Gameplay/PineStand14"]
 shape = SubResource("trunk")
 
-[node name="PineStand15" type="StaticBody2D" parent="Gameplay"]
+[node name="PineStand15" type="StaticBody2D" parent="Gameplay" groups=["westwood_shadow_trunk"]]
 position = Vector2(2585, 1090)
 collision_layer = 2
 collision_mask = 0

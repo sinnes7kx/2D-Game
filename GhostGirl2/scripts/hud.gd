@@ -295,6 +295,8 @@ func _on_presentation_setting(action: String) -> void:
 			PERF_V230.cycle()
 		"atmosphere":
 			ATMOSPHERE_MENU.cycle()
+		"shadows":
+			ATMOSPHERE_MENU.cycle_shadows()
 		"ambience":
 			ATMOSPHERE_MENU.cycle_audio()
 		"music":
@@ -320,6 +322,7 @@ func _on_presentation_setting(action: String) -> void:
 	var values: Dictionary={
 		"graphics":PERF_V230.label(),
 		"atmosphere":ATMOSPHERE_MENU.NAMES[ATMOSPHERE_MENU.preset],
+		"shadows":ATMOSPHERE_MENU.SHADOW_NAMES[ATMOSPHERE_MENU.shadow_quality],
 		"ambience":ATMOSPHERE_MENU.AUDIO_NAMES[ATMOSPHERE_MENU.audio_preset],
 		"music":ATMOSPHERE_MENU.MUSIC_NAMES[ATMOSPHERE_MENU.music_preset],
 		"cloth":"On" if SILK_V226.enabled else "Off",

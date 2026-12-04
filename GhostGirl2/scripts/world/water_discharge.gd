@@ -1,5 +1,6 @@
 class_name WaterDischarge
 extends Node2D
+const ELEMENTAL_FEEDBACK := preload("res://scripts/combat/elemental_feedback.gd")
 ## A single room-owned pulse from a confirmed wet electrocution contact.
 const GEOMETRY := preload("res://scripts/combat_geometry.gd")
 const RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
@@ -48,7 +49,7 @@ func _release() -> void:
 	if water.is_frozen_at(global_position):
 		queue_free()
 		return
-	AUDIO.play(get_tree().current_scene, global_position, "spell_release", -16.0)
+	ELEMENTAL_FEEDBACK.impact(self, global_position, ELEMENTAL_FEEDBACK.SHOCK)
 	for group in ["enemies", "ghost_girl_player"]:
 		for node in get_tree().get_nodes_in_group(group):
 			var actor := node as Node2D

@@ -533,6 +533,9 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	var coffin := room_view.get_node_or_null("CoffinAwakening")
+	if coffin != null:
+		coffin.call("bind", player, inventory)
 	ui.painted_hud.call("set_rose_hook_available", rose_hook_available())
 	if room == "westwood_road":
 		westwood_visits += 1

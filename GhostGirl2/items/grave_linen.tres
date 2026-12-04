@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GhostItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="data"]
+[ext_resource type="Texture2D" path="res://assets/ui/reliquary/moonlace_dress.png" id="icon"]
+
+[resource]
+script = ExtResource("data")
+item_id = "grave_linen"
+display_name = "Grave Linen"
+description = "Linen cut loose from a burial shroud. The cloth is light enough to run in."
+icon = ExtResource("icon")
+equip_slot = "dress"
+stat_id = "move_speed_pct"
+min_stat = 8.0
+max_stat = 10.0
+item_level = 1

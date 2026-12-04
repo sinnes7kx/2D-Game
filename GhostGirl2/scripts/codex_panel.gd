@@ -4,7 +4,7 @@ signal menu_action_requested(action: String)
 var settings_scroll: ScrollContainer
 var settings_buttons: Dictionary={}
 const SETTINGS: Dictionary={
-	"graphics":"Graphics profile", "atmosphere":"World atmosphere",
+	"graphics":"Graphics profile", "shadows":"Shadow quality", "atmosphere":"World atmosphere",
 	"grade":"Gothic filter", "cloth":"Hair / dress motion",
 	"shake":"Camera shake", "sound":"Impact sounds", "ambience":"Ambient sound", "music":"Music volume", "fps":"Performance readout"
 }

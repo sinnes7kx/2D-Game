@@ -21,20 +21,7 @@ func _ready() -> void:
 	add_child(darkness)
 	if not is_instance_valid(room_root):
 		return
-	var walls: Node=room_root.get_node_or_null("Collisions/Walls")
-	if walls==null:
-		return
-	for node in walls.get_children():
-		var wall: CollisionPolygon2D=node as CollisionPolygon2D
-		if wall==null or wall.disabled or wall.polygon.size()<3:
-			continue
-		var occluder:=LightOccluder2D.new()
-		var shape:=OccluderPolygon2D.new()
-		shape.polygon=wall.polygon
-		shape.closed=true
-		occluder.occluder=shape
-		add_child(occluder)
-		occluder.global_transform=wall.global_transform
+	install_wall_occluders(self, room_root.get_node_or_null("Collisions/Walls"))
 
 	# Only collision-backed barriers occlude; open passages never retain a
 	# phantom shadow. Ownership stays with the barrier itself.
@@ -43,6 +30,23 @@ func _ready() -> void:
 		for device in devices.get_children():
 			if device.has_method("enable_catacomb_shadow_v366"):
 				device.call("enable_catacomb_shadow_v366")
+
+# Render-only occluders for authored wall polygons. Opening Crypt uses
+# this without importing the Catacombs' stealth or ambient-light rules.
+static func install_wall_occluders(parent: Node2D, walls: Node) -> void:
+	if walls == null:
+		return
+	for node in walls.get_children():
+		var wall := node as CollisionPolygon2D
+		if wall == null or wall.disabled or wall.polygon.size() < 3:
+			continue
+		var occluder := LightOccluder2D.new()
+		var shape := OccluderPolygon2D.new()
+		shape.polygon = wall.polygon
+		shape.closed = true
+		occluder.occluder = shape
+		parent.add_child(occluder)
+		occluder.global_transform = wall.global_transform
 
 # Logical illumination is independent of decorative particle/light budgets.
 # Baseline keeps nearby silhouettes discoverable even with the lantern out.
