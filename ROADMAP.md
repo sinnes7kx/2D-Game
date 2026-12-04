@@ -1667,3 +1667,5 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 - Targeted Godot checks exercised the normal gallery and Cistern interactions, enemy placements and animations, and Weeping Brook melee conductivity using isolated save directories. Interactive F5 and mainline CI after merge remain open.
 
 - Sanctum now uses *The Last Vigil*, a 44 BPM reprise of the existing Ashen piano theme. The neighbouring rooms share their earlier loop and resume its saved-in-session position when the player returns. Godot score routing, looping and volume regressions passed. Listening in the live mix remains open.
+
+- Environmental runoff now removes visible blood and trackable evidence in Hollow Veil Moor and the Weeping Cistern basin. A wet route can break a trail once runoff has had time to work. A corpse and suspicions already acquired survive. No save schema change. Targeted Rain and puddle formation remain open.
