@@ -3,7 +3,8 @@
 ## Local continuation from PR #279
 
 - The bundled shield Warden, Greatblade and Pike have distinct silhouettes. Pilgrim, Jailer and Bellbound appear in the Entry, Weeping Cistern, Warden’s Watch and Hanging Ossuary. Attacks and directional death animations use eight distinct frames. The fallen body becomes available to drag or hook after the final pose.
-- *The Last Lamplight* is a sparse 57.6-second solo piano cue at 50 BPM. The Ashen rooms share one continuous loop. The original motifs for Lanternhaven, the woods and other dungeons retain their own tracks.
+- *The Last Lamplight* is a sparse 57.6-second solo piano cue at 50 BPM. The Ashen approach rooms share one continuous loop. The original motifs for Lanternhaven, the woods and other dungeons retain their own tracks.
+- *The Last Vigil* is the Ashen Sanctum reprise at 44 BPM. It returns to the descending F–E–D motif with 27 note attacks over 65.45 seconds. The score fades to the reprise on entry and resumes the shared Catacomb theme from its prior position on return.
 - PR #279’s lantern exposure and barrier shadow behavior remain part of the local build. Gallery traversal now has a focused runtime check below. A full visual and listening playthrough remains open.
 
 ## World screen atmosphere
@@ -77,7 +78,7 @@
 
 ## Current roadmap — grounded combat and Ashen Catacombs (2026-12-03)
 
-**Development order:** direct tester access first; then genuine level design and combat feel together; Rain and elemental/environmental systems; visual/audio polish and item progression. Ship cohesive expansion-sized changes, not isolated version releases. These are acceptance targets, not claims that the current build has achieved them. The original slow piano soundtrack remains queued after this scope.
+**Development order:** direct tester access first; then genuine level design and combat feel together; Rain and elemental/environmental systems; visual/audio polish and item progression. Ship cohesive expansion-sized changes, not isolated version releases. These are acceptance targets, not claims that the current build has achieved them. The Ashen theme and Sanctum reprise are in the current build.
 
 ### 0. Immediate test access
 - [x] Five labeled direct debug portals in Lanternhaven's southern plaza to Ashen Catacombs, Hanging Ossuary, Weeping Cistern, Warden's Watch and Last Warden's Sanctum.
