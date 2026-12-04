@@ -251,6 +251,7 @@ var moonfall_cooldown: float = 0.0
 var astral_cooldown: float = 0.0
 var roses_cooldown: float = 0.0
 var special_spell_kind: String = ""
+var rain_cooldown := 0.0
 var spell_cast_duration: float = SPELL_CAST_DURATION
 var spell_shot_time: float = SPELL_SHOT_TIME
 var wand_heavy_attack: bool = false
@@ -458,6 +459,7 @@ func _physics_process(delta: float) -> void:
 	if world.ui.has_method("set_ranged_recovery"):
 		world.ui.call("set_ranged_recovery",ranged_shot_cooldown,_weapon_style() in ["bow","crossbow"])
 	spell_cooldown = maxf(0.0, spell_cooldown - delta)
+	rain_cooldown = maxf(0.0, rain_cooldown - delta)
 	moonfall_cooldown = maxf(0.0, moonfall_cooldown - delta)
 	astral_cooldown = maxf(0.0, astral_cooldown - delta)
 	roses_cooldown = maxf(0.0, roses_cooldown - delta)
@@ -684,6 +686,8 @@ func _physics_process(delta: float) -> void:
 			return
 		if _gameplay_pressed("dodge") and stamina >= _action_cost(DODGE_COST, true):
 			_begin_dodge()
+			return
+		if _gameplay_pressed("cast_rain") and _begin_rain():
 			return
 		if _gameplay_pressed("skill_special") and _try_numbered_skill():
 			return
@@ -1133,6 +1137,33 @@ static func heavy_hold_action(numbered: bool) -> String:
 func _heavy_held() -> bool:
 	return Input.is_action_pressed(heavy_hold_action(numbered_skill_hold))
 
+func _begin_rain() -> bool:
+	if world.inventory.skill_ranks.get("rain", 0) <= 0 or carrying != null or rain_cooldown > 0.0:
+		return false
+	var cost := _action_cost(TargetedRain.STAMINA)
+	if stamina < cost:
+		return false
+	var aim := global_position + facing * 110.0 if controller_active_v260 else get_global_mouse_position()
+	aim = global_position + (aim - global_position).limit_length(TargetedRain.RANGE)
+	if not TargetedRain.clear_path(self, global_position, aim):
+		return false
+	stamina -= cost
+	stamina_recovery_left = STAMINA_RECOVERY_WAIT
+	rain_cooldown = TargetedRain.COOLDOWN
+	special_spell_kind = "rain"
+	spell_aim_point = aim
+	spell_direction = global_position.direction_to(aim)
+	spell_is_moonfall = false
+	wand_heavy_attack = false
+	spell_shot = false
+	spell_cast_duration = 0.52
+	spell_shot_time = 0.24
+	spell_time_left = spell_cast_duration
+	if not spell_direction.is_zero_approx():
+		set_facing(spell_direction)
+	_play_action_frames("wand_cast_" + facing_name, spell_cast_duration)
+	return true
+
 func _try_numbered_skill() -> bool:
 	# Slot 1 is not an alias for normal heavy attack. Empty/broken/non-unique
 	# weapons do nothing; actual skills go through their existing checks.
@@ -1224,6 +1255,11 @@ func _advance_spell(delta: float) -> void:
 	spell_time_left = maxf(0.0, spell_time_left - delta)
 	if not spell_shot and spell_time_left <= spell_cast_duration - spell_shot_time:
 		spell_shot = true
+		if special_spell_kind == "rain":
+			if TargetedRain.clear_path(self, global_position, spell_aim_point):
+				TargetedRain.cast(world.room_view, spell_aim_point)
+				COMBAT_JUICE.play(get_tree().current_scene, spell_aim_point, "spell_release", -21.0)
+			return
 		var powerful: bool = wand_heavy_attack or spell_is_moonfall or not special_spell_kind.is_empty()
 		COMBAT_JUICE.play(get_tree().current_scene, WAND_ANCHORS_V216.world_tip(self), "spell_release_heavy" if powerful else "spell_release", -16.0)
 		if powerful:

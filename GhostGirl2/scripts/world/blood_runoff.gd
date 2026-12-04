@@ -25,8 +25,12 @@ func _physics_process(delta: float) -> void:
 	var fraction := elapsed / wash_seconds
 	elapsed = 0.0
 	var water := get_parent() as GhostWaterBody
+	wash_in_room(game, room, fraction, func(point: Vector2) -> bool:
+		return room_wide or (water != null and water.contains_world_point(point) and not water.is_frozen_at(point)))
+
+static func wash_in_room(game: Node, room: Node, fraction: float, covers: Callable) -> void:
 	for group in EVIDENCE_GROUPS:
-		for node in get_tree().get_nodes_in_group(group):
+		for node in game.get_tree().get_nodes_in_group(group):
 			var stain := node as Node2D
 			if stain == null or stain.is_queued_for_deletion():
 				continue
@@ -34,7 +38,7 @@ func _physics_process(delta: float) -> void:
 			# as a tracked room effect. Ignore unrelated scene fixtures.
 			if not room.is_ancestor_of(stain) and stain.get_parent() != game:
 				continue
-			if not room_wide and (water == null or not water.contains_world_point(stain.global_position) or water.is_frozen_at(stain.global_position)):
+			if not covers.call(stain.global_position):
 				continue
 			if group == &"blood_evidence_v352":
 				stain.call("wash_blood", fraction)
