@@ -381,6 +381,7 @@ func _install_directional_frames() -> void:
 
 # Reset interpolation AFTER a teleport so rooms and shrines never streak.
 func snap_render_after_teleport() -> void:
+	ash_footfall_distance = 0.0
 	silk_motion.call("reset")
 	reset_physics_interpolation()
 	var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
@@ -388,6 +389,7 @@ func snap_render_after_teleport() -> void:
 		camera.reset_smoothing()
 
 var sneaking_v351: bool = false
+var ash_footfall_distance: float = 0.0
 var dragged_corpse_v351: Node2D
 var cleaning_blood_v357: Node2D
 var clean_progress_v357: float=0.0
@@ -792,7 +794,16 @@ func _physics_process(delta: float) -> void:
 			body_art.pause()
 			var frame_count: int = body_art.sprite_frames.get_frame_count(sneak_clip)
 			body_art.frame = clampi(2 + (int(visual_time * 4.0) % 2 if moving else 0), 0, frame_count - 1)
+	var before_step := global_position
 	move_and_slide()
+	if str(world.room).begins_with("catacomb_ashen_"):
+		var travelled := global_position.distance_to(before_step)
+		if moving and travelled > 0.1:
+			ash_footfall_distance += travelled
+			var stride := 39.0 if sneaking_v351 else 62.0
+			if ash_footfall_distance >= stride:
+				ash_footfall_distance = fmod(ash_footfall_distance, stride)
+				COMBAT_JUICE.play(get_tree().current_scene, global_position, "stone_heel", -33.0 if sneaking_v351 else -24.0)
 
 func can_leave_footprints() -> bool:
 	var clip := str(body_art.animation)
@@ -2667,6 +2678,10 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 	var struck_world: bool = false
 	var contact_point: Vector2=Vector2.INF
 	var contact_surface: String="flesh"
+	var afflictions := preload("res://scripts/combat/afflictions_v331.gd")
+	var discharge: bool = heavy_attack and afflictions.profile(sword).get("kind") == "electrocuted"
+	var direct_hits: Array[int] = []
+	var shock_contacts: Array[Dictionary] = []
 	for candidate in get_tree().get_nodes_in_group("enemies"):
 		if not COMBAT_GEOMETRY.is_hittable(candidate):
 			continue
@@ -2686,15 +2701,18 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			contact_surface=target_surface
 		# Split the original twinblade poise budget along with its power.
 		var edge_poise: float=power_multiplier/(1.25 if active_finisher else 1.0) if twin_edge else 1.0
-		var afflictions=preload("res://scripts/combat/afflictions_v331.gd")
 		var before: float=afflictions.health_of(candidate) if sword!=null else 0.0
 		var defense_factor_v352: float = float(candidate.call("defend_melee_v352", self, heavy_attack)) if candidate.has_method("defend_melee_v352") else 1.0
 		if defense_factor_v352 <= 0.0:
 			world.ui.show_pickup("PARRIED · WATCH THE RIPOSTE")
 			continue
+		if discharge:
+			direct_hits.append(candidate.get_instance_id())
 		candidate.call("hit", power * defense_factor_v352, poise_bonus * edge_poise * (1.0 + _stat("poise_power_pct") / 100.0) * defense_factor_v352)
 		if before>0.0 and is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
-			afflictions.apply_confirmed(candidate,sword,before,heavy_attack,target_surface)
+			var applied := afflictions.apply_confirmed(candidate, sword, before, heavy_attack, target_surface)
+			if discharge and applied:
+				shock_contacts.append({"point": candidate.global_position, "damage": before - afflictions.health_of(candidate)})
 		if sword != null and sword.active_weapon_mod(world.room == "lanternhaven") == "frostbite" and is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and candidate.has_method("apply_frost_slow"):
 			candidate.call("apply_frost_slow", 1.5, 0.78)
 			_spawn_spectacle("strike", candidate.global_position + Vector2(0,-27), Color("9ed5f6"), fx_motif, fx_tier, Color("c9e8ff"), fx_trail)
@@ -2755,6 +2773,10 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			broken_attempts += 1
 			if broken_attempts >= 2:
 				break
+	for shock in shock_contacts:
+		if WaterDischarge.at_contact(self, shock["point"], direct_hits, shock["damage"]):
+			break
+
 	if not struck_world:
 		var secret_ray := PhysicsRayQueryParameters2D.create(global_position, global_position + attack_direction * reach, 2, [get_rid()])
 		var secret_contact: Dictionary = get_world_2d().direct_space_state.intersect_ray(secret_ray)

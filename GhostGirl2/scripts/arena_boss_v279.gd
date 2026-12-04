@@ -18,6 +18,7 @@ const DATA: Dictionary = {
 	"gravebound":{"title":"THE GRAVEBOUND EXECUTIONER","hp":420.0,"speed":116.0,"color":Color("d4a18a"),"reward":"res://items/gravebell_maul_v170.tres","hint":"Circle the cleaver, jump the stomp, and punish the long recovery."}
 }
 const FLOOR: Rect2 = Rect2(155,205,1490,860)
+const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 const SEEK: int = 0
 const TELL: int = 1
 const RECOVER: int = 2
@@ -453,26 +454,32 @@ func _draw() -> void:
 		for i in range(3):
 			var p: Vector2 = Vector2(float(i-1)*15.0,-183.0+absf(float(i-1))*6.0)
 			draw_colored_polygon(PackedVector2Array([p+Vector2(0,-5),p+Vector2(4,0),p+Vector2(0,5),p+Vector2(-4,0)]),Color("eac58c"))
-	if mode==WAVE:
-		draw_arc(Vector2.ZERO,wave_radius,0,TAU,96,Color(ink.r,ink.g,ink.b,0.22),WAVE_HALF*2.0,true)
-		draw_arc(Vector2.ZERO,wave_radius,0,TAU,96,ink,3.0,true)
-	if mode==TELL or (release_left>0.0 and mode==RECOVER):
-		var a: float = 0.55 if release_left>0.0 else 0.20+0.22*(1.0-timer/maxf(0.01,total))
-		_draw_tell(ink,a)
+	if mode == WAVE:
+		ATTACK_RIBBON.wave(self, Vector2.ZERO, wave_radius, WAVE_HALF, Color(ink, 0.80))
+	if mode == TELL:
+		_draw_tell(ink, 1.0 - timer / maxf(total, 0.01))
+	elif release_left > 0.0 and mode in [RECOVER, INTERVAL]:
+		_draw_release_ribbon(ink, 1.0 - release_left / 0.24)
+
 	draw_texture_rect(SHADOW.shadow(),Rect2(-68,-19,136,38),false,Color(0.03,0.02,0.05,0.68))
 	var tex: Texture2D = ART[boss_id]
-	var bob: float = sin(age*3.0)*(3.0 if boss_id=="astral" else 1.2)
-	var lean: float = direction.x*(9.0 if boss_id=="gravebound" and mode==TELL else (4.0 if mode==TELL else 1.5))
+	var gait := clampf(velocity.length() / 120.0, 0.0, 1.0)
+	var stride := sin(age * (18.0 if mode == CHARGE else 11.0)) * gait
+	var load_up := smoothstep(0.0, 0.85, 1.0 - timer / maxf(total, 0.01)) if mode == TELL else 0.0
+	var recoil := clampf(release_left / 0.24, 0.0, 1.0)
+	var lean := direction.x * (gait * 0.045 - load_up * 0.09 + recoil * 0.075)
+	var hover := sin(age * 3.0) * 3.0 if boss_id == "astral" else 0.0
+	var compression := 1.0 - absf(stride) * 0.035 - load_up * 0.055 - recoil * 0.035
 	var tint: Color = Color.WHITE.lerp(ink,0.55) if flash>0.0 else (Color(0.63,0.83,1.0) if frost_left>0.0 else Color.WHITE)
-	var stride: float = sin(age*15.0)*3.0 if mode==CHARGE else 0.0
-	var bounds: Rect2=Rect2(-92+lean,-188+bob+stride,184,188) if boss_id=="gravebound" else Rect2(-78+lean,-160+bob+stride,156,160)
-	draw_texture_rect(tex,bounds,false,tint)
-	if boss_id=="gravebound":
-		var grip: Vector2=Vector2(43.0+lean,-76.0+bob+stride)
-		var pose: float=executioner_angle(attack,mode,timer,total,release_left,direction)
-		draw_set_transform(grip,pose)
-		draw_texture_rect(EXECUTIONER_CLEAVER,Rect2(-16,-86,43,99),false,tint)
-		draw_set_transform(Vector2.ZERO)
+	var bounds := Rect2(-92, -188, 184, 188) if boss_id == "gravebound" else Rect2(-78, -160, 156, 160)
+	var body_transform := Transform2D(lean, Vector2(1.0, compression), 0.0, Vector2(stride * 3.0, hover))
+	draw_set_transform_matrix(body_transform)
+	draw_texture_rect(tex, bounds, false, tint)
+	if boss_id == "gravebound":
+		var pose := executioner_angle(attack, mode, timer, total, release_left, direction)
+		draw_set_transform_matrix(body_transform * Transform2D(pose, Vector2(43.0, -76.0)))
+		draw_texture_rect(EXECUTIONER_CLEAVER, Rect2(-16, -86, 43, 99), false, tint)
+	draw_set_transform(Vector2.ZERO)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL] and poise>0.0:
 		draw_arc(Vector2(0,-95),39.0,-PI*0.5,-PI*0.5+TAU*clampf(poise/65.0,0.0,1.0),32,Color("f2c695"),2.6,true)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL]:
@@ -503,40 +510,35 @@ static func executioner_angle(kind: String,state: int,left: float,duration: floa
 		return lerpf(wind,strike,smoothstep(0.0,0.45,t)) if t<=0.45 else lerpf(strike,rest,smoothstep(0.45,1.0,t))
 	return rest
 
-func _draw_tell(ink: Color,a: float) -> void:
-	var fill: Color = Color(ink.r,ink.g,ink.b,a*0.36)
-	var edge: Color = Color(ink.r,ink.g,ink.b,minf(1.0,a+0.34))
-	var normal: Vector2 = direction.orthogonal()
+func _draw_tell(ink: Color, progress: float) -> void:
+	var color := Color(ink, 0.69)
 	match attack:
 		"bell_wave":
-			draw_arc(Vector2.ZERO,62.0,0,TAU,48,edge,2.4,true)
-			draw_arc(Vector2.ZERO,WAVE_MAX,0,TAU,96,Color(ink.r,ink.g,ink.b,0.23),1.5,true)
-			draw_arc(Vector2.ZERO,62.0*(1.0-clampf(timer/maxf(0.01,total),0.0,1.0)),0,TAU,48,edge,2.0,true)
+			ATTACK_RIBBON.wave(self, Vector2.ZERO, WAVE_MAX, 12.0, Color(ink, 0.28))
+			ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, 0.0, 62.0, PI, progress, color)
 		"iron_charge":
-			var finish: Vector2 = to_local((global_position+direction*CHARGE_LENGTH).clamp(FLOOR.position,FLOOR.end))
-			draw_colored_polygon(PackedVector2Array([normal*55.0,finish+normal*55.0,finish-normal*55.0,-normal*55.0]),fill)
-			draw_line(normal*55.0,finish+normal*55.0,edge,2.4,true)
-			draw_line(-normal*55.0,finish-normal*55.0,edge,2.4,true)
-		"bell_pulse","grave_stomp":
-			var radius: float = 218.0 if attack=="grave_stomp" else 245.0
-			draw_circle(Vector2.ZERO,radius,fill)
-			draw_arc(Vector2.ZERO,radius,0,TAU,72,edge,2.4,true)
-			draw_arc(Vector2.ZERO,radius*(1.0-clampf(timer/maxf(0.01,total),0.0,1.0)),0,TAU,64,edge,2.0,true)
-		"shield_sweep","bell_sweep","grave_cleave":
-			var radius: float = 195.0 if attack=="grave_cleave" else (160.0 if attack=="shield_sweep" else 170.0)
-			var angle: float = acos(0.10) if attack=="grave_cleave" else (acos(0.25) if attack=="shield_sweep" else acos(-0.18))
-			var points: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
-			for i in range(41):
-				points.append(Vector2.from_angle(direction.angle()+lerpf(-angle,angle,float(i)/40.0))*radius)
-			draw_colored_polygon(points,fill)
-			draw_arc(Vector2.ZERO,radius,direction.angle()-angle,direction.angle()+angle,40,edge,2.5,true)
-		"shield_lance","astral_beam","grave_chop":
-			var length: float = 350.0 if attack=="grave_chop" else (285.0 if attack=="shield_lance" else 1050.0)
-			var width: float = 48.0 if attack=="grave_chop" else (39.0 if attack=="shield_lance" else 43.0)
-			draw_colored_polygon(PackedVector2Array([normal*width,direction*length+normal*width,direction*length-normal*width,-normal*width]),fill)
-			draw_line(normal*width,direction*length+normal*width,edge,2.0,true)
-			draw_line(-normal*width,direction*length-normal*width,edge,2.0,true)
+			var finish: Vector2 = to_local((global_position + direction * CHARGE_LENGTH).clamp(FLOOR.position, FLOOR.end))
+			ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, finish.normalized(), finish.length(), 55.0, progress, color)
+		"bell_pulse", "grave_stomp":
+			ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, 0.0, 218.0 if attack == "grave_stomp" else 245.0, PI, progress, color)
+		"shield_sweep", "bell_sweep", "grave_cleave":
+			var reach := 195.0 if attack == "grave_cleave" else 160.0 if attack == "shield_sweep" else 170.0
+			var half := acos(0.10) if attack == "grave_cleave" else acos(0.25) if attack == "shield_sweep" else acos(-0.18)
+			ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, direction.angle(), reach, half, progress, color)
+		"shield_lance", "astral_beam", "grave_chop":
+			var reach := 350.0 if attack == "grave_chop" else 285.0 if attack == "shield_lance" else 1050.0
+			var width := 48.0 if attack == "grave_chop" else 39.0 if attack == "shield_lance" else 43.0
+			ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, direction, reach, width, progress, color)
 		"astral_seal":
-			var at: Vector2 = to_local(target_point)
-			draw_circle(at,118.0,fill)
-			draw_arc(at,118.0,0,TAU,56,edge,2.5,true)
+			ATTACK_RIBBON.warning_sweep(self, to_local(target_point), 0.0, 118.0, PI, progress, color)
+
+func _draw_release_ribbon(ink: Color, progress: float) -> void:
+	match attack:
+		"shield_sweep", "bell_sweep", "grave_cleave":
+			var reach := 155.0 if attack == "grave_cleave" else 120.0
+			ATTACK_RIBBON.strike(self, Vector2(0, -42), direction.angle(), reach, 1.13, progress, ink.lightened(0.32))
+		"shield_lance", "grave_chop":
+			ATTACK_RIBBON.strike(self, Vector2(0, -42), direction.angle(), 145.0, 0.27, progress, ink.lightened(0.28))
+		"bell_pulse", "grave_stomp":
+			var reach := 218.0 if attack == "grave_stomp" else 245.0
+			ATTACK_RIBBON.wave(self, Vector2.ZERO, lerpf(28.0, reach, progress), 22.0, Color(ink, (1.0 - progress) * 0.65))

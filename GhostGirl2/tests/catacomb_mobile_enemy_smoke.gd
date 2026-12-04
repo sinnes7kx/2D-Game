@@ -14,7 +14,7 @@ class DummyPlayer extends CharacterBody2D:
 func _initialize() -> void:
 	call_deferred("_verify")
 
-func _fixture(room_key: String, encounter: String, at: Vector2, target: Vector2) -> Dictionary:
+func _fixture(room_key: String, encounter: String, at: Vector2, target: Vector2, archetype: String = "") -> Dictionary:
 	var packed: PackedScene=load("res://scenes/rooms/catacomb_ashen_"+room_key+".tscn")
 	assert(packed!=null)
 	var authored: Node=packed.instantiate()
@@ -33,6 +33,8 @@ func _fixture(room_key: String, encounter: String, at: Vector2, target: Vector2)
 	player.add_to_group("ghost_girl_player")
 	world.add_child(player)
 	hunter.position=at
+	if not archetype.is_empty():
+		hunter.set("archetype", archetype)
 	world.add_child(hunter)
 	hunter.set("state",HUNTER.PURSUE)
 	hunter.set("awareness_v351",1.0)
@@ -68,7 +70,7 @@ func _verify() -> void:
 	var world: Node=fixture["world"]
 	world.free()
 	await physics_frame
-	fixture=_fixture("cistern","Encounter3",Vector2(2088,936),Vector2(2218,936))
+	fixture=_fixture("cistern","Encounter3",Vector2(2088,936),Vector2(2218,936),"occultist")
 	hunter=fixture["hunter"]
 	player=fixture["player"]
 	origin=hunter.global_position

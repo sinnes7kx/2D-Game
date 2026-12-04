@@ -15,6 +15,8 @@
 [ext_resource type="Resource" path="res://items/catacomb_ashen_ossuary_relic_v353.tres" id="relic"]
 [ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet"]
 
+[ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/concealed_wall_ossuary.svg" id="concealed_wall"]
+
 [sub_resource type="RectangleShape2D" id="gate0"]
 size = Vector2(144, 54)
 
@@ -211,11 +213,12 @@ ceiling_ambush_v353 = true
 
 [node name="Encounter4" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(2232, 936)
-archetype = "occultist"
+archetype = "shroud_weaver"
+attack_distance = 174.0
 maximum_health = 53.0
 notice_range = 275.0
 move_speed = 70.0
-windup_duration = 0.85
+windup_duration = 0.79
 strike_damage = 9.0
 loot_seed = 353114
 loot_template = ExtResource("loot")
@@ -251,6 +254,7 @@ collision_layer = 2
 collision_mask = 0
 script = ExtResource("barrier")
 kind = "illusion"
+wall_texture = ExtResource("concealed_wall")
 discovery_id = "catacomb_ashen_ossuary_barrier_0"
 panel_size = Vector2(144,54)
 

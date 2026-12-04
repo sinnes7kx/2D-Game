@@ -5,6 +5,8 @@ var corpse_art: Texture2D
 const WARDEN_ART_V355 = preload("res://scripts/combat/warden_art_v352.gd")
 var death_atlas_v355: Texture2D
 var death_facing_v355: Vector2 = Vector2.DOWN
+var side_view_death: bool = false
+var death_flip: bool = false
 var death_age_v355: float = 0.0
 var moved_v355: bool = false
 const DEATH_DURATION_V355: float = 0.88
@@ -68,9 +70,16 @@ func _draw() -> void:
 	var heading := death_facing_v355 if death_atlas_v355 != null and not moved_v355 else direction
 	draw_ellipse_shadow(heading)
 	if death_atlas_v355 != null:
-		var frame: int = WARDEN_ART_V355.phase_frame(death_age_v355/DEATH_DURATION_V355,0,7)
-		draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
-		draw_texture_rect_region(death_atlas_v355,Rect2(-65,-124,130,130),WARDEN_ART_V355.action_region(heading,frame),Color.WHITE,false,true)
+		var frame := WARDEN_ART_V355.phase_position(death_age_v355 / DEATH_DURATION_V355, 0, 7)
+		if side_view_death:
+			var flip := heading.x < 0.0 if moved_v355 and absf(heading.x) > 0.12 else death_flip
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if flip else 1.0, 1.0))
+			var region := Rect2(float(floori(frame) * 256), 0.0, 256.0, 256.0)
+			draw_texture_rect_region(death_atlas_v355, Rect2(-72.0, -125.0, 144.0, 144.0), region, Color.WHITE, false, true)
+		else:
+			var atlas := WARDEN_ART_V355.texture_at_position(death_atlas_v355, frame)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			draw_texture_rect_region(atlas, Rect2(-65, -124, 130, 130), WARDEN_ART_V355.action_region(heading, floori(frame)), Color.WHITE, false, true)
 	elif corpse_art != null:
 		draw_set_transform(Vector2.ZERO, direction.angle() + PI * 0.5, Vector2.ONE)
 		draw_texture_rect(corpse_art, Rect2(-37,-46,74,92), false, Color(0.65,0.60,0.62,1))
@@ -80,8 +89,14 @@ func _draw() -> void:
 		draw_circle(Vector2(30,-3), 9, Color("a2938e"))
 
 func draw_ellipse_shadow(heading: Vector2) -> void:
-	draw_set_transform(Vector2.ZERO, heading.angle(), Vector2(1.0, 0.4))
-	draw_circle(Vector2.ZERO, 44.0, Color(0,0,0,0.32))
+	var center := Vector2.ZERO
+	var shadow_scale := Vector2(1.0, 0.4)
+	if death_atlas_v355 != null:
+		var grounded := smoothstep(0.26, 0.49, death_age_v355 / DEATH_DURATION_V355)
+		center.y = lerpf(0.0, -26.0, grounded)
+		shadow_scale = Vector2(lerpf(0.36, 0.83, grounded), lerpf(0.29, 0.53, grounded))
+	draw_set_transform(center, heading.angle(), shadow_scale)
+	draw_circle(Vector2.ZERO, 44.0, Color(0, 0, 0, 0.32))
 	draw_set_transform(Vector2.ZERO, direction.angle(), Vector2.ONE)
 
 # Conceal only at an explicitly authored, accessible recess. Ordinary cover

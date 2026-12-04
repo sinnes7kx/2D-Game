@@ -74,8 +74,12 @@ full_tests=(
   score_volume_v368_smoke.gd
   catacomb_darkness_v365_smoke.gd
   catacomb_enemy_animation_smoke.gd
+  gothic_screen_overlay_smoke.gd
   catacomb_light_stealth_v366_smoke.gd
+  catacomb_hidden_wall_smoke.gd
   catacomb_systems_v354_smoke.gd
+  cistern_conductive_basin_smoke.gd
+  water_discharge_smoke.gd
   catacomb_test_portals_v364_smoke.gd
   damage_header_v356_smoke.gd
   greatblade_art_v362_smoke.gd
@@ -264,7 +268,16 @@ if [[ "$mode" == full ]]; then
 fi
 for test in "${quick_tests[@]}"; do
   echo "TEST: $test"
-  "$GODOT" --headless --path GhostGirl2 --script "res://tests/$test"
+  if [[ "$test" == cistern_conductive_basin_smoke.gd || "$test" == water_discharge_smoke.gd ]]; then
+    (
+      test_home="$(mktemp -d)"
+      trap 'rm -rf -- "$test_home"' EXIT
+      XDG_DATA_HOME="$test_home/data" XDG_CONFIG_HOME="$test_home/config" \
+        "$GODOT" --headless --path GhostGirl2 --script "res://tests/$test"
+    )
+  else
+    "$GODOT" --headless --path GhostGirl2 --script "res://tests/$test"
+  fi
 done
 "$GODOT" --headless --path GhostGirl2 --quit-after 10
 echo "$mode suite PASSED"

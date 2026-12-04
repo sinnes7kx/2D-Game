@@ -13,7 +13,7 @@ const COMBAT_RESPONSE_V157: Script = preload("res://scripts/combat_response_v157
 const GRAVEGUARD_ART: Texture2D = preload("res://assets/enemies/graveguard/graveguard.svg")
 const BLADE_HUNTER_FRAMES: SpriteFrames = preload("res://assets/enemies/blade_hunter/animations.tres")
 const OCCULTIST_FRAMES: SpriteFrames = preload("res://assets/enemies/occultist/animations.tres")
-@export_enum("mourner", "warder", "bell_keeper", "blade_hunter", "occultist", "graveguard") var archetype: String = "mourner"
+@export_enum("mourner", "warder", "bell_keeper", "blade_hunter", "occultist", "graveguard", "confessor", "shroud_weaver", "wax_bailiff", "kneeling_reliquary") var archetype: String = "mourner"
 @export var maximum_health: float = 56.0
 @export var move_speed: float = 95.0
 @export var notice_range: float = 510.0
@@ -42,6 +42,41 @@ const STAGGER: int = 4
 const LUNGE: int = 5
 const FEINT: int = 6 # v1.59: visible, non-damaging blade-hunter fake-out
 const CIRCLE: int = 7 # v1.61: deliberate, non-attacking flanking approach
+const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
+const STRIKE_RIBBON_DURATION := 0.19
+const BELL_KEEPER_ART := {
+	"verdigris": preload("res://assets/enemies/world_hunters/verdigris_ringer.png"),
+	"cinder": preload("res://assets/enemies/world_hunters/cinder_carillon.png"),
+}
+@export_enum("standard", "verdigris", "cinder") var bell_keeper_look: String = "standard"
+var strike_ribbon_left: float = 0.0
+const CONFESSOR_REACH := 165.0
+const CONFESSOR_HALF_WIDTH := 22.0
+const CONFESSOR_RECOVERY := 1.65
+const WORLD_HUNTER_ACTIONS := {
+	"confessor": preload("res://assets/enemies/world_hunters/confessor_actions.png"),
+	"verdigris": preload("res://assets/enemies/world_hunters/verdigris_actions.png"),
+	"cinder": preload("res://assets/enemies/world_hunters/cinder_actions.png"),
+}
+const CONFESSOR_FALL := preload("res://assets/enemies/world_hunters/confessor_fall.png")
+const WEAVER_REACH := 195.0
+const WEAVER_HALF_WIDTH := 15.0
+const BAILIFF_REACH := 116.0
+const BAILIFF_HALF_ANGLE := 1.18
+const BAILIFF_RECOVERY := 1.86
+const WEAVER_RECOVERY := 1.15
+const RELIQUARY_RADIUS := 149.0
+const RELIQUARY_RECOVERY := 1.77
+const WORLD_HUNTER_ART := {
+	"mourner": preload("res://assets/enemies/world_hunters/mourner.png"),
+	"warder": preload("res://assets/enemies/world_hunters/warder.png"),
+	"bell_keeper": preload("res://assets/enemies/world_hunters/bell_keeper.png"),
+	"confessor": preload("res://assets/enemies/world_hunters/confessor.png"),
+	"shroud_weaver": preload("res://assets/enemies/world_hunters/shroud_weaver.png"),
+	"wax_bailiff": preload("res://assets/enemies/world_hunters/wax_bailiff.png"),
+	"kneeling_reliquary": preload("res://assets/enemies/world_hunters/kneeling_reliquary.png"),
+}
+var world_hunter_flip: bool = false
 const DUNGEON_ART := preload("res://scripts/combat/catacomb_enemy_art.gd")
 @export_enum("none", "pilgrim", "jailer", "bellbound") var catacomb_look: String = "none"
 const WARDEN_ART_V352 = preload("res://scripts/combat/warden_art_v352.gd")
@@ -103,6 +138,10 @@ var recent_hit: int = 0
 var hook_yank_left: float = 0.0
 var hook_yank_speed: float = 0.0
 var hook_yank_direction: Vector2 = Vector2.ZERO
+const BLADE_LUNGE_DURATION := 0.23
+const BELL_LUNGE_DURATION := 0.32
+const CAST_POSE_DURATION := 0.42
+var illustrated_pause_v284: bool = false
 var death_in_progress: bool = false
 var frost_slow_left: float = 0.0
 var frost_speed_factor: float = 1.0
@@ -143,8 +182,8 @@ func _ready() -> void:
 			collision_mask = 0
 			$SpellHurtbox.set_deferred("monitorable", false)
 			$SpellHurtbox.set_deferred("collision_layer", 0)
-		if archetype=="graveguard":
-			set_meta("arrow_impact_material","metal")
+		if warden_role_v352 > 0 or archetype in ["graveguard", "wax_bailiff"]:
+			set_meta("arrow_impact_material", "metal")
 
 func can_leave_footprints() -> bool:
 	return state in [REST, PURSUE] and hook_yank_left <= 0.0 and velocity.length_squared() > 400.0
@@ -189,6 +228,7 @@ func _physics_process(delta: float) -> void:
 	disturbance_left = maxf(0.0, disturbance_left - delta)
 	fire_alert_left = maxf(0.0, fire_alert_left - delta)
 	attack_visual_hold = maxf(0.0, attack_visual_hold - delta)
+	strike_ribbon_left = maxf(0.0, strike_ribbon_left - delta)
 	stagger_flash = maxf(0.0, stagger_flash - delta)
 	stagger_resistance = maxf(0.0, stagger_resistance - delta)
 	poise_damage = maxf(0.0, poise_damage - 11.0 * delta)
@@ -294,7 +334,18 @@ func _physics_process(delta: float) -> void:
 				match archetype:
 					"bell_keeper", "blade_hunter":
 						state = LUNGE
-						remaining = 0.32 if archetype == "bell_keeper" else 0.23
+						remaining = BELL_LUNGE_DURATION if archetype == "bell_keeper" else BLADE_LUNGE_DURATION
+					"confessor":
+						_release_illustrated_strike(girl, confessor_contact(offset, last_target), CONFESSOR_RECOVERY, "blunt_swing")
+					"shroud_weaver":
+						_release_illustrated_strike(girl, lane_contact(offset, last_target, WEAVER_REACH, WEAVER_HALF_WIDTH), WEAVER_RECOVERY, "rapier_thrust")
+					"wax_bailiff":
+						var in_sweep := offset.length_squared() <= BAILIFF_REACH * BAILIFF_REACH and (offset.is_zero_approx() or last_target.dot(offset.normalized()) >= cos(BAILIFF_HALF_ANGLE))
+						_release_illustrated_strike(girl, in_sweep, BAILIFF_RECOVERY, "blunt_heavy_swing")
+					"kneeling_reliquary":
+						var grounded := float(girl.get("jump_time_left")) <= 0.0
+						var in_pulse := grounded and offset.length_squared() <= RELIQUARY_RADIUS * RELIQUARY_RADIUS
+						_release_illustrated_strike(girl, in_pulse, RELIQUARY_RECOVERY, "ground_slam", false)
 					"graveguard":
 						# Sentinel alternates a locked cleave with a jumpable root pulse.
 						var pulse_attack: bool=thorn_sentinel and thorn_pulse
@@ -320,7 +371,7 @@ func _physics_process(delta: float) -> void:
 						COMBAT_JUICE.play(get_tree().current_scene,global_position,"ground_slam" if pulse_attack or line_attack else "heavy_swing",-18.0)
 					"occultist":
 						_release_hex_bolt(girl)
-						attack_visual_hold = 0.42
+						attack_visual_hold = CAST_POSE_DURATION
 						strike_done = true
 						state = RECOVER
 						remaining = 1.65
@@ -337,8 +388,7 @@ func _physics_process(delta: float) -> void:
 						strike_done = true
 						state = RECOVER
 						remaining = 0.84 if archetype == "mourner" else 1.12
-						if catacomb_look != "none":
-							attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
+						attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
 		LUNGE:
 			var lunge_speed: float = 4.6 if archetype == "bell_keeper" else 3.4
 			velocity = last_target * move_speed * lunge_speed
@@ -350,7 +400,7 @@ func _physics_process(delta: float) -> void:
 					girl.call("register_confirmed_evade", self, global_position)
 				girl.call("receive_damage", strike_damage, global_position)
 				strike_done = true
-				if catacomb_look != "none":
+				if catacomb_look != "none" or (archetype == "bell_keeper" and bell_keeper_look != "standard"):
 					attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
 			if remaining <= 0.0:
 				state = RECOVER
@@ -478,7 +528,32 @@ func _start_warning(offset: Vector2, windup: float) -> void:
 	last_target = offset.normalized() if offset.length_squared() > 0.001 else Vector2.DOWN
 
 
+static func confessor_contact(offset: Vector2, axis: Vector2) -> bool:
+	return lane_contact(offset, axis, CONFESSOR_REACH, CONFESSOR_HALF_WIDTH)
+
+static func lane_contact(offset: Vector2, axis: Vector2, reach: float, half_width: float) -> bool:
+	if axis.is_zero_approx():
+		return false
+	var heading := axis.normalized()
+	var along := offset.dot(heading)
+	return along >= 0.0 and along <= reach and absf(heading.cross(offset)) <= half_width
+
+func _release_illustrated_strike(girl: CharacterBody2D, in_reach: bool, recovery: float, sound: String, parryable: bool = true) -> void:
+	if not strike_done and in_reach and _can_see_player(girl) and _visible_point_v351(girl.global_position):
+		if parryable and girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact", self)):
+			return
+		if girl.has_method("register_confirmed_evade"):
+			girl.call("register_confirmed_evade", self, global_position)
+		girl.call("receive_damage", strike_damage, global_position)
+	strike_done = true
+	state = RECOVER
+	remaining = recovery
+	opening_left = 0.95
+	attack_visual_hold = DUNGEON_ART.ATTACK_HOLD
+	COMBAT_JUICE.play(get_tree().current_scene, global_position, sound, -20.0)
+
 func _emit_attack_release_cue() -> void:
+	strike_ribbon_left = STRIKE_RIBBON_DURATION
 	# A small, archetype-tinted release spark distinguishes the moment the
 	# warning becomes an actual attack, without adding another hitbox.
 	var root: Node = get_tree().current_scene
@@ -489,6 +564,8 @@ func _emit_attack_release_cue() -> void:
 		"jailer": "blunt_heavy_swing",
 		"bellbound": "surface_metal",
 	}.get(catacomb_look, ""))
+	if archetype == "bell_keeper":
+		release_sound = "bell_chain"
 	if not release_sound.is_empty():
 		COMBAT_JUICE.play(root, global_position, release_sound, -19.0)
 	if get_tree().get_nodes_in_group("combat_feedback_v157").size() >= 18:
@@ -751,8 +828,17 @@ func _process(delta: float) -> void:
 	if not Engine.is_editor_hint():
 		var root: Node=get_tree().current_scene
 		if root!=null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
+			if illustrated_body != null and illustrated_body.is_playing():
+				illustrated_pause_v284 = true
+				illustrated_body.pause()
 			return
+	if illustrated_pause_v284:
+		illustrated_pause_v284 = false
+		illustrated_body.play()
 	scene_time += delta
+	var heading := _body_facing()
+	if absf(heading.x) > 0.12:
+		world_hunter_flip = heading.x < 0.0
 	if not Engine.is_editor_hint():
 		preload("res://scripts/combat/status_veil.gd").sync(self,AFFLICTIONS.visual_flags(afflictions,affliction_health()>0.0,{"burning":elemental_burn!=null and not death_in_progress,"staggered":state==STAGGER and not death_in_progress}),94.0,28.0)
 	_update_enemy_animation()
@@ -800,15 +886,54 @@ func _update_enemy_animation(force: bool = false) -> void:
 	if force or illustrated_body.animation != desired:
 		illustrated_body.play(desired)
 		illustrated_body.frame = 0
+	if not Engine.is_editor_hint():
+		match desired:
+			"windup":
+				_sample_illustrated_frame(desired, 1.0 - remaining / maxf(active_warning_duration, 0.01))
+			"attack":
+				var progress := 1.0 - remaining / BLADE_LUNGE_DURATION if state == LUNGE else 1.0 - attack_visual_hold / CAST_POSE_DURATION
+				_sample_illustrated_frame(desired, progress)
+			"hit":
+				_sample_illustrated_frame(desired, 1.0 - remaining / maxf(warden_stagger_duration_v361, 0.01))
+
 	if not death_in_progress:
 		# The artwork faces slightly left; mirror to track a target on the right.
-		if absf(last_target.x) > 0.12:
-			illustrated_body.flip_h = last_target.x > 0.0
+		var heading := _body_facing()
+		if absf(heading.x) > 0.12:
+			illustrated_body.flip_h = heading.x > 0.0
 		illustrated_body.modulate = Color(1.0, 0.82, 0.82) if stagger_flash > 0.0 else (Color(0.63, 0.83, 1.0) if frost_slow_left > 0.0 else Color.WHITE)
 	if Engine.is_editor_hint():
 		illustrated_body.stop()
 		illustrated_body.frame = 0
 
+
+func _sample_illustrated_frame(clip_name: String, progress: float) -> void:
+	var clip := illustrated_body.sprite_frames
+	var count := clip.get_frame_count(clip_name)
+	var duration := 0.0
+	for index in range(count):
+		duration += clip.get_frame_duration(clip_name, index)
+	var elapsed := clampf(progress, 0.0, 0.99999) * duration
+	illustrated_body.pause()
+	for index in range(count):
+		var length := clip.get_frame_duration(clip_name, index)
+		if elapsed < length:
+			illustrated_body.set_frame_and_progress(index, elapsed / length)
+			return
+		elapsed -= length
+
+func _body_facing() -> Vector2:
+	if state in [REST, PURSUE] and velocity.length_squared() > 260.0:
+		return velocity.normalized()
+	return last_target
+
+func _catacomb_attack_progress() -> float:
+	if state == LUNGE:
+		var duration := BELL_LUNGE_DURATION if archetype == "bell_keeper" else BLADE_LUNGE_DURATION
+		return 0.875 * (1.0 - remaining / duration)
+	if archetype == "bell_keeper":
+		return 1.0
+	return 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
 
 func _begin_enemy_death() -> void:
 	if death_in_progress:
@@ -843,6 +968,11 @@ func _begin_enemy_death() -> void:
 			corpse.corpse_art = DUNGEON_ART.crop(catacomb_look, last_target)
 			corpse.death_atlas_v355 = DUNGEON_ART.sheet(catacomb_look, "death")
 			corpse.death_facing_v355 = last_target
+		elif archetype == "confessor":
+			corpse.death_atlas_v355 = CONFESSOR_FALL
+			corpse.death_facing_v355 = last_target
+			corpse.side_view_death = true
+			corpse.death_flip = world_hunter_flip
 		elif _illustrated_enemy():
 			corpse.corpse_art = illustrated_body.sprite_frames.get_frame_texture(illustrated_body.animation, illustrated_body.frame)
 		animated_corpse = corpse.death_atlas_v355 != null
@@ -897,59 +1027,63 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 11), 18.0, Color(0, 0, 0, 0.20))
 	if warden_role_v352 > 0 and WARDEN_ART_V352.texture(warden_role_v352) != null:
 		var defensive: bool = state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARN]
-		var region: Rect2 = WARDEN_ART_V352.pose(last_target, velocity.length_squared() > 260.0, defensive, scene_time)
+		var region: Rect2 = WARDEN_ART_V352.pose(_body_facing(), velocity.length_squared() > 260.0, defensive, scene_time)
 		var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
 		var atlas: Texture2D = WARDEN_ART_V352.texture(warden_role_v352)
 		var action: String = ""
-		var action_frame: int = 0
+		var action_frame: float = 0.0
 		if state == WARN:
 			action="guard" if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.BASH else "slash"
-			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
+			action_frame=WARDEN_ART_V352.phase_position(1.0-remaining/maxf(0.05,active_warning_duration),0,3)
 		elif state == LUNGE:
 			action = "slash"
-			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.23,4,5)
+			action_frame = WARDEN_ART_V352.phase_position(1.0 - remaining / BLADE_LUNGE_DURATION, 4, 5)
 		elif state == RECOVER and warden_slash_recovery_v355:
 			action="guard" if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.BASH else "slash"
 			var duration: float=maxf(0.05,warden_recovery_duration_v360)
 			if not locked_warden_pattern_v360.is_empty() and attack_visual_hold > 0.0:
-				action_frame = WARDEN_ART_V352.phase_frame(1.0 - attack_visual_hold / 0.18, 4, 5)
+				action_frame = WARDEN_ART_V352.phase_position(1.0 - attack_visual_hold / 0.18, 4, 5)
 			else:
 				var settle: float = minf(0.18, duration * 0.5) if not locked_warden_pattern_v360.is_empty() else 0.0
-				action_frame = WARDEN_ART_V352.phase_frame(1.0 - remaining / maxf(0.05, duration - settle), 6, 7)
+				action_frame = WARDEN_ART_V352.phase_position(1.0 - remaining / maxf(0.05, duration - settle), 6, 7)
 		elif state == WARDEN_TACTICS_V352.EVADE:
 			action = "evade"
-			action_frame = WARDEN_ART_V352.phase_frame(1.0-remaining/0.32,0,7)
+			action_frame = WARDEN_ART_V352.phase_position(1.0-remaining/0.32,0,7)
 		elif state in [WARDEN_TACTICS_V352.GUARD,WARDEN_TACTICS_V352.PARRY]:
 			action = "guard"
-			action_frame=WARDEN_ART_V352.defense_frame(warden_defense_age_v352,0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70)
+			action_frame=WARDEN_ART_V352.defense_position(warden_defense_age_v352,0.56 if state==WARDEN_TACTICS_V352.PARRY else 0.70)
 		elif state == STAGGER:
 			action = "hit"
-			action_frame=WARDEN_ART_V352.phase_frame(1.0-remaining/maxf(0.05,warden_stagger_duration_v361),0,7)
+			action_frame=WARDEN_ART_V352.phase_position(1.0-remaining/maxf(0.05,warden_stagger_duration_v361),0,7)
 		elif velocity.length_squared()>260.0:
 			action = "walk"
-			action_frame = posmod(floori(scene_time*9.0),8)
+			action_frame = fposmod(scene_time * 9.0, 8.0)
 		else:
 			action = "idle"
-			action_frame = posmod(floori(scene_time*5.0),8)
+			action_frame = fposmod(scene_time * 5.0, 8.0)
 		if not action.is_empty():
 			var painted: Texture2D = WARDEN_ART_V352.action_texture(action,warden_role_v352)
 			if painted != null:
 				atlas = painted
-				region = WARDEN_ART_V352.action_region(last_target,action_frame)
+				region = WARDEN_ART_V352.action_region(_body_facing(), floori(action_frame))
 		# Bundled poses share a foot anchor separate from the optional art packs.
 		var bundled_anchor: bool = atlas.resource_path.begins_with(WARDEN_ART_V352.PIKE_ROOT) or atlas.resource_path.contains("/bundled_")
 		var top: float = -113.0 if bundled_anchor else -124.0
-		draw_texture_rect_region(atlas, Rect2(-65, top, 130, 130), region, tint, false, true)
+		draw_texture_rect_region(WARDEN_ART_V352.texture_at_position(atlas, action_frame), Rect2(-65, top, 130, 130), region, tint, false, true)
 		if state==WARDEN_TACTICS_V352.PARRY and warden_defense_age_v352>=0.16 and warden_defense_age_v352<=0.38:
 			draw_arc(Vector2(0,-29),32.0,-0.6,2.4,22,Color("d7c6a0"),2.0,true)
 	elif catacomb_look != "none" and _draw_catacomb_enemy():
 		pass
+	elif WORLD_HUNTER_ART.has(archetype):
+		_draw_world_hunter(_world_hunter_atlas())
 	elif archetype=="graveguard":
-		var lean: float = last_target.x*(5.0 if state==WARN else 1.0)
+		var pose := _legacy_body_pose()
 		var tint: Color = Color("e6c6b7") if stagger_flash>0.0 else Color.WHITE
 		if frost_slow_left>0.0 and stagger_flash<=0.0:
 			tint=Color(0.63,0.83,1.0)
-		draw_texture_rect(GRAVEGUARD_ART,Rect2(-48+lean,-104,96,109),false,tint)
+		draw_set_transform(Vector2(pose.x, 3.0), pose.y, Vector2(1.0, pose.z))
+		draw_texture_rect(GRAVEGUARD_ART, Rect2(-48, -107, 96, 109), false, tint)
+		draw_set_transform(Vector2.ZERO)
 		if thorn_sentinel:
 			draw_arc(Vector2(0,-95),24.0,PI,TAU,24,Color("e5c4a0") if hp<=maximum_health*0.5 else Color("c6a9d8"),2.0,true)
 			for i in range(5):
@@ -962,121 +1096,215 @@ func _draw() -> void:
 			gray = Color("dbc6bb")
 		elif frost_slow_left>0.0:
 			gray=Color("acd9f3")
-		var sway: float = sin(scene_time * 2.0) * 2.0
-		draw_colored_polygon(PackedVector2Array([Vector2(-25, 0),Vector2(-30, -25),Vector2(-17, -57),Vector2(18, -57),Vector2(30, -24),Vector2(25, 0),Vector2(10, -6),Vector2(0, 4),Vector2(-10, -6)]), Color(gray.r * 0.55, gray.g * 0.53, gray.b * 0.59, 0.96))
-		draw_circle(Vector2(0, -51 + sway), 19.0 if archetype == "mourner" else 24.0, gray)
-		draw_circle(Vector2(-7, -54 + sway), 3.2, Color("29181b"))
-		draw_circle(Vector2(7, -54 + sway), 3.2, Color("29181b"))
-		if archetype == "blade_hunter":
-			draw_line(Vector2(-18, -38), Vector2(-49, 3), Color("bcaaa4"), 5.0, true)
-			draw_line(Vector2(-47, 1), Vector2(-53, -7), Color("e0c5b0"), 3.0, true)
-		if archetype == "occultist":
-			draw_circle(Vector2(0, -43), 13, Color(0.54, 0.27, 0.37, 0.18))
-			draw_arc(Vector2(0, -42), 18.0, 0, TAU, 22, Color("b08a99"), 2.0, true)
+		var pose := _legacy_body_pose()
+		draw_set_transform(Vector2(pose.x, 0.0), pose.y, Vector2(1.0, pose.z))
+		var sway := sin(scene_time * 2.6) * 2.3
+		var cloth_drag := sin(scene_time * 7.5) * clampf(velocity.length() / 90.0, 0.0, 1.0) * 5.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-25 + cloth_drag, 0), Vector2(-30, -25), Vector2(-17, -57),
+			Vector2(18, -57), Vector2(30, -24), Vector2(25 + cloth_drag, 0),
+			Vector2(10, -6), Vector2(cloth_drag, 4), Vector2(-10, -6)
+		]), Color(gray.r * 0.55, gray.g * 0.53, gray.b * 0.59, 0.96))
+		var head := Vector2(last_target.x * 2.2, -51 + sway)
+		draw_circle(head, 19.0 if archetype == "mourner" else 24.0, gray)
+		draw_circle(head + Vector2(-7, -3), 3.2, Color("29181b"))
+		draw_circle(head + Vector2(7, -3), 3.2, Color("29181b"))
 		if archetype == "bell_keeper":
-			draw_arc(Vector2(0, -75), 26.0, 0.12, PI - 0.12, 22, Color("c2a48e"), 2.4, true)
-			draw_circle(Vector2(0, -80), 6.0, Color("cfab81"))
-		if archetype == "warder" or archetype == "bell_keeper":
-			draw_line(Vector2(19,-49), Vector2(47,-3), Color("9b8b80"), 6.0, true)
-			draw_line(Vector2(34,-9), Vector2(55,-9), Color("c6b5a4"), 4.0, true)
+			draw_arc(head + Vector2(0, -24), 26.0, 0.12, PI - 0.12, 22, Color("c2a48e"), 2.4, true)
+			draw_circle(head + Vector2(0, -29), 6.0, Color("cfab81"))
+		if archetype in ["warder", "bell_keeper", "blade_hunter"]:
+			var shoulder := Vector2(19.0, -49.0)
+			var angle := 0.0
+			if state == WARN or state == FEINT:
+				angle = -0.75 * smoothstep(0.0, 1.0, 1.0 - remaining / maxf(active_warning_duration, 0.01))
+			elif state == LUNGE:
+				angle = lerpf(-0.75, 0.68, 1.0 - smoothstep(0.0, 0.32, remaining))
+			elif attack_visual_hold > 0.0:
+				angle = lerpf(-0.75, 0.68, 1.0 - smoothstep(0.0, DUNGEON_ART.ATTACK_HOLD, attack_visual_hold))
+			elif state == RECOVER:
+				angle = 0.68 * smoothstep(0.0, 0.85, remaining)
+			var tip := shoulder + Vector2(28.0, 46.0).rotated(angle)
+			draw_line(shoulder, tip, Color("9b8b80"), 6.0, true)
+			draw_line(tip - Vector2(13.0, 6.0).rotated(angle), tip + Vector2(8.0, -6.0).rotated(angle), Color("c6b5a4"), 4.0, true)
+		elif archetype == "occultist":
+			draw_arc(head + Vector2(0, 9), 18.0, 0.0, TAU, 22, Color("b08a99"), 2.0, true)
+		draw_set_transform(Vector2.ZERO)
 	if hit_number_time>0.0:
 		var ink: Color = Color("e3cebb", hit_number_time)
 		draw_string(ThemeDB.fallback_font, Vector2(-26.0, -116.0 - (0.64 - hit_number_time) * 30.0), str(recent_hit), HORIZONTAL_ALIGNMENT_CENTER, 52.0, 16, ink)
 	if hp < maximum_health:
 		draw_rect(Rect2(-26, -96, 52, 5), Color("1a1217"), true)
 		draw_rect(Rect2(-25, -95, 50.0 * hp / maximum_health, 3), Color("9d6569"), true)
-	if state == RECOVER:
-		# Restrained pale ring conveys the punishable recovery opportunity.
-		draw_arc(Vector2(0, 13), 30.0, 0.0, TAU, 28, Color(0.77, 0.72, 0.62, 0.43), 2.0, true)
+	if state == RECOVER and strike_ribbon_left <= 0.0:
+		ATTACK_RIBBON.wave(self, Vector2(0, 10), 26.0, 8.0, Color("c9b8a1", 0.28))
 		if opening_left > 0.0:
-			# An interrupted crescent above a whiffed hunter communicates
-			# a genuine opening without any additional floating HUD text.
-			var exposure: float = minf(1.0, opening_left / 0.3)
-			for arc_index in range(3):
-				var begin: float = PI * (1.04 + float(arc_index) * 0.32)
-				draw_arc(Vector2(0, -54), 16.0, begin, begin + 0.20, 6, Color(0.98, 0.84, 0.67, 0.56 * exposure), 1.8, true)
+			var exposure := minf(1.0, opening_left / 0.3)
+			ATTACK_RIBBON.warning_sweep(self, Vector2(0, -58), -PI * 0.5, 21.0, 1.04, exposure, Color("eed2a2", 0.48))
 	if is_elite and hp > 0.0:
-		draw_arc(Vector2(0, 11), 40.0, 0.0, TAU, 38, Color(0.84, 0.53, 0.69, 0.45), 2.0, true)
+		ATTACK_RIBBON.wave(self, Vector2(0, 11), 38.0, 7.0, Color("c780a9", 0.33))
+
 	if state == FEINT:
-		# Pale broken arc means a fake, not a hitbox. The later normal red
-		# warning still shows before the actual lunge.
-		var direction_angle: float = last_target.angle()
-		var center: Vector2 = Vector2(0.0, -15.0)
-		for i in range(4):
-			var start_angle: float = direction_angle - 0.65 + float(i) * 0.38
-			draw_arc(center, 28.0, start_angle, start_angle + 0.18, 5, Color(0.66, 0.69, 0.94, 0.46), 1.7, true)
-	if state == WARN:
-		var tell_progress: float = clampf(1.0 - remaining / maxf(0.05, active_warning_duration), 0.0, 1.0)
-		var pulse: float = sin(scene_time * 13.0) * 0.08
-		var warning_color: Color = Color(0.88, 0.44, 0.39, 0.57 + pulse)
-		var sweep: float = acos(0.42) if archetype=="graveguard" else PI if archetype == "warder" else (0.57 if archetype == "bell_keeper" else (0.38 if archetype == "blade_hunter" else 1.1))
-		var angle: float = last_target.angle()
-		if not locked_warden_pattern_v360.is_empty():
-			_draw_warden_warning_v360(tell_progress,warning_color)
-		elif thorn_sentinel and thorn_line:
-			var normal: Vector2=Vector2(-last_target.y,last_target.x)*THORN_LINE_HALF
-			var end: Vector2=last_target*THORN_LINE_REACH
-			draw_colored_polygon(PackedVector2Array([normal,end+normal,end-normal,-normal]),Color(0.52,0.22,0.40,0.10+tell_progress*0.10))
-			draw_line(normal,end+normal,Color("c499d9"),2.0,true)
-			draw_line(-normal,end-normal,Color("c499d9"),2.0,true)
-			draw_line(Vector2.ZERO,end*tell_progress,warning_color,3.0,true)
-		elif thorn_sentinel and thorn_pulse:
-			draw_circle(Vector2.ZERO,THORN_PULSE_RADIUS,Color(0.52,0.22,0.40,0.07+tell_progress*0.06))
-			draw_arc(Vector2.ZERO,THORN_PULSE_RADIUS,0.0,TAU,64,Color("c499d9"),3.0,true)
-			draw_arc(Vector2.ZERO,THORN_PULSE_RADIUS*tell_progress,0.0,TAU,48,warning_color,1.5,true)
-		else:
-			draw_arc(Vector2.ZERO, attack_distance + (24.0 if archetype=="graveguard" else (35.0 if archetype == "warder" else 0.0)), -PI if archetype == "warder" else angle - sweep, PI if archetype == "warder" else angle + sweep, 52, warning_color, 3.0, true)
-		# The thin inner sweep closes as the real windup reaches its release;
-		# a different tint per archetype makes attack timing readable.
-		var tell_color: Color = Color("b7a1ed") if archetype == "occultist" else (Color("efc88f") if archetype == "warder" else Color("edb0a2"))
-		var tell_radius: float = 40.0 if archetype == "occultist" else 29.0
-		draw_arc(Vector2(0, -16), tell_radius, angle - 0.85, angle - 0.85 + tell_progress * 1.7, 20, Color(tell_color.r, tell_color.g, tell_color.b, 0.18 + 0.50 * tell_progress), 1.6, true)
-		if tell_progress > 0.78:
-			var peak: float = (tell_progress - 0.78) / 0.22
-			draw_circle(last_target * (24.0 if archetype == "blade_hunter" else 14.0) + Vector2(0, -24), 2.0 + peak * 2.0, Color(tell_color.r, tell_color.g, tell_color.b, 0.25 + peak * 0.45))
-		if archetype == "bell_keeper":
-			draw_line(Vector2.ZERO, last_target * (attack_distance + 155), Color(0.91, 0.48, 0.40, 0.49), 4.0, true)
-		elif archetype == "occultist":
-			draw_line(Vector2(0, -34), last_target * 310.0, Color(0.72, 0.39, 0.49, 0.70), 3.0, true)
-			draw_circle(Vector2(0, -34), 21.0 + 5.0 * sin(scene_time * 15.0), Color(0.77, 0.48, 0.56, 0.12))
-	elif state == LUNGE:
-		draw_line(-last_target * 20.0, last_target * 57.0, Color(0.92, 0.53, 0.42, 0.53), 5.0, true)
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), 48.0, 0.84, 0.58, Color("a99fd7", 0.47))
+	elif state == WARN:
+		_draw_attack_tell(1.0 - remaining / maxf(active_warning_duration, 0.05))
+	elif strike_ribbon_left > 0.0 and state in [LUNGE, RECOVER]:
+		_draw_attack_ribbon(1.0 - strike_ribbon_left / STRIKE_RIBBON_DURATION)
+
+func _draw_attack_tell(progress: float) -> void:
+	var ink := Color("e6a18a", 0.61)
+	var profile: Dictionary = WARDEN_PATTERNS_V360.profile(locked_warden_pattern_v360)
+	if locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.THRUST:
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, profile["reach"], profile["width"], progress, ink)
+	elif not profile.is_empty():
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), profile["reach"], profile["half"], progress, ink)
+	elif archetype == "confessor":
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, CONFESSOR_REACH, CONFESSOR_HALF_WIDTH, progress, Color("cdb293", 0.69))
+	elif archetype == "shroud_weaver":
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, WEAVER_REACH, WEAVER_HALF_WIDTH, progress, Color("bfb2cf", 0.66))
+	elif archetype == "kneeling_reliquary":
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, 0.0, RELIQUARY_RADIUS, PI, progress, Color("c4b397", 0.70))
+	elif archetype == "wax_bailiff":
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), BAILIFF_REACH, BAILIFF_HALF_ANGLE, progress, Color("e6ad78", 0.68))
+	elif thorn_sentinel and thorn_line:
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, THORN_LINE_REACH, THORN_LINE_HALF, progress, Color("c499d9", 0.62))
+	elif thorn_sentinel and thorn_pulse:
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, 0.0, THORN_PULSE_RADIUS, PI, progress, Color("c499d9", 0.62))
+	elif archetype == "occultist":
+		ATTACK_RIBBON.warning_lane(self, Vector2(0, -30), last_target, 310.0, 14.0, progress, Color("c4a0e5", 0.62))
+	elif archetype in ["bell_keeper", "blade_hunter"]:
+		var reach := move_speed * (4.6 * BELL_LUNGE_DURATION if archetype == "bell_keeper" else 3.4 * BLADE_LUNGE_DURATION)
+		reach += 76.0 if archetype == "bell_keeper" else 63.0
+		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, reach, 24.0, progress, ink)
+	else:
+		var half := PI if archetype == "warder" else acos(0.42) if archetype == "graveguard" else acos(0.15)
+		var reach := attack_distance + (24.0 if archetype == "graveguard" else 42.0 if archetype == "warder" else 27.0)
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), reach, half, progress, ink)
+
+func _draw_attack_ribbon(progress: float) -> void:
+	if archetype == "occultist" and locked_warden_pattern_v360.is_empty():
+		return
+	var angle := last_target.angle()
+	var at := Vector2(0, -27)
+	var ink := Color("efb992") if archetype in ["bell_keeper", "warder"] else Color("ebc6b2")
+	if locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.PULSE or (thorn_sentinel and thorn_pulse):
+		ATTACK_RIBBON.wave(self, Vector2.ZERO, lerpf(28.0, 130.0, progress), 12.0, Color(ink, (1.0 - progress) * 0.55))
+	elif archetype in ["confessor", "shroud_weaver"]:
+		ATTACK_RIBBON.strike(self, at, angle, 116.0, 0.30, progress, Color("cdb293"))
+	elif archetype == "kneeling_reliquary":
+		ATTACK_RIBBON.wave(self, Vector2.ZERO, lerpf(29.0, RELIQUARY_RADIUS - 12.0, progress), 12.0, Color("e2cab0", (1.0 - progress) * 0.68))
+	elif archetype == "wax_bailiff":
+		ATTACK_RIBBON.strike(self, at, angle, 99.0, BAILIFF_HALF_ANGLE, progress, Color("efb992"))
+	elif locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.THRUST or (thorn_sentinel and thorn_line):
+		ATTACK_RIBBON.strike(self, at, angle, 106.0, 0.23, progress, ink)
+	else:
+		var reach := 91.0 if archetype == "bell_keeper" or warden_role_v352 == 3 else 69.0
+		ATTACK_RIBBON.strike(self, at, angle, reach, 0.94, progress, ink)
 
 # Aim at the illustrated body, not the much lower movement/feet collider.
 func spell_aim_point() -> Vector2:
 	return $SpellHurtbox/Body.global_position if has_node("SpellHurtbox/Body") else global_position + Vector2(0, -27)
 
+func _world_hunter_atlas() -> Texture2D:
+	if archetype == "bell_keeper" and BELL_KEEPER_ART.has(bell_keeper_look):
+		return BELL_KEEPER_ART[bell_keeper_look]
+	return WORLD_HUNTER_ART[archetype]
+
+func _draw_world_hunter(atlas: Texture2D) -> void:
+	var pose := _world_hunter_frame(roundi(atlas.get_width() / 256.0))
+	var action_frame := _world_hunter_action_frame()
+	var action_atlas: Texture2D = WORLD_HUNTER_ACTIONS.get(archetype if archetype == "confessor" else bell_keeper_look)
+	if action_atlas != null and action_frame.x >= 0:
+		atlas = action_atlas
+		pose = action_frame
+	var tint := Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
+	if frost_slow_left > 0.0:
+		tint *= Color(0.65, 0.81, 1.0)
+	var scale := Vector2(-1.0 if world_hunter_flip else 1.0, 1.0)
+	var recoil := clampf(remaining / maxf(warden_stagger_duration_v361, 0.01), 0.0, 1.0) if state == STAGGER else 0.0
+	draw_set_transform(-last_target * recoil * 5.0, -last_target.x * recoil * 0.115, scale)
+	draw_texture_rect_region(atlas, Rect2(-72.0, -125.0, 144.0, 144.0), Rect2(Vector2(pose) * 256.0, Vector2(256.0, 256.0)), tint, false, true)
+	draw_set_transform(Vector2.ZERO)
+
+func _world_hunter_action_frame() -> Vector2i:
+	if state == WARN or state == FEINT:
+		var progress := 1.0 - remaining / maxf(active_warning_duration, 0.01)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 0)
+	if state == LUNGE and attack_visual_hold <= 0.0:
+		var progress := 1.0 - remaining / BELL_LUNGE_DURATION
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 2), 1)
+	if attack_visual_hold > 0.0 and state in [LUNGE, RECOVER]:
+		var progress := 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 3, 7), 1)
+	if state == RECOVER:
+		var duration := CONFESSOR_RECOVERY if archetype == "confessor" else 1.30
+		var progress := 1.0 - remaining / (duration - DUNGEON_ART.ATTACK_HOLD)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 2)
+	if state == STAGGER and archetype == "confessor":
+		var progress := 1.0 - remaining / maxf(warden_stagger_duration_v361, 0.01)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, 7), 3)
+	return Vector2i(-1, -1)
+
+func _world_hunter_frame(columns: int = 8) -> Vector2i:
+	var split := columns >> 1
+	if state == WARN or state == FEINT:
+		var progress := 1.0 - remaining / maxf(active_warning_duration, 0.01)
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, columns - 1), 2)
+	if state == LUNGE:
+		var progress := 1.0 - remaining / BELL_LUNGE_DURATION
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, split - 1), 3)
+	if attack_visual_hold > 0.0 and state == RECOVER:
+		var progress := 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
+		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, split - 1), 3)
+	if state == RECOVER:
+		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30, "confessor": CONFESSOR_RECOVERY, "shroud_weaver": WEAVER_RECOVERY, "wax_bailiff": BAILIFF_RECOVERY, "kneeling_reliquary": RELIQUARY_RECOVERY}[archetype]
+		return Vector2i(WARDEN_ART_V352.phase_frame(1.0 - remaining / recovery, split, columns - 1), 3)
+	if state == STAGGER:
+		return Vector2i(split - 1, 3)
+	if velocity.length_squared() > 260.0:
+		var cadence: float = {"mourner": 11.0, "warder": 9.0, "bell_keeper": 12.0, "confessor": 8.0, "shroud_weaver": 10.0, "wax_bailiff": 8.0, "kneeling_reliquary": 7.0}[archetype]
+		return Vector2i(posmod(floori(scene_time * cadence * columns / 8.0), columns), 1)
+	return Vector2i(posmod(floori(scene_time * 7.0 * columns / 8.0), columns), 0)
+
+func _legacy_body_pose() -> Vector3:
+	var pace := clampf(velocity.length() / 120.0, 0.0, 1.0)
+	var step := sin(scene_time * 13.0) * pace
+	var tell := smoothstep(0.0, 1.0, 1.0 - remaining / maxf(active_warning_duration, 0.01)) if state == WARN or state == FEINT else 0.0
+	var recoil := clampf(stagger_flash / 0.22, 0.0, 1.0)
+	var followthrough := smoothstep(0.0, 0.18, attack_visual_hold) if archetype == "graveguard" or archetype == "warder" else 0.0
+	var lean := last_target.x * (pace * 0.045 - tell * 0.09 + followthrough * 0.14 - recoil * 0.09)
+	return Vector3(step * 2.5 + last_target.x * followthrough * 6.0, lean, 1.0 - absf(step) * 0.032 - tell * 0.06 - recoil * 0.045)
+
 func _draw_catacomb_enemy() -> bool:
 	var action: String = "idle"
-	var frame_index: int = posmod(floori(scene_time * 5.0), 8)
+	var frame_index: float = fposmod(scene_time * 5.0, 8.0)
 	if state == STAGGER:
 		action = "hit"
-		frame_index = DUNGEON_ART.phase_frame(remaining, 0.32 if archetype == "mourner" else 0.25)
+		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / maxf(warden_stagger_duration_v361, 0.01), 0, 7)
 	elif state == WARN or state == FEINT:
 		action = "windup"
-		frame_index = DUNGEON_ART.phase_frame(remaining, active_warning_duration)
+		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / maxf(active_warning_duration, 0.01), 0, 7)
 	elif attack_visual_hold > 0.0 or state == LUNGE:
 		action = "attack"
-		frame_index = DUNGEON_ART.phase_frame(attack_visual_hold, DUNGEON_ART.ATTACK_HOLD) if attack_visual_hold > 0.0 else DUNGEON_ART.phase_frame(remaining, 0.32)
+		frame_index = WARDEN_ART_V352.phase_position(_catacomb_attack_progress(), 0, 7)
 	elif state == RECOVER:
 		action = "recover"
 		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30}.get(archetype, 0.94)
-		frame_index = DUNGEON_ART.phase_frame(remaining, recovery)
+		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / recovery, 0, 7)
 	elif velocity.length_squared() > 260.0:
 		action = "walk"
-		frame_index = DUNGEON_ART.walk_frame(catacomb_look, scene_time)
+		frame_index = DUNGEON_ART.walk_position(catacomb_look, scene_time)
 	var texture: Texture2D = DUNGEON_ART.sheet(catacomb_look, action)
 	if texture == null:
 		return false
 	var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
 	if frost_slow_left > 0.0:
 		tint = tint * Color(0.65, 0.81, 1.0)
-	var region: Rect2 = WARDEN_ART_V352.action_region(last_target, frame_index)
-	draw_texture_rect_region(texture, Rect2(-65, -113, 130, 130), region, tint, false, true)
+	var region: Rect2 = WARDEN_ART_V352.action_region(_body_facing(), floori(frame_index))
+	draw_texture_rect_region(WARDEN_ART_V352.texture_at_position(texture, frame_index), Rect2(-65, -113, 130, 130), region, tint, false, true)
 	return true
 
 func _human_awareness_enabled_v351() -> bool:
-	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper"])
+	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper","confessor","shroud_weaver","wax_bailiff","kneeling_reliquary"])
 
 func _visible_point_v351(point: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(global_position, point, 2, [get_rid()])
@@ -1384,20 +1612,3 @@ func _release_warden_pattern_v360(girl: CharacterBody2D) -> void:
 			WARDEN_PATTERNS_V360.BASH: "blunt_swing",
 		}.get(kind, "heavy_swing"))
 		COMBAT_JUICE.play(get_tree().current_scene, global_position, attack_sound, -18.0)
-
-func _draw_warden_warning_v360(progress: float,ink: Color) -> void:
-	var p: Dictionary=WARDEN_PATTERNS_V360.profile(locked_warden_pattern_v360)
-	if p.is_empty():
-		return
-	var radius: float=float(p["reach"])
-	if locked_warden_pattern_v360==WARDEN_PATTERNS_V360.THRUST:
-		var side: Vector2=last_target.orthogonal()*float(p["width"])
-		var end: Vector2=last_target*radius
-		draw_colored_polygon(PackedVector2Array([side,end+side,end-side,-side]),Color(ink.r,ink.g,ink.b,0.12))
-		draw_polyline(PackedVector2Array([side,end+side,end-side,-side]),ink,2.0,true)
-		draw_line(Vector2.ZERO,end*progress,ink,2.0,true)
-	else:
-		var half: float=float(p["half"])
-		var angle: float=last_target.angle()
-		draw_arc(Vector2.ZERO,radius,angle-half,angle+half,48,ink,2.4,true)
-		draw_arc(Vector2.ZERO,radius*progress,angle-half,angle+half,32,Color(ink.r,ink.g,ink.b,0.44),1.2,true)

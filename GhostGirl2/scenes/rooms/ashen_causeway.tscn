@@ -201,6 +201,7 @@ loot_quality = "random"
 [node name="BellKeeper" parent="Gameplay/Enemies" instance=ExtResource("hunter")]
 position = Vector2(1640, 700)
 archetype = "bell_keeper"
+bell_keeper_look = "cinder"
 maximum_health = 138.0
 move_speed = 91.0
 windup_duration = 0.88

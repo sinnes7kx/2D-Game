@@ -1,12 +1,12 @@
 extends RefCounted
-## Original procedural, short transient layers. No external samples/licenses.
+## Recorded impact foley and original synthesized cue layers.
 ## Only presentation: never changes damage, stamina, animation timing or saves.
 const RATE: int = 32000
 const GROUNDED_FOLEY_V367=preload("res://scripts/audio/grounded_foley_v367.gd")
 const MAX_VOICES: int = 12
 static var sound_level: float = 1.0
 static var shake_level: float = 1.0
-static var _cached: Dictionary = {}
+static var _cached: Dictionary = preload("res://scripts/combat/recorded_impact_foley.gd").streams()
 # Presentation randomness must not consume the gameplay RNG stream.
 static var _voice_serial: int=0
 

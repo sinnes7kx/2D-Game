@@ -228,7 +228,7 @@ func _verify() -> void:
 		lab.free()
 	item.sockets=3
 	var hover: String=MARKUP.item_info(item,false,true)
-	assert(hover.count("◎")==3 and hover.count("●")==6)
+	assert(hover.count("res://assets/ui/gothic/socket_empty.png")==3 and hover.count("●")==6)
 	assert(hover.contains(MARKUP.HOVER_STAT))
 	assert(popup.get("_previews").size()==2)
 	popup.free()

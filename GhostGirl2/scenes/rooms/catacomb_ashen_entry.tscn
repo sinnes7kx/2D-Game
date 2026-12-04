@@ -15,6 +15,10 @@
 [ext_resource type="Resource" path="res://items/catacomb_ashen_entry_relic_v353.tres" id="relic"]
 [ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet"]
 
+[ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/concealed_wall_entry.svg" id="concealed_wall"]
+
+[ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/stone_stair_treads.png" id="gallery_treads"]
+
 [sub_resource type="RectangleShape2D" id="gate0"]
 size = Vector2(54, 144)
 
@@ -34,6 +38,19 @@ y_sort_enabled = true
 texture = ExtResource("bg")
 centered = false
 z_index = -50
+
+[node name="GalleryStairTreads" type="Sprite2D" parent="."]
+position = Vector2(1944, 648)
+scale = Vector2(0.75, 0.75)
+z_index = -48
+texture = ExtResource("gallery_treads")
+
+[node name="CisternStairTreads" type="Sprite2D" parent="."]
+position = Vector2(2241, 504)
+scale = Vector2(0.60, 0.55)
+rotation = -1.5707964
+z_index = -48
+texture = ExtResource("gallery_treads")
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
@@ -278,6 +295,7 @@ collision_layer = 2
 collision_mask = 0
 script = ExtResource("barrier")
 kind = "illusion"
+wall_texture = ExtResource("concealed_wall")
 discovery_id = "catacomb_ashen_entry_barrier_1"
 panel_size = Vector2(54,144)
 
@@ -357,6 +375,7 @@ light_seed = 36503
 position = Vector2(2260, 504)
 script = ExtResource("portal")
 interaction_name = "Descend the cistern stair"
+stair_direction = 2
 destination = "catacomb_ashen_cistern"
 opened = true
 draw_portal_effect = false
@@ -389,6 +408,12 @@ position = Vector2(2088,472)
 script = ExtResource("fire365")
 kind = "lantern"
 light_seed = 36520
+
+[node name="GalleryLandingLantern" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(1901, 736)
+script = ExtResource("fire365")
+kind = "lantern"
+light_seed = 36522
 
 [node name="PilgrimStairGate" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
 position = Vector2(360, 648)

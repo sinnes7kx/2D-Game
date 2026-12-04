@@ -3,6 +3,8 @@ extends StaticBody2D
 @export_enum("illusion", "bars", "victory", "stair") var kind: String = "illusion"
 @export var discovery_id: String = ""
 @export var panel_size: Vector2 = Vector2(54,144)
+@export var wall_texture: Texture2D
+var reveal_sound: AudioStreamPlayer2D
 var inventory: Node
 var opened: bool = false
 var heavy_contacts: int = 0
@@ -63,12 +65,12 @@ func _begin_fade() -> void:
 		return
 	opening = true
 	set_process(true)
-	var sound := AudioStreamPlayer2D.new()
-	sound.stream = _stone_rumble()
-	sound.volume_db = -12.0
-	add_child(sound)
-	sound.finished.connect(sound.queue_free)
-	sound.play()
+	reveal_sound = AudioStreamPlayer2D.new()
+	reveal_sound.stream = _stone_rumble()
+	reveal_sound.volume_db = -12.0
+	add_child(reveal_sound)
+	reveal_sound.finished.connect(reveal_sound.queue_free)
+	reveal_sound.play()
 	preload("res://scripts/world/world_noise_v354.gd").emit(self,global_position,265.0,0.9)
 	_feedback("A HIDDEN PASSAGE OPENS" if kind == "illusion" else "THE PASSAGE OPENS")
 
@@ -76,7 +78,10 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or not opening:
 		return
 	var root: Node = get_tree().current_scene
-	if root != null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD")):
+	var paused: bool = root != null and root.has_node("HUD") and preload("res://scripts/ui/input_policy.gd").world_paused(root.get_node("HUD"))
+	if is_instance_valid(reveal_sound):
+		reveal_sound.stream_paused = paused
+	if paused:
 		return
 	alpha = maxf(0.0, alpha - delta / 1.05)
 	queue_redraw()
@@ -117,11 +122,10 @@ func _draw() -> void:
 		return
 	var rect := Rect2(-panel_size*0.5,panel_size)
 	if kind == "illusion":
-		draw_rect(rect,Color(0.30,0.27,0.27,alpha))
-		draw_rect(rect,Color(0.47,0.41,0.38,alpha),false,3.0)
-		for y in range(1,5):
-			var at: float = rect.position.y + rect.size.y*float(y)/5.0
-			draw_line(Vector2(rect.position.x,at),Vector2(rect.end.x,at),Color(0.14,0.13,0.15,alpha),3.0)
+		if wall_texture != null:
+			draw_texture_rect(wall_texture, rect, false, Color(1.0, 1.0, 1.0, alpha))
+		else:
+			draw_rect(rect, Color(0.26, 0.22, 0.23, alpha))
 	else:
 		draw_rect(rect,Color(0.16,0.13,0.16,alpha*0.4))
 		for i in range(7):

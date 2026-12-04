@@ -147,6 +147,7 @@ loot_quality = "random"
 [node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1710, 1080)
 archetype = "bell_keeper"
+bell_keeper_look = "verdigris"
 patrol_offsets_v351 = PackedVector2Array(0,0,0,-150,-85,-150,-85,0)
 maximum_health = 52.0
 notice_range = 300.0

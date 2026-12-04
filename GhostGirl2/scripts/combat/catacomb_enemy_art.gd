@@ -24,7 +24,10 @@ static func crop(look: String, facing: Vector2) -> Texture2D:
 	return region
 
 static func walk_frame(look: String, time: float) -> int:
-	return posmod(floori(time * float(WALK_CADENCE.get(look, 8.0))), 8)
+	return floori(walk_position(look, time))
+
+static func walk_position(look: String, time: float) -> float:
+	return fposmod(time * float(WALK_CADENCE.get(look, 8.0)), 8.0)
 
 static func phase_frame(remaining: float, duration: float) -> int:
 	return WARDEN_ART.phase_frame(1.0 - remaining / maxf(duration, 0.01), 0, 7)

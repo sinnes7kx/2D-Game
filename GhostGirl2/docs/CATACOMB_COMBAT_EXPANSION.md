@@ -3,8 +3,72 @@
 ## Local continuation from PR #279
 
 - The bundled shield Warden, Greatblade and Pike have distinct silhouettes. Pilgrim, Jailer and Bellbound appear in the Entry, Weeping Cistern, Warden’s Watch and Hanging Ossuary. Attacks and directional death animations use eight distinct frames. The fallen body becomes available to drag or hook after the final pose.
-- *The Last Lamplight* is a sparse 57.6-second solo piano cue at 50 BPM. The Ashen rooms share one continuous loop. The original motifs for Lanternhaven, the woods and other dungeons retain their own tracks.
-- PR #279’s lantern exposure and barrier shadow behavior remain part of the local build. Gallery traversal and a full visual and listening playthrough remain open.
+- *The Last Lamplight* is a sparse 57.6-second solo piano cue at 50 BPM. The Ashen approach rooms share one continuous loop. The original motifs for Lanternhaven, the woods and other dungeons retain their own tracks.
+- *The Last Vigil* is the Ashen Sanctum reprise at 44 BPM. It returns to the descending F–E–D motif with 27 note attacks over 65.45 seconds. The score fades to the reprise on entry and resumes the shared Catacomb theme from its prior position on return.
+- PR #279’s lantern exposure and barrier shadow behavior remain part of the local build. Gallery traversal now has a focused runtime check below. A full visual and listening playthrough remains open.
+
+## World screen atmosphere
+
+- The screen grade blends room-specific mist, fire warmth and shadow color. Lanternhaven and the forge have warm tones, wet areas have cool mist, woods and gardens have a mild green cast, and the observatory and crypts favor cooler shadows. The Ashen Cistern has stronger mist than the Sanctum. Remaining rooms use a restrained default.
+- Tone and mist blend on room changes. Low quality skips animated mist, and Color Grade Off disables the pass. The HUD is drawn above the grade.
+
+## Concealed masonry and smoother enemy motion
+
+- The three illusory walls share their room’s normal mortar and stone colors and masonry grid. A successful discovery starts a positional stone scrape and a 1.05-second fade. Collision and the light shadow clear when the masonry has faded.
+- The six bundled enemy looks use motion-warped in-betweens for walking and selected combat motions. Each eight-pose walking loop can show sixteen poses at the original cadence, roughly 13–22 animation frames per second depending on the enemy. Attack warnings, contact, and recovery retain their gameplay timing. The same six looks now have fifteen poses per direction for hit reactions and falls. The three Wardens also have in-between evasions and defensive poses within the existing raise, active and lowering windows. Corpse interaction still unlocks after the original 0.88-second fall. Optional legacy enemy artwork keeps its existing animation path when no midpoint atlas is available.
+
+## Enemy animation pass across the world
+
+- Catacomb midpoints follow a single silhouette through movement, attacks and reactions. Idle loops now have intermediate poses as well. The original source frames and contact windows are retained.
+- Blade Hunter and Occultist have additional poses in their illustrated clips. Their windup follows the live warning timer. Hush Moth and Gloom Lantern now have eight flight poses.
+- Mourner, Warder, Bell Keeper, Graveguard, Rose Wraith, Moor Warden and the arena bosses use state-driven posing in their existing rigs. The Executioner’s cleaver follows the same transform as its grip. The current death effects for procedural enemies are retained.
+
+## Animation timing in combat
+
+- The illustrated hunter and occultist read the actual warning, contact and stagger timers, including the authored duration of each individual frame. Bellbound’s attack keeps advancing when a hit lands, then holds its completed pose before recovery. Moving patrols face their travel direction and attack poses retain the committed direction.
+- The moor creatures, Rose Wraith and Moor Warden carry their motion into recovery. Animation clocks stop with the same menus that stop their combat.
+
+## Original sprites for roaming enemies
+
+- Mourner, Warder and Bell Keeper use individual illustrated sheets in their existing placements. Each has distinct standing, walking, windup, strike and recovery poses. The sheet mirrors left and right with a stable facing on vertical movement.
+- This replaces the earlier geometric bodies outside the special Catacomb looks. Enemy behavior, damage, collision and the existing corpse effects are retained.
+
+## Attack tells and the Bell Keeper family
+
+- Hunters, Wardens, arena bosses, moor creatures and Rose Wraith use feathered ground tells for sweeps, lanes and pulses. Weapon arcs appear briefly when the attack releases. The effects use the existing attack directions and profiles and carry no collision.
+- Verdigris Ringer and Cinder Carillon have distinct copper and soot-black bell helms, weapons and illustrated poses. They appear in Glasswater, the Ashen Causeway and Bell Ossuary. Bell Ossuary also gains a Cinder Carillon patrol clear of the main approach.
+
+## The Confessor
+
+- Silent Sacristy houses a gaunt penitent with a rusted, candle-covered grille for a face. Its attack opens the grille and thrusts a long arm down a locked lane. A sidestep or parry exposes an opening while it pulls the arm back inside.
+- The distinct idle, gait, opening, reach and closing poses use the normal hunter animation path. The strike respects walls and can only resolve once per windup.
+
+## Ashen creatures, movement and foley
+
+- Shroud Weaver now patrols the Hanging Ossuary with a loom for a head and a narrow spindle thrust. Wax Bailiff patrols the Weeping Cistern with a blank wax seal for a face and a wide, slower strike. Each has 16 display samples for each idle, gait and windup sequence, and 16 combined strike/recovery samples based on individual illustrated keys. Existing placements and loot seeds supplied the encounter slots.
+- Ghost Girl's four ordinary cardinal walk loops use 32 samples and retain their original stride timing, keyframes and accessory index mapping. Weapon attacks and diagonal walk resources were not resampled.
+- Recorded CC0 foley from Kenney adds alternating glancing metal, heavier plate impacts, bell releases and restrained positional stone footfalls. Footfalls follow actual grounded distance in Ashen rooms and are quieter while sneaking.
+- Godot was used to activate all five debug portal pairs in both directions. Each arrival matched its authored marker and was clear of wall collision; an isolated inventory save/reload preserved the discovery flags.
+
+## The Kneeling Reliquary and the entrance gallery
+
+- The Kneeling Reliquary patrols the northern walk in Warden’s Watch. It opens its shrine doors, plants its hands and releases a ground pulse. Jumping at contact, leaving the radius or taking cover avoids the attack. The movement, kneel, slam and recovery use dedicated illustrated keys and 16 sampled poses per loop.
+- The Cistern stair and the reciprocal entrance gallery stair were exercised with the normal interaction path. The upper lever opened the gate after its fade and removed the shadow and collision together. Returning via the stairs after an isolated save/reload restored the unlocked shortcut.
+
+## Gallery wayfinding
+
+- The Cistern stair, upper return landing and gallery gate use photographed stone treads instead of the earlier flat tread marks. A low lantern at the eastern landing gives the lower approach a landmark while the gate continues to occlude the light.
+- The minimap uses the Catacomb wall polygons and gives the stairs distinct up and down marks. The gallery gate marker updates only once the fade releases the collision and shadow.
+
+## Conductive basin in Weeping Cistern
+
+- The Pike Warden patrols through a shallow basin. The lever beside the eastern lantern charges the water by hand or via the Rose Hook callback. A chain rattle and a cold ripple precede a single discharge. The southern ledge stays dry, and airborne targets and spell-created ice are insulated.
+- Godot smoke validation covered normal interaction, the hook callback, warning timing, cooldown, one hit per activation, damage to the Pike Warden and player, dry ground, jumping, ice and occlusion by a wall. The idle, charging and discharge states were inspected in the normal room renderer.
+
+## Conductive heavy attacks
+
+- A heavy hit from Dawn’s Sorrow that applies electrocution in water can charge one authored water body. After a half-second ripple, a single pulse can reach grounded actors within 150 units. Dry gaps, solid walls and frozen footing limit it. Ghost Girl can step onto dry ground or jump during the warning. Enemies already struck by that swing receive their normal attack damage and affliction without a second hit from the pulse.
+- Godot smoke validation exercised the normal heavy-strike damage path in Weeping Brook and verified range, walls, concave banks, jump and ice protection, and the per-swing damage limit. The current trigger is the existing electrocution weapon. Enemy lightning and future spell types remain open.
 
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
@@ -14,12 +78,12 @@
 
 ## Current roadmap — grounded combat and Ashen Catacombs (2026-12-03)
 
-**Development order:** direct tester access first; then genuine level design and combat feel together; Rain and elemental/environmental systems; visual/audio polish and item progression. Ship cohesive expansion-sized changes, not isolated version releases. These are acceptance targets, not claims that the current build has achieved them. The original slow piano soundtrack remains queued after this scope.
+**Development order:** direct tester access first; then genuine level design and combat feel together; Rain and elemental/environmental systems; visual/audio polish and item progression. Ship cohesive expansion-sized changes, not isolated version releases. These are acceptance targets, not claims that the current build has achieved them. The Ashen theme and Sanctum reprise are in the current build.
 
 ### 0. Immediate test access
 - [x] Five labeled direct debug portals in Lanternhaven's southern plaza to Ashen Catacombs, Hanging Ossuary, Weeping Cistern, Warden's Watch and Last Warden's Sanctum.
 - [x] A return-to-town test portal near the entrance of each section, and separate arrival markers. No required quest/discovery flags set by travel.
-- [ ] Verify travel both directions, save/reload behavior and real engine collision/placement in Godot. Editor/F5 and debug exports only; normal release routes, victory gates and progression remain intact. Standard loot and discovery persistence still applies during tester visits; use a backed-up test save.
+- [x] Verify travel both directions, save/reload behavior and real engine collision/placement in Godot. Editor/F5 and debug exports only; normal release routes, victory gates and progression remain intact. Standard loot and discovery persistence still applies during tester visits; use a backed-up test save.
 
 ### 1. Finish the dungeon as an authored level
 - [ ] Redesign all five sections as recognizable, memorable spaces inspired by Elden Ring catacombs and Bloodborne Chalice Dungeons, not a row of same-width grid corridors. Keep narrow threatening routes but add distinct junctions, sightline breaks, burial chambers, ambush doorways, short loops, vertical-feeling spaces where feasible, meaningful landmarks and shortcuts opening back toward earlier safe areas.

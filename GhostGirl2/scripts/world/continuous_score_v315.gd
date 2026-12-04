@@ -7,6 +7,7 @@ const EXPLORATION=preload("res://assets/audio/where_roses_sleep_piano.wav")
 const WOODS=preload("res://assets/audio/a_light_between_trees_piano.wav")
 const DEPTHS=preload("res://assets/audio/unremembered_vows_piano.wav")
 const ASHEN := preload("res://assets/audio/the_last_lamplight_piano.wav")
+const VIGIL := preload("res://assets/audio/the_last_vigil_piano.wav")
 const BASE_DB: float=-32.0
 # Measured active 400 ms RMS of the actual source PCM, with a relative
 # -10 dB gate. Reference: Lanternhaven (-24.36 dBFS). Fixed attenuation
@@ -16,7 +17,8 @@ const TRACK_TRIM_DB_V368: Dictionary={
 	"exploration":-7.66,
 	"woods":-8.05,
 	"depths":-7.78,
-	"ashen":-5.04
+	"ashen":-5.04,
+	"vigil":-0.60
 }
 
 static func score_volume_db_v368(track: String,level: float) -> float:
@@ -27,17 +29,20 @@ var current_town: bool=false
 var requested_town: bool=false
 var current_track: String="exploration"
 var requested_track: String="exploration"
-var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0,"depths":0.0,"ashen":0.0}
+var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0,"depths":0.0,"ashen":0.0,"vigil":0.0}
 var exploration: AudioStreamWAV
 var town: AudioStreamWAV
 var woods: AudioStreamWAV
 var depths: AudioStreamWAV
 var ashen: AudioStreamWAV
+var vigil: AudioStreamWAV
 
 static func is_town(key: String) -> bool:
 	return key=="lanternhaven" or key.begins_with("lanternhaven_")
 
 static func track_for(key: String) -> String:
+	if key == "catacomb_ashen_sanctum":
+		return "vigil"
 	if key.begins_with("catacomb_ashen_"):
 		return "ashen"
 	if key.begins_with("haven_") or key.begins_with("kingdom_") or key.begins_with("catacomb_"):
@@ -69,6 +74,7 @@ func _ready() -> void:
 	woods=looped(WOODS)
 	depths=looped(DEPTHS)
 	ashen = looped(ASHEN)
+	vigil = looped(VIGIL)
 	# The game sets the initial room before this node enters the tree.
 	# Never briefly start the exploration song in Lanternhaven.
 	_switch_track(false)
@@ -90,6 +96,7 @@ func track_stream(key: String) -> AudioStreamWAV:
 		"woods": return woods
 		"depths": return depths
 		"ashen": return ashen
+		"vigil": return vigil
 		_: return exploration
 
 func set_room(key: String) -> void:

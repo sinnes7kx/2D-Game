@@ -11,9 +11,13 @@
 [ext_resource type="Script" path="res://scripts/world/catacomb_barrier_v353.gd" id="barrier"]
 [ext_resource type="Script" path="res://scripts/world/catacomb_lever_v353.gd" id="lever"]
 [ext_resource type="Script" path="res://scripts/world/catacomb_trap_v353.gd" id="trap"]
+[ext_resource type="Script" path="res://scripts/water_body.gd" id="basin_water"]
+[ext_resource type="Script" path="res://scripts/world/catacomb_conduit.gd" id="conduit"]
 [ext_resource type="Script" path="res://scripts/world/dungeon_navigation_v354.gd" id="nav"]
 [ext_resource type="Resource" path="res://items/catacomb_ashen_cistern_relic_v353.tres" id="relic"]
 [ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet"]
+
+[ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/stone_stair_treads.png" id="gallery_treads"]
 
 [sub_resource type="RectangleShape2D" id="gate0"]
 size = Vector2(54, 144)
@@ -28,6 +32,12 @@ y_sort_enabled = true
 texture = ExtResource("bg")
 centered = false
 z_index = -50
+
+[node name="GalleryStairTreads" type="Sprite2D" parent="."]
+position = Vector2(1656, 358)
+scale = Vector2(0.67, 0.55)
+z_index = -48
+texture = ExtResource("gallery_treads")
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
@@ -232,11 +242,12 @@ patrol_offsets_v351 = PackedVector2Array(0,0,576,0)
 
 [node name="Encounter3" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1944, 936)
-archetype = "occultist"
+archetype = "wax_bailiff"
+attack_distance = 108.0
 maximum_health = 58.0
 notice_range = 275.0
 move_speed = 70.0
-windup_duration = 0.85
+windup_duration = 1.22
 strike_damage = 10.0
 loot_seed = 353123
 loot_template = ExtResource("loot")
@@ -272,6 +283,31 @@ script = ExtResource("lever")
 target_path = NodePath("../SpikePlate")
 
 [node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/TrapLever"]
+shape = SubResource("lever_shape")
+
+[node name="ConductiveBasin" type="Area2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1188, 1495)
+z_index = -1
+script = ExtResource("basin_water")
+water_kind = "marsh"
+water_label = "Cistern runoff"
+fishing_enabled = false
+
+[node name="WaterPolygon" type="CollisionPolygon2D" parent="Gameplay/CatacombDevicesV353/ConductiveBasin"]
+polygon = PackedVector2Array(-174, -21, -151, -39, 151, -39, 174, -21, 174, 24, 152, 39, -151, 39, -174, 24)
+
+[node name="Conduit" type="Node2D" parent="Gameplay/CatacombDevicesV353/ConductiveBasin"]
+show_behind_parent = true
+script = ExtResource("conduit")
+
+[node name="ConduitLever" type="StaticBody2D" parent="Gameplay/CatacombDevicesV353"]
+position = Vector2(1452, 1480)
+script = ExtResource("lever")
+target_path = NodePath("../ConductiveBasin/Conduit")
+action_text = "CHARGE THE WATER"
+prompt_text = "CHARGE THE CISTERN POOL"
+
+[node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/ConduitLever"]
 shape = SubResource("lever_shape")
 
 [node name="BodyRecess" type="Node2D" parent="Gameplay"]
@@ -347,6 +383,7 @@ light_seed = 36511
 position = Vector2(1656, 360)
 script = ExtResource("portal")
 interaction_name = "Ascend to the entrance gallery"
+stair_direction = 1
 destination = "catacomb_ashen_entry"
 opened = true
 draw_portal_effect = false

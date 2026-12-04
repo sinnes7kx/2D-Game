@@ -26,6 +26,21 @@ func contains_world_point(world_point: Vector2) -> bool:
 	var local_point: Vector2 = water_polygon.to_local(world_point)
 	return Geometry2D.is_point_in_polygon(local_point, water_polygon.polygon)
 
+# Straight conductive paths must stay within one authored footprint. A
+# concave bank can separate two submerged points despite their proximity.
+func contains_water_segment(start: Vector2, finish: Vector2) -> bool:
+	if not contains_world_point(start) or not contains_world_point(finish):
+		return false
+	if start.is_equal_approx(finish):
+		return true
+	var a := water_polygon.to_local(start)
+	var b := water_polygon.to_local(finish)
+	var outline := water_polygon.polygon
+	for index in range(outline.size()):
+		if Geometry2D.segment_intersects_segment(a, b, outline[index], outline[(index + 1) % outline.size()]) != null:
+			return false
+	return true
+
 func can_cast_to(world_point: Vector2) -> bool:
 	return fishing_enabled and contains_world_point(world_point)
 
@@ -132,18 +147,24 @@ func freeze_arrow_segment(world_start: Vector2, world_end: Vector2, seconds: flo
 	queue_redraw()
 	return true
 
-func movement_multiplier_at(world_point: Vector2) -> float:
+func is_frozen_at(world_point: Vector2) -> bool:
 	if not contains_world_point(world_point):
-		return 1.0
+		return false
 	var local_point: Vector2 = water_polygon.to_local(world_point)
 	for patch in ice_patches:
 		var radius: float = float(patch["radius"])
+		var foot: Vector2
 		if str(patch.get("kind", "")) == "bridge":
-			var foot: Vector2 = Geometry2D.get_closest_point_to_segment(local_point, patch["a"], patch["b"])
-			if local_point.distance_squared_to(foot) <= radius * radius:
-				return 1.0
-		elif local_point.distance_squared_to(patch["center"]) <= radius * radius:
-			return 1.0 # Moonfall turns the mire temporarily firm beneath your feet.
+			foot = Geometry2D.get_closest_point_to_segment(local_point, patch["a"], patch["b"])
+		else:
+			foot = patch["center"]
+		if local_point.distance_squared_to(foot) <= radius * radius:
+			return true
+	return false
+
+func movement_multiplier_at(world_point: Vector2) -> float:
+	if not contains_world_point(world_point) or (not ice_patches.is_empty() and is_frozen_at(world_point)):
+		return 1.0
 	return 0.77 if water_kind == "marsh" else 0.84
 
 

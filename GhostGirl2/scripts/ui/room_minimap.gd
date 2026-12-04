@@ -1,5 +1,6 @@
 extends Control
 ## Small schematic map from static room geometry; no enemy or loot tracking.
+const PORTAL := preload("res://scripts/portal.gd")
 const PLAYER_MARKER=preload("res://assets/ui/map_player_v315.svg")
 var actor: Node2D
 var room_view: Node2D
@@ -8,6 +9,10 @@ var marker: TextureRect
 var world_bounds: Rect2
 var walls: Array[Rect2]=[]
 var outlines: Array[PackedVector2Array]=[]
+var wall_faces: Array[PackedVector2Array] = []
+var stairs: Array[Node2D] = []
+var stair_gates: Array[Node2D] = []
+var stair_states: PackedByteArray = PackedByteArray()
 var exits: Array[Vector2]=[]
 var refresh_left: float=0.0
 var last_point: Vector2=Vector2.INF
@@ -62,6 +67,10 @@ func _rebuild_geometry() -> void:
 	var view: Node2D=room_view
 	walls.clear()
 	outlines.clear()
+	wall_faces.clear()
+	stairs.clear()
+	stair_gates.clear()
+	stair_states.clear()
 	exits.clear()
 	last_point=Vector2.INF
 	if not is_instance_valid(view):
@@ -97,6 +106,8 @@ func _rebuild_geometry() -> void:
 					if points.size()>2:
 						points.append(points[0])
 						outlines.append(points)
+				elif str(view.name).begins_with("catacomb_ashen_") or view.has_node("Gameplay/DungeonNavigationV354"):
+					_append_wall_face(poly)
 				else:
 					_append_bounds(poly.polygon,poly.global_transform)
 	var portals: Node=view.get_node_or_null("Gameplay/Portals")
@@ -104,9 +115,33 @@ func _rebuild_geometry() -> void:
 		portals=view.get_node_or_null("Portals")
 	if portals!=null:
 		for node in portals.get_children():
-			if node is Node2D and node.is_visible_in_tree():
+			if not node is Node2D or not node.is_visible_in_tree():
+				continue
+			if node.get_script() == PORTAL and node.stair_direction != PORTAL.StairDirection.NONE:
+				stairs.append(node)
+			else:
 				exits.append(node.global_position)
+	var devices := view.get_node_or_null("Gameplay/CatacombDevicesV353")
+	if devices != null:
+		for node in devices.get_children():
+			if node is StaticBody2D and str(node.get("kind")) == "stair":
+				stair_gates.append(node)
+				stair_states.append(int(node.opened))
 	queue_redraw()
+
+func _append_wall_face(wall: CollisionPolygon2D) -> void:
+	var shape := PackedVector2Array()
+	for point in wall.polygon:
+		shape.append(wall.global_transform * point)
+	if shape.size() < 3 or wall_faces.size() >= 512:
+		return
+	var clip := PackedVector2Array([
+		world_bounds.position,
+		Vector2(world_bounds.end.x, world_bounds.position.y),
+		world_bounds.end,
+		Vector2(world_bounds.position.x, world_bounds.end.y),
+	])
+	wall_faces.append_array(Geometry2D.intersect_polygons(shape, clip))
 
 func _append_bounds(points: PackedVector2Array,transform: Transform2D) -> void:
 	if points.is_empty() or walls.size()>=512:
@@ -123,9 +158,21 @@ func _process(delta: float) -> void:
 	if refresh_left>0.0:
 		return
 	refresh_left=0.10
+	_refresh_stair_states()
 	if is_instance_valid(actor) and (not last_point.is_finite() or actor.global_position.distance_squared_to(last_point)>4.0):
 		last_point=actor.global_position
 		_update_marker()
+
+func _refresh_stair_states() -> void:
+	for i in range(stair_gates.size()):
+		var gate := stair_gates[i]
+		if not is_instance_valid(gate):
+			continue
+		var opened := int(gate.opened)
+		if opened != stair_states[i]:
+			stair_states[i] = opened
+			queue_redraw()
+
 
 func _map_target() -> Rect2:
 	if not world_bounds.has_area():
@@ -152,6 +199,11 @@ func _draw() -> void:
 		var a: Vector2=project_point(wall.position,world_bounds,target)
 		var b: Vector2=project_point(wall.end,world_bounds,target)
 		draw_rect(Rect2(a,b-a),Color("5c505b"))
+	for face in wall_faces:
+		var points := PackedVector2Array()
+		for point in face:
+			points.append(project_point(point, world_bounds, target))
+		draw_colored_polygon(points, Color("5c505b"))
 	for outline in outlines:
 		var points: PackedVector2Array=PackedVector2Array()
 		for point in outline:
@@ -160,3 +212,23 @@ func _draw() -> void:
 	for exit in exits:
 		var at: Vector2=project_point(exit,world_bounds,target)
 		draw_rect(Rect2(at-Vector2(3,3),Vector2(6,6)),Color("caa575"))
+	for stair in stairs:
+		if is_instance_valid(stair):
+			var heading: int = -1 if stair.stair_direction == PORTAL.StairDirection.ASCEND else 1
+			_draw_stair_glyph(project_point(stair.global_position, world_bounds, target), heading, true)
+	for gate in stair_gates:
+		if is_instance_valid(gate):
+			_draw_stair_glyph(project_point(gate.global_position, world_bounds, target), 1, bool(gate.opened))
+
+func _draw_stair_glyph(at: Vector2, heading: int, open: bool) -> void:
+	draw_rect(Rect2(at - Vector2(6, 6), Vector2(12, 12)), Color("15131d"))
+	var edge := Color("e2be86") if open else Color("a6958e")
+	var steps := PackedVector2Array([
+		at + Vector2(-4, 3 * heading), at + Vector2(-2, 3 * heading),
+		at + Vector2(-2, 1 * heading), at + Vector2(0, 1 * heading),
+		at + Vector2(0, -1 * heading), at + Vector2(2, -1 * heading),
+		at + Vector2(2, -3 * heading), at + Vector2(4, -3 * heading),
+	])
+	draw_polyline(steps, edge, 1.4, true)
+	if not open:
+		draw_line(at + Vector2(-3, -4), at + Vector2(3, 4), Color("c57872"), 1.5, true)

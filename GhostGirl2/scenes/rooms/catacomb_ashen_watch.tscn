@@ -15,6 +15,8 @@
 [ext_resource type="Resource" path="res://items/catacomb_ashen_watch_relic_v353.tres" id="relic"]
 [ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet"]
 
+[ext_resource type="Texture2D" path="res://assets/world/catacomb_v353/concealed_wall_watch.svg" id="concealed_wall"]
+
 [sub_resource type="RectangleShape2D" id="gate0"]
 size = Vector2(54, 144)
 
@@ -228,6 +230,19 @@ loot_template = ExtResource("loot")
 warden_role_v352 = 1
 patrol_offsets_v351 = PackedVector2Array(0,0,144,0)
 
+[node name="KneelingReliquary" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
+position = Vector2(1080, 504)
+archetype = "kneeling_reliquary"
+maximum_health = 58.0
+notice_range = 175.0
+move_speed = 49.0
+attack_distance = 122.0
+windup_duration = 1.12
+strike_damage = 12.0
+loot_template = ExtResource("loot")
+loot_seed = 353137
+patrol_offsets_v351 = PackedVector2Array(0,0,144,0,-144,0)
+
 [node name="AdditionalEncounter1" parent="Gameplay/Enemies" instance=ExtResource("enemy")]
 position = Vector2(1080, 360)
 archetype = "warder"
@@ -278,6 +293,7 @@ collision_layer = 2
 collision_mask = 0
 script = ExtResource("barrier")
 kind = "illusion"
+wall_texture = ExtResource("concealed_wall")
 discovery_id = "catacomb_ashen_watch_barrier_1"
 panel_size = Vector2(144,54)
 

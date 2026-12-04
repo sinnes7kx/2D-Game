@@ -64,19 +64,37 @@ static func action_texture(action: String, role: int = 0) -> Texture2D:
 static func action_region(facing: Vector2, frame: int) -> Rect2:
 	return Rect2(clampi(frame,0,7)*CELL,direction_row(facing)*CELL,CELL,CELL)
 
-static func phase_frame(progress: float, first: int, last: int) -> int:
-	return clampi(first+floori(clampf(progress,0.0,0.99999)*float(last-first+1)),first,last)
+static func phase_position(progress: float, first: int, last: int) -> float:
+	return minf(float(last), float(first) + clampf(progress, 0.0, 1.0) * float(last - first + 1))
 
-# Eight frames: lift the shield, hold it through the active window, lower.
-# The displayed defense no longer passes through the exposed final pose
-# while the contact window still grants a block.
-static func defense_frame(age: float,duration: float) -> int:
-	var progress: float=clampf(age/maxf(0.01,duration),0.0,1.0)
-	if progress<0.30:
-		return phase_frame(progress/0.30,0,2)
-	if progress<0.78:
-		return phase_frame((progress-0.30)/0.48,3,5)
-	return phase_frame((progress-0.78)/0.22,6,7)
+static func phase_frame(progress: float, first: int, last: int) -> int:
+	return floori(phase_position(progress, first, last))
+
+static func midpoint_texture(atlas: Texture2D) -> Texture2D:
+	var path := atlas.resource_path
+	if not path.ends_with(".png"):
+		return null
+	return _variant_texture(path.get_basename() + "_mid.png", Vector2(2048, 1024))
+
+static func texture_at_position(atlas: Texture2D, frame: float) -> Texture2D:
+	if fposmod(frame, 1.0) >= 0.5:
+		var midpoint := midpoint_texture(atlas)
+		if midpoint != null:
+			return midpoint
+	return atlas
+
+# Raising, active defense and lowering keep separate pose ranges. A midpoint
+# can smooth a motion inside each range without showing the next phase early.
+static func defense_position(age: float, duration: float) -> float:
+	var progress: float = clampf(age / maxf(0.01, duration), 0.0, 1.0)
+	if progress < 0.30:
+		return phase_position(progress / 0.30, 0, 2)
+	if progress < 0.78:
+		return phase_position((progress - 0.30) / 0.48, 3, 5)
+	return phase_position((progress - 0.78) / 0.22, 6, 7)
+
+static func defense_frame(age: float, duration: float) -> int:
+	return floori(defense_position(age, duration))
 
 static func missing_atlases() -> PackedStringArray:
 	var missing:=PackedStringArray()

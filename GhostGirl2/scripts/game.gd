@@ -854,7 +854,7 @@ func _process(_delta: float) -> void:
 	elif current_target.is_in_group("dungeon_fire"):
 		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact")+"  "+str(current_target.call("fire_prompt")))
 	elif current_target.is_in_group("dungeon_lever_v354"):
-		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact") + "  PULL LEVER")
+		ui.set_prompt(preload("res://scripts/input/keybindings_v351.gd").label("interact") + "  " + str(current_target.get("action_text")))
 	elif current_target.is_in_group("arena_challenge_v279"):
 		ui.set_prompt(str(current_target.call("prompt_text")))
 	elif current_target.is_in_group("sepulchre_v266"):
