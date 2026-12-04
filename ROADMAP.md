@@ -1680,3 +1680,8 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 
 - A textured burial bier frames the waking position. Candles lead to the unsealed tomb, a brass chain traces the gate linkage, and cool light frames real stair treads at the exit. The guarded coffer uses authored material art. Rose Hook appears in the action strip after discovery, and the aiming hint requires a clear shot.
 - *Under the Bell* is an original 46 BPM solo piano cue with 13 note attacks and a quiet opening. A single distant bell precedes it. The scene score switches to Lanternhaven on exit and follows the existing volume controls.
+
+
+### Forged single-sword visual pass
+
+- Vesper Arming Sword, Thornveil Sabre, Ossuary Falchion and Penitent Longsword now have separate blade widths and crossguard profiles. Ground drops, the inspection lens and held weapons use the same silhouette parameters. Existing material, seeded guard width variation, combat reach and wrist anchors are preserved. Godot geometry and animation smoke checks passed.

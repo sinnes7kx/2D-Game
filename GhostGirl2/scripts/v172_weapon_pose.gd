@@ -543,7 +543,8 @@ func _draw() -> void:
 	elif animation_name.contains("sword_modular_") or (animation_name.begins_with("sword_") and (CLEAN_CARRY.applies(body,animation_name) or preload("res://scripts/ghost_diagonal_art_v247.gd").is_carried_clip(animation_name))) or (animation_name.begins_with("attack_sword_") and preload("res://scripts/ghost_diagonal_art_v247.gd").is_modular_combat_v294(animation_name)):
 		var look: Dictionary = MODULAR.equipped_profile(self, body)
 		if not look.is_empty():
-			var geometry: Dictionary = RENDER.straight_geometry("blade",span)
+			var equipped := RENDER.equipped(body)
+			var geometry: Dictionary = RENDER.straight_geometry("blade", span, 0, str(equipped.definition.item_id) if equipped != null else "")
 			RENDER.draw_straight(self,geometry,look,v180_elapsed)
 			RENDER.draw_owned_light(self,body,geometry,look,v180_elapsed)
 	elif animation_name.contains("twinblade"):
