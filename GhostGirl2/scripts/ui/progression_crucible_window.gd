@@ -110,7 +110,7 @@ func _ready() -> void:
 	confirm.dialog_text = "Consume these three Moon Sapphires? This cannot be undone. Protected items cannot be used."
 	confirm.get_ok_button().text = "Transmute"
 	confirm.confirmed.connect(_commit_transmutation)
-	confirm.canceled.connect(chosen.clear)
+	confirm.canceled.connect(func() -> void: chosen.clear())
 	add_child(confirm)
 	skill_confirm = ConfirmationDialog.new()
 	skill_confirm.title = "Commit path point"
@@ -180,7 +180,7 @@ func _build_paths() -> void:
 		button.icon = ICONS[key]
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		button.add_theme_constant_override("icon_max_width", 44)
 		button.custom_minimum_size = NODE_SIZE
 		button.size = NODE_SIZE
@@ -211,10 +211,10 @@ func _layout_tree() -> void:
 		nodes[key].position = at - NODE_SIZE * 0.5
 	for key in connections:
 		var parent: String = str(RULES.NODES[key]["requires"])
-		var from: Vector2 = NODE_POSITIONS[parent] * bounds
-		var to: Vector2 = NODE_POSITIONS[key] * bounds
-		var mid: float = (from.y + to.y) * 0.5
-		connections[key].points = PackedVector2Array([from, Vector2(from.x, mid), Vector2(to.x, mid), to])
+		var start: Vector2 = NODE_POSITIONS[parent] * bounds
+		var finish: Vector2 = NODE_POSITIONS[key] * bounds
+		var mid: float = (start.y + finish.y) * 0.5
+		connections[key].points = PackedVector2Array([start, Vector2(start.x, mid), Vector2(finish.x, mid), finish])
 	var centers: Dictionary = {"Resolve": 0.15, "Arms": 0.40, "Mysticism": 0.76}
 	for branch in branch_labels:
 		var label: Label = branch_labels[branch]

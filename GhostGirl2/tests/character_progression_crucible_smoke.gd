@@ -66,7 +66,29 @@ func _run() -> void:
 	assert(window._stage_candidate(gems[0]))
 	window._remove_slot(0)
 	assert(window.transmute.disabled and inv.contents==gems)
+	# Point preview and confirmation are separate; failed commits retain ranks.
+	inv.writable=true
+	assert(inv.gain_character_xp(120) and inv.character_level()==3)
+	window.open_section(0)
+	window._learn("edge")
+	assert(window.pending_skill=="edge" and not inv.skill_ranks.has("edge"))
+	window._cancel_skill()
+	window.skill_confirm.hide()
+	assert(not inv.skill_ranks.has("edge"))
+	window._learn("edge")
+	inv.writable=false
+	window._commit_skill()
+	window.skill_confirm.hide()
+	assert(not inv.skill_ranks.has("edge"))
+	inv.writable=true
+	window._learn("edge")
+	window._commit_skill()
+	window.skill_confirm.hide()
+	assert(int(inv.skill_ranks.get("edge",0))==1)
+	window.hide()
+	assert(window._selected_count()==0 and inv.contents==gems)
 	window.free()
+	inv.writable=false
 	gems[0].collector_locked=true
 	assert(not inv.crucible_eligible(gems[0]))
 	gems[0].collector_locked=false
