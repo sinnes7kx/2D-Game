@@ -10,6 +10,7 @@ const SKILLS=preload("res://scripts/unique_specials_v261.gd")
 const ACTIONS: Array[String] = ["skill_special","hook_object","use_dew","skill_reserved"]
 const BAR_WIDTH: float=324.0
 const BAR_HEIGHT: float=106.0
+var hook_icon: TextureRect
 var technique_icon: TextureRect
 var technique_cell: PanelContainer
 var key_font: SystemFont
@@ -255,6 +256,7 @@ func setup(controller: CanvasLayer) -> void:
 				technique_cell=cell
 			1:
 				art.texture=hook_art
+				hook_icon = art
 			2:
 				art.texture=cropped_icon(DEW_ICON)
 				dew_icon=art
@@ -316,6 +318,12 @@ func setup(controller: CanvasLayer) -> void:
 			call_deferred("layout_inventory"))
 	hud.get_viewport().size_changed.connect(func(): call_deferred("layout_inventory"))
 	call_deferred("layout_inventory")
+
+func set_rose_hook_available(available: bool) -> void:
+	if is_instance_valid(hook_icon):
+		hook_icon.visible = available
+	if action_keys.size() > 1:
+		action_keys[1].visible = available
 
 func can_cycle_inventory_tab() -> bool:
 	return is_instance_valid(tabs) and tabs.visible and layout_compact

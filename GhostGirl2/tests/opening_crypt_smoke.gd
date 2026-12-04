@@ -1,5 +1,6 @@
 extends SceneTree
 # Launch with an isolated XDG data and config directory.
+const SOUNDS := preload("res://scripts/world/room_soundscape.gd")
 const DROP := preload("res://scripts/world_drop.gd")
 
 func _initialize() -> void:
@@ -8,6 +9,10 @@ func _initialize() -> void:
 func _verify() -> void:
 	var game: Node2D = await _launch()
 	assert(game.room == "opening_crypt" and not game.rose_hook_available())
+	var score: AudioStreamPlayer = game.get_node("ContinuousScoreV315")
+	assert(score.get("current_track") == "bell_crypt" and score.stream.loop_end == 667826)
+	assert(not game.ui.painted_hud.hook_icon.visible and game.inventory.vault.is_empty())
+	assert(SOUNDS.woodland_cue_allowed("opening_crypt") and SOUNDS.cue_stream("opening_crypt", 0) == SOUNDS.BELL_CUE)
 	var player: CharacterBody2D = game.player
 	player.set_physics_process(false)
 	var devices: Node2D = game.room_view.get_node("Gameplay/CatacombDevicesV353")
@@ -18,7 +23,7 @@ func _verify() -> void:
 	player.global_position = devices.get_node("RoseHook").global_position + Vector2(16, 0)
 	await physics_frame
 	game.interact()
-	assert(game.rose_hook_available())
+	assert(game.rose_hook_available() and game.ui.painted_hud.hook_icon.visible)
 	game.queue_free()
 	await process_frame
 	game = await _launch()
@@ -42,6 +47,7 @@ func _verify() -> void:
 	await physics_frame
 	game.interact()
 	assert(game.room == "lanternhaven" and game.inventory.has_collected("opening_crypt_escaped"))
+	assert(game.get_node("ContinuousScoreV315").get("current_track") == "town")
 	game.queue_free()
 	await process_frame
 	game = await _launch()

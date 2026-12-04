@@ -8,6 +8,7 @@ const WOODS=preload("res://assets/audio/a_light_between_trees_piano.wav")
 const DEPTHS=preload("res://assets/audio/unremembered_vows_piano.wav")
 const ASHEN := preload("res://assets/audio/the_last_lamplight_piano.wav")
 const VIGIL := preload("res://assets/audio/the_last_vigil_piano.wav")
+const BELL_CRYPT := preload("res://assets/audio/under_the_bell_piano.wav")
 const BASE_DB: float=-32.0
 # Measured active 400 ms RMS of the actual source PCM, with a relative
 # -10 dB gate. Reference: Lanternhaven (-24.36 dBFS). Fixed attenuation
@@ -18,7 +19,8 @@ const TRACK_TRIM_DB_V368: Dictionary={
 	"woods":-8.05,
 	"depths":-7.78,
 	"ashen":-5.04,
-	"vigil":-0.60
+	"vigil":-0.60,
+	"bell_crypt":-3.0
 }
 
 static func score_volume_db_v368(track: String,level: float) -> float:
@@ -29,18 +31,21 @@ var current_town: bool=false
 var requested_town: bool=false
 var current_track: String="exploration"
 var requested_track: String="exploration"
-var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0,"depths":0.0,"ashen":0.0,"vigil":0.0}
+var positions: Dictionary={"exploration":0.0,"town":0.0,"woods":0.0,"depths":0.0,"ashen":0.0,"vigil":0.0,"bell_crypt":0.0}
 var exploration: AudioStreamWAV
 var town: AudioStreamWAV
 var woods: AudioStreamWAV
 var depths: AudioStreamWAV
 var ashen: AudioStreamWAV
 var vigil: AudioStreamWAV
+var bell_crypt: AudioStreamWAV
 
 static func is_town(key: String) -> bool:
 	return key=="lanternhaven" or key.begins_with("lanternhaven_")
 
 static func track_for(key: String) -> String:
+	if key == "opening_crypt":
+		return "bell_crypt"
 	if key == "catacomb_ashen_sanctum":
 		return "vigil"
 	if key.begins_with("catacomb_ashen_"):
@@ -51,7 +56,7 @@ static func track_for(key: String) -> String:
 		return "town"
 	if key in ["hollow_veil_moor","moonthorn_woods","briar_hollow","willowfen_marsh","starless_orchard","alderfall_brook","briarbound_sanctuary"]:
 		return "woods"
-	if key in ["opening_crypt","moonwake_crypt","crypt_gallery","chapel","cloister","sanctum","hollow_bell_abbey","ebon_aqueduct","ironroot_catacombs","sable_archive","vow_cistern","ashglass_vault","bellwether_court","candle_reliquary","sepulchre_ossuary","sepulchre_thorn","sepulchre_crownless","drowned_rose_reliquary","silent_sacristy"]:
+	if key in ["moonwake_crypt","crypt_gallery","chapel","cloister","sanctum","hollow_bell_abbey","ebon_aqueduct","ironroot_catacombs","sable_archive","vow_cistern","ashglass_vault","bellwether_court","candle_reliquary","sepulchre_ossuary","sepulchre_thorn","sepulchre_crownless","drowned_rose_reliquary","silent_sacristy"]:
 		return "depths"
 	return "exploration"
 
@@ -75,6 +80,7 @@ func _ready() -> void:
 	depths=looped(DEPTHS)
 	ashen = looped(ASHEN)
 	vigil = looped(VIGIL)
+	bell_crypt = looped(BELL_CRYPT)
 	# The game sets the initial room before this node enters the tree.
 	# Never briefly start the exploration song in Lanternhaven.
 	_switch_track(false)
@@ -97,6 +103,7 @@ func track_stream(key: String) -> AudioStreamWAV:
 		"depths": return depths
 		"ashen": return ashen
 		"vigil": return vigil
+		"bell_crypt": return bell_crypt
 		_: return exploration
 
 func set_room(key: String) -> void:

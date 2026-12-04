@@ -1675,3 +1675,8 @@ Source implementation adds contextual single hook slot, crossbow/hook impact fol
 - New saves begin in The Bell Crypt. Environmental clues lead to the Rose Hook, and a line-of-sight puzzle teaches the player to catch the counterweight ring from across the burial aisle. The optional upper gallery holds a patrolling Bell Keeper and a modest coffer. The southern passage leads directly to Lanternhaven. Existing saves keep their normal starting route.
 - Ground weapons keep transparent held art or a detached model. A rectangular inventory card is rejected on the floor, with model fallback for existing legacy blades. The separate per-weapon held-art and animation finish pass remains open.
 - Sixteen textured pines form denser stands around the Westwood Road. Trunks have localized collision off the main walking line. On alternating Westwood arrivals, three existing wraiths emerge from the flank routes instead of the center approach. Their loot seeds and rewards are preserved. Broader encounter variability remains open.
+
+### Bell Crypt first impression
+
+- A textured burial bier frames the waking position. Candles lead to the unsealed tomb, a brass chain traces the gate linkage, and cool light frames real stair treads at the exit. The guarded coffer uses authored material art. Rose Hook appears in the action strip after discovery, and the aiming hint requires a clear shot.
+- *Under the Bell* is an original 46 BPM solo piano cue with 13 note attacks and a quiet opening. A single distant bell precedes it. The scene score switches to Lanternhaven on exit and follows the existing volume controls.
