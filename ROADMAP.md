@@ -1658,3 +1658,10 @@ Use metrics to improve joy and trust, not to manipulate rarity odds or trigger c
 ## Paths of the Forgotten — progression and collector systems (review branch, 2026-12-04)
 
 Source implementation adds contextual single hook slot, crossbow/hook impact foley revisions, repeatable bullseye practice with persistent best streak, bounded equipped-FX capture, left skill card with real stamina costs, modest level 1–30 progression and nine passive nodes, first equipped set thresholds, four authored encounters, and the original Mourning Crucible with one transactional gem recipe. See [delivery scope and acceptance gates](GhostGirl2/docs/PATHS_OF_THE_FORGOTTEN.md). New values are provisional balance choices, no old item rerolls or equip level gates. Runtime/headless, sound, visuals, actual save migration, and performance verification remain pending. Expand cube recipes, set families and enemy variety only after acceptance; no claim of finished release.
+
+
+### Catacomb expansion consolidation and conductive water (integration branch)
+
+- Consolidate the open Catacomb stack through #304 with the mainline snapshot containing #299. Preserve the Funeral Stair reconstruction, progression hooks and the gallery route, including both separately authored Entrance shortcuts. Keep the existing Watch encounters and give the added Kneeling Reliquary a separate encounter loot seed.
+- Dawn’s Sorrow heavy electrocution hits can charge connected water, giving Ghost Girl and nearby enemies half a second before one bounded secondary hit. The feature uses authored water and ordinary damage paths with no item or save migration. See [Catacomb combat progress](GhostGirl2/docs/CATACOMB_COMBAT_EXPANSION.md).
+- Targeted Godot checks exercised the normal gallery and Cistern interactions, enemy placements and animations, and Weeping Brook melee conductivity using isolated save directories. Interactive F5 and mainline CI after merge remain open.

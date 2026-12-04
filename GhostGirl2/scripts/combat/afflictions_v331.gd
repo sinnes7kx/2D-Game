@@ -5,7 +5,7 @@ extends RefCounted
 const RULES: Dictionary={
 	"poisoned":{"ticks":3,"interval":1.0,"fraction":0.12,"ink":"a7bc80","label":"Poisons for 12% of hit damage over 3s"},
 	"bleeding":{"ticks":2,"interval":1.0,"fraction":0.10,"ink":"d28a98","label":"Bleeds for 10% of hit damage over 2s"},
-	"electrocuted":{"ticks":2,"interval":0.60,"fraction":0.08,"ink":"accfff","label":"Heavy hits shock for 8% of hit damage over 1.2s"}
+	"electrocuted":{"ticks":2,"interval":0.60,"fraction":0.08,"ink":"accfff","label":"Heavy hits shock for 8% over 1.2s and can charge water"}
 }
 const WEAPONS: Dictionary={
 	"nocturne_stiletto_v171":"poisoned",

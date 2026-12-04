@@ -63,7 +63,11 @@
 
 - The Pike Warden patrols through a shallow basin. The lever beside the eastern lantern charges the water by hand or via the Rose Hook callback. A chain rattle and a cold ripple precede a single discharge. The southern ledge stays dry, and airborne targets and spell-created ice are insulated.
 - Godot smoke validation covered normal interaction, the hook callback, warning timing, cooldown, one hit per activation, damage to the Pike Warden and player, dry ground, jumping, ice and occlusion by a wall. The idle, charging and discharge states were inspected in the normal room renderer.
-- Conductivity is implemented for this electrical mechanism. Lightning propagation from attacks in other rooms remains open.
+
+## Conductive heavy attacks
+
+- A heavy hit from Dawn’s Sorrow that applies electrocution in water can charge one authored water body. After a half-second ripple, a single pulse can reach grounded actors within 150 units. Dry gaps, solid walls and frozen footing limit it. Ghost Girl can step onto dry ground or jump during the warning. Enemies already struck by that swing receive their normal attack damage and affliction without a second hit from the pulse.
+- Godot smoke validation exercised the normal heavy-strike damage path in Weeping Brook and verified range, walls, concave banks, jump and ice protection, and the per-swing damage limit. The current trigger is the existing electrocution weapon. Enemy lightning and future spell types remain open.
 
 ## Mandatory coding conventions (all future Ghost Girl updates)
 
