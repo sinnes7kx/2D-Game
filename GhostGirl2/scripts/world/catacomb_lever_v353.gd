@@ -1,6 +1,7 @@
 @tool
 extends StaticBody2D
 @export var target_path: NodePath
+@export var action_text: String = "PULL LEVER"
 var pulled: bool = false
 func _ready() -> void:
 	collision_layer = 2
@@ -25,7 +26,7 @@ func on_hook_latched() -> void:
 		pulled = bool(target.call("trigger_manual_v354")) or pulled
 	queue_redraw()
 func hook_prompt() -> String:
-	return "PULL THE RUSTED LEVER"
+	return "PULL THE RUSTED LEVER" if action_text == "PULL LEVER" else action_text
 func _draw() -> void:
 	draw_circle(Vector2.ZERO,17.0,Color("3c3033"))
 	draw_circle(Vector2.ZERO,13.0,Color("927660"),false,3.0,true)

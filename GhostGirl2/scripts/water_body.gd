@@ -132,18 +132,24 @@ func freeze_arrow_segment(world_start: Vector2, world_end: Vector2, seconds: flo
 	queue_redraw()
 	return true
 
-func movement_multiplier_at(world_point: Vector2) -> float:
+func is_frozen_at(world_point: Vector2) -> bool:
 	if not contains_world_point(world_point):
-		return 1.0
+		return false
 	var local_point: Vector2 = water_polygon.to_local(world_point)
 	for patch in ice_patches:
 		var radius: float = float(patch["radius"])
+		var foot: Vector2
 		if str(patch.get("kind", "")) == "bridge":
-			var foot: Vector2 = Geometry2D.get_closest_point_to_segment(local_point, patch["a"], patch["b"])
-			if local_point.distance_squared_to(foot) <= radius * radius:
-				return 1.0
-		elif local_point.distance_squared_to(patch["center"]) <= radius * radius:
-			return 1.0 # Moonfall turns the mire temporarily firm beneath your feet.
+			foot = Geometry2D.get_closest_point_to_segment(local_point, patch["a"], patch["b"])
+		else:
+			foot = patch["center"]
+		if local_point.distance_squared_to(foot) <= radius * radius:
+			return true
+	return false
+
+func movement_multiplier_at(world_point: Vector2) -> float:
+	if not contains_world_point(world_point) or (not ice_patches.is_empty() and is_frozen_at(world_point)):
+		return 1.0
 	return 0.77 if water_kind == "marsh" else 0.84
 
 
