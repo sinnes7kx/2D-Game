@@ -12,6 +12,7 @@ class CombatRoom extends Node2D:
 
 class CombatTarget extends CharacterBody2D:
 	var sneaking_v351: bool = false
+	var jump_time_left: float = 0.0
 	var hits: int = 0
 	var parrying: bool = false
 
@@ -68,6 +69,7 @@ func _verify() -> void:
 	_verify_keyed_world_actions()
 	_verify_dense_sprite_and_recorded_audio()
 	_verify_ashen_creatures()
+	_verify_reliquary_pulse()
 	await _verify_attack_playback()
 	await _verify_confessor()
 	await _verify_death_handoff()
@@ -224,6 +226,45 @@ func _verify_ashen_creatures() -> void:
 		actor._physics_process(0.08)
 		assert(target.hits == (2 if entry[2] == "wax_bailiff" else 1))
 		actor.free()
+	fixture.free()
+
+
+func _verify_reliquary_pulse() -> void:
+	var scene: PackedScene = load("res://scenes/rooms/catacomb_ashen_watch.tscn")
+	var watch := scene.instantiate()
+	var enemy = watch.get_node("Gameplay/Enemies/KneelingReliquary")
+	assert(watch.get_node("Gameplay/DungeonNavigationV354").floor_centers.has(enemy.position))
+	assert(enemy.archetype == "kneeling_reliquary")
+	assert(enemy._world_hunter_atlas().get_size() == Vector2(4096, 1024))
+	enemy.get_parent().remove_child(enemy)
+	watch.free()
+	var fixture := Node2D.new()
+	root.add_child(fixture)
+	current_scene = fixture
+	var target := CombatTarget.new()
+	target.add_to_group("ghost_girl_player")
+	fixture.add_child(target)
+	enemy.position = Vector2.ZERO
+	fixture.add_child(enemy)
+	enemy.set_physics_process(false)
+	enemy.set_process(false)
+	target.position = Vector2(100.0, 0.0)
+	target.jump_time_left = 0.25
+	enemy._start_warning(Vector2.RIGHT, 0.07)
+	enemy._physics_process(0.08)
+	assert(enemy.state == enemy.RECOVER and target.hits == 0)
+	target.jump_time_left = 0.0
+	target.position = Vector2(152.0, 0.0)
+	enemy._start_warning(Vector2.RIGHT, 0.07)
+	enemy._physics_process(0.08)
+	assert(target.hits == 0)
+	target.position = Vector2(-100.0, 0.0)
+	target.parrying = true
+	enemy._start_warning(Vector2.RIGHT, 0.07)
+	enemy._physics_process(0.08)
+	assert(enemy.state == enemy.RECOVER and target.hits == 1)
+	enemy._physics_process(0.12)
+	assert(target.hits == 1)
 	fixture.free()
 
 

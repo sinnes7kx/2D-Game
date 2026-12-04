@@ -13,7 +13,7 @@ const COMBAT_RESPONSE_V157: Script = preload("res://scripts/combat_response_v157
 const GRAVEGUARD_ART: Texture2D = preload("res://assets/enemies/graveguard/graveguard.svg")
 const BLADE_HUNTER_FRAMES: SpriteFrames = preload("res://assets/enemies/blade_hunter/animations.tres")
 const OCCULTIST_FRAMES: SpriteFrames = preload("res://assets/enemies/occultist/animations.tres")
-@export_enum("mourner", "warder", "bell_keeper", "blade_hunter", "occultist", "graveguard", "confessor", "shroud_weaver", "wax_bailiff") var archetype: String = "mourner"
+@export_enum("mourner", "warder", "bell_keeper", "blade_hunter", "occultist", "graveguard", "confessor", "shroud_weaver", "wax_bailiff", "kneeling_reliquary") var archetype: String = "mourner"
 @export var maximum_health: float = 56.0
 @export var move_speed: float = 95.0
 @export var notice_range: float = 510.0
@@ -65,6 +65,8 @@ const BAILIFF_REACH := 116.0
 const BAILIFF_HALF_ANGLE := 1.18
 const BAILIFF_RECOVERY := 1.86
 const WEAVER_RECOVERY := 1.15
+const RELIQUARY_RADIUS := 149.0
+const RELIQUARY_RECOVERY := 1.77
 const WORLD_HUNTER_ART := {
 	"mourner": preload("res://assets/enemies/world_hunters/mourner.png"),
 	"warder": preload("res://assets/enemies/world_hunters/warder.png"),
@@ -72,6 +74,7 @@ const WORLD_HUNTER_ART := {
 	"confessor": preload("res://assets/enemies/world_hunters/confessor.png"),
 	"shroud_weaver": preload("res://assets/enemies/world_hunters/shroud_weaver.png"),
 	"wax_bailiff": preload("res://assets/enemies/world_hunters/wax_bailiff.png"),
+	"kneeling_reliquary": preload("res://assets/enemies/world_hunters/kneeling_reliquary.png"),
 }
 var world_hunter_flip: bool = false
 const DUNGEON_ART := preload("res://scripts/combat/catacomb_enemy_art.gd")
@@ -325,6 +328,10 @@ func _physics_process(delta: float) -> void:
 					"wax_bailiff":
 						var in_sweep := offset.length_squared() <= BAILIFF_REACH * BAILIFF_REACH and (offset.is_zero_approx() or last_target.dot(offset.normalized()) >= cos(BAILIFF_HALF_ANGLE))
 						_release_illustrated_strike(girl, in_sweep, BAILIFF_RECOVERY, "blunt_heavy_swing")
+					"kneeling_reliquary":
+						var grounded := float(girl.get("jump_time_left")) <= 0.0
+						var in_pulse := grounded and offset.length_squared() <= RELIQUARY_RADIUS * RELIQUARY_RADIUS
+						_release_illustrated_strike(girl, in_pulse, RELIQUARY_RECOVERY, "ground_slam", false)
 					"graveguard":
 						# Sentinel alternates a locked cleave with a jumpable root pulse.
 						var pulse_attack: bool=thorn_sentinel and thorn_pulse
@@ -514,9 +521,9 @@ static func lane_contact(offset: Vector2, axis: Vector2, reach: float, half_widt
 	var along := offset.dot(heading)
 	return along >= 0.0 and along <= reach and absf(heading.cross(offset)) <= half_width
 
-func _release_illustrated_strike(girl: CharacterBody2D, in_reach: bool, recovery: float, sound: String) -> void:
+func _release_illustrated_strike(girl: CharacterBody2D, in_reach: bool, recovery: float, sound: String, parryable: bool = true) -> void:
 	if not strike_done and in_reach and _can_see_player(girl) and _visible_point_v351(girl.global_position):
-		if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact", self)):
+		if parryable and girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact", self)):
 			return
 		if girl.has_method("register_confirmed_evade"):
 			girl.call("register_confirmed_evade", self, global_position)
@@ -1080,6 +1087,8 @@ func _draw_attack_tell(progress: float) -> void:
 		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, CONFESSOR_REACH, CONFESSOR_HALF_WIDTH, progress, Color("cdb293", 0.69))
 	elif archetype == "shroud_weaver":
 		ATTACK_RIBBON.warning_lane(self, Vector2.ZERO, last_target, WEAVER_REACH, WEAVER_HALF_WIDTH, progress, Color("bfb2cf", 0.66))
+	elif archetype == "kneeling_reliquary":
+		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, 0.0, RELIQUARY_RADIUS, PI, progress, Color("c4b397", 0.70))
 	elif archetype == "wax_bailiff":
 		ATTACK_RIBBON.warning_sweep(self, Vector2.ZERO, last_target.angle(), BAILIFF_REACH, BAILIFF_HALF_ANGLE, progress, Color("e6ad78", 0.68))
 	elif thorn_sentinel and thorn_line:
@@ -1107,6 +1116,8 @@ func _draw_attack_ribbon(progress: float) -> void:
 		ATTACK_RIBBON.wave(self, Vector2.ZERO, lerpf(28.0, 130.0, progress), 12.0, Color(ink, (1.0 - progress) * 0.55))
 	elif archetype in ["confessor", "shroud_weaver"]:
 		ATTACK_RIBBON.strike(self, at, angle, 116.0, 0.30, progress, Color("cdb293"))
+	elif archetype == "kneeling_reliquary":
+		ATTACK_RIBBON.wave(self, Vector2.ZERO, lerpf(29.0, RELIQUARY_RADIUS - 12.0, progress), 12.0, Color("e2cab0", (1.0 - progress) * 0.68))
 	elif archetype == "wax_bailiff":
 		ATTACK_RIBBON.strike(self, at, angle, 99.0, BAILIFF_HALF_ANGLE, progress, Color("efb992"))
 	elif locked_warden_pattern_v360 == WARDEN_PATTERNS_V360.THRUST or (thorn_sentinel and thorn_line):
@@ -1171,12 +1182,12 @@ func _world_hunter_frame(columns: int = 8) -> Vector2i:
 		var progress := 1.0 - attack_visual_hold / DUNGEON_ART.ATTACK_HOLD
 		return Vector2i(WARDEN_ART_V352.phase_frame(progress, 0, split - 1), 3)
 	if state == RECOVER:
-		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30, "confessor": CONFESSOR_RECOVERY, "shroud_weaver": WEAVER_RECOVERY, "wax_bailiff": BAILIFF_RECOVERY}[archetype]
+		var recovery: float = {"mourner": 0.84, "warder": 1.12, "bell_keeper": 1.30, "confessor": CONFESSOR_RECOVERY, "shroud_weaver": WEAVER_RECOVERY, "wax_bailiff": BAILIFF_RECOVERY, "kneeling_reliquary": RELIQUARY_RECOVERY}[archetype]
 		return Vector2i(WARDEN_ART_V352.phase_frame(1.0 - remaining / recovery, split, columns - 1), 3)
 	if state == STAGGER:
 		return Vector2i(split - 1, 3)
 	if velocity.length_squared() > 260.0:
-		var cadence: float = {"mourner": 11.0, "warder": 9.0, "bell_keeper": 12.0, "confessor": 8.0, "shroud_weaver": 10.0, "wax_bailiff": 8.0}[archetype]
+		var cadence: float = {"mourner": 11.0, "warder": 9.0, "bell_keeper": 12.0, "confessor": 8.0, "shroud_weaver": 10.0, "wax_bailiff": 8.0, "kneeling_reliquary": 7.0}[archetype]
 		return Vector2i(posmod(floori(scene_time * cadence * columns / 8.0), columns), 1)
 	return Vector2i(posmod(floori(scene_time * 7.0 * columns / 8.0), columns), 0)
 
@@ -1219,7 +1230,7 @@ func _draw_catacomb_enemy() -> bool:
 	return true
 
 func _human_awareness_enabled_v351() -> bool:
-	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper","confessor","shroud_weaver","wax_bailiff"])
+	return warden_role_v352 > 0 or (not is_elite and archetype in ["blade_hunter","occultist","warder","bell_keeper","confessor","shroud_weaver","wax_bailiff","kneeling_reliquary"])
 
 func _visible_point_v351(point: Vector2) -> bool:
 	var query := PhysicsRayQueryParameters2D.create(global_position, point, 2, [get_rid()])
