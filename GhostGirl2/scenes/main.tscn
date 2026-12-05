@@ -15,7 +15,7 @@ script = ExtResource("1_game")
 [node name="Room" parent="." unique_id=2136141918 instance=ExtResource("2_crypt")]
 
 [node name="GhostGirl" parent="." unique_id=1613990258 instance=ExtResource("3_player")]
-position = Vector2(1800, 1740)
+position = Vector2(3600, 3173)
 
 [node name="MouseThrowAim" type="Node2D" parent="." unique_id=1175572517]
 z_index = 45

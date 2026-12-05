@@ -1006,6 +1006,8 @@ func spawn_palette_test_item(template: GhostItemData,quality: String,equip_now: 
 		record["room"]=room_id
 		record["x"]=point.x
 		record["y"]=point.y
+		if room_id == "lanternhaven":
+			record["town_layout"] = 1
 		ground_drops.append(record)
 		admin_ground_instances[key]=item
 		last_admin_drop_id=key
@@ -1174,6 +1176,8 @@ func drop_to_ground(index: int,key: String,room_id: String,point: Vector2) -> Gh
 	record["room"]=room_id
 	record["x"]=point.x
 	record["y"]=point.y
+	if room_id == "lanternhaven":
+		record["town_layout"] = 1
 	return _commit_removal(index,null,record)
 
 # One atomic chest claim: the pickup flag and exact floor item are saved together.
@@ -1205,6 +1209,8 @@ func claim_chest_ground(template: GhostItemData,key: String,seed: int,quality: S
 	record["room"]=room_id
 	record["x"]=point.x
 	record["y"]=point.y
+	if room_id == "lanternhaven":
+		record["town_layout"] = 1
 	ground_drops.append(record)
 	collected_pickups[key]=true
 	if not _commit_inventory_edit():
