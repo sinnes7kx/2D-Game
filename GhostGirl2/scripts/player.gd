@@ -784,7 +784,7 @@ func _physics_process(delta: float) -> void:
 		blink_active = 0.0
 		var travel_prefix: String = _weapon_motion_prefix(true)
 		_play_if_changed(travel_prefix + facing_name)
-		body_art.speed_scale = clampf(velocity.length() / WALK_SPEED, 0.75, 1.55)
+		body_art.speed_scale = clampf(velocity.length() / WALK_SPEED, 0.60, 1.55)
 	else:
 		body_art.speed_scale = 1.0
 		blink_cooldown -= delta

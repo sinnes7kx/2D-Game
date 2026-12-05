@@ -116,6 +116,10 @@ The historical version-window table is retained for planning context; the conten
 
 **Specific owner decisions:** wand spell power is wand-only for new rolls; daggers have 10% innate critical chance as the initial reference, with conservative rolled crit modifiers; all weapon bases get innate attack speed and crit. Hide weapon/item-level text for now, preserve underlying iLvl, and only reintroduce it under ALT later. Replace Range text with weapon class in the compact tooltip, remove redundant Inspect/skill hints, preserve six rolled colors and genuine Prismatic rarity. Actual textures, performance and refinement are ongoing requirements. Other balance values and version windows remain provisional; preserve existing saved items and accessible collecting.
 
+### Directional walking speed experiment (owner-requested, 2026-12-05)
+
+- Ground movement now blends between full speed forward, 84% sideways and 64% backward relative to aim or target lock. The locomotion check and isolated live player test passed at 175, 147 and 112 px/s respectively. Keep the experiment in review for feedback on feel.
+
 ### Lanternhaven forest town expansion (owner-requested, 2026-12-05)
 
 - The walkable map extends to 7200 × 4800. The central districts occupy about twice the old town footprint, with original-size buildings spaced along curved lanes. The surrounding woodland adds roughly two old-town footprints of land and 256 mature pines. The west road joins Westwood, the south road reaches Moonwake Crypt and the east road leads to the Colosseum. Reciprocal arrivals sit inward from exits.

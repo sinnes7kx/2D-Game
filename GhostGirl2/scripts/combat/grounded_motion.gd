@@ -7,12 +7,17 @@ const MOVE_BRAKE: float = 2700.0
 const TURN_ACCELERATION: float = 1900.0
 const CHARGE_WALK_FACTOR: float = 0.45
 
-# Only motion away from aim is penalized; lateral and forward travel are unchanged.
+const STRAFE_SPEED_FACTOR := 0.84
+const BACKPEDAL_SPEED_FACTOR := 0.64
+
+# Blend between the three speeds so diagonals and analog input stay continuous.
 static func facing_speed_factor(direction: Vector2, heading: Vector2) -> float:
 	if direction.is_zero_approx() or heading.is_zero_approx():
 		return 1.0
-	var retreat: float=maxf(0.0,-direction.normalized().dot(heading.normalized()))
-	return 1.0-0.18*retreat
+	var alignment := clampf(direction.normalized().dot(heading.normalized()), -1.0, 1.0)
+	if alignment >= 0.0:
+		return lerpf(STRAFE_SPEED_FACTOR, 1.0, alignment)
+	return lerpf(STRAFE_SPEED_FACTOR, BACKPEDAL_SPEED_FACTOR, -alignment)
 
 static func walking_velocity(current: Vector2, direction: Vector2, speed: float, delta: float) -> Vector2:
 	var moving: bool = direction.length_squared() > 0.01
