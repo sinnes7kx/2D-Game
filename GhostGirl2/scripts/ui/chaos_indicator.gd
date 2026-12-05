@@ -1,7 +1,9 @@
 extends Control
-## Quiet icon-only morality feedback, separate from item pickup notifications.
+## Brief karma feedback, separate from loot notifications and the persistent extreme-reputation seal.
 const RULES = preload("res://scripts/world/chaos_rules.gd")
-const DURATION: float = 1.8
+const DURATION: float = 2.4
+const FADE_IN: float = 0.14
+const FADE_OUT: float = 0.65
 var inventory: Node
 var current: int = 0
 var change: int = 0
@@ -24,24 +26,48 @@ func bind_inventory(value: Node) -> void:
 	queue_redraw()
 
 func _changed(value: int, delta: int) -> void:
-	current = value
+	current = RULES.restored(value)
+	# Committed changes only: no notification for a neutral event or cap.
+	if delta == 0:
+		queue_redraw()
+		return
 	change = signi(delta)
-	left = DURATION if change != 0 else 0.0
-	set_process(left > 0.0)
+	left = DURATION
+	set_process(true)
 	queue_redraw()
+
+func popup_label() -> String:
+	return "GOOD DEED" if change < 0 else ("EVIL DEED" if change > 0 else "")
+
+func popup_alpha() -> float:
+	if left <= 0.0 or change == 0:
+		return 0.0
+	return smoothstep(0.0, FADE_IN, DURATION - left) * smoothstep(0.0, FADE_OUT, left)
 
 func _process(delta: float) -> void:
 	left = maxf(0.0, left - delta)
 	queue_redraw()
 	if left <= 0.0:
+		change = 0
 		set_process(false)
 
 func _draw() -> void:
 	var tier: int = RULES.visible_tier(current)
 	if tier > 0:
-		_draw_mark(Vector2(68, 22), current > 0, tier, 0.92)
-	if left > 0.0 and change != 0:
-		_draw_mark(Vector2(24, 22), change > 0, 1, smoothstep(0.0, 0.58, left))
+		_draw_mark(Vector2(196, 24), current > 0, tier, 0.92)
+	var alpha: float = popup_alpha()
+	if alpha <= 0.0:
+		return
+	# Slight upward entrance and a restrained dark backing for readability
+	# over both bright town paving and dark wilderness. No numeric meter.
+	var rise: float = 5.0 * (1.0 - smoothstep(0.0, FADE_IN, DURATION - left))
+	var origin := Vector2(0, rise)
+	var ink := Color("bd6b79") if change > 0 else Color("e4cd94")
+	ink.a = alpha
+	draw_rect(Rect2(origin + Vector2(3, 5), Vector2(160, 38)), Color(0.065, 0.045, 0.075, 0.83 * alpha))
+	draw_line(origin + Vector2(5, 42), origin + Vector2(161, 42), Color(ink.r, ink.g, ink.b, 0.5 * alpha), 1.0, true)
+	_draw_mark(origin + Vector2(24, 24), change > 0, 1, alpha)
+	draw_string(ThemeDB.fallback_font, origin + Vector2(48, 29), popup_label(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, ink)
 
 func _draw_mark(center: Vector2, devil: bool, tier: int, alpha: float) -> void:
 	var ink := Color("bd6b79") if devil else Color("e4cd94")
