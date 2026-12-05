@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://items/dusk_needle.tres" id="starter_blade"]
 [ext_resource type="Resource" path="res://items/grave_linen.tres" id="grave_linen"]
 
+[ext_resource type="Script" path="res://scripts/world/bell_crypt_lessons.gd" id="lessons"]
+
 [sub_resource type="RectangleShape2D" id="gate_shape"]
 size = Vector2(60, 158)
 
@@ -216,3 +218,6 @@ light_seed = 822
 
 [node name="CatacombCue" type="Marker2D" parent="AtmosphereAnchors"]
 position = Vector2(743, 305)
+
+[node name="BellCryptLessons" type="CanvasLayer" parent="."]
+script = ExtResource("lessons")

@@ -40,6 +40,41 @@ func _verify() -> void:
 		if lamp == null or lamp.texture == null or lamp.z_index <= plaza.z_index or lamp.z_index >= 0:
 			_fail("Plaza lantern must render above the stonework and below gameplay")
 			return
+	var lanterns: Array[Node] = town.find_children("*", "Sprite2D", true, false)
+	var textured_lamps: int = 0
+	for sprite: Sprite2D in lanterns:
+		if sprite.texture != null and sprite.texture.resource_path.ends_with("/westwood_roadside_lantern.webp"):
+			textured_lamps += 1
+	if textured_lamps != 13:
+		_fail("Town must use the shared textured lantern at every outdoor fixture")
+		return
+	for roof_name: String in ["StashForeground", "ChapelForeground", "EastHouseForeground", "WorkshopForeground", "MerchantForeground"]:
+		var roof: Polygon2D = town.get_node(roof_name)
+		if roof.texture != bg.texture or roof.uv != roof.polygon or roof.z_index <= 8:
+			_fail("House foreground must match the backdrop and cover the character: " + roof_name)
+			return
+	var walker := Node2D.new()
+	town.add_child(walker)
+	walker.position = Vector2(675, 434)
+	town.call("bind_player_depth", walker)
+	var house: Polygon2D = town.get_node("StashForeground")
+	if house.z_index != 9:
+		_fail("The stash roof should cover a player on the far side")
+		return
+	walker.position.y = 920.0
+	await process_frame
+	await process_frame
+	if house.z_index >= 3:
+		_fail("A player passing the front door must render over the house")
+		return
+	walker.free()
+	await physics_frame
+	var range_stand: Node2D = town.get_node("Gameplay/V202Range/FletcherRange")
+	for vane: Node2D in range_stand.get_children():
+		var ray := PhysicsRayQueryParameters2D.create(range_stand.global_position, vane.global_position, 2)
+		if not town.get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			_fail("A new archery lane crosses solid scenery: " + str(vane.name))
+			return
 	for path in ["SpawnPoints/Default","SpawnPoints/From_moonwake_crypt","SpawnPoints/From_sanctum","Gameplay/RestShrines/TownEmber","Gameplay/Stashes/TownStash",portals_path + "/moonwake_crypt",portals_path + "/sanctum"]:
 		if not town.has_node(path):
 			_fail("Missing town landmark: "+path)

@@ -979,6 +979,9 @@ func _begin_hook_gesture() -> void:
 	var cast_name: String = "hook_launch_" + facing_name if facing_name in ["front", "back"] else "hook_" + facing_name
 	_play_action_frames(cast_name, HOOK_GESTURE_TIME)
 
+func pursuit_sprint_speed() -> float:
+	return SPRINT_SPEED * (1.0 + _stat("move_speed_pct") / 100.0) * weapon_weight_speed(_weapon_style()) * crypt_footing()
+
 func _weapon_style() -> String:
 	if world == null or world.inventory == null:
 		return "unarmed"
@@ -2340,14 +2343,14 @@ func _launch_bow_arrow(heading: Vector2, charged: bool, quick_shot: bool = false
 	var rarity: int = GhostWeaponFXLibrary.tier(equipped.quality)
 	var visual_variant: int = posmod(equipped.visual_seed() + 12719, 4) if rarity >= 2 else -1
 	arrow.set("visual_variant", visual_variant)
-	# v1.38: individual bow item seeds control element, formation, glow,
-	# fletching and trail. None of these changes outgoing damage.
+	# Cosmetic bow rolls control formation, glow, fletching and trail.
+	# Authored elements override the cosmetic element and affect damage.
 	var bow_look: Dictionary = equipped.bow_rolls()
 	arrow.set("element_index", int(bow_look["element"]))
 	var fixed_element: int=equipped.fixed_bow_element()
 	arrow.set("fixed_element",fixed_element)
 	# Scale the single existing damage budget before volley splitting.
-	arrow.set("damage",preload("res://scripts/combat/unique_elements.gd").impact_power(float(arrow.get("damage")),fixed_element))
+	arrow.set("damage",preload("res://scripts/combat/unique_elements.gd").bow_power(float(arrow.get("damage")),equipped))
 	arrow.set("formation_index", int(bow_look["formation"]))
 	arrow.set("bow_glow_index", int(bow_look["glow"]))
 	arrow.set("bow_trail_index", int(bow_look["trail"]))

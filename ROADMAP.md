@@ -116,6 +116,14 @@ The historical version-window table is retained for planning context; the conten
 
 **Specific owner decisions:** wand spell power is wand-only for new rolls; daggers have 10% innate critical chance as the initial reference, with conservative rolled crit modifiers; all weapon bases get innate attack speed and crit. Hide weapon/item-level text for now, preserve underlying iLvl, and only reintroduce it under ALT later. Replace Range text with weapon class in the compact tooltip, remove redundant Inspect/skill hints, preserve six rolled colors and genuine Prismatic rarity. Actual textures, performance and refinement are ongoing requirements. Other balance values and version windows remain provisional; preserve existing saved items and accessible collecting.
 
+### Bell Crypt onboarding, pursuit and Lanternhaven polish (2026-12-05)
+
+- Fresh saves wake in the Bell Crypt. Brief in-world tutorial cards use current keybindings for movement, the Rose Hook, sneaking past the Bell Keeper, and attacking if the player takes the northern route. The real hook-and-ring gate leads to Lanternhaven. Existing opening discoveries and save migration rules still determine resume behavior.
+- Confirmed enemy hits use short directional glints and textured fragments, with stronger bursts for heavier damage. Alerted enemies pursue at a speed that accounts for equipped sprint bonuses. A renewed sighting resets ten seconds of search memory. Attack timing, recovery and movement impairments retain their combat roles.
+- Lanternhaven reuses thirteen Westwood lantern textures and places eighteen collision-backed pines along the curved lanes. House silhouettes cover the player behind the buildings and let them render in front at the doors. The Fletcher challenge, reward and training dummies share a southeast practice yard.
+- Cinder Yew, Winterthorn and Dawnlace bows apply Fire, Cold and Light respectively at every quality. Standard versions gain 10% shot damage and unique versions retain 20%. The authored element also drives the arrow appearance, status effect and tooltip. Item IDs, loot odds and save format are preserved.
+- Godot smoke checks cover the opening through Lanternhaven, the remapped sneak prompt and fade, enemy contact feedback, pursuit memory, the Fletcher range, town geometry and elemental bow tooltips. Rendered review covered the town, house foregrounds and the Bell Crypt prompt. A full manual playthrough remains open.
+
 ### Lanternhaven visits, hearth gathering and first textured props (2026-11-30)
 
 - Owner follow-up: dark gothic forge and bow bench, earth/road and stone/slate materials, and a warm oak door that opens the existing stash. Edrin's hammer strikes periodically during active smithing and respects the ambience volume. Three notes were added to the town music loop. Room-owned footprints fade on authored Westwood and Moor paths for grounded actors.

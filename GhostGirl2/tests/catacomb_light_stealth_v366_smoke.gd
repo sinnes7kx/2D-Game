@@ -117,6 +117,10 @@ func _verify_directional_openings() -> void:
 
 
 func _verify_enemy_pressure() -> void:
+	assert(PRESSURE.pursuit(80.0, "graveguard", 420.0) > 420.0)
+	assert(PRESSURE.memory_left(0.1, true, 0.5) == 10.0)
+	assert(is_equal_approx(PRESSURE.memory_left(10.0, false, 9.9), 0.1))
+	assert(PRESSURE.memory_left(10.0, false, 10.0) == 0.0)
 	assert(PRESSURE.pursuit(95.0) == 285.0)
 	assert(PRESSURE.pursuit(90.0, "rose_wraith") == 320.0)
 	assert(PRESSURE.pursuit(102.0, "boss") > MOTION.SPRINT_SPEED)

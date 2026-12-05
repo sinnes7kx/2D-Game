@@ -16,7 +16,7 @@
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_hearth_bench.png" id="v243_bench"]
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_oath_tree.png" id="v243_tree"]
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_plaza_stonework.png" id="plaza_stonework"]
-[ext_resource type="Texture2D" path="res://assets/world/lanternhaven_plaza_lantern.svg" id="plaza_lantern"]
+[ext_resource type="Texture2D" path="res://assets/world/westwood_roadside_lantern.webp" id="plaza_lantern"]
 [ext_resource type="Script" path="res://scripts/breakable_container_v241.gd" id="v241_prop"]
 [ext_resource type="Shader" path="res://assets/effects/lanternhaven_materials.gdshader" id="town_surface_shader"]
 [ext_resource type="Texture2D" path="res://assets/world/lanternhaven_surface_mask.svg" id="town_surface_mask"]
@@ -58,6 +58,14 @@
 
 [ext_resource type="Texture2D" path="res://assets/world/expansion_v340/lanternhaven_fletcher_lodge_exterior.svg" id="lodge_v340"]
 [ext_resource type="Texture2D" path="res://assets/world/expansion_v340/lanternhaven_apothecary_exterior.svg" id="apothecary_v340"]
+
+[ext_resource type="Texture2D" path="res://assets/world/westwood_weathered_pine.webp" id="town_pine"]
+[ext_resource type="Texture2D" path="res://assets/world/westwood_bent_pine.webp" id="town_bent"]
+
+[ext_resource type="Script" path="res://scripts/world/lanternhaven_house_depth.gd" id="house_depth"]
+
+[sub_resource type="CircleShape2D" id="GroveTrunk"]
+radius = 21.0
 
 [sub_resource type="RectangleShape2D" id="WestWallShape"]
 size = Vector2(160, 2400)
@@ -111,6 +119,7 @@ shader_parameter/materials = ExtResource("town_material_atlas")
 
 [node name="Lanternhaven" type="Node2D" unique_id=1514066892]
 y_sort_enabled = true
+script = ExtResource("house_depth")
 
 [node name="PaintedRoom" type="Sprite2D" parent="." unique_id=903938554]
 z_index = -50
@@ -127,15 +136,15 @@ texture = ExtResource("plaza_stonework")
 z_index = -48
 position = Vector2(1670, 1452)
 texture = ExtResource("plaza_lantern")
-centered = false
-offset = Vector2(-26, -44)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
 
 [node name="PlazaLanternEast" type="Sprite2D" parent="."]
 z_index = -48
 position = Vector2(1930, 1452)
 texture = ExtResource("plaza_lantern")
-centered = false
-offset = Vector2(-26, -44)
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=994308159]
 
@@ -352,11 +361,21 @@ script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 243
 
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/LanternGlow0"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
 [node name="LanternGlow1" type="Node2D" parent="Gameplay/Effects" unique_id=3443924]
 position = Vector2(2480, 972)
 script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 244
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/LanternGlow1"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
 
 [node name="LanternGlow2" type="Node2D" parent="Gameplay/Effects" unique_id=1523472054]
 position = Vector2(1120, 1312)
@@ -364,11 +383,21 @@ script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 245
 
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/LanternGlow2"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
 [node name="LanternGlow3" type="Node2D" parent="Gameplay/Effects" unique_id=627294023]
 position = Vector2(2480, 1312)
 script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 246
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/LanternGlow3"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
 
 [node name="LanternGlow4" type="Node2D" parent="Gameplay/Effects" unique_id=584859952]
 position = Vector2(1650, 1962)
@@ -376,11 +405,21 @@ script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 247
 
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/LanternGlow4"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
 [node name="LanternGlow5" type="Node2D" parent="Gameplay/Effects" unique_id=764901350]
 position = Vector2(1950, 1962)
 script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 248
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/LanternGlow5"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
 
 [node name="LanternGlow6" type="Node2D" parent="Gameplay/Effects" unique_id=1490197970]
 position = Vector2(1200, 742)
@@ -388,17 +427,32 @@ script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 249
 
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/LanternGlow6"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
 [node name="LanternGlow7" type="Node2D" parent="Gameplay/Effects" unique_id=519329144]
 position = Vector2(2400, 742)
 script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 250
 
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/LanternGlow7"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
 [node name="ColosseumLantern" type="Node2D" parent="Gameplay/Effects" unique_id=1865159048]
 position = Vector2(3140, 1140)
 script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 279
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/ColosseumLantern"]
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
 
 [node name="FountainPhenomenonV325" type="Node2D" parent="Gameplay/Effects" unique_id=2087724006]
 z_index = 7
@@ -479,21 +533,21 @@ wander_radius = 45.0
 y_sort_enabled = true
 
 [node name="FletcherRange" type="Node2D" parent="Gameplay/V202Range" unique_id=340184717]
-position = Vector2(1450, 1950)
+position = Vector2(2035, 2070)
 script = ExtResource("v202_range")
 reward_chest_path = NodePath("../../TreasureChests/FletcherPerfectChest")
 
 [node name="Vane01" type="Node2D" parent="Gameplay/V202Range/FletcherRange" unique_id=134557499]
-position = Vector2(330, -110)
+position = Vector2(270, -75)
 script = ExtResource("v202_vane")
 
 [node name="Vane02" type="Node2D" parent="Gameplay/V202Range/FletcherRange" unique_id=1111642302]
-position = Vector2(530, -155)
+position = Vector2(355, -190)
 script = ExtResource("v202_vane")
 stage_index = 1
 
 [node name="Vane03" type="Node2D" parent="Gameplay/V202Range/FletcherRange" unique_id=1606807592]
-position = Vector2(770, -215)
+position = Vector2(455, -325)
 script = ExtResource("v202_vane")
 stage_index = 2
 
@@ -502,7 +556,7 @@ y_sort_enabled = true
 
 [node name="FletcherPerfectChest" parent="Gameplay/TreasureChests" unique_id=470326915 instance=ExtResource("v202_chest")]
 visible = false
-position = Vector2(2300, 1970)
+position = Vector2(2490, 2100)
 interaction_name = "Claim the fletcher's perfect-score bow"
 chest_id = "v202_fletcher_prize_claimed"
 loot_data = ExtResource("v202_bow")
@@ -641,15 +695,15 @@ shape = SubResource("V243BenchShape")
 y_sort_enabled = true
 
 [node name="Practice01" type="StaticBody2D" parent="Gameplay/PracticeDummiesV260" unique_id=20430757]
-position = Vector2(2010, 1570)
+position = Vector2(2630, 2010)
 script = ExtResource("v260_dummy")
 
 [node name="Practice02" type="StaticBody2D" parent="Gameplay/PracticeDummiesV260" unique_id=2063877585]
-position = Vector2(2220, 1570)
+position = Vector2(2670, 2110)
 script = ExtResource("v260_dummy")
 
 [node name="Practice03" type="StaticBody2D" parent="Gameplay/PracticeDummiesV260" unique_id=639654311]
-position = Vector2(2430, 1570)
+position = Vector2(2570, 2190)
 script = ExtResource("v260_dummy")
 
 [node name="Collectibles" type="Node2D" parent="Gameplay" unique_id=248541596]
@@ -965,7 +1019,7 @@ horizontal_alignment = 1
 position = Vector2(1250, 510)
 texture = ExtResource("lodge_v340")
 offset = Vector2(0, -88)
-z_index = -1
+z_index = 9
 
 [node name="lodgeCollisionV340" type="StaticBody2D" parent="Collision"]
 position = Vector2(1250, 445)
@@ -990,7 +1044,7 @@ position = Vector2(1250, 620)
 position = Vector2(2280, 450)
 texture = ExtResource("apothecary_v340")
 offset = Vector2(0, -88)
-z_index = -1
+z_index = 9
 
 [node name="apothecaryCollisionV340" type="StaticBody2D" parent="Collision"]
 position = Vector2(2280, 385)
@@ -1135,3 +1189,322 @@ horizontal_alignment = 1
 
 [node name="From_catacomb_ashen_sanctum" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(2480, 1750)
+
+[node name="LaneLantern0" type="Sprite2D" parent="."]
+position = Vector2(600, 1362)
+z_index = -48
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="LaneLantern1" type="Sprite2D" parent="."]
+position = Vector2(3000, 1362)
+z_index = -48
+scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="StashForeground" type="Polygon2D" parent="."]
+z_index = 9
+material = SubResource("LanternhavenTerrain")
+texture = ExtResource("1_bg")
+polygon = PackedVector2Array(320, 580, 675, 355, 1035, 579, 1021, 662, 1006, 662, 1006, 876, 344, 876, 344, 663, 326, 663)
+uv = PackedVector2Array(320, 580, 675, 355, 1035, 579, 1021, 662, 1006, 662, 1006, 876, 344, 876, 344, 663, 326, 663)
+
+[node name="ChapelForeground" type="Polygon2D" parent="."]
+z_index = 9
+material = SubResource("LanternhavenTerrain")
+texture = ExtResource("1_bg")
+polygon = PackedVector2Array(1250, 410, 1680, 185, 2115, 409, 2103, 492, 2086, 492, 2086, 696, 1274, 696, 1274, 493, 1256, 493)
+uv = PackedVector2Array(1250, 410, 1680, 185, 2115, 409, 2103, 492, 2086, 492, 2086, 696, 1274, 696, 1274, 493, 1256, 493)
+
+[node name="EastHouseForeground" type="Polygon2D" parent="."]
+z_index = 9
+material = SubResource("LanternhavenTerrain")
+texture = ExtResource("1_bg")
+polygon = PackedVector2Array(2500, 520, 2875, 295, 3255, 519, 3243, 602, 3226, 602, 3226, 836, 2524, 836, 2524, 602, 2506, 603)
+uv = PackedVector2Array(2500, 520, 2875, 295, 3255, 519, 3243, 602, 3226, 602, 3226, 836, 2524, 836, 2524, 602, 2506, 603)
+
+[node name="WorkshopForeground" type="Polygon2D" parent="."]
+z_index = 9
+material = SubResource("LanternhavenTerrain")
+texture = ExtResource("1_bg")
+polygon = PackedVector2Array(320, 1610, 670, 1385, 1025, 1609, 1013, 1692, 996, 1692, 996, 1876, 344, 1876, 344, 1692, 326, 1693)
+uv = PackedVector2Array(320, 1610, 670, 1385, 1025, 1609, 1013, 1692, 996, 1692, 996, 1876, 344, 1876, 344, 1692, 326, 1693)
+
+[node name="MerchantForeground" type="Polygon2D" parent="."]
+z_index = 9
+material = SubResource("LanternhavenTerrain")
+texture = ExtResource("1_bg")
+polygon = PackedVector2Array(2570, 1620, 2905, 1395, 3245, 1619, 3233, 1702, 3216, 1702, 3216, 1896, 2594, 1896, 2594, 1702, 2576, 1703)
+uv = PackedVector2Array(2570, 1620, 2905, 1395, 3245, 1619, 3233, 1702, 3216, 1702, 3216, 1896, 2594, 1896, 2594, 1702, 2576, 1703)
+
+[node name="TownPine00" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(410, 1006)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine00"]
+texture = ExtResource("town_bent")
+centered = false
+scale = Vector2(0.43, 0.43)
+offset = Vector2(-150.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine00"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine01" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(490, 1032)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine01"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.34, 0.34)
+offset = Vector2(-168.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine01"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine02" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(530, 1265)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine02"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.34, 0.34)
+offset = Vector2(-168.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine02"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine03" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(660, 1295)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine03"]
+texture = ExtResource("town_bent")
+centered = false
+scale = Vector2(0.43, 0.43)
+offset = Vector2(-150.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine03"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine04" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(810, 1278)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine04"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.38, 0.38)
+offset = Vector2(-168.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine04"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine05" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(1045, 1450)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine05"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.44, 0.44)
+offset = Vector2(-168.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine05"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine06" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(1170, 1610)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine06"]
+texture = ExtResource("town_bent")
+centered = false
+scale = Vector2(0.39, 0.39)
+offset = Vector2(-150.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine06"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine07" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(1180, 1730)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine07"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.47, 0.47)
+offset = Vector2(-168.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine07"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine08" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(310, 1890)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine08"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.49, 0.49)
+offset = Vector2(-168.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine08"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine09" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(405, 2060)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine09"]
+texture = ExtResource("town_bent")
+centered = false
+scale = Vector2(0.38, 0.38)
+offset = Vector2(-150.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine09"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine10" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(590, 2140)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine10"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.44, 0.44)
+offset = Vector2(-168.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine10"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine11" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(2600, 1215)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine11"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.37, 0.37)
+offset = Vector2(-168.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine11"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine12" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(2680, 1285)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine12"]
+texture = ExtResource("town_bent")
+centered = false
+scale = Vector2(0.44, 0.44)
+offset = Vector2(-150.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine12"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine13" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(3175, 1300)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine13"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.47, 0.47)
+offset = Vector2(-168.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine13"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine14" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(3310, 1430)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine14"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.42, 0.42)
+offset = Vector2(-168.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine14"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine15" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(3180, 2020)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine15"]
+texture = ExtResource("town_bent")
+centered = false
+scale = Vector2(0.44, 0.44)
+offset = Vector2(-150.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine15"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine16" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(3070, 2110)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine16"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.39, 0.39)
+offset = Vector2(-168.5, -608)
+flip_h = false
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine16"]
+shape = SubResource("GroveTrunk")
+
+[node name="TownPine17" type="StaticBody2D" parent="Gameplay"]
+position = Vector2(2810, 2170)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Canopy" type="Sprite2D" parent="Gameplay/TownPine17"]
+texture = ExtResource("town_pine")
+centered = false
+scale = Vector2(0.36, 0.36)
+offset = Vector2(-168.5, -608)
+flip_h = true
+
+[node name="Trunk" type="CollisionShape2D" parent="Gameplay/TownPine17"]
+shape = SubResource("GroveTrunk")
