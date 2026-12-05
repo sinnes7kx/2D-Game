@@ -48,6 +48,7 @@ func pick_up(attachment: Marker2D) -> void:
 	if dead or held:
 		return
 	gentle_release = false
+	failure_notified = false
 	throw_actor = null
 	super.pick_up(attachment)
 	queue_redraw()
@@ -76,9 +77,8 @@ func _physics_process(delta: float) -> void:
 		_hard_impact()
 		return
 	if gentle_release and z_height <= 0.0 and rescue_pending and global_position.distance_to(trap_origin) >= SAFE_RELEASE_DISTANCE:
-		if _complete_rescue():
-			gentle_release = false
-		elif not failure_notified:
+		gentle_release = false
+		if not _complete_rescue() and not failure_notified:
 			failure_notified = true
 			_notice("THE RESCUE COULD NOT BE SAVED · TRY AGAIN")
 	if z_height <= 0.0 and thrown_timer <= 0.0 and linear_velocity.length() < 5.0:

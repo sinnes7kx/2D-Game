@@ -13,7 +13,7 @@ static func next_value(value: int, step: int) -> int:
 
 static func visible_tier(value: int) -> int:
 	if value >= 30 or value < -30:
-		return mini(3, 1 + (absi(value) - 30) / 10)
+		return mini(3, 1 + floori(float(absi(value) - 30) / 10.0))
 	return 0
 
 static func witness_sector(origin: Vector2, facing: Vector2, point: Vector2, reach: float = 330.0) -> bool:
