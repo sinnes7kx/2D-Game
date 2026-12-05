@@ -112,7 +112,7 @@ func _complete_rescue() -> bool:
 		return false
 	rescue_pending = false
 	failure_notified = false
-	_notice("HARE FREED")
+	# Successful morality feedback comes only from the HUD icon.
 	queue_redraw()
 	if recurring_rescue:
 		_retire_rescued()

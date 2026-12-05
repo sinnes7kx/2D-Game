@@ -20,3 +20,20 @@ static func witness_sector(origin: Vector2, facing: Vector2, point: Vector2, rea
 	var offset: Vector2 = point - origin
 	var dot: float = 1.0 if offset.length_squared() < 0.01 else facing.normalized().dot(offset.normalized())
 	return AWARENESS.sight_sector(offset.length(), reach, dot) > 0
+
+
+# Gate enforcement is independent from plot progression locks. Exit and
+# internal town doors remain usable; ordinary arrivals are checked live.
+enum TownEntry { ALLOW, WARN, REFUSE }
+
+static func is_lanternhaven_area(room_id: String) -> bool:
+	return room_id == "lanternhaven" or room_id.begins_with("lanternhaven_")
+
+static func town_entry(source: String, destination: String, value: int) -> int:
+	if not is_lanternhaven_area(destination) or is_lanternhaven_area(source):
+		return TownEntry.ALLOW
+	if value >= 30:
+		return TownEntry.REFUSE
+	if value >= 10:
+		return TownEntry.WARN
+	return TownEntry.ALLOW

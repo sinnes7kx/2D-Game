@@ -405,6 +405,7 @@ var flower_progress: int = 0
 var last_shrine_room: String = "lanternhaven"
 var last_shrine_point: Vector2 = Vector2.ZERO
 
+const CHAOS_GATE = preload("res://scripts/world/chaos_rules.gd")
 var crossing_room := false
 var room_fade: ColorRect
 
@@ -427,6 +428,10 @@ func follow_town_road(portal: Node2D) -> void:
 func _cross_room(destination: String, from_opening: bool = false, doorway: Node2D = null) -> void:
 	if crossing_room or not ROOMS.has(destination):
 		return
+	var reputation_entry: int = _chaos_town_entry(destination)
+	if reputation_entry == CHAOS_GATE.TownEntry.REFUSE:
+		ui.call("show_town_remark", "Lanternhaven Watch", "No entry. Reports of your deeds have reached us. Make amends beyond these walls.")
+		return
 	crossing_room = true
 	if is_instance_valid(doorway):
 		await doorway.call("play_entry")
@@ -445,6 +450,15 @@ func _cross_room(destination: String, from_opening: bool = false, doorway: Node2
 	await reveal.finished
 	layer.hide()
 	crossing_room = false
+	if entered and reputation_entry == CHAOS_GATE.TownEntry.WARN:
+		ui.call("show_town_remark", "Lanternhaven Watch", "We have heard reports from the road. Mind your conduct within these walls.")
+
+func _chaos_town_entry(destination: String) -> int:
+	# Keep explicit developer-only test links working, without providing
+	# a normal release route around the watch. Recovery is separate.
+	if OS.is_debug_build() and preload("res://scripts/portal.gd").is_catacomb_test_link_v364(room, destination):
+		return CHAOS_GATE.TownEntry.ALLOW
+	return CHAOS_GATE.town_entry(room, destination, int(inventory.chaos))
 
 func _ready() -> void:
 	_make_room_fade()
@@ -994,7 +1008,9 @@ func _process(_delta: float) -> void:
 	elif current_target.is_in_group("carryable"):
 		ui.set_prompt("E  PICK UP  ·  Q  PULL" if player.carrying == null else "")
 	elif current_target.is_in_group("room_portal"):
-		if current_target.is_in_group("v1464_floor_breach"):
+		if _chaos_town_entry(str(current_target.get("destination"))) == CHAOS_GATE.TownEntry.REFUSE:
+			ui.set_prompt("E  SPEAK TO THE WATCH · ENTRY REFUSED")
+		elif current_target.is_in_group("v1464_floor_breach"):
 			ui.set_prompt("E  DESCEND")
 		elif room == "garden" and str(current_target.get("destination")) == "chapel" and not garden_key_used:
 			ui.set_prompt("E  USE KEY" if inventory.has_item("moon_rose_key") else "")

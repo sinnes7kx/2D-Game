@@ -421,7 +421,7 @@ func bind_chaos(value: Node) -> void:
 		chaos_indicator.name = "ChaosIndicator"
 		$Overlay.add_child(chaos_indicator)
 		chaos_indicator.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		chaos_indicator.offset_left = -232.0
+		chaos_indicator.offset_left = -60.0
 		chaos_indicator.offset_right = -12.0
 		chaos_indicator.offset_top = 88.0
 		chaos_indicator.offset_bottom = 136.0
