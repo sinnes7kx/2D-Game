@@ -575,6 +575,7 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
+	preload("res://scripts/world/world_surface_finish.gd").apply_room(room_view)
 	if room_view.has_method("bind_player_depth"):
 		room_view.call("bind_player_depth", player)
 	var coffin := room_view.get_node_or_null("CoffinAwakening")
