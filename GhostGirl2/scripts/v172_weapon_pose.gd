@@ -103,7 +103,9 @@ static func single_sword_sequence(name: String, face: String) -> Array[int]:
 		var neutral: int = 1 if face == "back" else 0
 		return [neutral, neutral, neutral, neutral, neutral, neutral, neutral, neutral]
 	if name.contains("_walk_"):
-		return [1, 1, 2, 1, 1, 1, 2, 1] if face == "back" else [0, 1, 2, 1, 0, 1, 2, 1]
+		if face == "back":
+			return [1, 1, 2, 1, 1, 1, 2, 1]
+		return [0, 1, 2, 1, 0, 1, 2, 1]
 	return [0, 1, 2, 3, 4, 5, 6, 7]
 
 static func install_single_swords(frames: SpriteFrames) -> void:

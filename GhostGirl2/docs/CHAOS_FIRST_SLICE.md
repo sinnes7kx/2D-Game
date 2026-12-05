@@ -36,3 +36,20 @@ Owner direction: finish and refine this scope before expanding. Same PR #323, no
 - Witness rays explicitly exclude the responsible actor's physics body; existing facing sectors, active-room filter and line-of-sight requirements preserved. Icon-only one-flash HUD, town threshold policy and original dialogue retained.
 - Existing registered chaos_animal_smoke now includes numerical restore safeguards, rescue settling conditions, distinct town encounter cooldown/rollback/restore, pickup range, physical release shape sweep with a wall, real resident direction and occlusion using actual body fixtures, and rescue retreat state. These tests are authored, not run. Source invariants checked with connector diff and exact replacements. No Godot executable available locally; no engine import, physics, F5, performance, owner visual acceptance or fresh screenshot. PR remains draft and unmerged.
 - Next acceptance: run the existing town and Chaos smoke fixtures with an isolated save, then F5: approach hare walking vs crouched, pick up/release into open ground vs a wall, confirm no second pickup, confirm successful rescue only on a safe landing, repeat after cooldown, watch the icon and the NPC witness behavior, confirm town gate refusal and exit paths. Verify PR #322 scenery cleanup independently; do not broaden Chaos before these gates pass.
+
+
+## First actual local Godot verification — 2026-12-06
+
+The owner supplied the Linux Godot 4.5.1 executable and the Chaos branch as two ZIP archives (project and assets). Extracted into a separate test directory and imported all 1,717 asset files using Godot 4.5.1.stable.official.f62fdbde1. The project declares Godot 4.7; these results establish 4.5.1 behavior only. Separate XDG_DATA_HOME / XDG_CONFIG_HOME used for test and rendering saves.
+
+Executed with actual Godot:
+- Headless editor import: exit 0, no reported script/parse errors; invalid UID warnings with text-path fallback.
+- `--check-only --script res://scripts/game.gd`: exit 0, no reported script errors.
+- `chaos_animal_smoke.gd`: PASS, exit 0, zero reported script errors.
+- `v193_town_smoke.gd`: PASS, exit 0, zero reported script errors.
+- `v202_fletcher_range_smoke.gd`: PASS, exit 0, zero reported script errors.
+- Initial normal headless game startup (`--quit-after 120`): four runtime typed-array errors in the pre-existing single_sword_sequence conditional return, despite exit 0. Changed only that conditional to two explicit returns, preserving every sequence index. An attempted typed local assignment did not fix the error and was discarded. Re-ran normal startup: exit 0, zero reported script errors.
+- After the correction: `weapon_render_contract_smoke.gd` and `v231_weapon_variants_smoke.gd`: both PASS, exit 0, zero reported script errors.
+- Actual rendered main scene launched using Xvfb and software OpenGL; temporary local SceneTree harness entered Lanternhaven, positioned Ghost Girl near the physical hare and captured the game viewport at 1280×720. Exit 0 and zero reported script errors. This was an automated scene/render check, not interactive playthrough or owner visual acceptance. Screenshot supplied separately in chat. UID fallback warnings and an ObjectDB exit warning remain; full suite, interactive input, sound and performance are not validated. Source preflight timed out and is not reported as passing.
+
+No changes to Chaos balance, scenery, approved sprites, item identity, save schema or other gameplay in this compatibility commit. PR #322 and #321 remain separate. Next: use the working Godot installation to test actual player pickup, release, NPC witness, town gate and visual karma feedback, before expanding the scope.
