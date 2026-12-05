@@ -120,6 +120,40 @@ func _verify() -> void:
 	assert(game._enter_room("lanternhaven") and game._enter_room("westwood_road"))
 	assert(first_position != game.room_view.get_node("Gameplay/Enemies/Wraith0").position)
 	assert(game.room_view.get_node("Gameplay/Enemies/Wraith0").drop_seed == 240193)
+	assert(game._enter_room("lanternhaven"))
+	var town: Node2D = game.room_view
+	var doorway: Node2D = town.get_node("Portals/lanternhaven_east_house")
+	player = game.player
+	player.global_position = doorway.global_position + Vector2(0, 62)
+	player.set_facing(Vector2.UP)
+	assert(doorway.can_enter_from(player.global_position) and not doorway.can_enter_from(doorway.global_position - Vector2(0, 64)))
+	var doorstep: Vector2 = player.global_position
+	game.interact()
+	assert(game.crossing_room and game.room == "lanternhaven")
+	Input.action_press("right")
+	await create_timer(0.20).timeout
+	Input.action_release("right")
+	assert(player.global_position.is_equal_approx(doorstep) and game.room == "lanternhaven")
+	while game.crossing_room:
+		await process_frame
+	assert(game.room == "lanternhaven_east_house")
+	assert(game._enter_room("lanternhaven"))
+	for road: Array in [
+		["westwood_road", "left", Vector2(107, 0), Vector2(525, 2250)],
+		["colosseum", "right", Vector2(-107, 0), Vector2(6620, 2480)],
+		["moonwake_crypt", "down", Vector2(0, -107), Vector2(3480, 4310)],
+	]:
+		town = game.room_view
+		var exit: Node2D = town.get_node("Portals/" + str(road[0]))
+		player.global_position = exit.global_position + Vector2(road[2])
+		Input.action_press(road[1])
+		await create_timer(0.85).timeout
+		Input.action_release(road[1])
+		assert(game.room == road[0], "Walking the road should reach " + str(road[0]))
+		assert(game._enter_room("lanternhaven"))
+		assert(player.global_position.distance_to(road[3]) < 1.0)
+	var ember: Node2D = game.room_view.get_node("Gameplay/RestShrines/TownEmber")
+	assert(game._legacy_town_point(Vector2(1550, 1450)).distance_to(ember.global_position) <= 1.0)
 	var card := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
 	card.fill(Color.WHITE)
 	assert(not DROP.weapon_silhouette(card))
@@ -128,7 +162,7 @@ func _verify() -> void:
 	assert(DROP.weapon_silhouette(card))
 	game.queue_free()
 	await process_frame
-	print("PASS: new crypt, rebound tutorial, hit feedback, ten-second pursuit, gated hook, reload, town arrival and forest trunks")
+	print("PASS: new crypt, rebound tutorial, hit feedback, ten-second pursuit, gated hook, reload, timed town doors and all three walkable town roads")
 	quit()
 
 func _launch() -> Node2D:

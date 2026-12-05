@@ -13,12 +13,12 @@ func _verify() -> void:
 	var town: Node2D = TOWN.instantiate()
 	root.add_child(town)
 	var bg: Sprite2D = town.get_node("PaintedRoom")
-	if bg.texture.get_size() != Vector2(3600,2400) or town.get_node("Collision").get_child_count() < 10:
+	if bg.get_meta("logical_room_size") != Vector2(7200,4800) or town.get_node("Collision").get_child_count() < 10:
 		_fail("Town dimensions or collision missing")
 		return
 	var surface: ShaderMaterial = bg.material as ShaderMaterial
 	var door: Node2D = town.get_node_or_null("Gameplay/Stashes/StashDoor") as Node2D
-	if surface == null or not surface.get_shader_parameter("materials") is Texture2D or not surface.get_shader_parameter("surface_mask") is Texture2D:
+	if surface == null or not surface.get_shader_parameter("materials") is Texture2D or not surface.get_shader_parameter("roads") is Texture2D:
 		_fail("Town surface material is missing its atlas or mask")
 		return
 	if door == null or not door.is_in_group("town_stash") or not door.is_in_group("interactable") or bool(door.get("show_chest")) or door.get_node("Art").texture.get_size() != Vector2(192, 284):
@@ -32,7 +32,7 @@ func _verify() -> void:
 	if plaza == null or plaza.texture == null or not plaza.texture.resource_path.ends_with(".png") or plaza.texture.get_size() != Vector2(856, 646) or plaza.position != footprint.position or plaza.z_index <= bg.z_index or plaza.z_index >= 0:
 		_fail("Textured plaza is missing, out of place or above gameplay")
 		return
-	if shape.size != Vector2(215, 138) or footprint.position != Vector2(1800, 1190) or hearth.position != Vector2(1800, 1185):
+	if shape.size != Vector2(215, 138) or footprint.position != Vector2(3600, 2387) or hearth.position != Vector2(3600, 2382):
 		_fail("Art replacement moved the hearth effect or collision")
 		return
 	for lamp_name in ["PlazaLanternWest", "PlazaLanternEast"]:
@@ -45,23 +45,43 @@ func _verify() -> void:
 	for sprite: Sprite2D in lanterns:
 		if sprite.texture != null and sprite.texture.resource_path.ends_with("/westwood_roadside_lantern.webp"):
 			textured_lamps += 1
-	if textured_lamps != 13:
+	if textured_lamps != 22:
 		_fail("Town must use the shared textured lantern at every outdoor fixture")
 		return
 	for roof_name: String in ["StashForeground", "ChapelForeground", "EastHouseForeground", "WorkshopForeground", "MerchantForeground"]:
-		var roof: Polygon2D = town.get_node(roof_name)
-		if roof.texture != bg.texture or roof.uv != roof.polygon or roof.z_index <= 8:
+		var roof: Sprite2D = town.get_node(roof_name)
+		if roof.texture == null or not roof.texture.resource_path.ends_with(".webp") or roof.z_index <= 8:
 			_fail("House foreground must match the backdrop and cover the character: " + roof_name)
 			return
+	var woodland: Node2D = town.get_node("Forest")
+	if woodland.get_child_count() < 200 or woodland.get_node("Pine000/Canopy").scale.y * 608.0 < 570.0:
+		_fail("The expanded woodland must have mature trees")
+		return
+	if town.window_lights.is_empty() or town.window_lights.size() >= 14:
+		_fail("Only the lit windows should have dynamic lights")
+		return
+	for destination: String in ["westwood_road", "moonwake_crypt", "colosseum"]:
+		var exit: Node2D = town.get_node("Portals/" + destination)
+		var arrival: Node2D = town.get_node("SpawnPoints/From_" + destination)
+		if not exit.has_meta("walk_exit") or exit.global_position.distance_to(arrival.global_position) < 160.0:
+			_fail("Road arrival must clear the automatic exit: " + destination)
+			return
+	var animated: Node2D = town.get_node("Portals/lanternhaven_east_house")
+	var width: float = animated.leaf.scale.x
+	await animated.play_entry()
+	if animated.leaf.scale.x >= width * 0.3:
+		_fail("The oak door did not visibly swing open")
+		return
+	animated.reset_entry()
 	var walker := Node2D.new()
 	town.add_child(walker)
-	walker.position = Vector2(675, 434)
+	walker.position = Vector2(2025, 1510)
 	town.call("bind_player_depth", walker)
-	var house: Polygon2D = town.get_node("StashForeground")
+	var house: Sprite2D = town.get_node("StashForeground")
 	if house.z_index != 9:
 		_fail("The stash roof should cover a player on the far side")
 		return
-	walker.position.y = 920.0
+	walker.position.y = 1900.0
 	await process_frame
 	await process_frame
 	if house.z_index >= 3:

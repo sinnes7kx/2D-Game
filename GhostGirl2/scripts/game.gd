@@ -420,17 +420,26 @@ func _make_room_fade() -> void:
 	layer.add_child(room_fade)
 	layer.hide()
 
-func _cross_room(destination: String, from_opening: bool = false) -> void:
+func follow_town_road(portal: Node2D) -> void:
+	if room == "lanternhaven" and not ui.is_menu_open() and bool(portal.get("opened")):
+		_cross_room(str(portal.get("destination")))
+
+func _cross_room(destination: String, from_opening: bool = false, doorway: Node2D = null) -> void:
 	if crossing_room or not ROOMS.has(destination):
 		return
 	crossing_room = true
+	if is_instance_valid(doorway):
+		await doorway.call("play_entry")
 	var layer := room_fade.get_parent() as CanvasLayer
 	layer.show()
 	var darken := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	darken.tween_property(room_fade, "color:a", 1.0, 0.14)
 	await darken.finished
-	if _enter_room(destination) and from_opening:
+	var entered := _enter_room(destination)
+	if entered and from_opening:
 		_grant_v14_first_sword()
+	if not entered and is_instance_valid(doorway):
+		doorway.call("reset_entry")
 	var reveal := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	reveal.tween_property(room_fade, "color:a", 0.0, 0.30)
 	await reveal.finished
@@ -1046,6 +1055,8 @@ func _choose_target():
 		var spatial: Node2D = item as Node2D
 		if not spatial.is_visible_in_tree() or (item.is_in_group("carryable") and bool(item.get("held"))):
 			continue
+		if spatial.has_method("can_enter_from") and not bool(spatial.call("can_enter_from", player.global_position)):
+			continue
 		var delta_to: Vector2 = spatial.global_position - player.global_position
 		var distance: float = delta_to.length()
 		var forward: float = 1.0 if distance < 0.1 else delta_to.normalized().dot(player.facing)
@@ -1323,7 +1334,7 @@ func interact() -> void:
 		if destination == "haven_undercroft" and room == "lanternhaven_east_cellar":
 			target.set("opened", _portal_unlocked(destination))
 		if bool(target.get("opened")):
-			_cross_room(destination)
+			_cross_room(destination, false, target if target.has_method("play_entry") else null)
 		return
 	if puzzle_tokens.has(target.name):
 		_touch_puzzle_piece(str(target.name))
@@ -1725,6 +1736,8 @@ func _give_luminous_lance_trial() -> void:
 # Developer shortcut for immediate combat verification without walking through
 # the whole adventure. This does not change the normal start location.
 func _unhandled_key_input(event: InputEvent) -> void:
+	if crossing_room:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_F3:
 			_give_luminous_lance_trial()
@@ -1856,7 +1869,8 @@ func _spawn_saved_ground_records() -> void:
 		ground.set("persistent_drop_id", str(record.get("id", "")))
 		ground.set("loot_seed",item.item_seed)
 		add_child(ground)
-		ground.global_position = Vector2(float(record.get("x", 0.0)), float(record.get("y", 0.0)))
+		var point := Vector2(float(record.get("x", 0.0)), float(record.get("y", 0.0)))
+		ground.global_position = _legacy_town_point(point) if room == "lanternhaven" and int(record.get("town_layout", 0)) == 0 else point
 		removed_room_items.append(ground)
 
 # Resting is free and resets nearby enemies, mirroring deliberate checkpoint
@@ -1935,6 +1949,7 @@ func _save_world_progress() -> void:
 		"mirrors_solved": mirrors_solved,
 		"final_star_seen": final_star_seen,
 		"last_shrine_room": last_shrine_room,
+		"town_layout": 1,
 		"last_shrine_point": [last_shrine_point.x, last_shrine_point.y]
 	}
 	var file: FileAccess = FileAccess.open(WORLD_SAVE_FILE, FileAccess.WRITE)
@@ -1964,6 +1979,13 @@ func _restore_world_progress() -> void:
 	var coords: Variant = saved.get("last_shrine_point", [])
 	if coords is Array and coords.size() >= 2:
 		last_shrine_point = Vector2(float(coords[0]), float(coords[1]))
+		if last_shrine_room == "lanternhaven" and int(saved.get("town_layout", 0)) == 0:
+			last_shrine_point = _legacy_town_point(last_shrine_point)
+
+static func _legacy_town_point(point: Vector2) -> Vector2:
+	if point.is_zero_approx():
+		return point
+	return (point * Vector2(1.4, 1.43) + Vector2(1080.0, 685.0)).round()
 
 func _ethereal_wand_power() -> float:
 	var wand: GhostItemInstance = inventory.get_equipped("wand")
