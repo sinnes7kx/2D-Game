@@ -12,6 +12,10 @@ The owner approved this roadmap's scope and direction. Version windows, level ca
 
 **Integration checkpoint:** v317–325 town source from [PR #205](https://github.com/sinnes7kx/2D-Game/pull/205) is now merged into main (verified 2026-11-30). It includes resident routines, ambient work, cats, hearth visits, a first daily merchant, chance conversations, gifts and fountain phenomena. Four painted v319 NPC PNGs need committing; actual Godot testing, transaction behavior and visual review remain unverified. Do not equate source presence with a playable release.
 
+## Planned world progression — Chaos (2026-12-05)
+
+See the canonical [Chaos roadmap entry](../../ROADMAP.md#chaos--witnessed-morality-redemption-and-outlaw-progression-owner-direction-2026-12-05) and [full design](CHAOS.md). Signed, reversible -50 to +50 reputation driven by actual witnessed harmful acts and completed aid, animal carrying/releasing/throwing, friendly-town trust, outlaw diplomacy and recruitment, escalating bounties, town gate refusal and an optional outlaw settlement. Preserve routes, item identity and neutral collection gameplay. This is planned work following the finish-the-game charter; no implemented feature or change to the current completion milestone is claimed.
+
 ## Immediate delivery order — owner revision
 
 **Build actual explorable areas and meaningful things to do next.** The owner confirmed the atmosphere and curiosity principles and shifted implementation priority away from isolated UI, NPC and cosmetic polish. This supersedes the earlier UI/texture/housing-first sequence as the immediate delivery order. Keep P0 save/import/runtime reliability, collection identity, asset integration and performance continuous; fix blockers immediately. Nonblocking refinements, new combo prototypes, XP/talents and housing-only work remain planned but are not the current focus.
