@@ -403,7 +403,7 @@ offset = Vector2(0, 34)
 texture = ExtResource("plaza_lantern")
 
 [node name="LanternGlow3" type="Node2D" parent="Gameplay/Effects" unique_id=627294023]
-position = Vector2(4552, 2561)
+position = Vector2(4675, 2645)
 script = ExtResource("v242_light")
 kind = "lantern"
 light_seed = 246
@@ -465,6 +465,114 @@ light_seed = 279
 
 [node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/ColosseumLantern"]
 scale = Vector2(0.4, 0.4)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern00" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(397, 2125)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 397
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern00"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern01" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(779, 2170)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 779
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern01"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern02" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(1310, 2190)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 1310
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern02"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern03" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(6510, 2400)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 6510
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern03"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern04" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(6805, 2375)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 6805
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern04"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern05" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(3470, 4260)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 3470
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern05"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern06" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(3395, 4485)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 3395
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern06"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern07" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(3660, 3980)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 3660
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern07"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
+offset = Vector2(0, 34)
+texture = ExtResource("plaza_lantern")
+
+[node name="TrailLantern08" type="Node2D" parent="Gameplay/Effects"]
+position = Vector2(2580, 4315)
+script = ExtResource("v242_light")
+kind = "lantern"
+light_seed = 2580
+
+[node name="Ironwork" type="Sprite2D" parent="Gameplay/Effects/TrailLantern08"]
+z_index = -13
+scale = Vector2(0.48, 0.48)
 offset = Vector2(0, 34)
 texture = ExtResource("plaza_lantern")
 
@@ -547,21 +655,21 @@ wander_radius = 45.0
 y_sort_enabled = true
 
 [node name="FletcherRange" type="Node2D" parent="Gameplay/V202Range" unique_id=340184717]
-position = Vector2(3929, 3645)
+position = Vector2(4210, 2880)
 script = ExtResource("v202_range")
 reward_chest_path = NodePath("../../TreasureChests/FletcherPerfectChest")
 
 [node name="Vane01" type="Node2D" parent="Gameplay/V202Range/FletcherRange" unique_id=134557499]
-position = Vector2(270, -75)
+position = Vector2(145, -352)
 script = ExtResource("v202_vane")
 
 [node name="Vane02" type="Node2D" parent="Gameplay/V202Range/FletcherRange" unique_id=1111642302]
-position = Vector2(355, -190)
+position = Vector2(273, -352)
 script = ExtResource("v202_vane")
 stage_index = 1
 
 [node name="Vane03" type="Node2D" parent="Gameplay/V202Range/FletcherRange" unique_id=1606807592]
-position = Vector2(455, -325)
+position = Vector2(401, -352)
 script = ExtResource("v202_vane")
 stage_index = 2
 
@@ -570,7 +678,7 @@ y_sort_enabled = true
 
 [node name="FletcherPerfectChest" parent="Gameplay/TreasureChests" unique_id=470326915 instance=ExtResource("v202_chest")]
 visible = false
-position = Vector2(4384, 3675)
+position = Vector2(4375, 2880)
 interaction_name = "Claim the fletcher's perfect-score bow"
 chest_id = "v202_fletcher_prize_claimed"
 loot_data = ExtResource("v202_bow")
@@ -709,15 +817,15 @@ shape = SubResource("V243BenchShape")
 y_sort_enabled = true
 
 [node name="Practice01" type="StaticBody2D" parent="Gameplay/PracticeDummiesV260" unique_id=20430757]
-position = Vector2(4524, 3585)
+position = Vector2(4135, 2350)
 script = ExtResource("v260_dummy")
 
 [node name="Practice02" type="StaticBody2D" parent="Gameplay/PracticeDummiesV260" unique_id=2063877585]
-position = Vector2(4564, 3685)
+position = Vector2(4255, 2350)
 script = ExtResource("v260_dummy")
 
 [node name="Practice03" type="StaticBody2D" parent="Gameplay/PracticeDummiesV260" unique_id=639654311]
-position = Vector2(4464, 3765)
+position = Vector2(4375, 2350)
 script = ExtResource("v260_dummy")
 
 [node name="Collectibles" type="Node2D" parent="Gameplay" unique_id=248541596]

@@ -48,6 +48,25 @@ func _verify() -> void:
 	if textured_lamps != 22:
 		_fail("Town must use the shared textured lantern at every outdoor fixture")
 		return
+	var fixture_positions: Dictionary = {}
+	for sprite: Sprite2D in lanterns:
+		if sprite.texture != null and sprite.texture.resource_path.ends_with("/westwood_roadside_lantern.webp"):
+			assert(not fixture_positions.has(sprite.global_position), "Duplicate lantern fixture")
+			fixture_positions[sprite.global_position] = true
+			assert(sprite.owner == town, "Every physical lantern must be scene-authored")
+	for index in range(9):
+		var fixture: Node2D = town.get_node("Gameplay/Effects/TrailLantern%02d" % index)
+		assert(fixture.get_node("Ironwork").owner == town)
+		assert(fixture.get("kind") == "lantern")
+	var light_count: int = town.get_node("RuntimeTownLights").get_child_count()
+	town.call("_ready")
+	assert(town.get_node("RuntimeTownLights").get_child_count() == light_count)
+	assert(town.window_lights.size() == 6)
+	var repeated_lamps: int = 0
+	for sprite: Sprite2D in town.find_children("*", "Sprite2D", true, false):
+		if sprite.texture != null and sprite.texture.resource_path.ends_with("/westwood_roadside_lantern.webp"):
+			repeated_lamps += 1
+	assert(repeated_lamps == textured_lamps, "Rebuilding light sources must not spawn scenery")
 	for roof_name: String in ["StashForeground", "ChapelForeground", "EastHouseForeground", "WorkshopForeground", "MerchantForeground"]:
 		var roof: Sprite2D = town.get_node(roof_name)
 		if roof.texture == null or not roof.texture.resource_path.ends_with(".webp") or roof.z_index <= 8:
@@ -90,6 +109,36 @@ func _verify() -> void:
 	walker.free()
 	await physics_frame
 	var range_stand: Node2D = town.get_node("Gameplay/V202Range/FletcherRange")
+	assert(range_stand.position == Vector2(4210, 2880))
+	assert(range_stand.get_child_count() == 3)
+	var dummies: Node2D = town.get_node("Gameplay/PracticeDummiesV260")
+	assert(dummies.get_child_count() == 3)
+	for index in range(3):
+		var vane: Node2D = range_stand.get_node("Vane%02d" % (index + 1))
+		assert(vane.global_position == Vector2(4355 + 128 * index, 2528))
+		assert(int(vane.get("stage_index")) == index)
+		var dummy: Node2D = dummies.get_node("Practice%02d" % (index + 1))
+		assert(dummy.global_position == Vector2(4135 + 120 * index, 2350))
+		assert(dummy.is_in_group("training_dummies"))
+	var prize: Node2D = town.get_node("Gameplay/TreasureChests/FletcherPerfectChest")
+	assert(prize.position == Vector2(4375, 2880))
+	assert(range_stand.get_node(range_stand.get("reward_chest_path")) == prize)
+	var tree_positions: Dictionary = {}
+	var trees: Array[Node] = town.get_node("Forest").get_children()
+	for prop: Node in town.get_node("Gameplay").get_children():
+		if prop.name.begins_with("TownPine") or prop.name == &"OathTree":
+			trees.append(prop)
+	for tree: Node2D in trees:
+		assert(not tree_positions.has(tree.global_position), "Duplicate tree root")
+		tree_positions[tree.global_position] = true
+		var art_count: int = 0
+		var collision_count: int = 0
+		for child: Node in tree.get_children():
+			if child is Sprite2D:
+				art_count += 1
+			elif child is CollisionShape2D:
+				collision_count += 1
+		assert(art_count == 1 and collision_count == 1, "Tree must have one canopy and one collision")
 	for vane: Node2D in range_stand.get_children():
 		var ray := PhysicsRayQueryParameters2D.create(range_stand.global_position, vane.global_position, 2)
 		if not town.get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
