@@ -119,6 +119,10 @@ The historical version-window table is retained for planning context; the conten
 ### Directional walking speed experiment (owner-requested, 2026-12-05)
 
 - Ground movement now blends between full speed forward, 84% sideways and 64% backward relative to aim or target lock. The locomotion check and isolated live player test passed at 175, 147 and 112 px/s respectively. Keep the experiment in review for feedback on feel.
+### World scenery finish (owner-approved visual direction, 2026-12-05)
+
+- The shared room binder applies a texture finish to world scenery across regions. Foliage receives the strongest needle and bark softening. Stone and wood retain more detail, and lantern glass and iron receive a lighter pass. The treatment leaves existing effect materials, character art, and keyed backdrop and wall blends intact.
+- Rendered checks captured Lanternhaven, Westwood Road and the Ashen Catacomb entrance with the live shader. Each room uses the same scene-binding path. Full-world visual and hardware coverage remain open.
 
 ### Lanternhaven forest town expansion (owner-requested, 2026-12-05)
 
