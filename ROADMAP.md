@@ -116,6 +116,9 @@ The historical version-window table is retained for planning context; the conten
 
 **Specific owner decisions:** wand spell power is wand-only for new rolls; daggers have 10% innate critical chance as the initial reference, with conservative rolled crit modifiers; all weapon bases get innate attack speed and crit. Hide weapon/item-level text for now, preserve underlying iLvl, and only reintroduce it under ALT later. Replace Range text with weapon class in the compact tooltip, remove redundant Inspect/skill hints, preserve six rolled colors and genuine Prismatic rarity. Actual textures, performance and refinement are ongoing requirements. Other balance values and version windows remain provisional; preserve existing saved items and accessible collecting.
 
+### Directional walking speed experiment (owner-requested, 2026-12-05)
+
+- Ground movement now blends between full speed forward, 84% sideways and 64% backward relative to aim or target lock. The locomotion check and isolated live player test passed at 175, 147 and 112 px/s respectively. Keep the experiment in review for feedback on feel.
 ### World scenery finish (owner-approved visual direction, 2026-12-05)
 
 - The shared room binder applies a texture finish to world scenery across regions. Foliage receives the strongest needle and bark softening. Stone and wood retain more detail, and lantern glass and iron receive a lighter pass. The treatment leaves existing effect materials, character art, and keyed backdrop and wall blends intact.

@@ -9,9 +9,10 @@ func _initialize() -> void:
 func _verify() -> void:
 	var grounded: Script=preload("res://scripts/combat/grounded_motion.gd")
 	assert(is_equal_approx(grounded.facing_speed_factor(Vector2.RIGHT,Vector2.RIGHT),1.0))
-	assert(is_equal_approx(grounded.facing_speed_factor(Vector2.UP,Vector2.RIGHT),1.0))
-	assert(is_equal_approx(grounded.facing_speed_factor(Vector2.LEFT,Vector2.RIGHT),0.82))
-	assert(is_equal_approx(grounded.facing_speed_factor(Vector2(-1,1),Vector2.RIGHT),1.0-0.18/sqrt(2.0)))
+	assert(is_equal_approx(grounded.facing_speed_factor(Vector2.UP,Vector2.RIGHT),0.84))
+	assert(is_equal_approx(grounded.facing_speed_factor(Vector2.LEFT,Vector2.RIGHT),0.64))
+	assert(is_equal_approx(grounded.facing_speed_factor(Vector2(-1,1),Vector2.RIGHT),lerpf(0.84,0.64,1.0/sqrt(2.0))))
+	assert(is_equal_approx(grounded.facing_speed_factor(Vector2(1,1),Vector2.RIGHT),lerpf(0.84,1.0,1.0/sqrt(2.0))))
 	assert(grounded.facing_speed_factor(Vector2.ZERO,Vector2.RIGHT)==1.0)
 	var frames: SpriteFrames = SpriteFrames.new()
 	var originals: Dictionary = {}
