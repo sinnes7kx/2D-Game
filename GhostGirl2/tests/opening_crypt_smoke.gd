@@ -127,7 +127,7 @@ func _verify() -> void:
 	var plaza_fixture: Sprite2D = town.get_node("PlazaLanternWest")
 	assert(pine.material is ShaderMaterial and masonry.material is ShaderMaterial and plaza_fixture.material is ShaderMaterial)
 	assert(pine.material != masonry.material and plaza_fixture.material != masonry.material)
-	assert(not player.body_art.material is ShaderMaterial or player.body_art.material != pine.material)
+	assert(game.player.body_art.material != pine.material)
 	var doorway: Node2D = town.get_node("Portals/lanternhaven_east_house")
 	player = game.player
 	player.global_position = doorway.global_position + Vector2(0, 62)
