@@ -338,12 +338,35 @@ func is_working_at_stop(index: int) -> bool:
 		return false
 	return last_stop == index and dwell_left > 0.0 and not moving and not visitor_near and conversation_left <= 0.0 and not is_instance_valid(ambient_partner) and position.distance_to(home + route_offsets[index]) <= 2.0
 
-func contextual_remark(range_completed: bool) -> String:
+func contextual_remark(range_completed: bool, chaos_value: int = 0) -> String:
 	# Read-only acknowledgement of the existing save-backed range completion.
 	if resident_name == "Yselle" and range_completed:
 		conversation_left = 4.0
 		return "Yselle · Three perfect arrows. You have earned that bow."
+	if chaos_value <= -10 and next_remark % 2 == 0:
+		conversation_left = 4.0
+		next_remark = (next_remark + 1) % maxi(1, remarks.size())
+		return resident_name + " · The road feels kinder with you upon it."
 	return interact()
+
+# Witnesses use the very same facing as their visible resident pose. Both
+# the harmed animal and the responsible player must be in unobstructed view.
+func witnesses_chaos(point: Vector2, actor: Node2D) -> bool:
+	if not scheduled_present_v340 or not is_visible_in_tree() or not is_instance_valid(actor) or not actor.is_inside_tree():
+		return false
+	var facing: Vector2 = {"front": Vector2.DOWN, "back": Vector2.UP, "left": Vector2.LEFT, "right": Vector2.RIGHT}.get(facing_key, Vector2.DOWN)
+	var rules = preload("res://scripts/world/chaos_rules.gd")
+	var eye: Vector2 = global_position + Vector2(0, -20)
+	for target: Vector2 in [point, actor.global_position]:
+		if not rules.witness_sector(global_position, facing, target):
+			return false
+		var end: Vector2 = target + Vector2(0, -10)
+		if eye.distance_squared_to(end) <= 1.0:
+			continue
+		var query := PhysicsRayQueryParameters2D.create(eye, end, 2, [get_rid()])
+		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+			return false
+	return true
 
 func prompt_text() -> String:
 	if offers_stock:

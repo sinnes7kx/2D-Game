@@ -466,6 +466,7 @@ func _ready() -> void:
 	preload("res://scripts/input/keybindings_v351.gd").install()
 	reticle.player = player
 	ui.bind_inventory(inventory, player.body_art.sprite_frames)
+	ui.call("bind_chaos", inventory)
 	player.get_node("EquipmentVisuals").bind_inventory(inventory)
 	player.get_node("Ghost/WeaponLayers").bind_inventory(inventory)
 	player.get_node("Ghost/BowPaletteV139").bind_inventory(inventory)
@@ -594,6 +595,9 @@ func _bind_room() -> void:
 				if enemy != null:
 					enemy.global_position = marker.global_position
 	_apply_village_schedule_v340(true)
+	for animal: Node in get_tree().get_nodes_in_group("chaos_animal"):
+		if room_view.is_ancestor_of(animal):
+			animal.call("bind_chaos", inventory, self)
 	if KINGDOM_BOSSES_V350.has(room) and inventory.has_collected(str(KINGDOM_BOSSES_V350[room])):
 		var defeated: Node = room_view.get_node_or_null("Gameplay/Enemies/Guardian")
 		if defeated != null:
@@ -985,6 +989,8 @@ func _process(_delta: float) -> void:
 		ui.set_prompt("E  OPEN")
 	elif current_target.is_in_group("collectible"):
 		ui.set_prompt("E  BEFRIEND FAMILIAR" if current_target.is_in_group("wild_familiar_v261") else "E  TAKE")
+	elif current_target.is_in_group("chaos_animal"):
+		ui.set_prompt(str(current_target.call("prompt_text")) if player.carrying == null else "G  RELEASE    T  THROW")
 	elif current_target.is_in_group("carryable"):
 		ui.set_prompt("E  PICK UP  ·  Q  PULL" if player.carrying == null else "")
 	elif current_target.is_in_group("room_portal"):
@@ -1079,7 +1085,7 @@ func _choose_target():
 			continue
 		# Loot cannot be retrieved through walls; catacomb gates must not
 		# allow interactions on their far side either.
-		if (room == OPENING_CRYPT or room.begins_with("catacomb_") or spatial.is_in_group("world_loot")) and not _interaction_visible_v361(spatial):
+		if (room == OPENING_CRYPT or room.begins_with("catacomb_") or spatial.is_in_group("world_loot") or spatial.is_in_group("chaos_animal")) and not _interaction_visible_v361(spatial):
 			continue
 		# Favor the object in front when two normal interactables overlap.
 		var rank: float = distance + (16.0 if forward < 0.0 else 0.0)
@@ -1157,7 +1163,7 @@ func interact() -> void:
 			if not inventory.commit_discovery(discovery):
 				ui.show_pickup("COULD NOT RECORD THE CLUE · TRY AGAIN")
 				return
-		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect")))
+		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect"), inventory.chaos))
 		if not remark.is_empty():
 			ui.call("show_town_remark",str(target.get("resident_name")),remark)
 		return
@@ -1305,6 +1311,8 @@ func interact() -> void:
 		return
 	if target.is_in_group("carryable"):
 		if player.carrying == null:
+			if target.is_in_group("chaos_animal") and not _interaction_visible_v361(target):
+				return
 			player.carrying = target
 			target.pick_up(player.hand)
 		return

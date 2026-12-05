@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/chaos_hare.tscn" id="chaos_hare"]
 [ext_resource type="Texture2D" path="res://assets/world/westwood_painted_road.webp" id="bg"]
 [ext_resource type="Script" path="res://scripts/portal.gd" id="portal"]
 [ext_resource type="Script" path="res://scripts/fellable_tree_v240.gd" id="tree"]
@@ -605,3 +606,8 @@ position = Vector2(1510, 1030)
 
 [node name="Wraith3" type="Marker2D" parent="Gameplay/AlternateApproach"]
 position = Vector2(535, 1020)
+
+[node name="TrappedHare" parent="Gameplay" instance=ExtResource("chaos_hare")]
+position = Vector2(1375, 960)
+animal_id = "westwood_trapped_hare_01"
+initially_trapped = true

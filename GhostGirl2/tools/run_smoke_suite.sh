@@ -51,6 +51,7 @@ quick_tests=(
   v238_bow_dagger_forge_smoke.gd
   v242_hearth_road_smoke.gd
   living_woodland_smoke.gd
+  chaos_animal_smoke.gd
   creative_river_smoke.gd
   sanctuary_creativity_smoke.gd
   attack_and_floor_art_smoke.gd

@@ -10,6 +10,27 @@ var codex_discoveries: Array = []
 var rainbow_balance: int = 0
 var archery_best_streak: int=0
 signal progression_changed
+signal chaos_changed(value: int, delta: int)
+const CHAOS_RULES = preload("res://scripts/world/chaos_rules.gd")
+var chaos: int = 0
+
+# One resolved event and its signed value are written in the same inventory
+# transaction. Zero is allowed for unwitnessed animal deaths; capped rescues
+# still resolve once. Debug palette lab cannot generate durable morality.
+func commit_chaos_act(event_id: String, step: int) -> bool:
+	if not event_id.begins_with("chaos:") or event_id.length() > 140 or step < -1 or step > 1 or palette_lab_active or not save_block_reason.is_empty() or has_collected(event_id):
+		return false
+	var previous: int = chaos
+	chaos = CHAOS_RULES.next_value(chaos, step)
+	collected_pickups[event_id] = true
+	if not _commit_inventory_edit():
+		chaos = previous
+		collected_pickups.erase(event_id)
+		return false
+	if chaos != previous:
+		chaos_changed.emit(chaos, chaos - previous)
+	return true
+
 const PROGRESSION=preload("res://scripts/character_progression.gd")
 const SET_BONUSES=preload("res://scripts/equipment_set_bonuses.gd")
 const CONDENSED_SAPPHIRE: GhostItemData=preload("res://items/condensed_moon_sapphire.tres")
@@ -1336,6 +1357,7 @@ func _build_save_data() -> Dictionary:
 	data["bound_lantern_rank"]=lantern_rank
 	data["bound_hook_rank"]=hook_rank
 	data["archery_best_streak"]=archery_best_streak
+	data["chaos"]=chaos
 	data["character_xp"]=character_xp
 	data["skill_ranks"]=skill_ranks.duplicate()
 	data["iron_v340"] = iron_v340
@@ -1498,6 +1520,7 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	lantern_rank=clampi(int(data.get("bound_lantern_rank",0)),0,TOOL_MAX_RANK)
 	hook_rank=clampi(int(data.get("bound_hook_rank",0)),0,TOOL_MAX_RANK)
 	archery_best_streak=clampi(int(data.get("archery_best_streak",0)),0,1000000)
+	chaos=CHAOS_RULES.restored(data.get("chaos",0))
 	character_xp=clampi(int(data.get("character_xp",0)),0,PROGRESSION.threshold(PROGRESSION.MAX_LEVEL))
 	skill_ranks=PROGRESSION.restore_ranks(data.get("skill_ranks",{}),character_xp)
 	ground_initialized=data.has("ground_drops")
