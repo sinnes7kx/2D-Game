@@ -611,3 +611,5 @@ position = Vector2(535, 1020)
 position = Vector2(1375, 960)
 animal_id = "westwood_trapped_hare_01"
 initially_trapped = true
+recurring_rescue = true
+rescue_sites = PackedVector2Array(1375, 960, 2430, 900, 800, 950)

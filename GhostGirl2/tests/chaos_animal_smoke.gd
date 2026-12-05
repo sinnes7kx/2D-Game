@@ -35,10 +35,23 @@ func _verify() -> void:
 	assert(not inv.commit_chaos_act("chaos:test:bad",1))
 	assert(inv.chaos == -1 and not inv.has_collected("chaos:test:bad"))
 	inv.allow_commit = true
+	var cycle_before: int = inv.chaos_road_cycle
+	assert(inv.commit_road_hare_event(cycle_before, -1))
+	assert(inv.chaos == -2 and inv.chaos_road_cycle == cycle_before + 1)
+	assert(not inv.road_hare_ready())
+	assert(not inv.commit_road_hare_event(cycle_before, -1))
+	assert(not inv.commit_road_hare_event(cycle_before + 1, -1))
+	inv.chaos_road_next_at = 0
+	inv.allow_commit = false
+	assert(not inv.commit_road_hare_event(cycle_before + 1, -1))
+	assert(inv.chaos == -2 and inv.chaos_road_cycle == cycle_before + 1 and inv.chaos_road_next_at == 0)
+	inv.allow_commit = true
+	inv.chaos = -1
 	var saved: Dictionary = inv._build_save_data()
 	var restored := TestInventory.new()
 	assert(restored._restore_save_data(saved))
 	assert(restored.chaos == -1 and restored.has_collected("chaos:test:aid"))
+	assert(restored.chaos_road_cycle == cycle_before + 1)
 	saved.erase("chaos")
 	assert(restored._restore_save_data(saved) and restored.chaos == 0)
 	restored.free()
@@ -46,6 +59,8 @@ func _verify() -> void:
 	var road := ROAD.instantiate()
 	assert(town.has_node("Gameplay/TownPhysicalHare"))
 	assert(road.get_node("Gameplay/TrappedHare").initially_trapped)
+	assert(road.get_node("Gameplay/TrappedHare").recurring_rescue)
+	assert(road.get_node("Gameplay/TrappedHare").rescue_sites.size() == 3)
 	town.free()
 	road.free()
 	var host := Node2D.new()
@@ -81,6 +96,31 @@ func _verify() -> void:
 	hare._hard_impact()
 	assert(hare.dead and inv.chaos == -2)
 	assert(inv.has_collected("chaos:animal_death:fixture_hare"))
+	# Actual recurring authored actor: cooldown blocks re-entry; next
+	# generation is distinct and a completed rescue retires its animal.
+	var next_hare := HARE.instantiate()
+	next_hare.animal_id = "westwood_trapped_hare_01"
+	next_hare.recurring_rescue = true
+	next_hare.initially_trapped = true
+	next_hare.rescue_sites = PackedVector2Array([Vector2(0,0), Vector2(300,0)])
+	host.add_child(next_hare)
+	next_hare.bind_chaos(inv,host)
+	assert(next_hare.generation == cycle_before + 1)
+	assert(next_hare.position == Vector2(300,0))
+	next_hare.pick_up(hand)
+	next_hare.release_to(host,Vector2(440,0),Vector2.RIGHT,false,actor)
+	for i in range(90):
+		await physics_frame
+		if not next_hare.rescue_pending:
+			break
+	assert(inv.chaos == -3 and inv.chaos_road_cycle == cycle_before + 2)
+	assert(not next_hare.is_in_group("interactable"))
+	var blocked_hare := HARE.instantiate()
+	blocked_hare.animal_id = "westwood_trapped_hare_01"
+	blocked_hare.recurring_rescue = true
+	host.add_child(blocked_hare)
+	blocked_hare.bind_chaos(inv,host)
+	assert(blocked_hare.dead and not blocked_hare.is_in_group("carryable"))
 	host.free()
 	indicator.free()
 	inv.free()

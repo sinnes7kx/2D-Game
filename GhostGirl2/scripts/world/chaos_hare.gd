@@ -3,6 +3,10 @@ extends "res://scripts/carryable.gd"
 ## Existing carry controls and collision arc remain the authority.
 @export var animal_id: String = ""
 @export var initially_trapped: bool = false
+@export var recurring_rescue: bool = false
+@export var rescue_sites: PackedVector2Array = PackedVector2Array()
+var generation: int = -1
+var chaos_bound: bool = false
 const HARD_WALL_SPEED: float = 310.0
 const HARD_GROUND_SPEED: float = 430.0
 const SAFE_RELEASE_DISTANCE: float = 105.0
@@ -33,8 +37,22 @@ func _rescue_key() -> String:
 	return "chaos:animal_rescue:" + animal_id
 
 func bind_chaos(inventory: Node, game: Node) -> void:
+	if chaos_bound:
+		return
+	chaos_bound = true
 	inv = inventory
 	world = game
+	if recurring_rescue:
+		if animal_id.is_empty() or not inv.road_hare_ready():
+			_disappear()
+			return
+		generation = inv.chaos_road_cycle
+		if not rescue_sites.is_empty():
+			position = rescue_sites[posmod(generation, rescue_sites.size())]
+			trap_origin = global_position
+		rescue_pending = true
+		queue_redraw()
+		return
 	if animal_id.is_empty() or inv.has_collected(_death_key()):
 		_disappear()
 		return
@@ -89,12 +107,15 @@ func _physics_process(delta: float) -> void:
 func _complete_rescue() -> bool:
 	if not rescue_pending or dead or not is_instance_valid(inv) or animal_id.is_empty():
 		return false
-	if not bool(inv.call("commit_chaos_act", _rescue_key(), -1)):
+	var committed: bool = bool(inv.call("commit_road_hare_event", generation, -1)) if recurring_rescue else bool(inv.call("commit_chaos_act", _rescue_key(), -1))
+	if not committed:
 		return false
 	rescue_pending = false
 	failure_notified = false
 	_notice("HARE FREED")
 	queue_redraw()
+	if recurring_rescue:
+		_retire_rescued()
 	return true
 
 func _on_body_impact(other: Node) -> void:
@@ -113,17 +134,34 @@ func _hard_impact() -> void:
 		return
 	var witnessed: bool = false
 	if is_instance_valid(world):
+		var active_room: Node = world.get_node_or_null("Room")
 		for resident: Node in get_tree().get_nodes_in_group("town_resident_v317"):
+			if is_instance_valid(active_room) and not active_room.is_ancestor_of(resident):
+				continue
 			if resident.has_method("witnesses_chaos") and bool(resident.call("witnesses_chaos", global_position, throw_actor)):
 				witnessed = true
 				break
-	if not bool(inv.call("commit_chaos_act", _death_key(), 1 if witnessed else 0)):
+	var step: int = 1 if witnessed else 0
+	var committed: bool = bool(inv.call("commit_road_hare_event", generation, step)) if recurring_rescue else bool(inv.call("commit_chaos_act", _death_key(), step))
+	if not committed:
 		if not failure_notified:
 			failure_notified = true
 			_notice("THE EVENT COULD NOT BE SAVED")
 		thrown_timer = 0.0
 		return
 	_disappear()
+
+# A completed recurring encounter retires the released animal, rather than
+# letting a player pick it up again and claim another event on the same actor.
+func _retire_rescued() -> void:
+	dead = true
+	remove_from_group("interactable")
+	remove_from_group("carryable")
+	set_deferred("collision_layer", 0)
+	set_deferred("collision_mask", 0)
+	var fade := create_tween()
+	fade.tween_property(self, "modulate:a", 0.0, 0.9)
+	fade.finished.connect(queue_free)
 
 func _disappear() -> void:
 	dead = true

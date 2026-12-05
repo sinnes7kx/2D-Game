@@ -26,6 +26,7 @@ const COMPACT_NAMES: Array[String] = ["Mirelle", "Edrin", "Yselle", "Vesper"]
 var scheduled_present_v340: bool = true
 var visit_finished: bool = false
 var next_remark: int = 0
+var heroic_remark_next: bool = true
 var home: Vector2
 var route_index: int = 0
 var dwell_left: float = 0.0
@@ -343,10 +344,12 @@ func contextual_remark(range_completed: bool, chaos_value: int = 0) -> String:
 	if resident_name == "Yselle" and range_completed:
 		conversation_left = 4.0
 		return "Yselle · Three perfect arrows. You have earned that bow."
-	if chaos_value <= -10 and next_remark % 2 == 0:
-		conversation_left = 4.0
-		next_remark = (next_remark + 1) % maxi(1, remarks.size())
-		return resident_name + " · The road feels kinder with you upon it."
+	if chaos_value <= -10:
+		var greet: bool = heroic_remark_next
+		heroic_remark_next = not heroic_remark_next
+		if greet:
+			conversation_left = 4.0
+			return resident_name + " · The road feels kinder with you upon it."
 	return interact()
 
 # Witnesses use the very same facing as their visible resident pose. Both
