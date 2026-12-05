@@ -20,6 +20,10 @@
 
 Versioned filenames are historical identifiers, not a reason to duplicate a working module. Keep Godot paths stable during incremental extraction: scenes, preloads, UIDs and saves may depend on them.
 
+## Isolated camera and art studies
+
+- [Quarry Market camera study](QUARRY_CAMERA_STUDY.md) lives under `scenes/experiments/` and `scripts/experiments/`. Launch it as its own scene to review the owner-approved quarry art direction, perspective scale and follow-camera framing. It does not participate in the main game's room or save lifecycle.
+
 ## Shared contracts
 
 - Separate **physical gameplay** from presentation. An attack has one authority for hit timing, damage and poise; extra particles or blade trails must never multiply damage.
