@@ -407,6 +407,7 @@ var last_shrine_point: Vector2 = Vector2.ZERO
 
 const CHAOS_GATE = preload("res://scripts/world/chaos_rules.gd")
 var crossing_room := false
+var chaos_release_notice_at: int = -10000
 var room_fade: ColorRect
 
 func _make_room_fade() -> void:
@@ -427,6 +428,12 @@ func follow_town_road(portal: Node2D) -> void:
 
 func _cross_room(destination: String, from_opening: bool = false, doorway: Node2D = null) -> void:
 	if crossing_room or not ROOMS.has(destination):
+		return
+	if is_instance_valid(player.carrying) and player.carrying.is_in_group("chaos_animal"):
+		var now: int = Time.get_ticks_msec()
+		if now - chaos_release_notice_at >= 1800:
+			chaos_release_notice_at = now
+			ui.show_pickup("RELEASE THE HARE BEFORE LEAVING")
 		return
 	var reputation_entry: int = _chaos_town_entry(destination)
 	if reputation_entry == CHAOS_GATE.TownEntry.REFUSE:
@@ -937,6 +944,10 @@ func _process(_delta: float) -> void:
 	_tick_village_schedule_v340(_delta)
 	_tick_room_warm(_delta)
 	current_target = _choose_target()
+	if is_instance_valid(player.carrying) and player.carrying.is_in_group("chaos_animal"):
+		ui.set_prompt(str(player.carrying.call("carrying_prompt")))
+		ui.set_carrying(true)
+		return
 	if not ui.is_menu_open() and is_instance_valid(player.cleaning_blood_v357):
 		ui.set_prompt("CLEANING BLOOD · %d%%"%roundi(100.0*player.cleaning_fraction_v357()))
 		return
@@ -1082,6 +1093,8 @@ func _choose_target():
 			continue
 		var delta_to: Vector2 = spatial.global_position - player.global_position
 		var distance: float = delta_to.length()
+		if spatial.is_in_group("chaos_animal") and not bool(spatial.call("pickup_reachable", distance)):
+			continue
 		var forward: float = 1.0 if distance < 0.1 else delta_to.normalized().dot(player.facing)
 		if spatial.is_in_group("quiet_world_detail"):
 			if not room_view.is_ancestor_of(spatial) or not preload("res://scripts/world/quiet_world_detail.gd").reachable(distance, forward):
@@ -1326,11 +1339,13 @@ func interact() -> void:
 			ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "NO FITTING BACKPACK SPACE")
 		return
 	if target.is_in_group("carryable"):
-		if player.carrying == null:
-			if target.is_in_group("chaos_animal") and not _interaction_visible_v361(target):
-				return
+		if is_instance_valid(player.carrying):
+			return
+		if target.is_in_group("chaos_animal") and (not bool(target.call("pickup_reachable", player.global_position.distance_to(target.global_position))) or not _interaction_visible_v361(target)):
+			return
+		target.pick_up(player.hand)
+		if bool(target.get("held")):
 			player.carrying = target
-			target.pick_up(player.hand)
 		return
 	if target.is_in_group("room_portal"):
 		var destination: String = str(target.get("destination"))
@@ -1533,9 +1548,20 @@ func drop_held(should_throw: bool, aimed_direction: Vector2 = Vector2.ZERO) -> v
 	if player.carrying == null:
 		return
 	var item = player.carrying
-	player.carrying = null
 	var direction: Vector2 = aimed_direction.normalized() if should_throw and aimed_direction.length_squared() > 0.001 else player.facing
 	var landing_pos: Vector2 = player.global_position + direction * (66.0 if should_throw else 57.0)
+	if item.is_in_group("chaos_animal"):
+		var safe_point: Vector2 = item.call("safe_release_point", player, landing_pos)
+		if not safe_point.is_finite():
+			ui.show_pickup("FIND CLEAR SPACE TO RELEASE THE HARE")
+			return
+		var gameplay: Node2D = room_view.get_node_or_null("Gameplay") as Node2D
+		if gameplay == null:
+			return
+		player.carrying = null
+		item.release_to(gameplay, safe_point, direction, should_throw, player)
+		return
+	player.carrying = null
 	item.release_to(self, landing_pos, direction, should_throw, player)
 	removed_room_items.append(item)
 

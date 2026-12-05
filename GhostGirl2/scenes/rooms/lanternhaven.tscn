@@ -5117,3 +5117,4 @@ flip_h = true
 [node name="TownPhysicalHare" parent="Gameplay" instance=ExtResource("chaos_hare")]
 position = Vector2(3020, 3090)
 animal_id = "lanternhaven_hare_01"
+recurring_town = true

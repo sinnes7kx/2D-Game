@@ -17,6 +17,14 @@ func _initialize() -> void:
 
 func _verify() -> void:
 	assert(RULES.restored(null) == 0)
+	assert(RULES.bounded_int("bad", 200) == 0)
+	assert(RULES.bounded_int(null, 200) == 0)
+	assert(RULES.bounded_int(999.0, 200) == 200)
+	assert(not RULES.rescue_is_clear(104.0,0.0,0.0,0.0))
+	assert(not RULES.rescue_is_clear(120.0,0.0,80.0,0.0))
+	assert(not RULES.rescue_is_clear(120.0,0.0,0.0,6.0))
+	assert(RULES.rescue_is_clear(120.0,0.0,0.0,0.0))
+	assert(RULES.hare_alert_reach(true) < RULES.hare_alert_reach(false))
 	assert(RULES.restored(-80) == -50 and RULES.restored(85.0) == 50)
 	assert(RULES.next_value(50,1) == 50 and RULES.next_value(-50,-1) == -50)
 	assert(RULES.visible_tier(29) == 0 and RULES.visible_tier(30) == 1)
@@ -83,12 +91,28 @@ func _verify() -> void:
 	assert(restored._restore_save_data(saved))
 	assert(restored.chaos == -1 and restored.has_collected("chaos:test:aid"))
 	assert(restored.chaos_road_cycle == cycle_before + 1)
+	assert(restored.chaos_town_cycle == 0)
+	assert(restored.commit_town_hare_event(0,1))
+	assert(restored.chaos == 0 and restored.chaos_town_cycle == 1)
+	assert(not restored.commit_town_hare_event(0,1))
+	assert(not restored.commit_town_hare_event(1,1))
+	restored.chaos_town_next_at = 0
+	restored.allow_commit = false
+	assert(not restored.commit_town_hare_event(1,1))
+	assert(restored.chaos == 0 and restored.chaos_town_cycle == 1 and restored.chaos_town_next_at == 0)
+	restored.allow_commit = true
+	assert(restored.commit_town_hare_event(1,0))
+	assert(restored.chaos == 0 and restored.chaos_town_cycle == 2)
+	var town_saved: Dictionary = restored._build_save_data()
+	assert(restored._restore_save_data(town_saved))
+	assert(restored.chaos_town_cycle == 2 and not restored.town_hare_ready())
 	saved.erase("chaos")
 	assert(restored._restore_save_data(saved) and restored.chaos == 0)
 	restored.free()
 	var town := TOWN.instantiate()
 	var road := ROAD.instantiate()
 	assert(town.has_node("Gameplay/TownPhysicalHare"))
+	assert(town.get_node("Gameplay/TownPhysicalHare").recurring_town)
 	assert(road.get_node("Gameplay/TrappedHare").initially_trapped)
 	assert(road.get_node("Gameplay/TrappedHare").recurring_rescue)
 	assert(road.get_node("Gameplay/TrappedHare").rescue_sites.size() == 3)
@@ -103,16 +127,39 @@ func _verify() -> void:
 	hare.bind_chaos(inv,host)
 	assert(hare.is_in_group("carryable") and hare.rescue_pending)
 	var actor := CharacterBody2D.new()
+	actor.collision_layer = 1
+	actor.collision_mask = 0
 	actor.add_to_group("ghost_girl_player")
 	host.add_child(actor)
 	var hand := Marker2D.new()
 	actor.add_child(hand)
+	assert(hare.pickup_reachable(66.0) and not hare.pickup_reachable(67.0))
 	hare.pick_up(hand)
 	assert(hare.held and hare.get_parent() == hand)
+	assert(not hare.can_pick_up())
+	# A physical shape sweep cannot spawn a carried animal past a wall.
+	var wall := StaticBody2D.new()
+	wall.collision_layer = 2
+	wall.collision_mask = 0
+	var wall_shape := CollisionShape2D.new()
+	var rectangle := RectangleShape2D.new()
+	rectangle.size = Vector2(20,180)
+	wall_shape.shape = rectangle
+	wall.add_child(wall_shape)
+	host.add_child(wall)
+	wall.position = Vector2(45,0)
+	await physics_frame
+	await physics_frame
+	var blocked_point: Vector2 = hare.safe_release_point(actor,Vector2(100,0))
+	assert(not blocked_point.is_finite() or blocked_point.x < 35.0)
+	wall.queue_free()
+	await physics_frame
+	await physics_frame
+	assert(hare.safe_release_point(actor,Vector2(60,0)).is_finite())
 	hare.release_to(host,Vector2(140,0),Vector2.RIGHT,false,actor)
 	assert(not hare.held and hare.gentle_release)
 	# Test actual landing through the existing vertical arc, not direct flag grants.
-	for i in range(90):
+	for i in range(180):
 		await physics_frame
 		if not hare.rescue_pending:
 			break
@@ -140,18 +187,45 @@ func _verify() -> void:
 	assert(next_hare.position == Vector2(300,0))
 	next_hare.pick_up(hand)
 	next_hare.release_to(host,Vector2(440,0),Vector2.RIGHT,false,actor)
-	for i in range(90):
+	for i in range(180):
 		await physics_frame
 		if not next_hare.rescue_pending:
 			break
 	assert(inv.chaos == -3 and inv.chaos_road_cycle == cycle_before + 2)
-	assert(not next_hare.is_in_group("interactable"))
+	assert(not next_hare.is_in_group("interactable") and next_hare.retreat_left > 0.0)
 	var blocked_hare := HARE.instantiate()
 	blocked_hare.animal_id = "westwood_trapped_hare_01"
 	blocked_hare.recurring_rescue = true
 	host.add_child(blocked_hare)
 	blocked_hare.bind_chaos(inv,host)
 	assert(blocked_hare.dead and not blocked_hare.is_in_group("carryable"))
+	# Actual resident script and obstacle bodies exercise directional sight.
+	var town_fixture := TOWN.instantiate()
+	var resident = town_fixture.get_node("Gameplay/ResidentsV317/Mirelle")
+	resident.get_parent().remove_child(resident)
+	town_fixture.free()
+	host.add_child(resident)
+	resident.set_physics_process(false)
+	resident.global_position = Vector2(0,300)
+	resident.facing_key = "right"
+	actor.global_position = Vector2(120,300)
+	await physics_frame
+	await physics_frame
+	assert(resident.witnesses_chaos(Vector2(160,300),actor))
+	assert(not resident.witnesses_chaos(Vector2(-120,300),actor))
+	var obstruction := StaticBody2D.new()
+	obstruction.collision_layer = 2
+	obstruction.collision_mask = 0
+	var obstruction_shape := CollisionShape2D.new()
+	var obstruction_rect := RectangleShape2D.new()
+	obstruction_rect.size = Vector2(22,120)
+	obstruction_shape.shape = obstruction_rect
+	obstruction.add_child(obstruction_shape)
+	host.add_child(obstruction)
+	obstruction.global_position = Vector2(80,290)
+	await physics_frame
+	await physics_frame
+	assert(not resident.witnesses_chaos(Vector2(160,300),actor))
 	host.free()
 	indicator.free()
 	inv.free()

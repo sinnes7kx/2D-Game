@@ -18,6 +18,30 @@ var chaos: int = 0
 const CHAOS_RESCUE_COOLDOWN: int = 60
 var chaos_road_cycle: int = 0
 var chaos_road_next_at: int = 0
+# Separate town wildlife generation: a new animal, never a repeated event.
+const CHAOS_TOWN_COOLDOWN: int = 120
+var chaos_town_cycle: int = 0
+var chaos_town_next_at: int = 0
+
+func town_hare_ready() -> bool:
+	return int(Time.get_unix_time_from_system()) >= chaos_town_next_at
+
+func commit_town_hare_event(generation: int, step: int) -> bool:
+	if generation != chaos_town_cycle or step < 0 or step > 1 or not town_hare_ready() or palette_lab_active or not save_block_reason.is_empty():
+		return false
+	var previous: int = chaos
+	var previous_ready: int = chaos_town_next_at
+	chaos = CHAOS_RULES.next_value(chaos, step)
+	chaos_town_cycle += 1
+	chaos_town_next_at = int(Time.get_unix_time_from_system()) + CHAOS_TOWN_COOLDOWN
+	if not _commit_inventory_edit():
+		chaos = previous
+		chaos_town_cycle = generation
+		chaos_town_next_at = previous_ready
+		return false
+	if chaos != previous:
+		chaos_changed.emit(chaos, chaos - previous)
+	return true
 
 func road_hare_ready() -> bool:
 	return int(Time.get_unix_time_from_system()) >= chaos_road_next_at
@@ -1385,6 +1409,8 @@ func _build_save_data() -> Dictionary:
 	data["chaos"]=chaos
 	data["chaos_road_cycle"]=chaos_road_cycle
 	data["chaos_road_next_at"]=chaos_road_next_at
+	data["chaos_town_cycle"]=chaos_town_cycle
+	data["chaos_town_next_at"]=chaos_town_next_at
 	data["character_xp"]=character_xp
 	data["skill_ranks"]=skill_ranks.duplicate()
 	data["iron_v340"] = iron_v340
@@ -1548,10 +1574,14 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	hook_rank=clampi(int(data.get("bound_hook_rank",0)),0,TOOL_MAX_RANK)
 	archery_best_streak=clampi(int(data.get("archery_best_streak",0)),0,1000000)
 	chaos=CHAOS_RULES.restored(data.get("chaos",0))
-	chaos_road_cycle = clampi(int(data.get("chaos_road_cycle", 0)), 0, 1000000000)
+	chaos_road_cycle = CHAOS_RULES.bounded_int(data.get("chaos_road_cycle", 0), 1000000000)
 	# If system time was reset, never strand a save indefinitely.
 	var now: int = int(Time.get_unix_time_from_system())
-	chaos_road_next_at = clampi(int(data.get("chaos_road_next_at", 0)), 0, now + CHAOS_RESCUE_COOLDOWN)
+	chaos_road_next_at = CHAOS_RULES.bounded_int(data.get("chaos_road_next_at", 0), now + CHAOS_RESCUE_COOLDOWN)
+	chaos_town_cycle = CHAOS_RULES.bounded_int(data.get("chaos_town_cycle", 0), 1000000000)
+	chaos_town_next_at = CHAOS_RULES.bounded_int(data.get("chaos_town_next_at", 0), now + CHAOS_TOWN_COOLDOWN)
+	if not data.has("chaos_town_cycle") and (data.get("collected", {}) as Dictionary).has("chaos:animal_death:lanternhaven_hare_01"):
+		chaos_town_cycle = 1
 	if not data.has("chaos_road_cycle"):
 		var old_events: Dictionary = data.get("collected", {})
 		if old_events.has("chaos:animal_rescue:westwood_trapped_hare_01") or old_events.has("chaos:animal_death:westwood_trapped_hare_01"):

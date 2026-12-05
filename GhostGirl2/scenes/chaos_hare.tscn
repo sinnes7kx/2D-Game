@@ -30,4 +30,4 @@ region_enabled = true
 region_rect = Rect2(0, 48, 48, 48)
 region_filter_clip_enabled = true
 scale = Vector2(0.79, 0.79)
-position = Vector2(0, -28)
+position = Vector2(0, -19)

@@ -37,3 +37,16 @@ static func town_entry(source: String, destination: String, value: int) -> int:
 	if value >= 10:
 		return TownEntry.WARN
 	return TownEntry.ALLOW
+
+
+# Defensive restore of numeric fields without invalid Variant conversions.
+static func bounded_int(raw: Variant, ceiling: int) -> int:
+	if raw is int or (raw is float and is_finite(raw)):
+		return int(clampf(float(raw), 0.0, float(ceiling)))
+	return 0
+
+static func rescue_is_clear(distance: float, height: float, vertical_speed: float, planar_speed: float) -> bool:
+	return distance >= 105.0 and height <= 0.01 and absf(vertical_speed) <= 0.01 and planar_speed <= 5.0
+
+static func hare_alert_reach(sneaking: bool) -> float:
+	return 45.0 if sneaking else 125.0

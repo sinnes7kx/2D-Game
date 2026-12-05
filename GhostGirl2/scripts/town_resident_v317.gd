@@ -373,7 +373,10 @@ func witnesses_chaos(point: Vector2, actor: Node2D) -> bool:
 		var end: Vector2 = target + Vector2(0, -10)
 		if eye.distance_squared_to(end) <= 1.0:
 			continue
-		var query := PhysicsRayQueryParameters2D.create(eye, end, 2, [get_rid()])
+		var excluded: Array[RID] = [get_rid()]
+		if actor is PhysicsBody2D:
+			excluded.append((actor as PhysicsBody2D).get_rid())
+		var query := PhysicsRayQueryParameters2D.create(eye, end, 2, excluded)
 		if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			return false
 	return true
