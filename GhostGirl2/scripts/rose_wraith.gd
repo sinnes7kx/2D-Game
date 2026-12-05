@@ -86,6 +86,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	if LIGHT_BLIND.active(light_blind_clock):
+		search_left_v351 = PRESSURE.memory_left(search_left_v351, false, delta)
+		if search_left_v351 <= 0.0:
+			awareness_v351 = minf(awareness_v351, 0.55)
 		velocity=LIGHT_BLIND.wander(attack_heading,light_blind_clock)*(move_speed * frost_speed_factor)*0.22
 		move_and_slide()
 		return
@@ -119,11 +122,11 @@ func _physics_process(delta: float) -> void:
 		windup_left = ATTACK_TELL
 		velocity = Vector2.ZERO
 	elif sees_alerted_player:
-		velocity = towards.normalized() * PRESSURE.pursuit(move_speed, "rose_wraith") * frost_speed_factor if distance > 1.0 else Vector2.ZERO
+		velocity = towards.normalized() * PRESSURE.pursuit(move_speed, "rose_wraith", PRESSURE.player_sprint(girl)) * frost_speed_factor if distance > 1.0 else Vector2.ZERO
 	elif search_left_v351 > 0.0 and awareness_v351 > 0.08:
 		var step: Vector2 = last_seen_v351 - global_position
 		if step.length() > 25.0 and _clear_sight(last_seen_v351):
-			velocity = step.normalized() * (PRESSURE.pursuit(move_speed, "rose_wraith") * 0.82 if awareness_v351 >= 1.0 else move_speed * 0.48) * frost_speed_factor
+			velocity = step.normalized() * (PRESSURE.pursuit(move_speed, "rose_wraith", PRESSURE.player_sprint(girl)) if awareness_v351 >= 1.0 else move_speed * 0.48) * frost_speed_factor
 		else:
 			velocity = Vector2.ZERO
 			sight_heading = sight_heading.rotated(delta * 1.35)
@@ -151,14 +154,14 @@ func _advance_sight(girl: CharacterBody2D, delta: float) -> bool:
 	var dot: float = axis.dot(offset.normalized()) if distance > 0.1 else 1.0
 	var visible_player: bool = AWARENESS.sight_sector(distance, reach, dot) > 0 and _clear_sight(girl.global_position)
 	var gain: float = AWARENESS.sight_gain(distance, reach, dot, bool(girl.get("sneaking_v351"))) * DARKNESS.sight_strength(exposure, distance) if visible_player else 0.0
-	if gain > 0.0:
+	if visible_player:
 		awareness_v351 = minf(AWARENESS.THRESHOLD, awareness_v351 + gain * delta)
 		last_seen_v351 = girl.global_position
-		search_left_v351 = 6.0
+		search_left_v351 = PRESSURE.PURSUIT_MEMORY if awareness_v351 >= AWARENESS.THRESHOLD else 5.0
 	else:
-		search_left_v351 = maxf(0.0, search_left_v351 - delta)
+		search_left_v351 = PRESSURE.memory_left(search_left_v351, false, delta)
 		if search_left_v351 <= 0.0:
-			awareness_v351 = maxf(0.0, awareness_v351 - delta * 0.22)
+			awareness_v351 = minf(0.55, maxf(0.0, awareness_v351 - delta * 0.22))
 	return visible_player and awareness_v351 >= AWARENESS.THRESHOLD
 
 func hear_noise_v354(point: Vector2, _strength: float) -> void:
@@ -279,16 +282,13 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 	if awareness_v351 < AWARENESS.THRESHOLD:
 		last_seen_v351 = global_position
 	awareness_v351 = AWARENESS.THRESHOLD
-	search_left_v351 = 6.0
+	search_left_v351 = PRESSURE.PURSUIT_MEMORY
 	health -= applied_damage
 	contact_cooldown = maxf(contact_cooldown, 0.34)
 	windup_left = 0.0
 	stagger_left = 0.22 if _poise_multiplier < 1.25 else 0.36
 	impact_flash = 0.24
-	var impact: Node2D = Node2D.new()
-	impact.set_script(HIT_EFFECT_SCRIPT)
-	get_tree().current_scene.add_child(impact)
-	impact.global_position = global_position + Vector2(0, -30)
+	HIT_EFFECT_SCRIPT.spawn(self, Vector2(0, -30), Vector2.ZERO, 0.75 + applied_damage / 70.0, Color("dac5ff"))
 	if health <= 0.0:
 		var game: Node = get_tree().current_scene
 		if game!=null and game.has_method("record_character_defeat"):

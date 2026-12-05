@@ -125,5 +125,5 @@ static func reset() -> bool:
 static func label(action: String) -> String:
 	var parts: PackedStringArray = []
 	for event in keyboard_events(action):
-		parts.append(event.as_text().replace(" (Physical)", ""))
+		parts.append(event.as_text().trim_suffix(" (Physical)").trim_suffix(" - Physical"))
 	return " / ".join(parts)

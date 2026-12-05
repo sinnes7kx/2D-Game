@@ -22,6 +22,34 @@ func _verify() -> void:
 	assert(not player.waking_in_coffin and player.visible and game.inventory.has_collected("opening_crypt_awakened"))
 	assert(player.global_position.is_equal_approx(game.room_view.get_node("SpawnPoints/Default").global_position))
 	player.set_physics_process(false)
+	var lessons: CanvasLayer = game.room_view.get_node("BellCryptLessons")
+	var keeper: CharacterBody2D = game.room_view.get_node("Gameplay/Enemies/TheBellKeeper")
+	keeper.set_physics_process(false)
+	var sneak_key := InputEventKey.new()
+	sneak_key.physical_keycode = KEY_Y
+	var bindings := preload("res://scripts/input/keybindings_v351.gd")
+	var previous_keys := bindings.keyboard_events("sneak")
+	bindings.replace_events("sneak", [sneak_key])
+	lessons.set("active", false)
+	player.global_position = Vector2(1150, 665)
+	await create_timer(0.35).timeout
+	assert(lessons.caption.text == "Hold Y to sneak" and lessons.card.visible, "%s / %s / %.3f" % [lessons.caption.text, lessons.card.visible, lessons.age])
+	lessons.set("age", 3.19)
+	await create_timer(0.07).timeout
+	assert(not lessons.card.visible)
+	bindings.replace_events("sneak", previous_keys)
+	keeper.hit(5.0)
+	var contact: Array[Node] = get_nodes_in_group("enemy_contact_fx")
+	assert(contact.size() == 1 and contact[0].get_child_count() == 2)
+	keeper.awareness_v351 = 1.0
+	keeper.search_left_v351 = 10.0
+	player.global_position = Vector2(304, 332)
+	await physics_frame
+	keeper.call("_advance_awareness_v351", player, 9.9)
+	assert(keeper.awareness_v351 == 1.0 and is_equal_approx(keeper.search_left_v351, 0.1))
+	keeper.call("_advance_awareness_v351", player, 0.11)
+	assert(keeper.awareness_v351 < 1.0 and is_zero_approx(keeper.search_left_v351))
+	assert(keeper.alerted_speed() > player.pursuit_sprint_speed())
 	var fixtures: Node = game.room_view.get_node("Gameplay/TreasureChests")
 	assert(fixtures.get_node("BurialArms").loot_data.item_id == "dusk_needle")
 	var linen: GhostItemInstance = game.inventory.add_loot(fixtures.get_node("BellKeepersCoffer").loot_data, 66142, "normal")
@@ -100,7 +128,7 @@ func _verify() -> void:
 	assert(DROP.weapon_silhouette(card))
 	game.queue_free()
 	await process_frame
-	print("PASS: new crypt, gated hook, reload, geometry, town arrival, forest trunks and transparent weapon check")
+	print("PASS: new crypt, rebound tutorial, hit feedback, ten-second pursuit, gated hook, reload, town arrival and forest trunks")
 	quit()
 
 func _launch() -> Node2D:

@@ -1,9 +1,10 @@
 extends RefCounted
 ## Only alerted movement uses this profile. Authored speed remains the
 ## patrol/search baseline; all motion still passes the existing collisions.
+const PURSUIT_MEMORY := 10.0
 const MAX_PURSUIT: float = 390.0
 
-static func pursuit(base: float, role: String = "") -> float:
+static func pursuit(base: float, role: String = "", player_sprint: float = 0.0) -> float:
 	var floor_speed: float = 285.0
 	var factor: float = 3.0
 	match role:
@@ -16,7 +17,13 @@ static func pursuit(base: float, role: String = "") -> float:
 		"occultist", "gloom_lantern":
 			floor_speed = 280.0
 			factor = 2.8
-	return clampf(maxf(base * factor, floor_speed), floor_speed, MAX_PURSUIT)
+	return maxf(clampf(base * factor, floor_speed, MAX_PURSUIT), player_sprint * 1.12)
+
+static func player_sprint(player: Node) -> float:
+	return float(player.call("pursuit_sprint_speed")) if is_instance_valid(player) and player.has_method("pursuit_sprint_speed") else 0.0
+
+static func memory_left(previous: float, visible: bool, delta: float) -> float:
+	return PURSUIT_MEMORY if visible else maxf(0.0, previous - delta)
 
 static func windup(authored: float, heavy: bool = false) -> float:
 	return maxf(0.52 if heavy else 0.34, authored * 0.72)

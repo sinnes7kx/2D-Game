@@ -1,5 +1,6 @@
 @tool
 extends CharacterBody2D
+const CONTACT := preload("res://scripts/combat_impact.gd")
 const PRESSURE = preload("res://scripts/combat/enemy_pressure.gd")
 const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 ## Original optional wilderness boss. Persistent defeat, nonpersistent encounter.
@@ -37,6 +38,8 @@ var attack_index: int = 0
 var summoned: bool = false
 var poise: float = 0.0
 var aggro_player: CharacterBody2D = null
+var last_seen := Vector2.ZERO
+var pursuit_left := 0.0
 
 func _ready() -> void:
 	health = maximum_health
@@ -119,12 +122,17 @@ func _physics_process(delta: float) -> void:
 		return
 	light_blind_clock=LIGHT_BLIND.advance(light_blind_clock,delta)
 	if LIGHT_BLIND.active(light_blind_clock):
+		pursuit_left = PRESSURE.memory_left(pursuit_left, false, delta)
 		velocity=LIGHT_BLIND.wander(chosen_direction,light_blind_clock)*(move_speed * slow_factor)*0.22
 		move_and_slide()
 		return
 	aggro_player = girl
 	var towards: Vector2 = girl.global_position - global_position
 	var distance: float = towards.length()
+	var visible_player: bool = (pursuit_left > 0.0 or girl.global_position.distance_to(arena_origin) < arena_radius) and _can_see(girl)
+	pursuit_left = PRESSURE.memory_left(pursuit_left, visible_player, delta)
+	if visible_player:
+		last_seen = girl.global_position
 	if not summoned and health <= maximum_health * 0.53:
 		_summon_hush_moths()
 		summoned = true
@@ -151,16 +159,20 @@ func _physics_process(delta: float) -> void:
 		if cooldown <= 0.0:
 			mode = 0
 		return
-	if distance > arena_radius:
-		# Returning to the altar keeps the fight local and the main moor safe.
+	if pursuit_left <= 0.0:
+		# Return once the last known position is stale.
 		var home: Vector2 = arena_origin - global_position
 		velocity = home.normalized() * move_speed * 0.65 if home.length() > 55.0 else Vector2.ZERO
 		move_and_slide()
 		return
-	if distance < (145.0 if health > maximum_health * 0.5 else 175.0):
+	if not visible_player:
+		var search_direction := last_seen - global_position
+		velocity = search_direction.normalized() * PRESSURE.pursuit(move_speed, "boss", PRESSURE.player_sprint(girl)) * slow_factor if search_direction.length() > 25.0 else Vector2.ZERO
+		move_and_slide()
+	elif distance < (145.0 if health > maximum_health * 0.5 else 175.0):
 		_start_attack(towards)
 	else:
-		velocity = towards.normalized() * PRESSURE.pursuit(move_speed, "boss") * slow_factor if distance > 2.0 else Vector2.ZERO
+		velocity = towards.normalized() * PRESSURE.pursuit(move_speed, "boss", PRESSURE.player_sprint(girl)) * slow_factor if distance > 2.0 else Vector2.ZERO
 		move_and_slide()
 
 func _start_attack(towards: Vector2) -> void:
@@ -276,6 +288,7 @@ func hit(amount: float, poise_multiplier: float = 1.0) -> void:
 	if not awakened or defeated or Engine.is_editor_hint():
 		return
 	health -= amount
+	CONTACT.spawn(self, Vector2(0, -58), Vector2.ZERO, 0.85 + amount / 75.0, Color("f6ce9c"))
 	poise += amount * maxf(0.5, poise_multiplier) * 0.25
 	flash_left = 0.25
 	if health <= 0.0:

@@ -270,6 +270,9 @@ func _advance_hunter(delta: float) -> void:
 		move_and_slide()
 		return
 	if LIGHT_BLIND.active(light_blind_clock):
+		search_left_v351 = PRESSURE.memory_left(search_left_v351, false, delta)
+		if search_left_v351 <= 0.0:
+			awareness_v351 = minf(awareness_v351, 0.55)
 		_reset_footwork()
 		velocity=LIGHT_BLIND.wander(last_target,light_blind_clock)*(move_speed * frost_speed_factor)*0.22
 		move_and_slide()
@@ -297,7 +300,7 @@ func _advance_hunter(delta: float) -> void:
 			else:
 				velocity = Vector2.ZERO
 		PURSUE:
-			if distance > notice_range * 1.55 or global_position.distance_to(home_position) > notice_range * 1.9:
+			if awareness_v351 < AWARENESS_V351.THRESHOLD:
 				state = REST
 				_reset_footwork()
 				velocity = Vector2.ZERO
@@ -323,7 +326,7 @@ func _advance_hunter(delta: float) -> void:
 				elif distance < 175.0:
 					velocity = _pursuit_heading(-offset.normalized()) * alerted_speed() * 0.80
 				else:
-					velocity = _pursuit_heading(offset.normalized()) * alerted_speed() * 0.84
+					velocity = _pursuit_heading(offset.normalized()) * alerted_speed()
 			elif warden_role_v352>0 and distance<warning_reach()+38.0 and not _warden_attack_lane_v357(girl):
 				# Give a committed ally room rather than freezing in its attack lane.
 				var p: Dictionary=FOOTWORK.profile(FOOTWORK.role_for(warden_role_v352,archetype,is_elite),warning_reach())
@@ -528,7 +531,9 @@ static func thorn_line_contact(offset: Vector2,axis: Vector2,airborne: bool) -> 
 	return along>=0.0 and along<=THORN_LINE_REACH and absf(offset.cross(unit))<=THORN_LINE_HALF
 
 func alerted_speed() -> float:
-	return PRESSURE.pursuit(move_speed, "graveguard" if warden_role_v352 == 3 else archetype)
+	var player: Node = get_tree().get_first_node_in_group("ghost_girl_player") if is_inside_tree() else null
+	var sprint: float = PRESSURE.player_sprint(player)
+	return PRESSURE.pursuit(move_speed, "graveguard" if warden_role_v352 == 3 else archetype, sprint)
 
 func _attack_damage() -> float:
 	return PRESSURE.damage(strike_damage)
@@ -819,7 +824,7 @@ func hit(amount: float, poise_multiplier: float = 1.0, environmental_v354: bool 
 		return
 	if _human_awareness_enabled_v351() and not environmental_v354:
 		awareness_v351 = 1.0
-		search_left_v351 = 6.0
+		search_left_v351 = PRESSURE.PURSUIT_MEMORY
 		var attacker_v351: Node2D = get_tree().get_first_node_in_group("ghost_girl_player") as Node2D
 		last_seen_v351 = attacker_v351.global_position if attacker_v351 != null and _visible_point_v351(attacker_v351.global_position) else global_position
 	# A whiffed enemy attack creates a real punish window: not just UI decoration.
@@ -838,10 +843,7 @@ func hit(amount: float, poise_multiplier: float = 1.0, environmental_v354: bool 
 	var away: Vector2 = global_position - source.global_position if source != null else -last_target
 	contact_push_velocity = away.normalized() * clampf(applied_damage * 2.4, 26.0, 90.0) * (0.40 if is_elite else 1.0)
 	contact_push_left = 0.12
-	var impact: Node2D = Node2D.new()
-	impact.set_script(HIT_EFFECT_SCRIPT)
-	get_tree().current_scene.add_child(impact)
-	impact.global_position = global_position + Vector2(0, -36)
+	HIT_EFFECT_SCRIPT.spawn(self, Vector2(0, -36), away, 0.75 + applied_damage / 70.0, Color("f6b6a2"))
 	PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -30), "flesh", 0.70 if is_elite else 0.54, -last_target, loot_seed + recent_hit)
 	poise_damage += applied_damage * poise_multiplier
 	if hp <= 0.0:
@@ -1377,15 +1379,17 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 	var gain: float = AWARENESS_V351.sight_gain(distance, sight_reach, dot, bool(girl.get("sneaking_v351"))) * DARKNESS_V366.sight_strength(exposure, distance) if visible_player else 0.0
 	if awareness_v351 >= 1.0 and visible_player:
 		last_seen_v351 = girl.global_position
-		search_left_v351 = 6.0
+		search_left_v351 = PRESSURE.PURSUIT_MEMORY
 		awareness_facing_v351 = offset.normalized()
 	elif gain > 0.0:
 		awareness_v351 = minf(1.0, awareness_v351 + gain * delta)
 		last_seen_v351 = girl.global_position
-		search_left_v351 = 5.0
-	elif search_left_v351 <= 0.0:
-		awareness_v351 = maxf(0.0, awareness_v351 - delta * 0.22)
-	search_left_v351 = maxf(0.0, search_left_v351 - delta)
+		search_left_v351 = PRESSURE.PURSUIT_MEMORY if awareness_v351 >= 1.0 else 5.0
+	else:
+		search_left_v351 = PRESSURE.memory_left(search_left_v351, false, delta)
+		if search_left_v351 <= 0.0:
+			awareness_v351 = minf(0.55, maxf(0.0, awareness_v351 - delta * 0.22))
+			warden_alert_sent_v360 = false
 	scan_left_v351 -= delta
 	if scan_left_v351 <= 0.0:
 		scan_left_v351 = 0.28
@@ -1427,7 +1431,7 @@ func _advance_awareness_v351(girl: CharacterBody2D, delta: float) -> bool:
 		if toward.length() > 32.0:
 			awareness_facing_v351 = toward.normalized()
 			last_target = awareness_facing_v351
-			velocity = _route_heading_v354(last_seen_v351) * (alerted_speed() * 0.82 if awareness_v351 >= 1.0 else move_speed * 0.65) * frost_speed_factor
+			velocity = _route_heading_v354(last_seen_v351) * (alerted_speed() if awareness_v351 >= 1.0 else move_speed * 0.65) * frost_speed_factor
 			if velocity.length_squared() > 0.01:
 				awareness_facing_v351 = velocity.normalized()
 				last_target = awareness_facing_v351
@@ -1547,7 +1551,7 @@ func _advance_ceiling_ambush_v353(girl: CharacterBody2D, delta: float) -> void:
 	add_to_group("enemies")
 	awareness_v351 = 1.0
 	last_seen_v351 = girl.global_position
-	search_left_v351 = 6.0
+	search_left_v351 = PRESSURE.PURSUIT_MEMORY
 	last_target = (girl.global_position - global_position).normalized()
 	awareness_facing_v351 = last_target
 	state = RECOVER

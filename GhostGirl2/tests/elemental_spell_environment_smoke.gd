@@ -24,7 +24,34 @@ func _wall(parent: Node2D,at: Vector2,extent: Vector2) -> StaticBody2D:
 	parent.add_child(blocker)
 	return blocker
 
+func _bow_profiles_match_tooltips() -> bool:
+	var elements := preload("res://scripts/combat/unique_elements.gd")
+	var markup := preload("res://scripts/item_rich_text.gd")
+	var bases: Array[GhostItemData] = [
+		preload("res://items/cinder_yew_bow.tres"),
+		preload("res://items/winterthorn_bow.tres"),
+		preload("res://items/dawnlace_bow.tres"),
+	]
+	for index: int in range(bases.size()):
+		var element: int = index + 1
+		for quality: String in ["normal", "magic", "rare", "unique"]:
+			var bow: GhostItemInstance = GhostItemGenerator.create(bases[index],55,quality)
+			bow.apply_cosmetic_seed(444)
+			var bonus: int = 20 if quality == "unique" else 10
+			if bow.fixed_bow_element() != element or int(bow.bow_rolls()["element"]) != element:
+				return false
+			if not is_equal_approx(elements.bow_power(100.0,bow),100.0+bonus):
+				return false
+			if not markup.item_info(bow,false).contains("+%d%%" % bonus):
+				return false
+	var physical: GhostItemInstance = GhostItemGenerator.create(preload("res://items/thornrose_bow.tres"),55,"rare")
+	return physical.fixed_bow_element() == -1 and elements.bow_power(100.0,physical) == 100.0
+
 func _verify() -> void:
+	if not _bow_profiles_match_tooltips():
+		push_error("Elemental bow damage, trail or tooltip does not match the bow base")
+		quit(1)
+		return
 	var probe: Node2D=Node2D.new()
 	root.add_child(probe)
 	var space: PhysicsDirectSpaceState2D=probe.get_world_2d().direct_space_state
@@ -113,5 +140,5 @@ func _verify() -> void:
 	assert(textures.size() == 4 and get_nodes_in_group("elemental_impact").size() == 4)
 	current_scene = null
 	probe.free()
-	print("PASS: ordered elemental wand contacts, Light wall occlusion, direct ice bridge and first water bank")
+	print("PASS: elemental bow qualities and tooltips, ordered elemental wand contacts, Light wall occlusion, direct ice bridge and first water bank")
 	quit(0)

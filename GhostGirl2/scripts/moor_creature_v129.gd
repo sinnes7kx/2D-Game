@@ -77,6 +77,9 @@ func _physics_process(delta: float) -> void:
 	hit_flash = maxf(0.0, hit_flash - delta)
 	light_blind_clock=LIGHT_BLIND.advance(light_blind_clock,delta)
 	if LIGHT_BLIND.active(light_blind_clock):
+		search_left_v351 = PRESSURE.memory_left(search_left_v351, false, delta)
+		if search_left_v351 <= 0.0:
+			awareness_v351 = minf(awareness_v351, 0.55)
 		velocity=LIGHT_BLIND.wander(heading,light_blind_clock)*(chase_speed * slow_factor)*0.22
 		move_and_slide()
 		return
@@ -111,14 +114,14 @@ func _physics_process(delta: float) -> void:
 		heading = to_girl.normalized() if distance > 0.01 else Vector2.DOWN
 		hurt_once = false
 		velocity = Vector2.ZERO
-	elif visible_alert and global_position.distance_to(roost) < alert_distance * 1.75 and distance > 0.01:
+	elif visible_alert and distance > 0.01:
 		var direction: Vector2 = to_girl.normalized()
 		if creature_kind == "hush_moth" and distance < 115.0:
 			direction = direction.rotated(0.44 * sin(clock * 1.3 + float(posmod(loot_seed, 7))))
-		velocity = direction * PRESSURE.pursuit(chase_speed, creature_kind) * slow_factor
-	elif search_left_v351 > 0.0 and awareness_v351 > 0.08 and global_position.distance_to(roost) < alert_distance * 1.75:
+		velocity = direction * PRESSURE.pursuit(chase_speed, creature_kind, PRESSURE.player_sprint(girl)) * slow_factor
+	elif search_left_v351 > 0.0 and awareness_v351 > 0.08:
 		var step: Vector2 = last_seen_v351 - global_position
-		velocity = step.normalized() * (PRESSURE.pursuit(chase_speed, creature_kind) * 0.82 if awareness_v351 >= 1.0 else chase_speed * 0.48) * slow_factor if step.length() > 25.0 else Vector2.ZERO
+		velocity = step.normalized() * (PRESSURE.pursuit(chase_speed, creature_kind, PRESSURE.player_sprint(girl)) if awareness_v351 >= 1.0 else chase_speed * 0.48) * slow_factor if step.length() > 25.0 else Vector2.ZERO
 		if velocity.is_zero_approx():
 			heading = heading.rotated(delta * 1.2)
 	elif fire_alert_left > 0.0 and distance > alert_distance and global_position.distance_to(fire_alert_point) < 210.0:
@@ -149,14 +152,14 @@ func _advance_sight(girl: CharacterBody2D, delta: float) -> bool:
 	var dot: float = heading.dot(offset.normalized()) if distance > 0.1 else 1.0
 	var visible_player: bool = AWARENESS.sight_sector(distance, reach, dot) > 0 and _can_see(girl)
 	var gain: float = AWARENESS.sight_gain(distance, reach, dot, bool(girl.get("sneaking_v351"))) * DARKNESS.sight_strength(exposure, distance) if visible_player else 0.0
-	if gain > 0.0:
+	if visible_player:
 		awareness_v351 = minf(1.0, awareness_v351 + gain * delta)
 		last_seen_v351 = girl.global_position
-		search_left_v351 = 6.0
+		search_left_v351 = PRESSURE.PURSUIT_MEMORY if awareness_v351 >= 1.0 else 5.0
 	else:
-		search_left_v351 = maxf(0.0, search_left_v351 - delta)
+		search_left_v351 = PRESSURE.memory_left(search_left_v351, false, delta)
 		if search_left_v351 <= 0.0:
-			awareness_v351 = maxf(0.0, awareness_v351 - delta * 0.22)
+			awareness_v351 = minf(0.55, maxf(0.0, awareness_v351 - delta * 0.22))
 	return visible_player and awareness_v351 >= 1.0
 
 func hear_noise_v354(point: Vector2, _strength: float) -> void:
@@ -268,7 +271,8 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 	if awareness_v351 < 1.0:
 		last_seen_v351 = global_position
 	awareness_v351 = 1.0
-	search_left_v351 = 6.0
+	search_left_v351 = PRESSURE.PURSUIT_MEMORY
+	IMPACT.spawn(self, Vector2(0, -25), Vector2.ZERO, 0.75 + damage / 70.0, Color("efe0b3"))
 	health -= damage
 	hit_flash = 0.20
 	if health <= 0.0:
@@ -281,12 +285,6 @@ func hit(damage: float, _poise_multiplier: float = 1.0) -> void:
 		return
 	windup = 0.0
 	stagger = 0.18
-	var root: Node = get_tree().current_scene
-	if root != null:
-		var burst: Node2D = Node2D.new()
-		burst.set_script(IMPACT)
-		root.add_child(burst)
-		burst.global_position = global_position + Vector2(0, -25)
 
 func _draw() -> void:
 	LIGHT_BLIND.draw_marker(self,Vector2(0,-66),light_blind_clock)
