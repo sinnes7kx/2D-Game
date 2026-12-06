@@ -213,6 +213,14 @@ static func heavy_two_hand_span(body: AnimatedSprite2D,clip: String,frame: int,s
 			var face: String=melee.face_for(clip)
 			first=melee.sample_wrist(face,sample,0)
 			second=melee.sample_wrist(face,sample,1)
+	# Reused body poses cannot constrain a fast continuous strike to a
+	# static secondary wrist. During these specific active swings retain
+	# the actual primary grip and shared shaft/glow path.
+	var curves = preload("res://scripts/animation/heavy_attack_curves.gd")
+	if curves.southern_heavy(clip) and span.size()==2:
+		var phase: float = preload("res://scripts/gentle_weapon_motion_v191.gd").phase_of(body)
+		if phase>=0.09 and phase<=0.78:
+			return span
 	return fit_two_wrist_shaft(span,first,second)
 
 static func preview_span(style: String,hand: int=0) -> PackedVector2Array:

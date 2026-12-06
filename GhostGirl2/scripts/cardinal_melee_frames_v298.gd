@@ -220,9 +220,24 @@ static func install_recovered_heavy(frames: SpriteFrames) -> int:
 			if texture_sample(candidate,face)==RECOVERY_IDLE:
 				recovery=candidate
 				desired[7]=RECOVERY_IDLE
+		# Older neutral endpoints switch character proportions. Keep the
+		# restored south-heavy body throughout, with matching measured guides.
+		# Frames 4 and 5 of that row have identical Git blobs; use the existing
+		# restored light impact as a temporary distinct follow-through.
+		# This is existing artwork, not newly painted poses.
+		var south: bool = face=="front"
+		if south:
+			desired[0]=8
+			desired[7]=15
+			var bridge_path: String = source_path(face,CLEAN_IMPACT)
+			var bridge: Texture2D = load(bridge_path) as Texture2D if ResourceLoader.exists(bridge_path,"Texture2D") else null
+			if texture_sample(bridge,face)==CLEAN_IMPACT:
+				desired[5]=CLEAN_IMPACT
 		var modified: bool = false
 		for i in range(8):
 			var tile: Texture2D = idle if i==0 else (recovery if i==7 else tiles[i] as Texture2D)
+			if south:
+				tile=load(source_path(face,desired[i])) as Texture2D
 			if frames.get_frame_texture(clip,i)!=tile:
 				frames.set_frame(clip,i,tile,frames.get_frame_duration(clip,i))
 				modified=true

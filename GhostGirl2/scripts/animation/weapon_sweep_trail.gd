@@ -5,10 +5,13 @@ const RENDER = preload("res://scripts/animation/weapon_render_contract.gd")
 const FX = preload("res://scripts/fx_intensity_v1924.gd")
 const SCYTHE = preload("res://scripts/scythe_art_v190.gd")
 const LIFE: float = 0.17
+const MOTION = preload("res://scripts/gentle_weapon_motion_v191.gd")
+const CURVES = preload("res://scripts/animation/heavy_attack_curves.gd")
 const MAX_SAMPLES: int = 12
 const CUT_STYLES: Array[String] = ["blade", "dual_sword", "halberd", "scythe", "twinblade", "axe"]
 var ribbon_width: float = 0.45
 var heavy_sweep: bool = false
+var forward_sweep: bool = false
 var body: AnimatedSprite2D
 var actor: Node
 var clip_key: String = ""
@@ -69,15 +72,15 @@ func _process(delta: float) -> void:
         clip_key = key
     var style: String = item.weapon_style()
     # Restrict to the active sweep, not the pose's anticipation or recovery.
-    var frame_count: int = body.sprite_frames.get_frame_count(clip)
-    var progress: float = (float(body.frame)+body.frame_progress)/maxf(1.0,float(frame_count))
+    var progress: float = MOTION.phase_of(body)
     if previous_progress >= 0.0 and progress + 0.05 < previous_progress:
         paths = [[],[]]
         previous_spans = [PackedVector2Array(), PackedVector2Array()]
     previous_progress = progress
-    var cutting: bool = progress>=0.21 and progress<=0.82
+    forward_sweep = CURVES.forward_arc(clip)
+    var cutting: bool = progress >= (0.12 if forward_sweep else 0.21) and progress <= (0.73 if forward_sweep else 0.82)
     heavy_sweep = clip.contains("_heavy_") and style in CUT_STYLES
-    ribbon_width = (0.58 if heavy_sweep else 0.48) if style in CUT_STYLES else (0.25 if style == "maul" else 0.16)
+    ribbon_width = (0.56 if style=="maul" else 0.76) if forward_sweep else ((0.58 if heavy_sweep else 0.48) if style in CUT_STYLES else (0.25 if style == "maul" else 0.16))
     var spans: Array = _spans(style,clip) if cutting else []
     # Seed-derived restrained tint, including ordinary weapons.
     var rolls: Dictionary = item.effect_rolls()
@@ -119,7 +122,7 @@ func _process(delta: float) -> void:
         previous_spans[hand] = PackedVector2Array([grip, tip])
         # Fill sparse authored frame transitions with a curved visual wake.
         # Interpolation affects only the trail, never the displayed weapon or hit path.
-        if prior.size() == 2 and not samples.is_empty() and style in CUT_STYLES:
+        if prior.size() == 2 and not samples.is_empty() and (style in CUT_STYLES or forward_sweep):
             var old_axis: Vector2 = prior[1] - prior[0]
             var new_axis: Vector2 = tip - grip
             var turn: float = wrapf(new_axis.angle() - old_axis.angle(), -PI, PI)
@@ -141,9 +144,9 @@ func _draw() -> void:
             var a: Dictionary = samples[i-1]
             var b: Dictionary = samples[i]
             var fade: float = clampf(1.0-float(a["age"])/LIFE,0.0,1.0)
-            var opacity: float = fade * fade * clampf(FX.intensity,0.0,1.0)
-            var edge: Color = Color(shade.r,shade.g,shade.b,(0.88 if heavy_sweep else 0.76)*opacity)
-            var soft: Color = Color(shade.r,shade.g,shade.b,(0.34 if heavy_sweep else 0.25)*opacity)
+            var opacity: float = (fade if forward_sweep else fade*fade) * clampf(FX.intensity,0.0,1.0)
+            var edge: Color = Color(shade.r,shade.g,shade.b,(0.96 if forward_sweep else (0.88 if heavy_sweep else 0.76))*opacity)
+            var soft: Color = Color(shade.r,shade.g,shade.b,(0.48 if forward_sweep else (0.34 if heavy_sweep else 0.25))*opacity)
             var av: Vector2 = to_local(a["tip"])
             var bv: Vector2 = to_local(b["tip"])
             var ai: Vector2 = to_local(a["inner"])

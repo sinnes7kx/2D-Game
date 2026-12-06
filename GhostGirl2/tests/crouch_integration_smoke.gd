@@ -46,6 +46,9 @@ func _verify() -> void:
 			push_error("Crouch test refuses existing saves")
 			quit(2)
 			return
+	var tr: Vector3 = CROUCH.northeast_transform(Rect2i(68,63,120,112),Rect2i(55,28,144,168))
+	assert(tr.x>1.20 and tr.x<=1.50)
+	assert(absf(174.0*tr.x+tr.z-202.0)<=0.5)
 	capture_dir = OS.get_environment("CROUCH_CAPTURE_DIR")
 	game = MAIN.instantiate()
 	root.add_child(game)
@@ -105,8 +108,10 @@ func _verify() -> void:
 		assert(str(art.animation) == CROUCH.clip_name(DIR.NAMES[i], true), str(art.animation))
 		assert(actor.velocity.length() > 0.0 and actor.velocity.length() < actor.WALK_SPEED)
 		_weapon_gate(true)
-		if i == 1:
+		if DIR.NAMES[i] == "front_right":
 			await _capture("GhostGirl_Crouch_FrontRight")
+		elif DIR.NAMES[i] == "back_right":
+			await _capture("GhostGirl_Crouch_NorthEast")
 		for key in keys:
 			Input.action_release(key)
 		Input.action_release("sneak")

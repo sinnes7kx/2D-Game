@@ -157,11 +157,13 @@ func _verify() -> void:
 		var face: String = MELEE.face_for(name)
 		for i in range(8):
 			var sample: int = -1 if i==0 or (i==7 and str(name).contains("_air_")) else (MELEE.RECOVERY_IDLE if i==7 else 8+i)
+			if face=="front":
+				sample=MELEE.CLEAN_IMPACT if i==5 else 8+i
 			assert(MELEE.sample_for(body,name,i)==sample)
 			assert(is_equal_approx(frames.get_frame_duration(name,i),old_weights[name][i]))
 			if sample>=8:
 				var hand: int = 0 if face=="left" else 1
-				var wrist: Vector2 = CARRY.grip("idle_"+face,7,hand) if sample==MELEE.RECOVERY_IDLE else RECOVERED.wrist(face,i,hand)
+				var wrist: Vector2 = MELEE.sample_wrist(face,sample,hand)
 				var span: PackedVector2Array = MELEE.single_span(body,name,i,old_span,60.0)
 				assert(span.is_empty() if wrist==Vector2.INF else span.size()==2 and span[0]==wrist)
 	# Actual source pixels, not just frame slots, must be distinct for the
@@ -189,8 +191,8 @@ func _verify() -> void:
 		assert(DIAGONAL.guard_source_frame("dual_sword_parry_"+face,3)==3)
 		assert(DIAGONAL.guard_source_frame("dual_sword_parry_"+face,6)==6)
 		var guard: String = "dual_sword_parry_"+face
-		for i in range(1,7):
-			var sample: int = DIAGONAL.guard_source_frame(guard,i)
+		for i in range(8):
+			var sample: int = i if i in [0,7] else DIAGONAL.guard_source_frame(guard,i)
 			assert(frames.get_frame_texture(guard,i)==RECOVERED.texture(face,sample))
 			for hand in range(2):
 				assert(DIAGONAL.guard_wrist(guard,i,hand)==RECOVERED.wrist(face,sample,hand))
