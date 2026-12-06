@@ -93,13 +93,33 @@ func _verify() -> void:
 	for face in CARDINAL.FACES:
 		for motion in ["idle","walk","blink"]:
 			var clip: String = motion+"_"+face
-			var count: int = 7 if motion=="blink" else 8
+			var count: int = 8
 			assert(original.has_animation(clip) and original.get_frame_count(clip)==count)
 			var source_motion: String = "walk" if motion=="walk" else "idle"
 			for i in range(count):
 				var source: Texture2D = original.get_frame_texture(clip,i)
 				assert(source!=null and source.get_size()==Vector2(256,220))
 				assert(source.resource_path.begins_with("res://assets/ghost/weapon_body_v110/"+source_motion+"_"+face+"_"))
+	# Explicit blink recovers through the eighth source pose, without extending
+	# the action window or changing the closed-eye beats. Check actual pixels
+	# as well as file references so a duplicated cell cannot satisfy the count.
+	for face in CARDINAL.FACES:
+		var blink_clip: String = "blink_"+face
+		var blink_weight: float = 0.0
+		var seen_pixels: Array[PackedByteArray] = []
+		assert(not original.get_animation_loop(blink_clip))
+		assert(is_equal_approx(original.get_animation_speed(blink_clip),13.0))
+		for i in range(8):
+			var source_index: int = (i+1)%8
+			var texture_frame: Texture2D = original.get_frame_texture(blink_clip,i)
+			assert(texture_frame.resource_path.ends_with("idle_%s_%02d.png" % [face,source_index]))
+			var pixels: PackedByteArray = texture_frame.get_image().get_data()
+			assert(not pixels.is_empty() and not seen_pixels.has(pixels))
+			seen_pixels.append(pixels)
+			var weight: float = original.get_frame_duration(blink_clip,i)
+			assert(is_equal_approx(weight,0.5 if i in [5,6] else 1.0))
+			blink_weight+=weight
+		assert(is_equal_approx(blink_weight,7.0))
 	# Every idle uses all eight actual samples, with brief closed-eye beats.
 	for face in CARDINAL.FACES:
 		var total: float=0.0
