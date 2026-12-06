@@ -1,6 +1,9 @@
 # Godot regenerates imports and cache on first open.
 .godot/
 *.import
+# Hand-maintained settings: these animation reference CSVs are not translations.
+!/art_sources/combat_v14/FRAME_ROW_INDEX.csv.import
+!/art_sources/combat_v143/FRAME_ROW_INDEX.csv.import
 .DS_Store
 __pycache__/
 *.tmp
