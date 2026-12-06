@@ -890,6 +890,13 @@ func _illustrated_enemy() -> bool:
 	return illustrated_body != null and illustrated_body.visible and illustrated_body.sprite_frames != null
 
 
+const ANIMATION_SAFE = preload("res://scripts/animation/animation_fallback.gd")
+
+# Do not show an attack in place of its warning or recovery. If a
+# combat-state clip is absent, use neutral art; AI clocks remain authoritative.
+static func illustrated_clip(frames: SpriteFrames, desired: String) -> String:
+	return ANIMATION_SAFE.first_valid(frames,[desired,"idle"])
+
 func _update_enemy_animation(force: bool = false) -> void:
 	# Runs in the editor as well, so placed enemies have an editable art preview.
 	if illustrated_body == null:
@@ -922,10 +929,16 @@ func _update_enemy_animation(force: bool = false) -> void:
 		desired = "walk"
 	elif velocity.length_squared() > 260.0:
 		desired = "walk"
-	if force or illustrated_body.animation != desired:
-		illustrated_body.play(desired)
+	var resolved: String = illustrated_clip(illustrated_body.sprite_frames,desired)
+	ANIMATION_SAFE.warn_once(illustrated_body.sprite_frames,desired,resolved)
+	if resolved.is_empty():
+		illustrated_body.visible=false
+		illustrated_body.stop()
+		return # Existing procedural silhouette remains visible.
+	if force or illustrated_body.animation != resolved:
+		illustrated_body.play(resolved)
 		illustrated_body.frame = 0
-	if not Engine.is_editor_hint():
+	if not Engine.is_editor_hint() and resolved==desired:
 		match desired:
 			"windup":
 				_sample_illustrated_frame(desired, 1.0 - remaining / maxf(active_warning_duration, 0.01))
@@ -948,6 +961,8 @@ func _update_enemy_animation(force: bool = false) -> void:
 
 func _sample_illustrated_frame(clip_name: String, progress: float) -> void:
 	var clip := illustrated_body.sprite_frames
+	if str(illustrated_body.animation)!=clip_name or not ANIMATION_SAFE.valid(clip,clip_name):
+		return
 	var count := clip.get_frame_count(clip_name)
 	var duration := 0.0
 	for index in range(count):
@@ -1333,6 +1348,9 @@ func _draw_catacomb_enemy() -> bool:
 		action = "walk"
 		frame_index = DUNGEON_ART.walk_position(catacomb_look, scene_time)
 	var texture: Texture2D = DUNGEON_ART.sheet(catacomb_look, action)
+	if texture==null:
+		texture=DUNGEON_ART.sheet(catacomb_look,"idle")
+		frame_index=0.0
 	if texture == null:
 		return false
 	var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE

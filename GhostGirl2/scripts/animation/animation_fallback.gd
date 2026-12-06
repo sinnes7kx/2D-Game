@@ -3,6 +3,18 @@ extends RefCounted
 const FACES: Array[String] = ["right","front_right","front","front_left","left","back_left","back","back_right"]
 const WARN_META: String = "animation_fallback_warnings"
 
+# Validate a source rectangle without GPU readback, including atlas boundaries.
+static func valid_region(texture: Texture2D, region: Rect2) -> bool:
+	if texture==null or not region.has_area():
+		return false
+	return Rect2(Vector2.ZERO,texture.get_size()).encloses(region)
+
+static func first_valid(frames: SpriteFrames, candidates: Array[String]) -> String:
+	for candidate in candidates:
+		if valid(frames,candidate):
+			return candidate
+	return ""
+
 static func valid(frames: SpriteFrames, clip: String) -> bool:
 	if frames==null or clip.is_empty() or not frames.has_animation(clip):
 		return false
@@ -15,7 +27,7 @@ static func valid(frames: SpriteFrames, clip: String) -> bool:
 			return false
 		if tile is AtlasTexture:
 			var atlas_tile: AtlasTexture = tile as AtlasTexture
-			if atlas_tile.atlas==null:
+			if not valid_region(atlas_tile.atlas,atlas_tile.region):
 				return false
 		if tile.get_width()<=0 or tile.get_height()<=0:
 			return false

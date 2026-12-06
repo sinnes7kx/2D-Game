@@ -83,6 +83,15 @@ func _verify() -> void:
 	if mock_frames == null or mock_frames.get_animation_names().size() != 8:
 		_fail("Painted frame contract")
 		return
+	assert(RESIDENT_ART.resident_clip(mock_frames,"walk_left")=="walk_left")
+	mock_frames.clear("walk_left")
+	assert(RESIDENT_ART.resident_clip(mock_frames,"walk_left")=="walk_back")
+	for face in ["front","back","right"]:
+		mock_frames.clear("walk_"+face)
+	assert(RESIDENT_ART.resident_clip(mock_frames,"walk_left")=="idle_left")
+	for face in ["front","back","right","left"]:
+		mock_frames.clear("idle_"+face)
+	assert(RESIDENT_ART.resident_clip(mock_frames,"walk_left").is_empty())
 	for child in residents.get_children():
 		var npc: CharacterBody2D = child as CharacterBody2D
 		if npc == null or not npc.is_in_group("interactable") or not npc.is_in_group("town_resident_v317") or npc.is_in_group("enemy"):

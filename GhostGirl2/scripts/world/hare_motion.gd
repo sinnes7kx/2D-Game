@@ -9,6 +9,9 @@ const FOOT_Y: float = 58.0
 const CENTER_Y: float = (FOOT_Y - CELL * 0.5) * WORLD_SIZE / CELL
 enum Pose { REST, ALERT, FORAGE, HOP, RUN, CARRY, AIR }
 
+static func valid_atlas(texture: Texture2D) -> bool:
+	return texture!=null and texture.get_size()==Vector2(FRAMES*CELL,(Pose.AIR+1)*CELL)
+
 static func frame_region(pose: int, frame: int) -> Rect2:
 	return Rect2(posmod(frame, FRAMES) * CELL, clampi(pose, 0, Pose.AIR) * CELL, CELL, CELL)
 

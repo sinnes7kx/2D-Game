@@ -176,7 +176,7 @@ func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
 		hare_phase = HARE_MOTION.next_phase(hare_phase, delta, hare_pose, actual_speed)
 
 func _draw() -> void:
-	if species == "hare":
+	if species == "hare" and HARE_MOTION.valid_atlas(HARE_MOTION.TEXTURE):
 		# Anchored at the feet; sprint extension and hop height are in the art.
 		var size: float = HARE_MOTION.WORLD_SIZE
 		_draw_critter_ellipse(Vector2(0, 1), Vector2(11, 3.2), Color(0.08, 0.06, 0.10, 0.23))
@@ -190,7 +190,7 @@ func _draw() -> void:
 	var lift: float=flight_height(flight) if species=="crow" else (12.0 if species=="moth" else 0.0)
 	if lift > 1.0:
 		_draw_critter_ellipse(Vector2(0, 1), Vector2(12, 4), Color(0.08, 0.06, 0.10, 0.25 - minf(lift / 400.0, 0.15)))
-	if art!=null:
+	if art!=null and valid_art_size(art.get_size()):
 		var moving: bool=actual_speed>1.5
 		var row: int=2 if species=="crow" and flight>0.12 else (1 if moving or species=="moth" else 0)
 		var frame: int=floori(time_alive*(8.0 if row>0 else 2.0))

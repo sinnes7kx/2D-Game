@@ -10,7 +10,8 @@ static var cached: Dictionary = {}
 static func sheet(look: String, action: String) -> Texture2D:
 	var path: String = ROOT + look + "/" + action + ".png"
 	if not cached.has(path):
-		cached[path] = load(path) if ResourceLoader.exists(path, "Texture2D") else null
+		var texture: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path,"Texture2D") else null
+		cached[path] = texture if texture!=null and texture.get_size()==Vector2(2048,1024) else null
 	return cached[path] as Texture2D
 
 static func crop(look: String, facing: Vector2) -> Texture2D:
