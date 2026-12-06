@@ -460,6 +460,14 @@ func _cross_room(destination: String, from_opening: bool = false, doorway: Node2
 	if entered and reputation_entry == CHAOS_GATE.TownEntry.WARN:
 		ui.call("show_town_remark", "Lanternhaven Watch", "We have heard reports from the road. Mind your conduct within these walls.")
 
+# A reputation boundary can invalidate a currently visible watch notice.
+# Do not dismiss unrelated resident dialogue or refresh on every deed.
+func _on_chaos_reputation_changed(value: int, delta: int) -> void:
+	var before: int = CHAOS_GATE.town_entry("westwood_road", "lanternhaven", value - delta)
+	var after: int = CHAOS_GATE.town_entry("westwood_road", "lanternhaven", value)
+	if before != after:
+		ui.call("close_town_remark_for", "Lanternhaven Watch")
+
 func _chaos_town_entry(destination: String) -> int:
 	# Keep explicit developer-only test links working, without providing
 	# a normal release route around the watch. Recovery is separate.
@@ -488,6 +496,7 @@ func _ready() -> void:
 	reticle.player = player
 	ui.bind_inventory(inventory, player.body_art.sprite_frames)
 	ui.call("bind_chaos", inventory)
+	inventory.chaos_changed.connect(_on_chaos_reputation_changed)
 	player.get_node("EquipmentVisuals").bind_inventory(inventory)
 	player.get_node("Ghost/WeaponLayers").bind_inventory(inventory)
 	player.get_node("Ghost/BowPaletteV139").bind_inventory(inventory)

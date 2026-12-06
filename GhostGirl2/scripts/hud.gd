@@ -1119,6 +1119,13 @@ func show_town_remark(speaker: String,remark: String) -> void:
 	town_remark.call("fit_width",get_viewport().get_visible_rect().size.x)
 	town_remark.call("present",speaker,remark)
 
+func close_town_remark_for(speaker_name: String) -> void:
+	if not is_instance_valid(town_remark) or not town_remark.visible:
+		return
+	var speaker_label: Label = town_remark.get("speaker") as Label
+	if is_instance_valid(speaker_label) and speaker_label.text == speaker_name:
+		close_town_remark()
+
 func close_town_remark() -> void:
 	if is_instance_valid(town_remark):
 		town_remark.call("clear")
