@@ -14,6 +14,7 @@ var clip_key: String = ""
 var previous_progress: float = -1.0
 var paths: Array = [[],[]]
 var shade: Color = Color("d5cedf")
+var previous_spans: Array = [PackedVector2Array(), PackedVector2Array()]
 
 func _ready() -> void:
     body = get_parent() as AnimatedSprite2D
@@ -31,6 +32,7 @@ func _clear() -> void:
         queue_redraw()
     clip_key = ""
     previous_progress = -1.0
+    previous_spans = [PackedVector2Array(), PackedVector2Array()]
 
 func _spans(style: String, clip: String) -> Array:
     if style in ["dual_sword","dual_dagger"]:
@@ -70,6 +72,7 @@ func _process(delta: float) -> void:
     var progress: float = (float(body.frame)+body.frame_progress)/maxf(1.0,float(frame_count))
     if previous_progress >= 0.0 and progress + 0.05 < previous_progress:
         paths = [[],[]]
+        previous_spans = [PackedVector2Array(), PackedVector2Array()]
     previous_progress = progress
     var cutting: bool = progress>=0.21 and progress<=0.82
     ribbon_width = 0.48 if style in CUT_STYLES else (0.25 if style == "maul" else 0.16)
@@ -92,23 +95,41 @@ func _process(delta: float) -> void:
             # occluded weapon during a live swing.
             if cutting:
                 samples.clear()
+            previous_spans[hand] = PackedVector2Array()
             continue
         var span: PackedVector2Array = spans[hand]
         if span.size()!=2 or span[0].distance_squared_to(span[1])<36.0:
             samples.clear()
+            previous_spans[hand] = PackedVector2Array()
             continue
         var grip: Vector2 = body.to_global(span[0])
         var tip: Vector2 = body.to_global(span[1])
         var inner: Vector2 = grip.lerp(tip,1.0-ribbon_width)
+        var prior: PackedVector2Array = previous_spans[hand]
+        previous_spans[hand] = PackedVector2Array([grip, tip])
         if not samples.is_empty():
             var previous: Vector2 = samples[-1]["tip"]
             var distance: float = previous.distance_to(tip)
             if distance>90.0:
                 samples.clear() # no teleport/reorientation streak
+                prior = PackedVector2Array()
             elif distance<1.6:
                 continue
+        # Fill sparse authored frame transitions with a curved visual wake.
+        # Interpolation affects only the trail, never the displayed weapon or hit path.
+        if prior.size() == 2 and not samples.is_empty() and style in CUT_STYLES:
+            var old_axis: Vector2 = prior[1] - prior[0]
+            var new_axis: Vector2 = tip - grip
+            var turn: float = wrapf(new_axis.angle() - old_axis.angle(), -PI, PI)
+            if old_axis.length() > 6.0 and absf(turn) < PI * 0.75:
+                var steps: int = clampi(ceili(absf(turn) / 0.18), 1, 5)
+                for step in range(1, steps):
+                    var t: float = float(step) / float(steps)
+                    var center: Vector2 = prior[0].lerp(grip, t)
+                    var axis: Vector2 = Vector2.from_angle(old_axis.angle() + turn * t) * lerpf(old_axis.length(), new_axis.length(), t)
+                    samples.append({"tip":center + axis,"inner":center + axis * (1.0-ribbon_width),"age":delta * (1.0-t)})
         samples.append({"tip":tip,"inner":inner,"age":0.0})
-        if samples.size()>MAX_SAMPLES:
+        while samples.size()>MAX_SAMPLES:
             samples.pop_front()
     queue_redraw()
 
