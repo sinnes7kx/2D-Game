@@ -1,7 +1,10 @@
 @tool
 extends RefCounted
 ## One shared, baked eight-frame atlas; no per-frame texture generation.
-const TEXTURE: Texture2D = preload("res://assets/world/wildlife/hare_motion.png")
+const ATLAS_PATH: String = "res://assets/world/wildlife/hare_motion.png"
+static var TEXTURE: Texture2D = load(ATLAS_PATH) as Texture2D if ResourceLoader.exists(ATLAS_PATH,"Texture2D") else null
+const LEGACY: Texture2D = preload("res://assets/world/wildlife/woodland_poses.webp")
+const LEGACY_REGION: Rect2 = Rect2(0,48,48,48)
 const FRAMES: int = 8
 const CELL: int = 64
 const WORLD_SIZE: float = 43.52

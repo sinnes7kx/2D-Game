@@ -46,10 +46,9 @@ func _ready() -> void:
 	freeze = true
 	rest_anchor = global_position
 	roam_clock = float(posmod(name.hash(), 997)) / 997.0 * TAU
-	art.texture = HARE_MOTION.TEXTURE
 	art.region_enabled = true
 	art.region_filter_clip_enabled = true
-	art.scale = Vector2.ONE * (HARE_MOTION.WORLD_SIZE / HARE_MOTION.CELL)
+	_sync_hare_texture()
 	art.position.y = -HARE_MOTION.CENTER_Y
 	hare_phase = fposmod(roam_clock, float(HARE_MOTION.FRAMES))
 	_animate_hare(HARE_MOTION.Pose.ALERT if rescue_pending else HARE_MOTION.Pose.REST, 0.0)
@@ -206,12 +205,21 @@ func _physics_process(delta: float) -> void:
 	else:
 		_animate_hare(HARE_MOTION.Pose.ALERT, delta)
 
+# Switch presentation only; carrying, flight and rescue keep their real state.
+func _sync_hare_texture() -> bool:
+	var animated: bool = HARE_MOTION.valid_atlas(HARE_MOTION.TEXTURE)
+	var texture: Texture2D = HARE_MOTION.TEXTURE if animated else HARE_MOTION.LEGACY
+	if art.texture!=texture:
+		art.texture=texture
+	art.scale=Vector2.ONE*(HARE_MOTION.WORLD_SIZE/(HARE_MOTION.CELL if animated else 48.0))
+	return animated
+
 func _animate_hare(pose: int, delta: float, speed: float = 0.0) -> void:
 	if pose != hare_pose:
 		hare_pose = pose
 		hare_phase = 0.0
 	hare_phase = HARE_MOTION.next_phase(hare_phase, delta, hare_pose, speed)
-	art.region_rect = HARE_MOTION.frame_region(hare_pose, floori(hare_phase))
+	art.region_rect = HARE_MOTION.frame_region(hare_pose, floori(hare_phase)) if _sync_hare_texture() else HARE_MOTION.LEGACY_REGION
 
 func _advance_roam(delta: float) -> void:
 	if not is_instance_valid(visitor) and is_instance_valid(world):

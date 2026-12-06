@@ -462,7 +462,7 @@ func _draw() -> void:
 		_draw_release_ribbon(ink, 1.0 - release_left / 0.24)
 
 	draw_texture_rect(SHADOW.shadow(),Rect2(-68,-19,136,38),false,Color(0.03,0.02,0.05,0.68))
-	var tex: Texture2D = ART[boss_id]
+	var tex: Texture2D = ART.get(boss_id) as Texture2D
 	var gait := clampf(velocity.length() / 120.0, 0.0, 1.0)
 	var stride := sin(age * (18.0 if mode == CHARGE else 11.0)) * gait
 	var load_up := smoothstep(0.0, 0.85, 1.0 - timer / maxf(total, 0.01)) if mode == TELL else 0.0
@@ -474,11 +474,19 @@ func _draw() -> void:
 	var bounds := Rect2(-92, -188, 184, 188) if boss_id == "gravebound" else Rect2(-78, -160, 156, 160)
 	var body_transform := Transform2D(lean, Vector2(1.0, compression), 0.0, Vector2(stride * 3.0, hover))
 	draw_set_transform_matrix(body_transform)
-	draw_texture_rect(tex, bounds, false, tint)
+	if usable_art(tex):
+		draw_texture_rect(tex, bounds, false, tint)
+	else:
+		# Emergency silhouette leaves the locked ground-space tell visible.
+		draw_colored_polygon(PackedVector2Array([Vector2(-45,-20),Vector2(-35,-105),Vector2(35,-105),Vector2(45,-20)]),Color(ink.darkened(0.5),0.95))
+		draw_circle(Vector2(0,-120),24.0,ink)
 	if boss_id == "gravebound":
 		var pose := executioner_angle(attack, mode, timer, total, release_left, direction)
 		draw_set_transform_matrix(body_transform * Transform2D(pose, Vector2(43.0, -76.0)))
-		draw_texture_rect(EXECUTIONER_CLEAVER, Rect2(-16, -86, 43, 99), false, tint)
+		if usable_art(EXECUTIONER_CLEAVER):
+			draw_texture_rect(EXECUTIONER_CLEAVER, Rect2(-16, -86, 43, 99), false, tint)
+		else:
+			draw_line(Vector2.ZERO,Vector2(0,-74),ink,8.0,true)
 	draw_set_transform(Vector2.ZERO)
 	if boss_id=="iron" and mode in [SEEK,TELL,INTERVAL] and poise>0.0:
 		draw_arc(Vector2(0,-95),39.0,-PI*0.5,-PI*0.5+TAU*clampf(poise/65.0,0.0,1.0),32,Color("f2c695"),2.6,true)
@@ -491,6 +499,9 @@ func _draw() -> void:
 	if boss_id=="astral" and mode==TELL and attack=="astral_beam":
 		draw_arc(Vector2(0,-88),48.0,0.0,TAU,32,Color("d8c6ff"),2.0,true)
 		draw_circle(Vector2(0,-88),6.0,Color("f4e3ff"))
+
+static func usable_art(texture: Texture2D) -> bool:
+	return texture!=null and texture.get_width()>0 and texture.get_height()>0
 
 # Render-only cleaver rotation about the painted gauntlet. Damage regions
 # remain the same locked ground-space tells and resolve once.

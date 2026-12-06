@@ -126,6 +126,17 @@ func _verify() -> void:
 	host.add_child(hare)
 	hare.bind_chaos(inv,host)
 	assert(hare.is_in_group("carryable") and hare.rescue_pending)
+	var motion = preload("res://scripts/world/hare_motion.gd")
+	var original_atlas: Texture2D = motion.TEXTURE
+	assert(motion.valid_atlas(original_atlas))
+	motion.TEXTURE=null
+	hare._animate_hare(motion.Pose.ALERT,0.0)
+	assert(hare.art.texture==motion.LEGACY and hare.art.region_rect==motion.LEGACY_REGION)
+	assert(hare.rescue_pending and not hare.held)
+	motion.TEXTURE=original_atlas
+	hare._animate_hare(motion.Pose.ALERT,0.0)
+	assert(hare.art.texture==original_atlas)
+
 	var actor := CharacterBody2D.new()
 	actor.collision_layer = 1
 	actor.collision_mask = 0

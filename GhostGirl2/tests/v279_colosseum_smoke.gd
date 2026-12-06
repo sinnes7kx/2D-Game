@@ -8,6 +8,8 @@ func _initialize() -> void:
 	call_deferred("_verify")
 
 func _verify() -> void:
+	assert(not BOSS.usable_art(null))
+	assert(BOSS.usable_art(BOSS.ART["iron"]))
 	var room: Node2D = ROOM.instantiate()
 	root.add_child(room)
 	assert(room.has_node("Gameplay/ArenaController"))
