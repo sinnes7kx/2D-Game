@@ -16,6 +16,8 @@ const POSE_CELL: int=48
 @export_enum("moth", "hare", "crow", "fox") var species: String = "moth"
 @export_range(12.0, 110.0, 2.0) var wander_radius: float = 46.0
 @export_range(0.2, 1.8, 0.1) var wander_speed: float = 0.65
+@export_range(0.0, 0.5, 0.01) var crow_reaction_delay: float = 0.0
+var crow_alert_age: float = 0.0
 var time_alive: float = 0.0
 var home: Vector2 = Vector2.ZERO
 var offset: Vector2 = Vector2.ZERO
@@ -125,6 +127,9 @@ func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
 	var radius: float = alert_radius(species)
 	# Hysteresis prevents repeated takeoff/landing at the edge of detection.
 	var threatened: bool = distance < radius or (threat_left > 0.0 and distance < radius + 24.0)
+	if species=="crow":
+		crow_alert_age = crow_alert_age + delta if threatened else 0.0
+		threatened = threatened and (behavior=="flee" or crow_alert_age>=crow_reaction_delay)
 	if threatened:
 		if species == "hare" and behavior != "flee":
 			hare_alert_left = 0.08
@@ -207,7 +212,7 @@ func _draw() -> void:
 		var moving: bool=actual_speed>1.5
 		var row: int=2 if species=="crow" and flight>0.12 else (1 if moving or species=="moth" else 0)
 		var columns: int=frame_columns(art.get_size())
-		var frame: int=floori(time_alive*playback_rate(row,columns))
+		var frame: int=floori(time_alive*playback_rate(row,columns)+phase*1.27)
 		var width: float=48.0 if species=="fox" else (30.0 if species=="moth" else 36.0)
 		var height: float=width*0.75
 		draw_set_transform(Vector2(0,-lift),0.0,Vector2(facing,1.0))
@@ -271,6 +276,9 @@ func _draw_painted_pose(lift: float) -> bool:
 	elif flying:
 		bob=2.0*sin(time_alive*5.0+phase)
 		tilt=0.045*sin(time_alive*4.0+phase)
+		# Existing painted flight pose only: subtle independent cadence,
+		# not a substitute for authored wing articulation.
+		squash=0.94+0.06*sin(time_alive*14.0+phase)
 	elif species=="hare" and actual_speed>1.5:
 		bob=-minf(4.0,actual_speed*0.12)*absf(sin(time_alive*7.0))
 	elif behavior=="forage" and species!="moth":

@@ -302,7 +302,23 @@ wander_radius = 42.0
 position = Vector2(2440, 900)
 script = ExtResource("v202_critter")
 species = "crow"
-wander_radius = 42.0
+wander_radius = 18.0
+
+[node name="RiverCrowFlock2" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(2484, 882)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.58
+crow_reaction_delay = 0.11
+
+[node name="RiverCrowFlock3" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(2397, 878)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.72
+crow_reaction_delay = 0.23
 
 [node name="QuietDetails" type="Node2D" parent="Gameplay"]
 y_sort_enabled = true

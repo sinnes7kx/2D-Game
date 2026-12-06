@@ -307,7 +307,39 @@ wander_radius = 42.0
 position = Vector2(1400, 970)
 script = ExtResource("v202_critter")
 species = "crow"
-wander_radius = 42.0
+wander_radius = 18.0
+
+[node name="BriarCrowFlock2" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(1444, 952)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.58
+crow_reaction_delay = 0.11
+
+[node name="BriarCrowFlock3" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(1357, 948)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.72
+crow_reaction_delay = 0.23
+
+[node name="BriarCrowFlock4" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(1418, 1009)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.62
+crow_reaction_delay = 0.34
+
+[node name="BriarCrowFlock5" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(1386, 921)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.76
+crow_reaction_delay = 0.46
 
 [node name="BriarMoth" type="Node2D" parent="Gameplay/V202Wildlife"]
 position = Vector2(970, 750)

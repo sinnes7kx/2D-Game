@@ -15,13 +15,39 @@ func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
-	var wildlife = preload("res://scripts/world_critter_v202.gd")
-	assert(wildlife.frame_columns(Vector2(1024,288))==8)
-	assert(wildlife.frame_columns(Vector2(512,288))==4)
-	assert(wildlife.frame_columns(Vector2(768,288))==0)
-	assert(wildlife.art_region(2,7,8)==Rect2(896,192,128,96))
-	assert(wildlife.art_region(2,7)==Rect2(384,192,128,96))
-	assert(wildlife.playback_rate(1,8)==20.0 and wildlife.playback_rate(1,4)==8.0)
+    var wildlife = preload("res://scripts/world_critter_v202.gd")
+    assert(wildlife.frame_columns(Vector2(1024,288))==8)
+    assert(wildlife.frame_columns(Vector2(512,288))==4)
+    assert(wildlife.frame_columns(Vector2(768,288))==0)
+    assert(wildlife.art_region(2,7,8)==Rect2(896,192,128,96))
+    assert(wildlife.art_region(2,7)==Rect2(384,192,128,96))
+    assert(wildlife.playback_rate(1,8)==20.0 and wildlife.playback_rate(1,4)==8.0)
+    # Each authored crow gathering is independent and non-interactive.
+    for scene in [WOODS,HOLLOW,BROOK]:
+        var sample: Node2D = scene.instantiate() as Node2D
+        var birds: Array[Node2D] = []
+        for animal in sample.get_node("Gameplay/V202Wildlife").get_children():
+            if animal.get("species")=="crow":
+                birds.append(animal)
+        assert(birds.size()==(4 if scene==WOODS else (5 if scene==HOLLOW else 3)))
+        var delays: Dictionary = {}
+        for bird in birds:
+            assert(not bird is CollisionObject2D)
+            var delay: float = float(bird.get("crow_reaction_delay"))
+            assert(not delays.has(delay))
+            delays[delay]=true
+            for other in birds:
+                if bird!=other:
+                    assert(bird.position.distance_to(other.position)>=36.0)
+        sample.free()
+    var delayed: Node2D = wildlife.new()
+    delayed.species="crow"
+    delayed.crow_reaction_delay=0.23
+    delayed.advance_behavior(0.1,10.0,Vector2.RIGHT)
+    assert(delayed.behavior!="flee" and delayed.flight==0.0)
+    delayed.advance_behavior(0.15,10.0,Vector2.RIGHT)
+    assert(delayed.behavior=="flee" and delayed.flight>0.0)
+    delayed.free()
     # Keep authored world art, anchor positions/radii and reward identity.
     var hollow: Node2D = HOLLOW.instantiate() as Node2D
     var brook: Node2D = BROOK.instantiate() as Node2D
