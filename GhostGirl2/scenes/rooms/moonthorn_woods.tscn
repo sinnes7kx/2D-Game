@@ -386,7 +386,31 @@ wander_radius = 42.0
 position = Vector2(680, 1190)
 script = ExtResource("v202_critter")
 species = "crow"
-wander_radius = 42.0
+wander_radius = 18.0
+
+[node name="CrowMoonlitCaveFlock2" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(724, 1172)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.58
+crow_reaction_delay = 0.11
+
+[node name="CrowMoonlitCaveFlock3" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(637, 1168)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.72
+crow_reaction_delay = 0.23
+
+[node name="CrowMoonlitCaveFlock4" type="Node2D" parent="Gameplay/V202Wildlife"]
+position = Vector2(698, 1229)
+script = ExtResource("v202_critter")
+species = "crow"
+wander_radius = 18.0
+wander_speed = 0.62
+crow_reaction_delay = 0.34
 
 [node name="CrescentHaloFind" type="Node2D" parent="Gameplay/Collectibles"]
 position = Vector2(740, 1280)

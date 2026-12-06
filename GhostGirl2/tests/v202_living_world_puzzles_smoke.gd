@@ -15,6 +15,73 @@ func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
+    var wildlife = preload("res://scripts/world_critter_v202.gd")
+    assert(wildlife.frame_columns(Vector2(1024,288))==8)
+    assert(wildlife.frame_columns(Vector2(512,288))==4)
+    assert(wildlife.frame_columns(Vector2(768,288))==0)
+    assert(wildlife.art_region(2,7,8)==Rect2(896,192,128,96))
+    assert(wildlife.art_region(2,7)==Rect2(384,192,128,96))
+    assert(wildlife.playback_rate(1,8)==20.0 and wildlife.playback_rate(1,4)==8.0)
+    var atlas: Texture2D = load("res://assets/world/wildlife/crow_motion.svg") as Texture2D
+    assert(atlas!=null and atlas.get_size()==Vector2(1024,576))
+    var raster: Image = atlas.get_image()
+    var seen: Array[PackedByteArray] = []
+    for row in range(6):
+        for frame in range(8):
+            var cell: Image = raster.get_region(Rect2i(frame*128,row*96,128,96))
+            assert(cell.get_used_rect().has_area())
+            var pixels: PackedByteArray = cell.get_data()
+            assert(not seen.has(pixels))
+            seen.append(pixels)
+    assert(wildlife.crow_pose_row("flee",0.1,10.0)==3)
+    assert(wildlife.crow_pose_row("flee",1.0,10.0)==4)
+    assert(wildlife.crow_pose_row("return",0.2,0.0)==5)
+    assert(wildlife.crow_pose_row("forage",1.0,0.0)==4)
+    assert(wildlife.crow_frame(3,10.0,5.0)==7)
+    assert(wildlife.crow_frame(4,0.4,0.0)==0)
+    var fox_atlas: Texture2D = wildlife.optional_motion_atlas("fox",4)
+    assert(fox_atlas!=null and fox_atlas.get_size()==Vector2(1024,384))
+    assert(wildlife.optional_motion_atlas("fox",6)==null)
+    var fox_raster: Image = fox_atlas.get_image()
+    var fox_seen: Array[PackedByteArray] = []
+    for row in range(4):
+        for frame in range(8):
+            var tile: Image = fox_raster.get_region(Rect2i(frame*128,row*96,128,96))
+            assert(tile.get_used_rect().has_area())
+            var pixels: PackedByteArray = tile.get_data()
+            assert(not fox_seen.has(pixels))
+            fox_seen.append(pixels)
+    assert(wildlife.fox_pose_row("rest",0.0)==0)
+    assert(wildlife.fox_pose_row("forage",0.0)==1)
+    assert(wildlife.fox_pose_row("roam",10.0)==2)
+    assert(wildlife.fox_pose_row("flee",40.0)==3)
+    assert(wildlife.fox_frame(2,0.4,0.0)==0)
+    # Each authored crow gathering is independent and non-interactive.
+    for scene in [WOODS,HOLLOW,BROOK]:
+        var sample: Node2D = scene.instantiate() as Node2D
+        var birds: Array[Node2D] = []
+        for animal in sample.get_node("Gameplay/V202Wildlife").get_children():
+            if animal.get("species")=="crow":
+                birds.append(animal)
+        assert(birds.size()==(4 if scene==WOODS else (5 if scene==HOLLOW else 3)))
+        var delays: Dictionary = {}
+        for bird in birds:
+            assert(not bird is CollisionObject2D)
+            var delay: float = float(bird.get("crow_reaction_delay"))
+            assert(not delays.has(delay))
+            delays[delay]=true
+            for other in birds:
+                if bird!=other:
+                    assert(bird.position.distance_to(other.position)>=36.0)
+        sample.free()
+    var delayed: Node2D = wildlife.new()
+    delayed.species="crow"
+    delayed.crow_reaction_delay=0.23
+    delayed.advance_behavior(0.1,10.0,Vector2.RIGHT)
+    assert(delayed.behavior!="flee" and delayed.flight==0.0)
+    delayed.advance_behavior(0.15,10.0,Vector2.RIGHT)
+    assert(delayed.behavior=="flee" and delayed.flight>0.0)
+    delayed.free()
     # Keep authored world art, anchor positions/radii and reward identity.
     var hollow: Node2D = HOLLOW.instantiate() as Node2D
     var brook: Node2D = BROOK.instantiate() as Node2D

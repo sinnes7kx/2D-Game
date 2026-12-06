@@ -24,6 +24,27 @@ func _initialize() -> void:
 	assert(profiles.family("attack_seraph_scythe_heavy_front").is_empty())
 	var fixture_span := PackedVector2Array([Vector2.ZERO,Vector2.RIGHT*68.0])
 	assert(profiles.apply(null,"attack_axe_heavy_front",4,fixture_span)==fixture_span)
+	var shared_curves = preload("res://scripts/animation/heavy_attack_curves.gd")
+	for face in DIAGONAL.DIRECTIONS:
+		for style in ["axe","maul","scythe","halberd","ashglass_maul"]:
+			for action in ["light","heavy"]:
+				var clip: String = "attack_"+style+"_"+action+"_"+face
+				assert(DIAGONAL.is_modular_combat_v294(clip))
+				assert(shared_curves.diagonal_angles(clip)==profiles.angles("maul" if style=="ashglass_maul" else style,action=="heavy"))
+				assert(shared_curves.diagonal_angles("attack_"+style+"_"+action+"_air_"+face).is_empty())
+				for frame in range(8):
+					var wrist: Vector2 = DIAGONAL.wrist(clip,frame)
+					var span: PackedVector2Array = AXE_MATERIAL.diagonal_attack_span(clip,frame) if style=="axe" else DIAGONAL.heavy_attack_span(clip,frame,86.0)
+					if wrist==Vector2.INF:
+						assert(span.is_empty())
+					else:
+						assert(span.size()==2 and span[0]==wrist)
+						assert(is_equal_approx(span[0].distance_to(span[1]),68.0 if style=="axe" else 86.0))
+						if not DIAGONAL.has_guided_pose(clip):
+							var angle: float = shared_curves.diagonal_angles(clip)[frame]*(-1.0 if face.ends_with("left") else 1.0)
+							assert((span[1]-span[0]).normalized().is_equal_approx(DIAGONAL.heading_v294(face).rotated(angle)))
+	assert(shared_curves.diagonal_angles("attack_seraph_scythe_heavy_front_right").is_empty())
+	assert(shared_curves.diagonal_angles("attack_rapier_pierce_front_right").is_empty())
 	var sword_span := PackedVector2Array([Vector2(12, 8), Vector2(84, 34)])
 	var signatures: Dictionary = {}
 	for base in RENDER.SINGLE_SWORDS:

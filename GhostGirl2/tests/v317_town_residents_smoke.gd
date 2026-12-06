@@ -83,6 +83,15 @@ func _verify() -> void:
 	if mock_frames == null or mock_frames.get_animation_names().size() != 8:
 		_fail("Painted frame contract")
 		return
+	var wide: ImageTexture = ImageTexture.create_from_image(Image.create(1024,864,false,Image.FORMAT_RGBA8))
+	var wide_frames: SpriteFrames = FRAMES.build(wide)
+	assert(wide_frames!=null and wide_frames.get_animation_names().size()==8)
+	for clip in wide_frames.get_animation_names():
+		assert(wide_frames.get_frame_count(clip)==8)
+		assert(wide_frames.get_animation_speed(clip)==(20.0 if str(clip).begins_with("walk_") else 4.0))
+		var last: AtlasTexture = wide_frames.get_frame_texture(clip,7) as AtlasTexture
+		assert(last.region.position.x==896.0 and last.region.size==Vector2(128,144))
+	assert(FRAMES.frame_columns(Vector2(768,864))==0)
 	assert(RESIDENT_ART.resident_clip(mock_frames,"walk_left")=="walk_left")
 	mock_frames.clear("walk_left")
 	assert(RESIDENT_ART.resident_clip(mock_frames,"walk_left")=="walk_back")
@@ -134,10 +143,10 @@ func _verify() -> void:
 				return
 			painted_count += 1
 			for animation in painted.sprite_frames.get_animation_names():
-				if painted.sprite_frames.get_frame_count(animation) != 4:
+				if painted.sprite_frames.get_frame_count(animation) not in [4,8]:
 					_fail("Wrong painted animation frame count")
 					return
-				for frame in range(4):
+				for frame in range(painted.sprite_frames.get_frame_count(animation)):
 					if painted.sprite_frames.get_frame_texture(animation, frame).get_size() != Vector2(128, 144):
 						_fail("Wrong painted frame size")
 						return

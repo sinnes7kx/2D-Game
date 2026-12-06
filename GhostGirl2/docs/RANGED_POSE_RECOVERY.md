@@ -1,0 +1,3 @@
+# Ranged pose recovery and animation diagnostics
+
+Restores the existing clean extension sample (no baked melee crescent) for known full cardinal wand, crossbow and forged bow rows, including the previous duplicated 5/5 repair, using the exact sample-four wrist. Existing airborne and other deliberately staged holds retain the old safe rule. Tests verify pixel uniqueness on representative synthetic rows, sample lookup, grip, durations, idempotence and the existing actual installer paths. The structural animation audit now accumulates packed arrays locally so reported missing, short and repeated clips are not lost through dictionary copy semantics. No new painted art, combat clock or save changes; Godot tests not executed. Added to still-open main-targeted PR #331.

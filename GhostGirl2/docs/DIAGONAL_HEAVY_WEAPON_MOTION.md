@@ -1,0 +1,3 @@
+# Diagonal heavy weapon motion
+
+Shares the eight angular keys from the existing cardinal attack profiles with staged diagonal axe, maul (including Ashglass), scythe and halberd light/heavy attacks. Keeps explicit authored and guided poses, aerial attacks, Seraph and rapier untouched. Existing wrist, shaft length, two-wrist fit, body art, animation timing, damage and saves remain unchanged. The shared curve module has no dependency on body installers. Regression fixture covers 40 directional clip combinations and checks wrist, length and angle on available samples. Godot tests not executed here; no new painted frames.

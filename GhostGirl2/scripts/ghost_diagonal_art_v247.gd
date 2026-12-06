@@ -653,6 +653,12 @@ static func heavy_attack_span(clip: String, frame: int, length: float) -> Packed
 	if clip.contains("maul_"):
 		# Overhead hammer windup travels across the target axis at impact.
 		angles.assign([-1.4,-2.10,-1.70,-0.75,0.0,0.65,0.85,-0.50] if clip.contains("_heavy_") else [-1.20,-1.60,-0.80,0.0,0.35,0.70,0.52,-0.45])
+	# Preserve explicitly guided and aerial poses. Staged diagonal attacks
+	# use the same family-specific angular keys as their cardinal cousins.
+	if is_modular_combat_v294(clip) and not has_guided_pose(clip):
+		var profile: Array[float] = preload("res://scripts/animation/heavy_attack_curves.gd").diagonal_angles(clip)
+		if profile.size()==8:
+			angles=profile
 	var heading: Vector2 = heading_v294(direction).rotated(side*angles[n])
 	return PackedVector2Array([anchor,anchor+heading*length])
 

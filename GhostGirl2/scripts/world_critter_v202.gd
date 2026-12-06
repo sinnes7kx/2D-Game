@@ -4,7 +4,8 @@ extends Node2D
 ## Editor-placed homes keep critters from spawning in walls or on the player.
 const PERF=preload("res://scripts/performance_profiles_v230.gd")
 const HARE_MOTION = preload("res://scripts/world/hare_motion.gd")
-# Optional original raster sheets: four 128x96 frames, rows idle/move/flight.
+# Optional original raster sheets: eight (preferred) or four 128x96 frames,
+# rows idle/move/flight. Legacy sheets retain their original cadence.
 # Absent or malformed art retains the existing fallback, never hides wildlife.
 const ART_DIR: String="res://assets/world/wildlife/"
 const CELL: Vector2i=Vector2i(128,96)
@@ -15,6 +16,14 @@ const POSE_CELL: int=48
 @export_enum("moth", "hare", "crow", "fox") var species: String = "moth"
 @export_range(12.0, 110.0, 2.0) var wander_radius: float = 46.0
 @export_range(0.2, 1.8, 0.1) var wander_speed: float = 0.65
+@export_range(0.0, 0.5, 0.01) var crow_reaction_delay: float = 0.0
+var crow_alert_age: float = 0.0
+var crow_atlas: Texture2D
+var crow_row: int = 0
+var crow_clock: float = 0.0
+var fox_atlas: Texture2D
+var fox_row: int = 0
+var fox_clock: float = 0.0
 var time_alive: float = 0.0
 var home: Vector2 = Vector2.ZERO
 var offset: Vector2 = Vector2.ZERO
@@ -47,16 +56,39 @@ func _ready() -> void:
 		var candidate: Texture2D=load(path) as Texture2D
 		if candidate!=null and valid_art_size(candidate.get_size()):
 			art=candidate
+	if species=="crow":
+		crow_atlas=optional_motion_atlas("crow",6)
+	elif species=="fox":
+		fox_atlas=optional_motion_atlas("fox",4)
 	set_process(true)
 
+static func optional_motion_atlas(kind: String, rows: int) -> Texture2D:
+	var path: String = ART_DIR+kind+"_motion.svg"
+	if not ResourceLoader.exists(path,"Texture2D"):
+		return null
+	var candidate: Texture2D = load(path) as Texture2D
+	return candidate if candidate!=null and candidate.get_size()==Vector2(1024,96*rows) else null
+
 static func valid_art_size(size: Vector2) -> bool:
-	return size==Vector2(512,288)
+	return frame_columns(size)>0
+
+static func frame_columns(size: Vector2) -> int:
+	if size.y!=CELL.y*3:
+		return 0
+	if size.x==CELL.x*8:
+		return 8
+	return 4 if size.x==CELL.x*4 else 0
 
 static func flight_height(value: float) -> float:
 	return 62.0*smoothstep(0.0,1.0,clampf(value,0.0,1.0))
 
-static func art_region(row: int,frame: int) -> Rect2:
-	return Rect2(posmod(frame,4)*CELL.x,clampi(row,0,2)*CELL.y,CELL.x,CELL.y)
+static func art_region(row: int,frame: int,columns: int=4) -> Rect2:
+	return Rect2(posmod(frame,8 if columns==8 else 4)*CELL.x,clampi(row,0,2)*CELL.y,CELL.x,CELL.y)
+
+static func playback_rate(row: int,columns: int) -> float:
+	if columns==8:
+		return 20.0 if row>0 else 4.0
+	return 8.0 if row>0 else 2.0
 
 static func painted_region(kind: String,airborne: bool=false) -> Rect2:
 	match kind:
@@ -89,6 +121,10 @@ func _process(delta: float) -> void:
 		distance = difference.length()
 		away = difference.normalized()
 	advance_behavior(delta, distance, away)
+	if species=="crow":
+		advance_crow_pose(delta)
+	elif species=="fox":
+		advance_fox_pose(delta)
 	queue_redraw()
 
 static func alert_radius(kind: String) -> float:
@@ -112,6 +148,9 @@ func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
 	var radius: float = alert_radius(species)
 	# Hysteresis prevents repeated takeoff/landing at the edge of detection.
 	var threatened: bool = distance < radius or (threat_left > 0.0 and distance < radius + 24.0)
+	if species=="crow":
+		crow_alert_age = crow_alert_age + delta if threatened else 0.0
+		threatened = threatened and (behavior=="flee" or crow_alert_age>=crow_reaction_delay)
 	if threatened:
 		if species == "hare" and behavior != "flee":
 			hare_alert_left = 0.08
@@ -175,7 +214,60 @@ func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
 			hare_phase = 0.0
 		hare_phase = HARE_MOTION.next_phase(hare_phase, delta, hare_pose, actual_speed)
 
+static func crow_pose_row(mode: String, lift: float, speed: float) -> int:
+	if mode=="flee":
+		return 3 if lift<0.85 else 4
+	if lift>0.01:
+		return 5 if lift<0.42 else 4
+	if mode=="forage" and speed<3.0:
+		return 1
+	return 2 if speed>1.5 else 0
+
+func advance_crow_pose(delta: float) -> void:
+	var next: int = crow_pose_row(behavior,flight,actual_speed)
+	if next!=crow_row:
+		crow_row=next
+		crow_clock=0.0
+	crow_clock+=delta
+
+static func crow_frame(row: int, age: float, seed_phase: float) -> int:
+	var rate: float = 4.0 if row==0 else (12.0 if row==1 else 20.0)
+	if row in [3,5]:
+		return clampi(floori(age*rate),0,7)
+	return posmod(floori(age*rate+seed_phase*1.27),8)
+
+static func fox_pose_row(mode: String, speed: float) -> int:
+	if speed>1.5:
+		return 3 if mode=="flee" and speed>28.0 else 2
+	return 1 if mode=="forage" else 0
+
+static func fox_frame(row: int, age: float, seed_phase: float) -> int:
+	var rate: float = 4.0 if row==0 else (10.0 if row==1 else 20.0)
+	return posmod(floori(age*rate+seed_phase*1.27),8)
+
+func advance_fox_pose(delta: float) -> void:
+	var next: int = fox_pose_row(behavior,actual_speed)
+	if next!=fox_row:
+		fox_row=next
+		fox_clock=0.0
+	fox_clock+=delta
+
 func _draw() -> void:
+	if species=="fox" and fox_atlas!=null and fox_atlas.get_size()==Vector2(1024,384):
+		_draw_critter_ellipse(Vector2(0,1),Vector2(18,3.8),Color(0.08,0.06,0.10,0.23))
+		var frame: int = fox_frame(fox_row,fox_clock,phase)
+		draw_set_transform(Vector2.ZERO,0.0,Vector2(facing,1.0))
+		draw_texture_rect_region(fox_atlas,Rect2(-32,-41,64,48),Rect2(frame*128,fox_row*96,128,96))
+		draw_set_transform(Vector2.ZERO)
+		return
+	if species=="crow" and crow_atlas!=null and crow_atlas.get_size()==Vector2(1024,576):
+		var lift: float = flight_height(flight)
+		_draw_critter_ellipse(Vector2(0,1),Vector2(10,3),Color(0.08,0.06,0.10,0.22-minf(lift/400.0,0.15)))
+		var frame: int = crow_frame(crow_row,crow_clock,phase)
+		draw_set_transform(Vector2(0,-lift),0.0,Vector2(facing,1.0))
+		draw_texture_rect_region(crow_atlas,Rect2(-24,-31.5,48,36),Rect2(frame*128,crow_row*96,128,96))
+		draw_set_transform(Vector2.ZERO)
+		return
 	if species == "hare" and HARE_MOTION.valid_atlas(HARE_MOTION.TEXTURE):
 		# Anchored at the feet; sprint extension and hop height are in the art.
 		var size: float = HARE_MOTION.WORLD_SIZE
@@ -193,11 +285,12 @@ func _draw() -> void:
 	if art!=null and valid_art_size(art.get_size()):
 		var moving: bool=actual_speed>1.5
 		var row: int=2 if species=="crow" and flight>0.12 else (1 if moving or species=="moth" else 0)
-		var frame: int=floori(time_alive*(8.0 if row>0 else 2.0))
+		var columns: int=frame_columns(art.get_size())
+		var frame: int=floori(time_alive*playback_rate(row,columns)+phase*1.27)
 		var width: float=48.0 if species=="fox" else (30.0 if species=="moth" else 36.0)
 		var height: float=width*0.75
 		draw_set_transform(Vector2(0,-lift),0.0,Vector2(facing,1.0))
-		draw_texture_rect_region(art,Rect2(-width*0.5,-height,width,height),art_region(row,frame))
+		draw_texture_rect_region(art,Rect2(-width*0.5,-height,width,height),art_region(row,frame,columns))
 		draw_set_transform(Vector2.ZERO)
 		return
 	if _draw_painted_pose(lift):
@@ -257,6 +350,9 @@ func _draw_painted_pose(lift: float) -> bool:
 	elif flying:
 		bob=2.0*sin(time_alive*5.0+phase)
 		tilt=0.045*sin(time_alive*4.0+phase)
+		# Existing painted flight pose only: subtle independent cadence,
+		# not a substitute for authored wing articulation.
+		squash=0.94+0.06*sin(time_alive*14.0+phase)
 	elif species=="hare" and actual_speed>1.5:
 		bob=-minf(4.0,actual_speed*0.12)*absf(sin(time_alive*7.0))
 	elif behavior=="forage" and species!="moth":

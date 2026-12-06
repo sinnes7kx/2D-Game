@@ -68,20 +68,25 @@ func _verify() -> void:
 				continue
 			assert(frames.get_frame_count(clip)==8 and frames.get_animation_speed(clip)==13.0)
 			for i in range(8):
-				var sample: int = 5 if i==4 else i
+				var sample: int = RANGED.CLEAN_IMPACT if i==4 else i
 				assert(RANGED.sample_for(body,clip,i)==sample)
 				assert(is_equal_approx(frames.get_frame_duration(clip,i),0.5+float(i)*0.125))
 				for hand in range(2):
-					var wrist: Vector2 = HAND.hand_anchor(face,sample,hand)
+					var wrist: Vector2 = HAND.hand_anchor(face,4 if sample==RANGED.CLEAN_IMPACT else sample,hand)
 					var span: PackedVector2Array = RANGED.retarget(body,clip,i,old_span,hand,Vector2.RIGHT,32.0)
 					assert(span.is_empty() if wrist==Vector2.INF else span.size()==2 and span[0]==wrist and (span[1]-span[0]).is_equal_approx(Vector2(32,0)))
+			var pixels_seen: Array[PackedByteArray] = []
+			for i in range(8):
+				var pixels: PackedByteArray = frames.get_frame_texture(clip,i).get_image().get_data()
+				assert(not pixels_seen.has(pixels))
+				pixels_seen.append(pixels)
 			var hand: int = 0 if face=="left" else 1
-			var wrist: Vector2 = HAND.hand_anchor(face,5,hand)
+			var wrist: Vector2 = HAND.hand_anchor(face,4,hand)
 			var span: PackedVector2Array = PackedVector2Array()
 			if clip.begins_with("attack_crossbow_"):
 				span=CROSSBOW.body_span(body,clip,face,4)
 				var off: PackedVector2Array = CROSSBOW.body_offhand_span(body,clip,face,4,Vector2.RIGHT)
-				var other: Vector2 = HAND.hand_anchor(face,5,1-hand)
+				var other: Vector2 = HAND.hand_anchor(face,4,1-hand)
 				assert(off.is_empty() if other==Vector2.INF else off.size()==2 and off[0]==other)
 			elif clip.begins_with("attack_forge_bow_"):
 				span=FORGE.bow_span(body,clip,face,4,Vector2.ZERO)
