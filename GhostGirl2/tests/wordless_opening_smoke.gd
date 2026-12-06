@@ -9,6 +9,11 @@ func _initialize() -> void:
 	for route in STORY.ROUTES:
 		assert(STORY.path_point(route,0.0)==route.front())
 		assert(STORY.path_point(route,1.0).distance_to(route.back())<0.1)
+	assert(STORY.path_point([Vector2.ZERO,Vector2(10,0),Vector2(100,0)],0.5).distance_to(Vector2(50,0))<0.01)
+	assert(STORY.path_length([Vector2.ZERO,Vector2(3,4)])==5.0)
+	assert(STORY.echo_envelope(0.0)==0.0)
+	assert(STORY.echo_envelope(1.5)>0.99)
+	assert(STORY.echo_envelope(STORY.ECHO_DURATION)==0.0)
 	var room: Node = ROOM.instantiate()
 	assert(room.has_node("Gameplay/Memories/WhiteRoseOpening"))
 	assert(not room.has_node("Gameplay/EmptyHookPeg"))
