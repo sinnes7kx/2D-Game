@@ -612,6 +612,9 @@ func _bind_room() -> void:
 	var coffin := room_view.get_node_or_null("CoffinAwakening")
 	if coffin != null:
 		coffin.call("bind", player, inventory)
+	var white_rose: Node = room_view.get_node_or_null("Gameplay/Memories/WhiteRoseOpening")
+	if white_rose != null:
+		white_rose.call("bind",player,inventory)
 	var lessons: CanvasLayer = room_view.get_node_or_null("BellCryptLessons") as CanvasLayer
 	if lessons != null:
 		lessons.call("bind", player)
