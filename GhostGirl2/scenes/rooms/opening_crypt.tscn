@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/world/crypt_hook_reliquary.gd" id="hook"]
 [ext_resource type="Script" path="res://scripts/world/catacomb_barrier_v353.gd" id="gate"]
 [ext_resource type="Script" path="res://scripts/world/catacomb_lever_v353.gd" id="lever"]
-[ext_resource type="Script" path="res://scripts/world/quiet_world_detail.gd" id="quiet"]
+[ext_resource type="Script" path="res://scripts/world/white_rose_opening.gd" id="white_rose"]
 [ext_resource type="Script" path="res://scripts/hearth_light_v242.gd" id="torch"]
 
 [ext_resource type="PackedScene" path="res://scenes/gothic_hunter.tscn" id="bell_keeper"]
@@ -120,19 +120,8 @@ action_text = "CATCH THE BRASS RING"
 [node name="Shape" type="CollisionShape2D" parent="Gameplay/CatacombDevicesV353/BrassRing"]
 shape = SubResource("ring")
 
-[node name="EmptyHookPeg" type="Node2D" parent="Gameplay"]
-position = Vector2(381, 404)
-script = ExtResource("quiet")
-kind = "book"
-detail_title = "The burial ledger"
-remark = "Buried with her hook. Follow the votive cups to the unsealed tomb."
-
-[node name="CounterweightNote" type="Node2D" parent="Gameplay"]
-position = Vector2(920, 694)
-script = ExtResource("quiet")
-kind = "book"
-detail_title = "A bell keeper’s warning"
-remark = "The handwheel broke. The brass chain still reaches the gate. Its ring hangs beyond the low tomb."
+[node name="WhiteRoseOpening" type="Node2D" parent="Gameplay/Memories"]
+script = ExtResource("white_rose")
 
 [node name="Portals" type="Node2D" parent="Gameplay"]
 
