@@ -35,6 +35,32 @@ func _initialize() -> void:
 	call_deferred("_verify")
 
 func _verify() -> void:
+	var hunter = preload("res://scripts/gothic_hunter.gd")
+	var safe = preload("res://scripts/animation/animation_fallback.gd")
+	var frames := SpriteFrames.new()
+	var texture := GradientTexture2D.new()
+	texture.gradient=Gradient.new()
+	frames.add_animation("idle")
+	frames.add_frame("idle",texture)
+	frames.add_animation("windup")
+	assert(hunter.illustrated_clip(frames,"windup")=="idle")
+	frames.add_animation("attack")
+	var broken := AtlasTexture.new()
+	broken.atlas=texture
+	broken.region=Rect2(10000,0,16,16)
+	frames.add_frame("attack",broken)
+	assert(not safe.valid(frames,"attack"))
+	assert(hunter.illustrated_clip(frames,"attack")=="idle")
+	frames.clear("idle")
+	assert(hunter.illustrated_clip(frames,"death").is_empty())
+	var key: String = VARIANTS.ROOT+"pilgrim/attack.png"
+	# Wrong-size resources are rejected on load; simulated cache miss remains
+	# a missing action and must not affect the actual idle art.
+	var original: Texture2D = VARIANTS.sheet("pilgrim","attack")
+	VARIANTS.cached[key]=null
+	assert(VARIANTS.sheet("pilgrim","attack")==null)
+	assert(VARIANTS.sheet("pilgrim","idle")!=null)
+	VARIANTS.cached[key]=original
 	for look in VARIANTS.WALK_CADENCE:
 		var directory: String = VARIANTS.ROOT + look + "/"
 		var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(directory + "manifest.json"))

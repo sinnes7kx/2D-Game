@@ -1,13 +1,19 @@
 @tool
 extends RefCounted
 ## One shared, baked eight-frame atlas; no per-frame texture generation.
-const TEXTURE: Texture2D = preload("res://assets/world/wildlife/hare_motion.png")
+const ATLAS_PATH: String = "res://assets/world/wildlife/hare_motion.png"
+static var TEXTURE: Texture2D = load(ATLAS_PATH) as Texture2D if ResourceLoader.exists(ATLAS_PATH,"Texture2D") else null
+const LEGACY: Texture2D = preload("res://assets/world/wildlife/woodland_poses.webp")
+const LEGACY_REGION: Rect2 = Rect2(0,48,48,48)
 const FRAMES: int = 8
 const CELL: int = 64
 const WORLD_SIZE: float = 43.52
 const FOOT_Y: float = 58.0
 const CENTER_Y: float = (FOOT_Y - CELL * 0.5) * WORLD_SIZE / CELL
 enum Pose { REST, ALERT, FORAGE, HOP, RUN, CARRY, AIR }
+
+static func valid_atlas(texture: Texture2D) -> bool:
+	return texture!=null and texture.get_size()==Vector2(FRAMES*CELL,(Pose.AIR+1)*CELL)
 
 static func frame_region(pose: int, frame: int) -> Rect2:
 	return Rect2(posmod(frame, FRAMES) * CELL, clampi(pose, 0, Pose.AIR) * CELL, CELL, CELL)

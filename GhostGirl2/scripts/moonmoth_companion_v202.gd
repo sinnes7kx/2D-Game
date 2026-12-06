@@ -139,7 +139,7 @@ func _draw_equipped_wisp() -> void:
 	var core: Vector2 = Vector2(0.0, sin(time_alive * 2.1) * 2.0)
 	# A tiny elongated fairy, four articulated translucent wings. Keep
 	# the existing independently rolled colors and wing-shape identity.
-	var wing_ink: Color = RNG.sample_palette(wing_colors,0.43)
+	var wing_ink: Color = RNG.sample_palette(wing_colors if not wing_colors.is_empty() else colors,0.43)
 	var flap: float = 0.55+0.45*absf(sin(time_alive*11.0))
 	var reach: float = (18.0+wing_shape*1.9)*flap
 	var upper_height: float = 15.0+wing_shape*1.6

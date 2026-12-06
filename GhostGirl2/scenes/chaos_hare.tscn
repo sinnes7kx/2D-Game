@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/chaos_hare.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/world/wildlife/hare_motion.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/world/wildlife/woodland_poses.webp" id="2"]
 [ext_resource type="Texture2D" path="res://assets/animated/candle_glow.png" id="3"]
 
 [sub_resource type="CircleShape2D" id="body"]
@@ -27,7 +27,7 @@ modulate = Color(0.15, 0.12, 0.16, 0.25)
 [node name="Art" type="Sprite2D" parent="."]
 texture = ExtResource("2")
 region_enabled = true
-region_rect = Rect2(0, 0, 64, 64)
+region_rect = Rect2(0, 48, 48, 48)
 region_filter_clip_enabled = true
-scale = Vector2(0.68, 0.68)
+scale = Vector2(0.9066667, 0.9066667)
 position = Vector2(0, -17.68)

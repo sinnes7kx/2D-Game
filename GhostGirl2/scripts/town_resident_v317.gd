@@ -131,13 +131,30 @@ func _scale_art(sprite: Node2D) -> void:
 	# The bottom of the 144-pixel frame is 14 px below the origin.
 	sprite.position.y = 14.0 * (1.0 - visual_scale)
 
+const ANIMATION_SAFE = preload("res://scripts/animation/animation_fallback.gd")
+
+static func resident_clip(frames: SpriteFrames, desired: String) -> String:
+	var clip: String = ANIMATION_SAFE.same_family(frames,desired)
+	if not clip.is_empty():
+		return clip
+	return ANIMATION_SAFE.neutral(frames,ANIMATION_SAFE.face_of(desired))
+
 func _sync_painted_art() -> void:
 	if not is_instance_valid(painted_sprite):
 		return
-	var desired: StringName = StringName(("walk_" if moving else "idle_") + facing_key)
-	painted_sprite.flip_h = facing_key == "left"
-	if painted_sprite.animation != desired or not painted_sprite.is_playing():
-		painted_sprite.play(desired)
+	var desired: String = ("walk_" if moving else "idle_") + facing_key
+	var clip: String = resident_clip(painted_sprite.sprite_frames,desired)
+	ANIMATION_SAFE.warn_once(painted_sprite.sprite_frames,desired,clip)
+	if clip.is_empty():
+		painted_sprite.stop()
+		painted_sprite.hide()
+		art.show() # Original SVG is already kept in sync by the facing code.
+		return
+	painted_sprite.show()
+	art.hide()
+	painted_sprite.flip_h = ANIMATION_SAFE.face_of(clip) == "left"
+	if str(painted_sprite.animation) != clip or not painted_sprite.is_playing():
+		painted_sprite.play(clip)
 	# Gentle resident-specific cadence; frame art is not stretched.
 	painted_sprite.speed_scale = clampf(walking_speed / 24.0, 0.75, 1.25) if moving else clampf(2.0 / maxf(idle_seconds, 0.1), 0.7, 1.3)
 	painted_sprite.position.y = 14.0 * (1.0 - visual_scale) + work_pose.y + social_pose.y

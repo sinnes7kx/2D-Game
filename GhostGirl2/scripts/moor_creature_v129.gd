@@ -17,8 +17,10 @@ const ATTACK_RIBBON := preload("res://scripts/combat/enemy_attack_ribbon.gd")
 const IMPACT: Script = preload("res://scripts/combat_impact.gd")
 const DEATH_FX: Script = preload("res://scripts/enemy_death_burst_v131.gd")
 const FIRE_STEERING: Script = preload("res://scripts/environment_navigation_v146.gd")
-const MOTH_ATLAS: Texture2D = preload("res://assets/enemies/hush_moth_v130_8frames.png")
-const LANTERN_ATLAS: Texture2D = preload("res://assets/enemies/gloom_lantern_v130_8frames.png")
+const MOTH_PATH: String = "res://assets/enemies/hush_moth_v130_8frames.png"
+const LANTERN_PATH: String = "res://assets/enemies/gloom_lantern_v130_8frames.png"
+static var MOTH_ATLAS: Texture2D = load(MOTH_PATH) as Texture2D if ResourceLoader.exists(MOTH_PATH,"Texture2D") else null
+static var LANTERN_ATLAS: Texture2D = load(LANTERN_PATH) as Texture2D if ResourceLoader.exists(LANTERN_PATH,"Texture2D") else null
 var health: float = 13.0
 var clock: float = 0.0
 var windup: float = 0.0
@@ -310,7 +312,19 @@ func _draw() -> void:
 	var drift := heading * (snap * (9.0 if is_moth else 4.0) - coil * 4.0)
 	drift.y += -sin(clock * 5.2) * 2.0 + coil * 4.0
 	sprite_rect.position += drift
-	draw_texture_rect_region(atlas, sprite_rect, Rect2(float(frame_index * 256), 0.0, 256.0, 256.0), tint)
+	if atlas!=null and atlas.get_size()==Vector2(2048,256):
+		draw_texture_rect_region(atlas, sprite_rect, Rect2(float(frame_index * 256), 0.0, 256.0, 256.0), tint)
+	else:
+		var center: Vector2 = sprite_rect.get_center()
+		var ink: Color = Color("c2a8d2") if is_moth else Color("8ac4ae")
+		if is_moth:
+			for side in [-1.0,1.0]:
+				var reach: float = 25.0+8.0*sin(clock*10.0)
+				draw_colored_polygon(PackedVector2Array([center,center+Vector2(side*reach,-22),center+Vector2(side*18,16)]),ink*tint)
+		else:
+			draw_rect(Rect2(center-Vector2(16,23),Vector2(32,46)),ink.darkened(0.35)*tint)
+			draw_circle(center,11.0,ink*tint)
+		draw_circle(center,6.0,ink.lightened(0.35)*tint)
 	if creature_kind == "gloom_lantern":
 		var flicker: float = 0.5 + 0.5 * sin(clock * 2.7 + float(posmod(loot_seed, 19)))
 		draw_circle(Vector2(0.0, -35.0), 19.0 + flicker * 5.0, Color(0.54, 0.89, 0.78, 0.10 + flicker * 0.035))

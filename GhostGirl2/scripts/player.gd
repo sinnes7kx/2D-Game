@@ -21,7 +21,6 @@ const VISUAL_CHOICES_V216 = preload("res://scripts/visual_choices_v216.gd")
 const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 const EXTRA_ANIMATIONS = preload("res://scripts/ghost_animation_library.gd")
 const GENTLE = preload("res://scripts/gentle_weapon_motion_v191.gd")
-const WALK_V223 = preload("res://scripts/walk_inbetweens_v223.gd")
 const SWORD_V224 = preload("res://scripts/sword_attack_frames_v224.gd")
 const SILK_V226 = preload("res://scripts/silk_motion_v226.gd")
 var silk_motion: RefCounted = SILK_V226.new()
@@ -327,12 +326,14 @@ func _ready() -> void:
 		set_process_unhandled_key_input(false)
 		if not uses_prepared_preview:
 			_install_directional_frames()
+			PLAYBACK.install_motion_standard(body_art.sprite_frames)
 			GENTLE.prepare_timing(body_art.sprite_frames)
 		CARDINAL_REFRESH.attach(body_art)
 		body_art.play("idle_front")
 		_update_hand()
 		return
-	WALK_V223.install(body_art)
+	# Standard gait uses the eight approved source poses at the common rate.
+	# The optional dense walk art remains available in the original installer.
 	# Ground sword samples are installed after the airborne clips.
 	SWORD_V224.install(body_art)
 	_install_directional_frames()
@@ -340,6 +341,7 @@ func _ready() -> void:
 		push_warning("Dedicated crouch clips unavailable")
 	CROUCH.attach_weapon_gate(body_art)
 	CARDINAL_REFRESH.attach(body_art)
+	PLAYBACK.install_motion_standard(body_art.sprite_frames)
 	GENTLE.prepare_timing(body_art.sprite_frames)
 	collision_mask |= JUMPABLE_BARRIER_MASK
 	add_to_group("ghost_girl_player")
@@ -420,7 +422,7 @@ func _physics_process(delta: float) -> void:
 	if menu_open or world.ui.has_cursor_item() or not Input.is_action_pressed("interact") or not Input.is_action_pressed("sneak"):
 		cancel_cleaning_v357()
 	if (menu_open and not can_walk) or world.ui.has_cursor_item():
-		if CROUCH.is_clip(str(body_art.animation)):
+		if CROUCH.is_clip(str(body_art.animation)) or bool(body_art.get_meta("sneak_fallback_active",false)):
 			body_art.speed_scale = 1.0
 			_play_if_changed(_weapon_motion_prefix(false) + facing_name)
 		parry_left = 0.0
@@ -959,7 +961,8 @@ func _begin_throw(aim: Vector2) -> void:
 	throw_released = false
 	throw_time = 0.0
 	body_art.speed_scale = 1.0
-	body_art.play("throw_" + facing_name)
+	CROUCH.leave(body_art)
+	PLAYBACK.play_locomotion(body_art,"throw_" + facing_name)
 
 func _advance_throw(delta: float) -> void:
 	throw_time += delta
@@ -1110,10 +1113,12 @@ func _resolve_skin_clip(animation_name: String) -> String:
 	return PLAYBACK.locomotion_clip(animation_name,facing_eight_name,facing_name,armed,body_art.sprite_frames)
 
 func _play_if_changed(animation_name: String) -> void:
+	CROUCH.leave(body_art)
 	PLAYBACK.play_locomotion(body_art,_resolve_skin_clip(animation_name))
 
 # Combat state owns duration; the shared playback module owns display timing.
 func _play_action_frames(animation_name: String, duration: float) -> void:
+	CROUCH.leave(body_art)
 	action_animation_rate=PLAYBACK.play_action(body_art,animation_name,facing_eight_name,facing_name,duration)
 
 func _resume_timed_action() -> void:
@@ -1648,7 +1653,8 @@ func _begin_parry() -> void:
 	velocity = Vector2.ZERO
 	_reset_combo_v239()
 	var guard: String = DIAGONAL_ART_V247.guard_clip(_weapon_motion_prefix(false),facing_eight_name,facing_name,body_art.sprite_frames)
-	if guard.is_empty():
+	CROUCH.leave(body_art)
+	if not PLAYBACK.has_clip(body_art.sprite_frames,guard):
 		_play_if_changed(_weapon_motion_prefix(false)+facing_name)
 	else:
 		body_art.play(guard)
@@ -2011,7 +2017,7 @@ func _advance_relic_channel_v288(delta: float) -> void:
 	var spin_faces: Array[String] = ["right","front","left","back"]
 	var spin_face: String = spin_faces[posmod(floori((relic_spin_angle_v288+PI*0.25)/(PI*0.5)),4)]
 	var spin_clip: String = _weapon_motion_prefix(moving)+spin_face
-	if body_art.sprite_frames.has_animation(spin_clip):
+	if PLAYBACK.has_clip(body_art.sprite_frames,spin_clip):
 		_play_if_changed(spin_clip)
 	else:
 		_play_if_changed(_weapon_motion_prefix(moving)+facing_name)
@@ -2098,8 +2104,10 @@ func _begin_crossbow(heavy: bool, airborne: bool) -> void:
 func _sync_crossbow_pose() -> void:
 	var duration: float = CROSSBOW_V236.FIRE_TIME if crossbow_stage == 1 else (CROSSBOW_V236.HEAVY_RELOAD if crossbow_heavy else CROSSBOW_V236.RELOAD_TIME)
 	var sample: Vector2 = CROSSBOW_V236.action_sample(crossbow_left, duration)
+	if not PLAYBACK.has_clip(body_art.sprite_frames,str(body_art.animation)):
+		return
 	body_art.pause()
-	body_art.set_frame_and_progress(int(sample.x), sample.y)
+	body_art.set_frame_and_progress(clampi(int(sample.x),0,body_art.sprite_frames.get_frame_count(body_art.animation)-1), sample.y)
 
 func _advance_crossbow(delta: float) -> void:
 	if world.inventory.get_equipped("sword") != crossbow_item:
@@ -2291,7 +2299,7 @@ func _release_bow_charge() -> void:
 	_launch_bow_arrow(bow_firing_direction, fully_drawn)
 	if bow_draw_airborne or jump_time_left > 0.0:
 		var aerial_release: String = AIR_V203.air_name("attack_" + _bow_art_style() + "_heavy_" + facing_name)
-		if body_art.sprite_frames.has_animation(aerial_release):
+		if PLAYBACK.has_clip(body_art.sprite_frames,aerial_release):
 			_play_action_frames(aerial_release, 0.22)
 	if fully_drawn:
 		_emit_air_wake("charged", bow_firing_direction)
@@ -3172,9 +3180,10 @@ func eclipse_axis_v263() -> Vector2:
 func _sync_eclipse_pose_v263() -> void:
 	var face: String = DANCE_V262.facing_at(dance_heading_v262,dance_stage_v262,dance_elapsed_v262)
 	var clip: String = "attack_twinblade_heavy_"+face
-	if not body_art.sprite_frames.has_animation(clip):
-		clip = "attack_twinblade_heavy_"+facing_name
-	if not body_art.sprite_frames.has_animation(clip):
+	if not PLAYBACK.has_clip(body_art.sprite_frames,clip):
+		clip = PLAYBACK.action_clip("attack_twinblade_heavy_"+facing_name,face,body_art.sprite_frames)
+	if not PLAYBACK.has_clip(body_art.sprite_frames,clip):
+		_play_if_changed(_weapon_motion_prefix(false)+facing_name)
 		return
 	if str(body_art.animation) != clip:
 		body_art.play(clip)
