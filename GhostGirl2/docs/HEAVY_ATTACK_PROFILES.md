@@ -1,0 +1,3 @@
+# Heavy weapon presentation profiles
+
+Adds separate eight-key angular profiles for ordinary cardinal axe, maul, scythe and halberd light/heavy attacks, using the existing source-qualified body sample and measured wrist. Weapon length and carry endpoints are unchanged. Continuous shaft rotation between interior beats does not interpolate the body or detach the grip. Existing two-wrist fit, guard pose, weapon geometry, glow and trails consume the same final span. No new painted body frames, no changes to special Seraph, air, diagonal or authored unqualified clips. No damage, movement, animation timing or saves changed. Godot tests remain unexecuted.

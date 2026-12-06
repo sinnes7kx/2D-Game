@@ -13,6 +13,17 @@ const AXE_MATERIAL=preload("res://scripts/weapon_models_v283.gd")
 const CROSSBOW=preload("res://scripts/crossbow_v236.gd")
 
 func _initialize() -> void:
+	var profiles = preload("res://scripts/animation/heavy_attack_profiles.gd")
+	var curves: Array = []
+	for style in ["axe","maul","scythe","halberd"]:
+		for heavy in [false,true]:
+			var curve: Array[float] = profiles.angles(style,heavy)
+			assert(curve.size()==8 and not curves.has(curve))
+			curves.append(curve)
+	assert(profiles.family("attack_ashglass_maul_heavy_front")=="maul")
+	assert(profiles.family("attack_seraph_scythe_heavy_front").is_empty())
+	var fixture_span := PackedVector2Array([Vector2.ZERO,Vector2.RIGHT*68.0])
+	assert(profiles.apply(null,"attack_axe_heavy_front",4,fixture_span)==fixture_span)
 	var sword_span := PackedVector2Array([Vector2(12, 8), Vector2(84, 34)])
 	var signatures: Dictionary = {}
 	for base in RENDER.SINGLE_SWORDS:

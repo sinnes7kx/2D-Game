@@ -293,6 +293,7 @@ func get_weapon_span(animation_name: String, frame_index: int) -> PackedVector2A
 	if span.size()==2 and player!=null and animation_name.contains("twinblade") and not str(player.get("relic_channel_v288")).is_empty():
 		var radius: float = span[0].distance_to(span[1])
 		span[1]=span[0]+Vector2.from_angle(float(player.get("relic_spin_angle_v288")))*radius
+	span=preload("res://scripts/animation/heavy_attack_profiles.gd").apply(body,animation_name,frame_index,span)
 	# Seraph's dedicated blade sweep already uses its measured primary wrist.
 	# A generic two-hand fit can shift that shaft between frames.
 	if not animation_name.contains("seraph_scythe_") and (player==null or player.get("seraph_item_v292")==null):

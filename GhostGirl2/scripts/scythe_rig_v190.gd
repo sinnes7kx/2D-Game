@@ -105,6 +105,7 @@ func rendered_span() -> PackedVector2Array:
 		if fraction>0.0:
 			var upcoming: PackedVector2Array = SCYTHE.span(name_now,body.frame+1,guides) if style=="scythe" else HEAVY.span(name_now,body.frame+1,guides)
 			points=GENTLE.subframe_span(points,upcoming,fraction)
+	points=preload("res://scripts/animation/heavy_attack_profiles.gd").apply(body,name_now,body.frame,points)
 	points=RENDER.heavy_two_hand_span(body,name_now,body.frame,points)
 	points = RENDER.guard_span(body, points)
 	return points
