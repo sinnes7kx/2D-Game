@@ -7,10 +7,64 @@ const MOTION = preload("res://scripts/gentle_weapon_motion_v191.gd")
 const CARRY = preload("res://scripts/cardinal_paired_carry_v296.gd")
 const SOUTH_MELEE = preload("res://scripts/cardinal_melee_frames_v298.gd")
 
+const FALLBACK = preload("res://scripts/animation/animation_fallback.gd")
+const MOTION_FPS: float = 20.0
+
+# Run once after all body installers, before building weighted phase tables.
+# Walking uses a genuine 20 samples/second baseline on eight-frame loops;
+# keep relative gait accents. Timed attacks keep their previous per-pose
+# seconds and combat clocks. Longer or incomplete walk rows are not padded,
+# truncated, or silently accelerated. Stealth/idle/guard remain deliberate.
+static func install_motion_standard(frames: SpriteFrames) -> Dictionary:
+	var report: Dictionary = {"walk_eight": 0, "walk_other": 0, "attacks": 0, "short": PackedStringArray()}
+	if frames==null:
+		return report
+	for value in frames.get_animation_names():
+		var clip: String = str(value)
+		var walk: bool = not clip.begins_with("sneak_") and (clip.begins_with("walk_") or clip.contains("_walk_")) and frames.get_animation_loop(clip)
+		var attack: bool = clip.begins_with("attack_") or clip.begins_with("wand_cast_")
+		if not walk and not attack:
+			continue
+		var count: int = frames.get_frame_count(clip)
+		if count==0:
+			continue
+		if count<8:
+			var short: PackedStringArray = report["short"]
+			short.append(clip)
+			report["short"] = short
+		var speed: float = frames.get_animation_speed(clip)
+		if speed<=0.0:
+			continue
+		var scale: float = MOTION_FPS/speed
+		if walk and count==8:
+			var sum: float = 0.0
+			for i in range(count):
+				sum+=frames.get_frame_duration(clip,i)
+			scale=float(count)/maxf(0.001,sum)
+			report["walk_eight"]+=1
+		elif walk:
+			report["walk_other"]+=1
+		else:
+			report["attacks"]+=1
+		# Godot's frame durations are relative weights, not seconds.
+		if not is_equal_approx(scale,1.0):
+			for i in range(count):
+				frames.set_frame(clip,i,frames.get_frame_texture(clip,i),frames.get_frame_duration(clip,i)*scale)
+		if not is_equal_approx(speed,MOTION_FPS):
+			frames.set_animation_speed(clip,MOTION_FPS)
+	return report
+
 static func has_clip(frames: SpriteFrames, clip: String) -> bool:
-	return frames!=null and frames.has_animation(clip) and frames.get_frame_count(clip)>0
+	return FALLBACK.valid(frames,clip)
 
 static func locomotion_clip(requested: String,eight: String,cardinal: String,armed: bool,frames: SpriteFrames) -> String:
+	var selected: String = _preferred_locomotion(requested,eight,cardinal,armed,frames)
+	if has_clip(frames,selected):
+		return selected
+	var safe: String = FALLBACK.same_family(frames,requested,eight)
+	return safe if not safe.is_empty() else requested
+
+static func _preferred_locomotion(requested: String,eight: String,cardinal: String,armed: bool,frames: SpriteFrames) -> String:
 	if requested.begins_with("throw_empty_"):
 		var empty: String = requested.trim_prefix("throw_empty_")
 		var diagonal: String = ART.resolve(empty,eight,cardinal,false,frames)
@@ -25,6 +79,13 @@ static func locomotion_clip(requested: String,eight: String,cardinal: String,arm
 	return ART.resolve(requested,eight,cardinal,false,frames)
 
 static func gesture_clip(action: String,fallback: String,eight: String,cardinal: String,walk_prefix: String,armed: bool,thrown: bool,frames: SpriteFrames) -> String:
+	var selected: String = _preferred_gesture(action,fallback,eight,cardinal,walk_prefix,armed,thrown,frames)
+	if has_clip(frames,selected):
+		return selected
+	var safe: String = FALLBACK.same_family(frames,fallback,eight)
+	return safe if not safe.is_empty() else fallback
+
+static func _preferred_gesture(action: String,fallback: String,eight: String,cardinal: String,walk_prefix: String,armed: bool,thrown: bool,frames: SpriteFrames) -> String:
 	if thrown:
 		var empty_gesture: String = "throw_empty_"+action+"_"+cardinal
 		var safe: String = empty_gesture if CARRY.managed_gesture(frames,empty_gesture) else fallback
@@ -50,7 +111,7 @@ static func action_clip(requested: String,eight: String,frames: SpriteFrames) ->
 			return angled
 		if has_clip(frames,side) and frames.get_frame_count(side)>=8:
 			return side
-	if frames!=null and bool(frames.get_meta("v330_light_pair_"+clip,false)):
+	if has_clip(frames,clip) and bool(frames.get_meta("v330_light_pair_"+clip,false)):
 		return clip
 	# Grounded southern aliases made from dodge cells cannot express a real
 	# melee swing. Use the genuine south attack and its matching weapon rig.
@@ -59,7 +120,10 @@ static func action_clip(requested: String,eight: String,frames: SpriteFrames) ->
 		var south: String = retarget_request(clip,"front")
 		if not clip.contains("_air_") and (SOUTH_MELEE.face_for(south)=="front" or south in ["attack_sword_light_front","attack_sword_heavy_front"]) and has_clip(frames,south):
 			return south
-	return clip if has_clip(frames,clip) else requested
+	if has_clip(frames,clip):
+		return clip
+	var safe: String = FALLBACK.same_family(frames,requested,eight)
+	return safe if not safe.is_empty() else requested
 
 # Only suffixes actually present are rewritten. Never replace a weapon
 # family substring or choose a direction merely because its name is similar.
@@ -72,8 +136,16 @@ static func retarget_request(current: String,cardinal: String) -> String:
 	return current.trim_suffix(suffix)+cardinal
 
 static func play_locomotion(body: AnimatedSprite2D,clip: String) -> void:
-	if body==null or not has_clip(body.sprite_frames,clip):
+	if body==null:
 		return
+	if not has_clip(body.sprite_frames,clip):
+		var requested: String = clip
+		clip=FALLBACK.same_family(body.sprite_frames,clip)
+		if clip.is_empty():
+			clip=FALLBACK.neutral(body.sprite_frames,FALLBACK.face_of(requested))
+		FALLBACK.warn_once(body.sprite_frames,requested,clip)
+		if clip.is_empty():
+			return
 	if str(body.animation)==clip:
 		# Recover paused looping locomotion, but never restart completed one-shots.
 		if not body.is_playing() and body.sprite_frames.get_animation_loop(clip):
@@ -91,9 +163,9 @@ static func play_action(body: AnimatedSprite2D,requested: String,eight: String,c
 	body.speed_scale=1.0
 	var clip: String = action_clip(requested,eight,body.sprite_frames)
 	if not has_clip(body.sprite_frames,clip):
-		push_warning("Missing combat animation: "+clip)
-		var idle: String = "idle_"+cardinal
-		if has_clip(body.sprite_frames,idle):
+		var idle: String = FALLBACK.neutral(body.sprite_frames,cardinal)
+		FALLBACK.warn_once(body.sprite_frames,requested,idle)
+		if not idle.is_empty():
 			body.play(idle)
 		return 1.0
 	var rate: float = MOTION.playback_rate(body.sprite_frames,clip,seconds)

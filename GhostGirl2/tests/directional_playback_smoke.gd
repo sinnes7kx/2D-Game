@@ -15,7 +15,96 @@ func _add(frames: SpriteFrames,texture: Texture2D,name: String,count: int,loopin
 	for i in range(count):
 		frames.add_frame(name,texture,1.0)
 
+func _verify_motion_standard() -> void:
+	var frames: SpriteFrames = SpriteFrames.new()
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient=Gradient.new()
+	var faces: Array[String] = ["front","back","left","right","front_left","front_right","back_left","back_right"]
+	for family in PAIRED_CARRY.FAMILIES:
+		for face in faces:
+			_add(frames,texture,family+"walk_"+face,8,true)
+	for clip in ["attack_sword_modular_light_front","attack_scythe_heavy_back","attack_thornrose_heavy_left","wand_cast_right"]:
+		_add(frames,texture,clip,8)
+		frames.set_frame(clip,4,texture,2.0)
+	_add(frames,texture,"attack_sword_modular_heavy_front_right",16)
+	_add(frames,texture,"walk_front",8,true)
+	frames.set_frame("walk_front",4,texture,2.0)
+	_add(frames,texture,"walk_back",24,true)
+	_add(frames,texture,"attack_legacy_front",4)
+	_add(frames,texture,"sneak_walk_front",8,true)
+	_add(frames,texture,"idle_front",8,true)
+	var old_seconds: Dictionary = {}
+	var old_counts: Dictionary = {}
+	for clip in frames.get_animation_names():
+		var seconds: float = 0.0
+		for i in range(frames.get_frame_count(clip)):
+			seconds+=frames.get_frame_duration(clip,i)/frames.get_animation_speed(clip)
+		old_seconds[clip]=seconds
+		old_counts[clip]=frames.get_frame_count(clip)
+	var report: Dictionary = PLAYBACK.install_motion_standard(frames)
+	assert(report["walk_eight"]==PAIRED_CARRY.FAMILIES.size()*8+1)
+	assert(report["walk_other"]==1 and report["attacks"]==6)
+	assert(report["short"].has("attack_legacy_front"))
+	for clip in frames.get_animation_names():
+		assert(frames.get_frame_count(clip)==old_counts[clip])
+		var seconds: float = 0.0
+		for i in range(frames.get_frame_count(clip)):
+			assert(frames.get_frame_texture(clip,i)==texture)
+			seconds+=frames.get_frame_duration(clip,i)/frames.get_animation_speed(clip)
+		if clip in ["sneak_walk_front","idle_front"]:
+			assert(is_equal_approx(frames.get_animation_speed(clip),16.0))
+		else:
+			assert(is_equal_approx(frames.get_animation_speed(clip),20.0))
+		var expected: float = 0.4 if (str(clip).contains("walk_") and not str(clip).begins_with("sneak_") and old_counts[clip]==8) else float(old_seconds[clip])
+		assert(is_equal_approx(seconds,expected))
+	assert(is_equal_approx(frames.get_frame_duration("walk_front",4)/frames.get_frame_duration("walk_front",3),2.0))
+	var timed: String = "attack_scythe_heavy_back"
+	var rate: float = MOTION.playback_rate(frames,timed,0.67)
+	assert(is_equal_approx(rate,float(old_seconds[timed])/0.67))
+	var phase_weight: float = frames.get_frame_duration(timed,4)
+	PLAYBACK.install_motion_standard(frames)
+	assert(is_equal_approx(frames.get_frame_duration(timed,4),phase_weight))
+
+func _verify_fallbacks() -> void:
+	var frames: SpriteFrames = SpriteFrames.new()
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient=Gradient.new()
+	_add(frames,texture,"idle_front",8,true)
+	_add(frames,texture,"sword_modular_walk_front",8,true)
+	_add(frames,texture,"attack_sword_modular_light_front",8)
+	frames.add_animation("sword_modular_walk_front_right")
+	frames.add_animation("attack_sword_modular_light_front_right")
+	var broken: AtlasTexture = AtlasTexture.new()
+	broken.region=Rect2(0,0,256,220)
+	_add(frames,broken,"attack_sword_modular_light_right",8)
+	assert(not PLAYBACK.has_clip(frames,"attack_sword_modular_light_right"))
+	assert(not PLAYBACK.has_clip(frames,"sword_modular_walk_front_right"))
+	assert(PLAYBACK.locomotion_clip("sword_modular_walk_front","front_right","front",true,frames)=="sword_modular_walk_front")
+	assert(PLAYBACK.action_clip("attack_sword_modular_light_front","front_right",frames)=="attack_sword_modular_light_front")
+	var body: AnimatedSprite2D = AnimatedSprite2D.new()
+	body.sprite_frames=frames
+	root.add_child(body)
+	PLAYBACK.play_locomotion(body,"sword_modular_walk_front_right")
+	assert(str(body.animation)=="sword_modular_walk_front")
+	PLAYBACK.play_action(body,"attack_sword_modular_light_right","right","right",0.5)
+	assert(str(body.animation)=="attack_sword_modular_light_front")
+	PLAYBACK.play_action(body,"attack_unknown_heavy_right","right","right",0.5)
+	assert(str(body.animation)=="idle_front")
+	PLAYBACK.play_locomotion(body,"unknown_walk_right")
+	assert(str(body.animation)=="idle_front")
+	var validator = preload("res://scripts/animation/animation_fallback.gd")
+	var report: Dictionary = validator.audit(frames)
+	assert(report["invalid"].has("attack_sword_modular_light_right"))
+	assert(report["repeated_texture"].has("idle_front"))
+	var library = preload("res://scripts/ghost_animation_library.gd")
+	library.install_entries(frames,[{"name":"idle_front","textures":["assets/ghost/weapon_body_v110/idle_front_00.png","missing_animation_fixture.png"]},{"name":"missing_optional","textures":["assets/ghost/weapon_body_v110/idle_front_00.png","missing_animation_fixture.png"]}])
+	assert(frames.get_frame_count("idle_front")==8 and frames.get_frame_texture("idle_front",0)==texture)
+	assert(not frames.has_animation("missing_optional"))
+	body.free()
+
 func _verify() -> void:
+	_verify_fallbacks()
+	_verify_motion_standard()
 	var frames: SpriteFrames = SpriteFrames.new()
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.gradient=Gradient.new()
@@ -93,13 +182,33 @@ func _verify() -> void:
 	for face in CARDINAL.FACES:
 		for motion in ["idle","walk","blink"]:
 			var clip: String = motion+"_"+face
-			var count: int = 7 if motion=="blink" else 8
+			var count: int = 8
 			assert(original.has_animation(clip) and original.get_frame_count(clip)==count)
 			var source_motion: String = "walk" if motion=="walk" else "idle"
 			for i in range(count):
 				var source: Texture2D = original.get_frame_texture(clip,i)
 				assert(source!=null and source.get_size()==Vector2(256,220))
 				assert(source.resource_path.begins_with("res://assets/ghost/weapon_body_v110/"+source_motion+"_"+face+"_"))
+	# Explicit blink recovers through the eighth source pose, without extending
+	# the action window or changing the closed-eye beats. Check actual pixels
+	# as well as file references so a duplicated cell cannot satisfy the count.
+	for face in CARDINAL.FACES:
+		var blink_clip: String = "blink_"+face
+		var blink_weight: float = 0.0
+		var seen_pixels: Array[PackedByteArray] = []
+		assert(not original.get_animation_loop(blink_clip))
+		assert(is_equal_approx(original.get_animation_speed(blink_clip),13.0))
+		for i in range(8):
+			var source_index: int = (i+1)%8
+			var texture_frame: Texture2D = original.get_frame_texture(blink_clip,i)
+			assert(texture_frame.resource_path.ends_with("idle_%s_%02d.png" % [face,source_index]))
+			var pixels: PackedByteArray = texture_frame.get_image().get_data()
+			assert(not pixels.is_empty() and not seen_pixels.has(pixels))
+			seen_pixels.append(pixels)
+			var weight: float = original.get_frame_duration(blink_clip,i)
+			assert(is_equal_approx(weight,0.5 if i in [5,6] else 1.0))
+			blink_weight+=weight
+		assert(is_equal_approx(blink_weight,7.0))
 	# Every idle uses all eight actual samples, with brief closed-eye beats.
 	for face in CARDINAL.FACES:
 		var total: float=0.0

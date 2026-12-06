@@ -1,6 +1,7 @@
 extends RefCounted
 ## Dedicated body-only stealth clips. Cache one atlas per gait for the entire
 ## process. The source poses are the original clean directional artwork.
+const FALLBACK = preload("res://scripts/animation/animation_fallback.gd")
 const CELL := Vector2i(256, 220)
 const FACES: Array[String] = ["right", "front_right", "front", "front_left", "left", "back_left", "back", "back_right"]
 const ANGLED: Array[String] = ["front_right", "front_left", "back_left", "back_right"]
@@ -125,8 +126,21 @@ static func install(frames: SpriteFrames) -> bool:
 	return true
 
 static func play(body: AnimatedSprite2D, face: String, moving: bool, speed: float) -> void:
-	var clip: String = clip_name(face, moving)
-	if not body.sprite_frames.has_animation(clip):
+	if body==null or body.sprite_frames==null:
+		return
+	var requested: String = clip_name(face, moving)
+	var clip: String = FALLBACK.same_family(body.sprite_frames,requested,face)
+	if clip.is_empty():
+		clip=FALLBACK.same_family(body.sprite_frames,clip_name(face, false),face)
+	if clip.is_empty():
+		clip=FALLBACK.neutral(body.sprite_frames,face)
+		# Emergency neutral is clean artwork; the explicit gate still hides equipment.
+	FALLBACK.warn_once(body.sprite_frames,requested,clip)
+	body.set_meta("sneak_fallback_active",true)
+	if body.has_meta("sneak_gate_sync"):
+		var sync: Callable = body.get_meta("sneak_gate_sync")
+		sync.call()
+	if clip.is_empty():
 		return
 	var current: String = str(body.animation)
 	if current != clip:
@@ -135,7 +149,7 @@ static func play(body: AnimatedSprite2D, face: String, moving: bool, speed: floa
 		var progress: float = body.frame_progress
 		body.play(clip)
 		if carry_phase:
-			body.set_frame_and_progress(clampi(frame, 0, 7), progress)
+			body.set_frame_and_progress(clampi(frame, 0, body.sprite_frames.get_frame_count(clip)-1), progress)
 	elif not body.is_playing():
 		body.play(clip)
 	body.speed_scale = clampf(speed / 84.0, 0.55, 1.35) if moving else 1.0
@@ -152,7 +166,7 @@ static func attach_weapon_gate(body: AnimatedSprite2D) -> void:
 			layers.append(node)
 	var previous: Dictionary = {}
 	var sync: Callable = func() -> void:
-		var hidden: bool = is_clip(str(body.animation))
+		var hidden: bool = is_clip(str(body.animation)) or bool(body.get_meta("sneak_fallback_active",false))
 		for layer: CanvasItem in layers:
 			if not is_instance_valid(layer):
 				continue
@@ -163,5 +177,14 @@ static func attach_weapon_gate(body: AnimatedSprite2D) -> void:
 			elif previous.has(layer):
 				layer.modulate.a = float(previous[layer])
 				previous.erase(layer)
+	body.set_meta("sneak_gate_sync",sync)
 	body.animation_changed.connect(sync)
 	sync.call()
+
+static func leave(body: AnimatedSprite2D) -> void:
+	if body==null or not bool(body.get_meta("sneak_fallback_active",false)):
+		return
+	body.set_meta("sneak_fallback_active",false)
+	if body.has_meta("sneak_gate_sync"):
+		var sync: Callable = body.get_meta("sneak_gate_sync")
+		sync.call()
