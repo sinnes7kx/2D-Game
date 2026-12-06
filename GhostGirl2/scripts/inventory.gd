@@ -81,6 +81,7 @@ func commit_chaos_act(event_id: String, step: int) -> bool:
 	return true
 
 const PROGRESSION=preload("res://scripts/character_progression.gd")
+const QUIET_ECHOES=preload("res://scripts/world/quiet_echoes.gd")
 const SET_BONUSES=preload("res://scripts/equipment_set_bonuses.gd")
 const CONDENSED_SAPPHIRE: GhostItemData=preload("res://items/condensed_moon_sapphire.tres")
 var character_xp: int=0
@@ -630,6 +631,29 @@ func commit_discovery(key: String) -> bool:
 		collected_pickups.erase(key)
 		return false
 	return true
+
+# The final clue and its modest XP reward are one save transaction.
+# Never give XP twice, including after reload, or in the debug palette lab.
+func quiet_echo_count() -> int:
+	return QUIET_ECHOES.count(collected_pickups)
+
+func commit_quiet_echo(key: String) -> int:
+	if not QUIET_ECHOES.accepts(key) or palette_lab_active or not save_block_reason.is_empty():
+		return QUIET_ECHOES.Result.FAILED
+	if has_collected(key):
+		return QUIET_ECHOES.Result.REPEAT
+	var previous_xp: int = character_xp
+	collected_pickups[key] = true
+	var complete: bool = quiet_echo_count() == QUIET_ECHOES.KEYS.size()
+	if complete:
+		character_xp = mini(PROGRESSION.threshold(PROGRESSION.MAX_LEVEL), previous_xp + QUIET_ECHOES.REWARD_XP)
+	if not save_game():
+		collected_pickups.erase(key)
+		character_xp = previous_xp
+		return QUIET_ECHOES.Result.FAILED
+	if character_xp != previous_xp:
+		progression_changed.emit()
+	return QUIET_ECHOES.Result.COMPLETE if complete else QUIET_ECHOES.Result.RECORDED
 
 func has_collected(pickup_id: String) -> bool:
 	return collected_pickups.has(pickup_id)

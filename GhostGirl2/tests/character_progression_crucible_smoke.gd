@@ -1,5 +1,6 @@
 extends SceneTree
 const RULES=preload("res://scripts/character_progression.gd")
+const ECHOES=preload("res://scripts/world/quiet_echoes.gd")
 const SETS=preload("res://scripts/equipment_set_bonuses.gd")
 const WINDOW=preload("res://scripts/ui/progression_crucible_window.gd")
 class TestInventory extends "res://scripts/inventory.gd":
@@ -17,6 +18,26 @@ func _run() -> void:
 	assert(RULES.restore_ranks({"tempo":3,"edge":3},80)=={"edge":1})
 	assert(SETS.bonus("vitality_pct",1)==0.0 and SETS.bonus("vitality_pct",2)==6.0)
 	assert(SETS.bonus("spell_power_pct",4)==6.0)
+	var echo_inv := TestInventory.new()
+	assert(echo_inv.commit_quiet_echo("unknown") == ECHOES.Result.FAILED)
+	assert(echo_inv.commit_quiet_echo(ECHOES.KEYS[2]) == ECHOES.Result.RECORDED)
+	assert(echo_inv.commit_quiet_echo(ECHOES.KEYS[2]) == ECHOES.Result.REPEAT)
+	assert(echo_inv.commit_quiet_echo(ECHOES.KEYS[0]) == ECHOES.Result.RECORDED)
+	assert(echo_inv.quiet_echo_count() == 2 and echo_inv.character_xp == 0)
+	echo_inv.writable = false
+	assert(echo_inv.commit_quiet_echo(ECHOES.KEYS[1]) == ECHOES.Result.FAILED)
+	assert(echo_inv.quiet_echo_count() == 2 and echo_inv.character_xp == 0)
+	echo_inv.writable = true
+	assert(echo_inv.commit_quiet_echo(ECHOES.KEYS[1]) == ECHOES.Result.COMPLETE)
+	assert(echo_inv.quiet_echo_count() == 3 and echo_inv.character_xp == ECHOES.REWARD_XP)
+	assert(echo_inv.commit_quiet_echo(ECHOES.KEYS[1]) == ECHOES.Result.REPEAT and echo_inv.character_xp == ECHOES.REWARD_XP)
+	echo_inv.free()
+	var capped := TestInventory.new()
+	capped.character_xp = RULES.threshold(RULES.MAX_LEVEL)
+	for key in ECHOES.KEYS:
+		capped.commit_quiet_echo(key)
+	assert(capped.quiet_echo_count() == 3 and capped.character_xp == RULES.threshold(RULES.MAX_LEVEL))
+	capped.free()
 	var inv=TestInventory.new()
 	inv.writable=false
 	assert(not inv.gain_character_xp(80) and inv.character_xp==0)

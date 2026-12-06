@@ -307,6 +307,7 @@ position = Vector2(520, 1490)
 script = ExtResource("quiet_detail")
 kind = "flowers"
 detail_title = "The last roses"
+memory_key = "quiet_echo:arbor_roses"
 remark = "Their scent is faint, like a garden remembered in a dream."
 
 [node name="QuietDetail1" type="Node2D" parent="Gameplay/QuietDetails"]
@@ -314,6 +315,7 @@ position = Vector2(1730, 1520)
 script = ExtResource("quiet_detail")
 kind = "bench"
 detail_title = "An empty bench"
+memory_key = "quiet_echo:arbor_bench"
 remark = "Someone once waited here. The stone is still warm."
 [node name="From_veiled_rose_gardens" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(650, 1500)

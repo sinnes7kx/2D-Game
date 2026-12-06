@@ -1,6 +1,8 @@
 extends SceneTree
 # Launch with an isolated XDG data and config directory.
 const SOUNDS := preload("res://scripts/world/room_soundscape.gd")
+const FINISH := preload("res://scripts/world/world_surface_finish.gd")
+const PERF := preload("res://scripts/performance_profiles_v230.gd")
 const SETTINGS := preload("res://scripts/atmosphere_settings_v278.gd")
 const DROP := preload("res://scripts/world_drop.gd")
 
@@ -128,6 +130,12 @@ func _verify() -> void:
 	assert(pine.material is ShaderMaterial and masonry.material is ShaderMaterial and plaza_fixture.material is ShaderMaterial)
 	assert(pine.material != masonry.material and plaza_fixture.material != masonry.material)
 	assert(game.player.body_art.material != pine.material)
+	assert(FINISH.is_swaying_tree(pine))
+	assert(FINISH.wind_amplitude(PERF.Profile.LOW, 1.0) == 0.0)
+	assert(FINISH.wind_amplitude(PERF.Profile.HIGH, 0.0) == 0.0)
+	assert(FINISH.wind_amplitude(PERF.Profile.BALANCED, 1.0) == 5.0)
+	assert(FINISH.wind_amplitude(PERF.Profile.HIGH, 1.0) == 8.0)
+	assert(pine.material == FINISH.materials[FINISH.Finish.SWAYING_TREE])
 	var doorway: Node2D = town.get_node("Portals/lanternhaven_east_house")
 	player = game.player
 	player.global_position = doorway.global_position + Vector2(0, 62)
