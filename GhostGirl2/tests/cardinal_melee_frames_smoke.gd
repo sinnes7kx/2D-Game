@@ -8,7 +8,42 @@ const DIAGONAL = preload("res://scripts/ghost_diagonal_art_v247.gd")
 func _initialize() -> void:
 	call_deferred("_verify")
 
+func _verify_thrust_recovery() -> void:
+	var frames := SpriteFrames.new()
+	var body := AnimatedSprite2D.new()
+	body.sprite_frames=frames
+	for face in CARRY.FACES:
+		for stem in ["attack_spear_pierce_","attack_briarwake_spear_heavy_pierce_","attack_dagger_heavy_pierce_","attack_dual_dagger_heavy_pierce_","attack_rapier_heavy_pierce_"]:
+			var clip: String = stem+face
+			frames.add_animation(clip)
+			frames.set_animation_speed(clip,12.0)
+			var sequence: Array[int] = [0,1,2,4,4,5,2,0]
+			if not stem.contains("spear"):
+				sequence=[0,2,2,3,3,5,6,7]
+			for i in range(8):
+				frames.add_frame(clip,load(MELEE.source_path(face,sequence[i])) as Texture2D,1.0+float(i)*0.1)
+	assert(MELEE.install(frames)==20)
+	assert(MELEE.install(frames)==0)
+	for name in frames.get_animation_names():
+		if str(name)=="default":
+			continue
+		var face: String = MELEE.face_for(name)
+		var expected: Array[int] = [-1,1,2,3,MELEE.CLEAN_IMPACT,5,6,MELEE.RECOVERY_IDLE]
+		var seen: Array[PackedByteArray] = []
+		for i in range(8):
+			assert(MELEE.sample_for(body,name,i)==expected[i])
+			assert(is_equal_approx(frames.get_frame_duration(name,i),1.0+float(i)*0.1))
+			var pixels: PackedByteArray = frames.get_frame_texture(name,i).get_image().get_data()
+			assert(not seen.has(pixels))
+			seen.append(pixels)
+			var grip: Vector2 = CARRY.grip(MELEE.idle_clip(name,face),0,0 if face=="left" else 1) if i==0 else MELEE.sample_wrist(face,expected[i],0 if face=="left" else 1)
+			var span: PackedVector2Array = MELEE.single_span(body,name,i,PackedVector2Array([Vector2.ZERO,Vector2.RIGHT*74.0]),74.0)
+			assert(span.is_empty() if grip==Vector2.INF else span.size()==2 and span[0]==grip)
+		assert(frames.get_animation_speed(name)==12.0)
+	body.free()
+
 func _verify() -> void:
+	_verify_thrust_recovery()
 	var frames: SpriteFrames = SpriteFrames.new()
 	var body: AnimatedSprite2D = AnimatedSprite2D.new()
 	body.sprite_frames=frames
