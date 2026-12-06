@@ -14,6 +14,7 @@ const SAFE_RELEASE_DISTANCE: float = 105.0
 const PICKUP_REACH: float = 66.0
 const ROAM_RADIUS: float = 68.0
 const RULES = preload("res://scripts/world/chaos_rules.gd")
+const HARE_MOTION = preload("res://scripts/world/hare_motion.gd")
 const KEYS = preload("res://scripts/input/keybindings_v351.gd")
 var inv: Node
 var world: Node
@@ -28,6 +29,8 @@ var roam_clock: float = 0.0
 var retreat_left: float = 0.0
 var retreat_heading: Vector2 = Vector2.RIGHT
 var visitor: Node2D
+var hare_pose: int = HARE_MOTION.Pose.REST
+var hare_phase: float = 0.0
 
 func _ready() -> void:
 	super._ready()
@@ -43,7 +46,13 @@ func _ready() -> void:
 	freeze = true
 	rest_anchor = global_position
 	roam_clock = float(posmod(name.hash(), 997)) / 997.0 * TAU
-	art.position.y = -19.0
+	art.texture = HARE_MOTION.TEXTURE
+	art.region_enabled = true
+	art.region_filter_clip_enabled = true
+	art.scale = Vector2.ONE * (HARE_MOTION.WORLD_SIZE / HARE_MOTION.CELL)
+	art.position.y = -HARE_MOTION.CENTER_Y
+	hare_phase = fposmod(roam_clock, float(HARE_MOTION.FRAMES))
+	_animate_hare(HARE_MOTION.Pose.ALERT if rescue_pending else HARE_MOTION.Pose.REST, 0.0)
 	shadow.modulate.a = 0.25
 	queue_redraw()
 
@@ -137,6 +146,7 @@ func pick_up(attachment: Marker2D) -> void:
 	throw_actor = null
 	super.pick_up(attachment)
 	art.position.y = -12.0
+	_animate_hare(HARE_MOTION.Pose.CARRY, 0.0)
 	queue_redraw()
 
 func release_to(parent_node: Node2D, world_position: Vector2, direction: Vector2, should_throw: bool, character: PhysicsBody2D) -> void:
@@ -150,6 +160,7 @@ func release_to(parent_node: Node2D, world_position: Vector2, direction: Vector2
 	rotation = 0.0
 	if absf(direction.x) > 0.1:
 		art.flip_h = direction.x < 0.0
+	_animate_hare(HARE_MOTION.Pose.AIR, 0.0)
 	queue_redraw()
 
 func _physics_process(delta: float) -> void:
@@ -164,8 +175,9 @@ func _physics_process(delta: float) -> void:
 	var was_thrown: bool = thrown_timer > 0.0
 	super._physics_process(delta)
 	if held:
+		_animate_hare(HARE_MOTION.Pose.CARRY, delta)
 		return
-	art.position.y = -19.0 - z_height
+	art.position.y = -HARE_MOTION.CENTER_Y - z_height
 	shadow.modulate.a *= 0.25
 	if was_thrown and before_height > 0.0 and z_height <= 0.0 and falling_speed >= HARD_GROUND_SPEED:
 		_hard_impact()
@@ -173,6 +185,7 @@ func _physics_process(delta: float) -> void:
 			return
 	var settled: bool = z_height <= 0.01 and absf(z_velocity) <= 0.01 and linear_velocity.length() <= 5.0 and thrown_timer <= 0.0
 	if not settled:
+		_animate_hare(HARE_MOTION.Pose.AIR, delta)
 		return
 	if not freeze:
 		freeze = true
@@ -190,44 +203,54 @@ func _physics_process(delta: float) -> void:
 	throw_actor = null
 	if not rescue_pending:
 		_advance_roam(delta)
+	else:
+		_animate_hare(HARE_MOTION.Pose.ALERT, delta)
+
+func _animate_hare(pose: int, delta: float, speed: float = 0.0) -> void:
+	if pose != hare_pose:
+		hare_pose = pose
+		hare_phase = 0.0
+	hare_phase = HARE_MOTION.next_phase(hare_phase, delta, hare_pose, speed)
+	art.region_rect = HARE_MOTION.frame_region(hare_pose, floori(hare_phase))
 
 func _advance_roam(delta: float) -> void:
 	if not is_instance_valid(visitor) and is_instance_valid(world):
 		visitor = world.get_node_or_null("GhostGirl") as Node2D
 	if not is_instance_valid(visitor):
+		_animate_hare(HARE_MOTION.Pose.REST, delta)
 		return
 	roam_clock += delta
 	var away: Vector2 = global_position - visitor.global_position
 	var sneaking: bool = bool(visitor.get("sneaking_v351"))
 	var alert: bool = away.length() < RULES.hare_alert_reach(sneaking)
 	var target: Vector2 = rest_anchor
-	var pace: float = 16.0
+	var pace: float = 31.0
 	if alert:
 		if away.length_squared() < 0.01:
 			away = Vector2.RIGHT
 		target = rest_anchor + away.normalized() * ROAM_RADIUS
-		pace = 58.0
+		pace = 145.0
 	else:
 		target += Vector2(sin(roam_clock * 0.65), cos(roam_clock * 0.43) * 0.55) * ROAM_RADIUS * 0.65
 		if sin(roam_clock * 0.9) < -0.5:
 			pace = 0.0
-	_move_ground((target - global_position).limit_length(pace * delta))
+	_move_ground((target - global_position).limit_length(pace * delta), delta, alert)
 
-func _move_ground(step: Vector2) -> void:
-	if step.length_squared() < 0.001:
-		art.position.y = -19.0
-		return
+func _move_ground(step: Vector2, delta: float, escaping: bool = false) -> void:
 	var before: Vector2 = global_position
-	move_and_collide(step)
+	if step.length_squared() >= 0.001:
+		move_and_collide(step)
 	var actual: Vector2 = global_position - before
 	if absf(actual.x) > 0.01:
 		art.flip_h = actual.x < 0.0
-	art.position.y = -19.0 - (2.5 * absf(sin(roam_clock * 8.0)) if actual.length_squared() > 0.001 else 0.0)
+	var speed: float = actual.length() / maxf(delta, 0.00001)
+	art.position.y = -HARE_MOTION.CENTER_Y
+	_animate_hare(HARE_MOTION.ground_pose(speed, escaping, false, escaping), delta, speed)
 
 func _advance_retreat(delta: float) -> void:
 	retreat_left = maxf(0.0, retreat_left - delta)
 	roam_clock += delta
-	_move_ground(retreat_heading * 78.0 * delta)
+	_move_ground(retreat_heading * 165.0 * delta, delta, true)
 	modulate.a = smoothstep(0.0, 0.48, retreat_left)
 	if retreat_left <= 0.0:
 		queue_free()

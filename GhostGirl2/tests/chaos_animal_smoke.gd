@@ -193,6 +193,12 @@ func _verify() -> void:
 			break
 	assert(inv.chaos == -3 and inv.chaos_road_cycle == cycle_before + 2)
 	assert(not next_hare.is_in_group("interactable") and next_hare.retreat_left > 0.0)
+	var escape_start: Vector2 = next_hare.global_position
+	for i in range(6):
+		await physics_frame
+	assert(next_hare.global_position.distance_to(escape_start) > 10.0)
+	assert(next_hare.hare_pose == preload("res://scripts/world/hare_motion.gd").Pose.RUN)
+	assert(next_hare.art.texture == preload("res://scripts/world/hare_motion.gd").TEXTURE)
 	var blocked_hare := HARE.instantiate()
 	blocked_hare.animal_id = "westwood_trapped_hare_01"
 	blocked_hare.recurring_rescue = true

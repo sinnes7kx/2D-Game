@@ -28,6 +28,10 @@ These are acceptance gates, not dates or claims of completed phases. Do not star
 - Keep the original gothic, melancholic art direction and collection-first identity: meaningful rare seeded loot, approachable everyday collection, optional higher-skill challenges and creative exploration. Balance changes explicitly requested by the owner are allowed, but do not silently make collecting inaccessible or undo other accepted decisions.
 - No cosmetic or audio churn to create the appearance of progress. Do not replace good art with generated approximations. Do not present a mock, prototype, placeholder, synthetic test scene or concept image as an implemented feature.
 
+## Animation quality standard — owner direction, 2026-12-06
+
+All character, NPC, enemy, boss, familiar and wildlife animation clips should have **at least eight genuinely distinct authored pose frames**, per applicable direction. Eight is the baseline, not a playback frame-rate or an upper limit. Longer sequences are allowed where the action requires them. No repeated identical cells, cosmetic re-timing of a single still, or whole-sprite bobbing may be represented as an eight-pose completion. A component-composited frame is a distinct pose only when anatomy/parts actually change; disclose the method and do not call it fully hand-painted. Protect approved appearance and frame/attachment alignment, motion timing, contact, looping, hit timing, performance and existing game rules. Migrate one coherent animation family at a time; require in-engine visual review and owner acceptance before broadening. See [ANIMATION_STANDARD.md](GhostGirl2/docs/ANIMATION_STANDARD.md) for the initial hare pass and acceptance evidence. The target does not mean all existing clips have already been migrated.
+
 ## 3. Mandatory session startup
 
 Before planning or editing:
