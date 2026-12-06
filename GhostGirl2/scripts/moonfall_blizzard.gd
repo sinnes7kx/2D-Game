@@ -89,7 +89,7 @@ func _freeze_nearby_water() -> void:
 
 func _apply_storm_pulse() -> void:
     var physics: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
-    for entity in get_tree().get_nodes_in_group("enemies"):
+    for entity in preload("res://scripts/combat/neutral_damage_targets.gd").targets(get_tree()):
         if not is_instance_valid(entity) or not entity is Node2D:
             continue
         var enemy: Node2D = entity as Node2D
@@ -97,6 +97,7 @@ func _apply_storm_pulse() -> void:
             continue
         var ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, enemy.global_position)
         ray.collision_mask = 2
+        preload("res://scripts/combat/neutral_damage_targets.gd").exclude_target(ray,enemy)
         if not physics.intersect_ray(ray).is_empty():
             continue
         # Only one hit() per target per storm pulse. A larger sprite effect

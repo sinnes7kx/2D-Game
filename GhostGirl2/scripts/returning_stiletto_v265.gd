@@ -116,12 +116,13 @@ func _physics_process(delta: float) -> void:
 			var target: Node = record.get("collider") as Node
 			if target is Area2D:
 				target = target.get_parent()
-			if not is_instance_valid(target) or not target is Node2D or target.is_queued_for_deletion() or not target.is_in_group("enemies") or not target.has_method("hit"):
+			if not preload("res://scripts/combat/neutral_damage_targets.gd").is_target(target):
 				continue
 			# A target overlapping a wall must not take a hit through it.
 			var line: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(point,(target as Node2D).global_position+Vector2(0,-28))
 			line.collision_mask = 6
 			line.exclude = [caster.get_rid()]
+			preload("res://scripts/combat/neutral_damage_targets.gd").exclude_target(line,target)
 			if not state.intersect_ray(line).is_empty():
 				continue
 			if not register_contact(target.get_instance_id()):

@@ -1,6 +1,6 @@
 @tool
 extends Node2D
-## Small, original gothic overworld wildlife: no loot, collisions or save writes.
+## Wildlife can take player damage without joining hostile encounters or dropping loot.
 ## Editor-placed homes keep critters from spawning in walls or on the player.
 const PERF=preload("res://scripts/performance_profiles_v230.gd")
 const HARE_MOTION = preload("res://scripts/world/hare_motion.gd")
@@ -45,6 +45,21 @@ var hare_pose: int = HARE_MOTION.Pose.REST
 var hare_phase: float = 0.0
 var hare_alert_left: float = 0.0
 
+const NEUTRAL = preload("res://scripts/combat/neutral_damage_targets.gd")
+@export var neutral_max_health: float = 20.0
+var neutral_health: float = 0.0
+var neutral_hurtbox: Area2D
+
+func affliction_health() -> float:
+	return neutral_health if NEUTRAL.is_target(self) else 0.0
+
+func hit(amount: float, _poise: float = 1.0) -> void:
+	var before: float = neutral_health
+	neutral_health = NEUTRAL.damage(self,neutral_health,amount)
+	if before>0.0 and neutral_health<=0.0:
+		NEUTRAL.die(self,neutral_hurtbox)
+
+
 func _ready() -> void:
 	home = position
 	phase = float(posmod(name.hash(), 997)) / 997.0 * TAU
@@ -61,6 +76,9 @@ func _ready() -> void:
 	elif species=="fox":
 		fox_atlas=optional_motion_atlas("fox",4)
 	set_process(true)
+	if not Engine.is_editor_hint():
+		neutral_health = neutral_max_health
+		neutral_hurtbox = NEUTRAL.install(self, 15.0 if species=="fox" else 9.0, 12.0)
 
 static func optional_motion_atlas(kind: String, rows: int) -> Texture2D:
 	var path: String = ART_DIR+kind+"_motion.svg"
@@ -121,6 +139,8 @@ func _process(delta: float) -> void:
 		distance = difference.length()
 		away = difference.normalized()
 	advance_behavior(delta, distance, away)
+	if is_instance_valid(neutral_hurtbox):
+		neutral_hurtbox.position.y = -12.0 - (flight_height(flight) if species=="crow" else 0.0)
 	if species=="crow":
 		advance_crow_pose(delta)
 	elif species=="fox":
