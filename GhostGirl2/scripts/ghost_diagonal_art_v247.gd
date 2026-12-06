@@ -50,6 +50,10 @@ const FAR_WRISTS: Dictionary = {
 # Editor imports can lag behind a manually extracted PNG. Use the actual
 # source image when the import is unavailable, and cache validated sheets.
 static var _validated_sheets: Dictionary = {}
+static var _grounded_walk_sheet: Texture2D
+static var _walk_transforms: Dictionary = {}
+const WALK_TARGET_FOOT: int = 202
+const WALK_ALPHA_THRESHOLD: float = 0.65
 
 # Approximate hand centers sampled against the actual 2048x1760 repair
 # action atlas. Full-cell pixel coordinates, one sample per authored pose.
@@ -118,6 +122,80 @@ static func diagnostic() -> String:
 		return "Diagonal PNG at "+absolute+" has size "+str(raw.get_size())+"; required (2048,1760)."
 	return "Diagonal PNG cannot be decoded/imported at "+absolute+". Re-extract the original repair ZIP."
 
+# Use the largest connected opaque silhouette, ignoring isolated repair-edge noise.
+static func walk_bounds(image: Image) -> Rect2i:
+	var left: int = image.get_width()
+	var right: int = -1
+	var top: int = image.get_height()
+	var bottom: int = -1
+	for y in range(image.get_height()):
+		var count: int = 0
+		var row_left: int = image.get_width()
+		var row_right: int = -1
+		for x in range(image.get_width()):
+			if image.get_pixel(x,y).a>=WALK_ALPHA_THRESHOLD:
+				count+=1
+				row_left=mini(row_left,x)
+				row_right=maxi(row_right,x)
+		if count>=5:
+			left=mini(left,row_left)
+			right=maxi(right,row_right)
+			top=mini(top,y)
+			bottom=maxi(bottom,y)
+	if right<left or bottom<top:
+		return Rect2i()
+	return Rect2i(left,top,right-left+1,bottom-top+1)
+
+static func walk_transform(bounds: Rect2i, target_height: float, enlarge: bool) -> Vector3:
+	if not bounds.has_area():
+		return Vector3(1,0,0)
+	var factor: float = clampf(target_height/float(bounds.size.y),1.0,1.14) if enlarge else 1.0
+	# Keep the sole anchor steady; never stretch the body anisotropically.
+	var dx: int = roundi(128.0*(1.0-factor))
+	var dy: int = roundi(float(WALK_TARGET_FOOT)-float(bounds.end.y-1)*factor)
+	return Vector3(factor,dx,dy)
+
+static func _grounded_revised_walk(sheet: Texture2D) -> Texture2D:
+	if _grounded_walk_sheet!=null:
+		return _grounded_walk_sheet
+	var original: Image = sheet.get_image()
+	if original==null or original.is_empty():
+		return sheet
+	original.convert(Image.FORMAT_RGBA8)
+	var result: Image = original.duplicate() as Image
+	var rear_height: float = 0.0
+	for col in range(8):
+		var tile: Image = original.get_region(Rect2i(col*256,6*220,256,220))
+		rear_height+=float(walk_bounds(tile).size.y)/8.0
+	for row in range(4,8):
+		var clip: String = "walk_"+DIRECTIONS[row%4]
+		var transforms: Array[Vector3] = []
+		for col in range(8):
+			var region := Rect2i(col*256,row*220,256,220)
+			var tile: Image = original.get_region(region)
+			var bounds: Rect2i = walk_bounds(tile)
+			var tr: Vector3 = walk_transform(bounds,rear_height,row==7)
+			# Limit correction to safe canvas bounds. Preserve the authored
+			# frame intact if the transformation would clip visible anatomy.
+			var mapped: Rect2 = Rect2(Vector2(bounds.position)*tr.x+Vector2(tr.y,tr.z),Vector2(bounds.size)*tr.x)
+			if not bounds.has_area() or mapped.position.x<1 or mapped.position.y<1 or mapped.end.x>255 or mapped.end.y>219:
+				tr=Vector3(1,0,0)
+			var corrected: Image = Image.create(256,220,false,Image.FORMAT_RGBA8)
+			if not is_equal_approx(tr.x,1.0):
+				tile.resize(roundi(256*tr.x),roundi(220*tr.x),Image.INTERPOLATE_LANCZOS)
+			corrected.blit_rect(tile,Rect2i(0,0,tile.get_width(),tile.get_height()),Vector2i(roundi(tr.y),roundi(tr.z)))
+			result.blit_rect(corrected,Rect2i(0,0,256,220),region.position)
+			transforms.append(tr)
+		_walk_transforms[clip]=transforms
+	_grounded_walk_sheet=ImageTexture.create_from_image(result)
+	return _grounded_walk_sheet
+
+static func corrected_walk_point(key: String, frame: int, point: Vector2) -> Vector2:
+	if not _walk_transforms.has(key):
+		return point
+	var tr: Vector3 = _walk_transforms[key][clampi(frame,0,7)]
+	return point*tr.x+Vector2(tr.y,tr.z)
+
 static func install(frames: SpriteFrames) -> bool:
 	if frames == null or not available():
 		return false
@@ -129,6 +207,7 @@ static func install(frames: SpriteFrames) -> bool:
 		sheet=_load_sheet(ATLAS)
 	if not _valid_dimensions(sheet):
 		return false
+	var walk_sheet: Texture2D = _grounded_revised_walk(sheet) if sheet==_load_sheet(REVISED_ATLAS) else sheet
 	for row in range(8):
 		var action: String = "idle" if row < 4 else "walk"
 		var direction: String = DIRECTIONS[row % 4]
@@ -147,7 +226,7 @@ static func install(frames: SpriteFrames) -> bool:
 		frames.set_animation_speed(clip, 8.0 / maxf(0.2, total_seconds))
 		for col in range(8):
 			var cell: AtlasTexture = AtlasTexture.new()
-			cell.atlas = sheet
+			cell.atlas = walk_sheet if row>=4 else sheet
 			cell.region = Rect2(col * CELL.x, row * CELL.y, CELL.x, CELL.y)
 			cell.filter_clip = true
 			frames.add_frame(clip, cell)
@@ -245,7 +324,7 @@ static func wrist(clip: String, frame: int) -> Vector2:
 		return Vector2.INF
 	var guides: Array = table[key]
 	var p: Array = guides[clampi(frame,0,7)]
-	return Vector2(float(p[0])-128.0,float(p[1])-110.0)
+	return corrected_walk_point(key,frame,Vector2(float(p[0]),float(p[1])))-Vector2(128,110)
 
 static func armed_clip(requested: String, direction: String, cardinal: String, frames: SpriteFrames) -> String:
 	if direction not in DIRECTIONS or frames == null:
@@ -337,7 +416,7 @@ static func far_wrist(clip: String, frame: int) -> Vector2:
 	var sample: Array = samples[clampi(frame,0,7)]
 	if sample.size()!=2:
 		return Vector2.INF
-	return Vector2(float(sample[0])-128.0,float(sample[1])-110.0)
+	return corrected_walk_point(action+direction,frame,Vector2(float(sample[0]),float(sample[1])))-Vector2(128,110)
 
 static func hand_wrist(clip: String, frame: int, hand: int) -> Vector2:
 	return wrist(clip,frame) if hand==near_hand(clip) else far_wrist(clip,frame)
