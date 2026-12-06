@@ -99,6 +99,15 @@ static func install(frames: SpriteFrames) -> int:
 				desired[i]=RECOVERY_IDLE
 			elif i in [0,7] and samples[i] in [0,7]:
 				desired[i]=-1
+		# Legacy polearm thrusts repeat three body samples; heavy dagger
+		# thrusts repeat the wind-up. Use the existing clean extension and
+		# recovery poses rather than padding, and let sample metadata drive
+		# the actual wrist on each changed frame. Only grounded known rows.
+		if clip.contains("_pierce_") and not clip.contains("_air_") and has_impact and has_recovery:
+			if samples==[0,1,2,4,4,5,2,0] or samples==[-1,1,2,CLEAN_IMPACT,CLEAN_IMPACT,5,2,-1] or samples==[-1,1,2,CLEAN_IMPACT,CLEAN_IMPACT,5,2,RECOVERY_IDLE]:
+				desired=[-1,1,2,3,CLEAN_IMPACT,5,6,RECOVERY_IDLE]
+			elif samples==[0,2,2,3,3,5,6,7] or samples==[-1,2,2,3,CLEAN_IMPACT,5,6,RECOVERY_IDLE]:
+				desired=[-1,1,2,3,CLEAN_IMPACT,5,6,RECOVERY_IDLE]
 		var tiles: Array[Texture2D] = []
 		for i in range(8):
 			var path: String = source_path(face,desired[i])

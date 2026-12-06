@@ -1,0 +1,3 @@
+# Cardinal thrust pose recovery
+
+Source-qualified grounded spear and heavy dagger thrust rows used repeated body samples, despite having eight frame slots. Restore the already approved distinct clean extension/recovery samples using the existing cardinal melee metadata and grip reanchoring. Only exact known legacy source sequences are eligible; authored, diagonal, air, unknown-source and longer rows are not changed. The previous timing weights, speeds, combat clocks, weapon geometry and saves are retained. The change does not constitute new painted artwork. The fixture checks 20 synthetic source-backed rows, pixel uniqueness, wrist alignment, weights and idempotence; not executed in Godot in this session. No merge before checks are available and reviewed.
