@@ -75,6 +75,17 @@ def find_indentation(text: str) -> list[tuple[int, str]]:
 
 def audit(project: Path) -> list[str]:
     failures: list[str] = []
+    # These are source-art row guides, not translation spreadsheets.
+    # Godot defaults to CSV translation import unless the keep remap is tracked.
+    for directory in ("combat_v14", "combat_v143"):
+        source = project / "art_sources" / directory / "FRAME_ROW_INDEX.csv"
+        settings = source.with_suffix(".csv.import")
+        if not source.is_file():
+            failures.append(f"Missing animation reference: {source}")
+        if not settings.is_file():
+            failures.append(f"Missing reference CSV import settings: {settings}")
+        elif settings.read_text(encoding="utf-8").strip() != '[remap]\n\nimporter="keep"':
+            failures.append(f"Reference CSV must use Keep File: {settings}")
     duplicate = project / "scripts - Copy"
     if duplicate.exists():
         failures.append(f"Unsafe duplicate script directory exists: {duplicate}")
