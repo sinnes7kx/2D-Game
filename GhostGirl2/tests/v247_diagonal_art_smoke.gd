@@ -10,6 +10,9 @@ func _initialize() -> void:
 			frames.set_animation_speed(name, 6.0)
 			for i in range(8):
 				frames.add_frame(name, GradientTexture2D.new())
+	var tr: Vector3 = ART.walk_transform(Rect2i(50,30,135,160),180.0,true)
+	assert(tr.x>1.0 and tr.x<=1.14)
+	assert(absf(189.0*tr.x+tr.z-ART.WALK_TARGET_FOOT)<=0.5)
 	assert(ART._load_sheet("res://missing_diagonal_test_v271.png")==null)
 	assert(not ART._valid_dimensions(GradientTexture2D.new()))
 	if ART.available():
@@ -145,7 +148,7 @@ func _initialize() -> void:
 	if ResourceLoader.exists(ART.REVISED_ATLAS,"Texture2D"):
 		assert(ART.wrist("sword_modular_idle_front_right",0)==Vector2(-3,29))
 		assert(ART.wrist("nocturne_dagger_idle_front_left",0)==Vector2(-2,28))
-		assert(ART.wrist("wand_walk_front_right",0)==Vector2(0,34))
+		assert(ART.wrist("wand_walk_front_right",0)==ART.corrected_walk_point("walk_front_right",0,Vector2(128,144))-Vector2(128,110))
 		assert(ART.wrist("spear_idle_back_right",0)==Vector2(48,27))
 		assert(ART.far_wrist("dual_sword_walk_front_left",0)==Vector2.INF)
 		for direction in ART.DIRECTIONS:

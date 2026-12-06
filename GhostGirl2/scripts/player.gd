@@ -938,8 +938,11 @@ func _process(delta: float) -> void:
 			# Continuous render-time stride motion shared by body and child FX.
 			# Do not modify movement speed, collider or gameplay hand origin.
 			var gait: Vector2 = GENTLE.gait_motion(GENTLE.phase_of(body_art), velocity.length() / WALK_SPEED)
-			body_art.position.y += gait.x
-			body_art.rotation = gait.y
+			# Authored diagonal poses already contain stride motion. Extra whole-body
+			# rocking shifts the planted sole and exaggerates foot sliding.
+			if DIAGONAL_ART_V247.diagonal_name(str(body_art.animation)).is_empty():
+				body_art.position.y += gait.x*0.35
+				body_art.rotation = gait.y*0.25
 		hand.position = _hand_position_for_facing() + Vector2(0.0, float_y)
 	# A restrained landing compression eases the transition into walking.
 	# This scales the existing sprite; it never edits its approved pixels.
