@@ -21,7 +21,6 @@ const VISUAL_CHOICES_V216 = preload("res://scripts/visual_choices_v216.gd")
 const WAND_ANCHORS_V216 = preload("res://scripts/wand_anchors_v216.gd")
 const EXTRA_ANIMATIONS = preload("res://scripts/ghost_animation_library.gd")
 const GENTLE = preload("res://scripts/gentle_weapon_motion_v191.gd")
-const WALK_V223 = preload("res://scripts/walk_inbetweens_v223.gd")
 const SWORD_V224 = preload("res://scripts/sword_attack_frames_v224.gd")
 const SILK_V226 = preload("res://scripts/silk_motion_v226.gd")
 var silk_motion: RefCounted = SILK_V226.new()
@@ -327,12 +326,14 @@ func _ready() -> void:
 		set_process_unhandled_key_input(false)
 		if not uses_prepared_preview:
 			_install_directional_frames()
+			PLAYBACK.install_motion_standard(body_art.sprite_frames)
 			GENTLE.prepare_timing(body_art.sprite_frames)
 		CARDINAL_REFRESH.attach(body_art)
 		body_art.play("idle_front")
 		_update_hand()
 		return
-	WALK_V223.install(body_art)
+	# Standard gait uses the eight approved source poses at the common rate.
+	# The optional dense walk art remains available in the original installer.
 	# Ground sword samples are installed after the airborne clips.
 	SWORD_V224.install(body_art)
 	_install_directional_frames()
@@ -340,6 +341,7 @@ func _ready() -> void:
 		push_warning("Dedicated crouch clips unavailable")
 	CROUCH.attach_weapon_gate(body_art)
 	CARDINAL_REFRESH.attach(body_art)
+	PLAYBACK.install_motion_standard(body_art.sprite_frames)
 	GENTLE.prepare_timing(body_art.sprite_frames)
 	collision_mask |= JUMPABLE_BARRIER_MASK
 	add_to_group("ghost_girl_player")

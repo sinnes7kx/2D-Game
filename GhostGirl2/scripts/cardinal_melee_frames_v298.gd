@@ -11,6 +11,7 @@ const RECOVERED = preload("res://scripts/cardinal_heavy_recovery_v301.gd")
 const META: String = "v298_melee_body_samples"
 const ROOT: String = "res://assets/ghost/combat_v14/attack_unarmed_light_"
 const CLEAN_IMPACT: int = 16
+const RECOVERY_IDLE: int = 17 # Distinct approved carry recovery pose (idle 07).
 const STEMS: Array[String] = [
 	"attack_sword_modular_light_", "attack_sword_modular_heavy_", "attack_sword_modular_counter_",
 	"attack_dual_sword_light_a_", "attack_dual_sword_light_b_", "attack_dual_sword_light_c_", "attack_dual_sword_heavy_", "attack_dual_sword_riposte_",
@@ -44,6 +45,8 @@ static func idle_clip(clip: String,face: String) -> String:
 	return ""
 
 static func source_path(face: String,index: int) -> String:
+	if index==RECOVERY_IDLE:
+		return CARRY.ROOT+"idle_%s_07.png" % face
 	if index==CLEAN_IMPACT:
 		return RECOVERED.ROOT+"light_impact_%s_04.png" % face
 	if index>=8:
@@ -53,7 +56,7 @@ static func source_path(face: String,index: int) -> String:
 static func texture_sample(tile: Texture2D,face: String) -> int:
 	if tile==null or tile.get_size()!=Vector2(256,220):
 		return -2
-	for i in range(-1,CLEAN_IMPACT+1):
+	for i in range(-1,RECOVERY_IDLE+1):
 		if tile.resource_path==source_path(face,i):
 			return i
 	return -2
@@ -83,12 +86,17 @@ static func install(frames: SpriteFrames) -> int:
 		var impact_path: String = source_path(face,CLEAN_IMPACT)
 		var impact: Texture2D = load(impact_path) as Texture2D if ResourceLoader.exists(impact_path,"Texture2D") else null
 		var has_impact: bool = texture_sample(impact,face)==CLEAN_IMPACT
+		var recovery_path: String = source_path(face,RECOVERY_IDLE)
+		var recovery: Texture2D = load(recovery_path) as Texture2D if ResourceLoader.exists(recovery_path,"Texture2D") else null
+		var has_recovery: bool = not clip.contains("_air_") and texture_sample(recovery,face)==RECOVERY_IDLE
 		for i in range(8):
 			# Legacy safe sequences repeated sample 3 at the impact beat.
 			# Restore only that known 3,3,5 sequence or an actual sample 4.
 			var held_impact: bool = i==4 and samples[3]==3 and samples[4]==3 and samples[5]==5
 			if samples[i]==4 or held_impact:
 				desired[i]=CLEAN_IMPACT if has_impact else 3
+			elif i==7 and samples[i] in [-1,0,7] and has_recovery:
+				desired[i]=RECOVERY_IDLE
 			elif i in [0,7] and samples[i] in [0,7]:
 				desired[i]=-1
 		var tiles: Array[Texture2D] = []
@@ -128,6 +136,8 @@ static func applies(body: AnimatedSprite2D,clip: String) -> bool:
 	return is_instance_valid(body) and sample_for(body,clip,body.frame)!=-2
 
 static func sample_wrist(face: String,sample: int,hand: int) -> Vector2:
+	if sample==RECOVERY_IDLE:
+		return CARRY.grip("idle_"+face,7,hand)
 	if sample==CLEAN_IMPACT:
 		return HAND.hand_anchor(face,4,hand)
 	if sample>=8:
@@ -144,8 +154,8 @@ static func single_span(body: AnimatedSprite2D,clip: String,frame: int,legacy: P
 	if sample==-2:
 		return legacy
 	var face: String = face_for(clip)
-	if sample==-1:
-		return CARRY.single_span(idle_clip(clip,face),0,length,upright)
+	if sample in [-1,RECOVERY_IDLE]:
+		return CARRY.single_span(idle_clip(clip,face),7 if sample==RECOVERY_IDLE else 0,length,upright)
 	var hand: int = 0 if face=="left" else 1
 	var grip: Vector2 = sample_wrist(face,sample,hand)
 	return reanchor(legacy,grip)
@@ -155,8 +165,8 @@ static func paired_spans(body: AnimatedSprite2D,clip: String,frame: int,legacy: 
 	if sample==-2:
 		return legacy
 	var face: String = face_for(clip)
-	if sample==-1:
-		return CARRY.spans(idle_clip(clip,face),0,length)
+	if sample in [-1,RECOVERY_IDLE]:
+		return CARRY.spans(idle_clip(clip,face),7 if sample==RECOVERY_IDLE else 0,length)
 	var spans: Array = []
 	for hand in range(2):
 		var span: PackedVector2Array = legacy[hand] if hand<legacy.size() else PackedVector2Array()
@@ -166,7 +176,7 @@ static func paired_spans(body: AnimatedSprite2D,clip: String,frame: int,legacy: 
 
 # Recovered heavy bodies are eligible only after the clean-source installer
 # has verified every current frame. No thrust/charged/ranged/diagonal swap.
-# Preserve the original eight timing weights and neutral carry endpoints.
+# Preserve the eight weights and carry endpoints; grounded recovery uses idle 07.
 static func install_recovered_heavy(frames: SpriteFrames) -> int:
 	if frames==null:
 		return 0
@@ -194,9 +204,16 @@ static func install_recovered_heavy(frames: SpriteFrames) -> int:
 		var idle: Texture2D = load(source_path(face,-1)) as Texture2D
 		if texture_sample(idle,face)!=-1:
 			continue
+		var recovery: Texture2D = idle
+		var recovery_path: String = source_path(face,RECOVERY_IDLE)
+		if not clip.contains("_air_") and ResourceLoader.exists(recovery_path,"Texture2D"):
+			var candidate: Texture2D = load(recovery_path) as Texture2D
+			if texture_sample(candidate,face)==RECOVERY_IDLE:
+				recovery=candidate
+				desired[7]=RECOVERY_IDLE
 		var modified: bool = false
 		for i in range(8):
-			var tile: Texture2D = idle if i in [0,7] else tiles[i] as Texture2D
+			var tile: Texture2D = idle if i==0 else (recovery if i==7 else tiles[i] as Texture2D)
 			if frames.get_frame_texture(clip,i)!=tile:
 				frames.set_frame(clip,i,tile,frames.get_frame_duration(clip,i))
 				modified=true
