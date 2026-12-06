@@ -28,6 +28,11 @@ const HUNTER_AFFIXES = [
     {"prefix": "Restless", "stat": "stamina_recovery_pct", "low": 7.0, "high": 17.0}
 ]
 
+# Spell-only affixes are not valid on a physical weapon. Jewelry and
+# armor retain hybrid support, and explicitly saved legacy rolls stay intact.
+static func affix_allowed(slot: String, stat: String) -> bool:
+    return slot != "sword" or stat not in ["spell_power_pct", "cast_speed_pct", "charged_spell_pct"]
+
 static func create(template: GhostItemData, seed_value: int, forced_quality: String = "") -> GhostItemInstance:
     var item: GhostItemInstance = GhostItemInstance.new()
     item.definition = template
@@ -94,6 +99,7 @@ static func create(template: GhostItemData, seed_value: int, forced_quality: Str
     var available_affixes: Array = AFFIX_POOL.duplicate(true)
     if template.item_level >= 7:
         available_affixes.append_array(HUNTER_AFFIXES)
+    available_affixes = available_affixes.filter(func(affix: Dictionary) -> bool: return affix_allowed(template.equip_slot, str(affix["stat"])))
     var chosen: Dictionary = {}
     for n in range(count):
         var pool_index: int = rng.randi_range(0, available_affixes.size() - 1)
