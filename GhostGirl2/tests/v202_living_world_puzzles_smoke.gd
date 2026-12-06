@@ -15,6 +15,13 @@ func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
+	var wildlife = preload("res://scripts/world_critter_v202.gd")
+	assert(wildlife.frame_columns(Vector2(1024,288))==8)
+	assert(wildlife.frame_columns(Vector2(512,288))==4)
+	assert(wildlife.frame_columns(Vector2(768,288))==0)
+	assert(wildlife.art_region(2,7,8)==Rect2(896,192,128,96))
+	assert(wildlife.art_region(2,7)==Rect2(384,192,128,96))
+	assert(wildlife.playback_rate(1,8)==20.0 and wildlife.playback_rate(1,4)==8.0)
     # Keep authored world art, anchor positions/radii and reward identity.
     var hollow: Node2D = HOLLOW.instantiate() as Node2D
     var brook: Node2D = BROOK.instantiate() as Node2D

@@ -4,7 +4,8 @@ extends Node2D
 ## Editor-placed homes keep critters from spawning in walls or on the player.
 const PERF=preload("res://scripts/performance_profiles_v230.gd")
 const HARE_MOTION = preload("res://scripts/world/hare_motion.gd")
-# Optional original raster sheets: four 128x96 frames, rows idle/move/flight.
+# Optional original raster sheets: eight (preferred) or four 128x96 frames,
+# rows idle/move/flight. Legacy sheets retain their original cadence.
 # Absent or malformed art retains the existing fallback, never hides wildlife.
 const ART_DIR: String="res://assets/world/wildlife/"
 const CELL: Vector2i=Vector2i(128,96)
@@ -50,13 +51,25 @@ func _ready() -> void:
 	set_process(true)
 
 static func valid_art_size(size: Vector2) -> bool:
-	return size==Vector2(512,288)
+	return frame_columns(size)>0
+
+static func frame_columns(size: Vector2) -> int:
+	if size.y!=CELL.y*3:
+		return 0
+	if size.x==CELL.x*8:
+		return 8
+	return 4 if size.x==CELL.x*4 else 0
 
 static func flight_height(value: float) -> float:
 	return 62.0*smoothstep(0.0,1.0,clampf(value,0.0,1.0))
 
-static func art_region(row: int,frame: int) -> Rect2:
-	return Rect2(posmod(frame,4)*CELL.x,clampi(row,0,2)*CELL.y,CELL.x,CELL.y)
+static func art_region(row: int,frame: int,columns: int=4) -> Rect2:
+	return Rect2(posmod(frame,8 if columns==8 else 4)*CELL.x,clampi(row,0,2)*CELL.y,CELL.x,CELL.y)
+
+static func playback_rate(row: int,columns: int) -> float:
+	if columns==8:
+		return 20.0 if row>0 else 4.0
+	return 8.0 if row>0 else 2.0
 
 static func painted_region(kind: String,airborne: bool=false) -> Rect2:
 	match kind:
@@ -193,11 +206,12 @@ func _draw() -> void:
 	if art!=null and valid_art_size(art.get_size()):
 		var moving: bool=actual_speed>1.5
 		var row: int=2 if species=="crow" and flight>0.12 else (1 if moving or species=="moth" else 0)
-		var frame: int=floori(time_alive*(8.0 if row>0 else 2.0))
+		var columns: int=frame_columns(art.get_size())
+		var frame: int=floori(time_alive*playback_rate(row,columns))
 		var width: float=48.0 if species=="fox" else (30.0 if species=="moth" else 36.0)
 		var height: float=width*0.75
 		draw_set_transform(Vector2(0,-lift),0.0,Vector2(facing,1.0))
-		draw_texture_rect_region(art,Rect2(-width*0.5,-height,width,height),art_region(row,frame))
+		draw_texture_rect_region(art,Rect2(-width*0.5,-height,width,height),art_region(row,frame,columns))
 		draw_set_transform(Vector2.ZERO)
 		return
 	if _draw_painted_pose(lift):
