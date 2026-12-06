@@ -54,6 +54,40 @@ static var _grounded_walk_sheet: Texture2D
 static var _walk_transforms: Dictionary = {}
 const WALK_TARGET_FOOT: int = 202
 const WALK_ALPHA_THRESHOLD: float = 0.65
+# Lower-body art strips retain the original cell registration, idle atlas and
+# measured near/far wrist positions. Each PNG contains eight 256x70 patches.
+const WALK_FOOT_BAND_Y: int = 150
+const WALK_FOOT_BANDS: Array[String] = [
+	"res://assets/ghost/skins/walk_feet_v333_front_right.png",
+	"res://assets/ghost/skins/walk_feet_v333_front_left.png",
+	"res://assets/ghost/skins/walk_feet_v333_back_left.png",
+	"res://assets/ghost/skins/walk_feet_v333_back_right.png"
+]
+
+static func _load_walk_foot_band(path: String) -> Image:
+	var band: Image
+	if ResourceLoader.exists(path,"Texture2D"):
+		var texture: Texture2D = ResourceLoader.load(path,"Texture2D") as Texture2D
+		if texture != null:
+			band = texture.get_image()
+	if band == null or band.is_empty() or band.get_size()!=Vector2i(2048,70):
+		if not FileAccess.file_exists(path):
+			return null
+		band = Image.new()
+		if band.load(path)!=OK:
+			return null
+	if band.get_size()!=Vector2i(2048,70):
+		return null
+	band.convert(Image.FORMAT_RGBA8)
+	return band
+
+static func apply_walk_foot_band(tile: Image, band: Image, frame: int) -> void:
+	if tile == null or band == null or tile.get_size()!=CELL or band.get_size()!=Vector2i(2048,70):
+		return
+	if frame<0 or frame>=8:
+		return
+	tile.blit_rect(band,Rect2i(frame*CELL.x,0,CELL.x,70),Vector2i(0,WALK_FOOT_BAND_Y))
+
 
 # Approximate hand centers sampled against the actual 2048x1760 repair
 # action atlas. Full-cell pixel coordinates, one sample per authored pose.
@@ -169,12 +203,15 @@ static func _grounded_revised_walk(sheet: Texture2D) -> Texture2D:
 		rear_height+=float(walk_bounds(tile).size.y)/8.0
 	for row in range(4,8):
 		var clip: String = "walk_"+DIRECTIONS[row%4]
+		var foot_band: Image = _load_walk_foot_band(WALK_FOOT_BANDS[row-4])
 		var transforms: Array[Vector3] = []
 		for col in range(8):
 			var region := Rect2i(col*256,row*220,256,220)
 			var tile: Image = original.get_region(region)
 			var bounds: Rect2i = walk_bounds(tile)
 			var tr: Vector3 = walk_transform(bounds,rear_height,row==7)
+			# Retain normalization and wrist transforms calculated from the original.
+			apply_walk_foot_band(tile,foot_band,col)
 			# Limit correction to safe canvas bounds. Preserve the authored
 			# frame intact if the transformation would clip visible anatomy.
 			var mapped: Rect2 = Rect2(Vector2(bounds.position)*tr.x+Vector2(tr.y,tr.z),Vector2(bounds.size)*tr.x)
