@@ -1,5 +1,7 @@
 extends SceneTree
 const CRITTER=preload("res://scripts/world_critter_v202.gd")
+const HARE=preload("res://scripts/world/hare_motion.gd")
+const PHYSICAL=preload("res://scenes/chaos_hare.tscn")
 const SOUND=preload("res://scripts/world/room_soundscape.gd")
 const ROAD=preload("res://scenes/rooms/westwood_road.tscn")
 
@@ -29,10 +31,12 @@ func _verify() -> void:
     assert(SOUND.woodland_cue_allowed("lanternhaven"))
     assert(SOUND.woodland_cue_allowed("westwood_road"))
     assert(not SOUND.woodland_cue_allowed("lanternhaven_east_house"))
-    assert(SOUND.cue_stream("lanternhaven",0)==SOUND.BIRD_CUE)
+    # Current approved soundscape no longer uses BIRD_CUE. Do not revive
+    # removed sounds merely to satisfy the older wildlife test.
+    assert(SOUND.cue_stream("lanternhaven",0)==SOUND.WATER_CUE)
     assert(SOUND.cue_stream("moonthorn_woods",0)==SOUND.WOODLAND_CUE)
-    assert(SOUND.cue_stream("moonthorn_woods",1)==SOUND.BIRD_CUE)
-    assert(SOUND.BIRD_CUE.get_length()>0.0 and SOUND.BIRD_CUE.get_length()<3.0)
+    assert(SOUND.cue_stream("moonthorn_woods",1)==SOUND.WOODLAND_CUE)
+    assert(SOUND.WOODLAND_CUE.get_length()>0.0 and SOUND.WATER_CUE.get_length()>0.0)
     var road: Node2D=ROAD.instantiate()
     var wildlife: Node=road.get_node("Gameplay/V202Wildlife")
     assert(wildlife.get_child_count()==4)
@@ -71,7 +75,47 @@ func _verify() -> void:
         animal.call("advance_behavior", 0.1, INF, Vector2.ZERO)
         assert(animal.position.is_equal_approx(at))
         animal.free()
+    # All seven baked rows contain exactly eight distinct, nonempty poses.
+    var atlas: Image = HARE.TEXTURE.get_image()
+    if atlas.is_compressed():
+        assert(atlas.decompress() == OK)
+    assert(atlas.get_size() == Vector2i(512, 448))
+    for row in range(7):
+        var hashes: Array[int] = []
+        for f in range(HARE.FRAMES):
+            var cell: Image = atlas.get_region(Rect2i(HARE.frame_region(row, f)))
+            assert(cell.get_used_rect().has_area())
+            assert(cell.get_pixel(0, 0).a < 0.1)
+            var digest: int = hash(cell.get_data())
+            assert(not hashes.has(digest))
+            hashes.append(digest)
+        assert(hashes.size() == 8)
+    assert(HARE.frame_region(HARE.Pose.RUN, 8) == HARE.frame_region(HARE.Pose.RUN, 0))
+    assert(HARE.ground_pose(120.0, true, false, true) == HARE.Pose.RUN)
+    assert(HARE.ground_pose(0.0, true, false, true) == HARE.Pose.ALERT)
+    assert(HARE.rate(HARE.Pose.RUN, 145.0) > HARE.rate(HARE.Pose.HOP, 31.0))
+    var physical := PHYSICAL.instantiate()
+    assert(physical.get_node("Art").texture == HARE.TEXTURE)
+    physical.free()
+    var runner = CRITTER.new()
+    runner.species = "hare"
+    runner.wander_radius = 110.0
+    runner.wander_speed = 1.0
+    root.add_child(runner)
+    runner.set_process(false)
+    runner.advance_behavior(0.04, 0.0, Vector2.RIGHT)
+    assert(runner.actual_speed == 0.0 and runner.hare_pose == HARE.Pose.ALERT)
+    runner.advance_behavior(0.10, 0.0, Vector2.RIGHT)
+    assert(runner.actual_speed > 65.0 and runner.hare_pose == HARE.Pose.RUN)
+    runner.advance_behavior(0.10, 0.0, Vector2.RIGHT)
+    assert(runner.actual_speed >= 140.0)
+    for i in range(12):
+        runner.advance_behavior(0.10, 0.0, Vector2.RIGHT)
+    assert(runner.position.length() <= 110.001)
+    assert(runner.actual_speed == 0.0 and runner.hare_pose == HARE.Pose.ALERT)
+    runner.free()
+    assert(CRITTER.pace("hare", "flee") >= 140.0)
     assert(CRITTER.pace("hare", "flee") > CRITTER.pace("hare", "roam"))
     assert(CRITTER.pace("fox", "forage") < CRITTER.pace("fox", "roam"))
-    print("PASS: bounded Westwood wildlife, raster atlas contract and sparse bird audio")
+    print("PASS: bounded Westwood wildlife, eight-frame hare atlas and current ambient cue contract")
     quit(0)

@@ -3,6 +3,7 @@ extends Node2D
 ## Small, original gothic overworld wildlife: no loot, collisions or save writes.
 ## Editor-placed homes keep critters from spawning in walls or on the player.
 const PERF=preload("res://scripts/performance_profiles_v230.gd")
+const HARE_MOTION = preload("res://scripts/world/hare_motion.gd")
 # Optional original raster sheets: four 128x96 frames, rows idle/move/flight.
 # Absent or malformed art retains the existing fallback, never hides wildlife.
 const ART_DIR: String="res://assets/world/wildlife/"
@@ -31,12 +32,16 @@ var cycle_index: int = 0
 var actual_speed: float = 0.0
 var escape_direction: Vector2 = Vector2.RIGHT
 var threat_left: float = 0.0
+var hare_pose: int = HARE_MOTION.Pose.REST
+var hare_phase: float = 0.0
+var hare_alert_left: float = 0.0
 
 func _ready() -> void:
 	home = position
 	phase = float(posmod(name.hash(), 997)) / 997.0 * TAU
 	z_index = 6
 	behavior_left = 1.0 + phase * 0.5
+	hare_phase = fposmod(phase, 8.0)
 	var path: String=ART_DIR+species+".png"
 	if ResourceLoader.exists(path,"Texture2D"):
 		var candidate: Texture2D=load(path) as Texture2D
@@ -63,12 +68,16 @@ static func painted_region(kind: String,airborne: bool=false) -> Rect2:
 
 func _process(delta: float) -> void:
 	elapsed+=delta
-	if not PERF.due(elapsed,PERF.ambient_hz()):
+	# The new hare atlas needs smooth temporal sampling even in low mode.
+	# One shared texture and one draw per hare; other species retain their budget.
+	if species != "hare" and not PERF.due(elapsed,PERF.ambient_hz()):
 		return
 	delta=elapsed
 	elapsed=0.0
 	time_alive += delta
 	if Engine.is_editor_hint():
+		if species == "hare":
+			hare_phase = HARE_MOTION.next_phase(hare_phase, delta, hare_pose, 0.0)
 		queue_redraw()
 		return
 	if not is_instance_valid(visitor):
@@ -90,6 +99,12 @@ static func alert_radius(kind: String) -> float:
 		_: return 48.0
 
 static func pace(kind: String, mode: String) -> float:
+	if kind == "hare":
+		match mode:
+			"flee": return 150.0
+			"return": return 44.0
+			"forage": return 9.0
+			_: return 35.0
 	var normal: float = 23.0 if kind == "fox" else (30.0 if kind == "moth" else 19.0)
 	return normal * (2.8 if mode == "flee" else (0.32 if mode == "forage" else 1.0))
 
@@ -98,6 +113,8 @@ func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
 	# Hysteresis prevents repeated takeoff/landing at the edge of detection.
 	var threatened: bool = distance < radius or (threat_left > 0.0 and distance < radius + 24.0)
 	if threatened:
+		if species == "hare" and behavior != "flee":
+			hare_alert_left = 0.08
 		threat_left = 1.4
 		if away.length_squared() > 0.001:
 			escape_direction = away.normalized()
@@ -114,7 +131,8 @@ func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
 				behavior = ["rest", "roam", "forage"][cycle_index]
 				behavior_left = [3.1, 5.4, 2.8][cycle_index] + phase * 0.18
 	var escaping: bool = behavior == "flee"
-	flee = move_toward(flee, 1.0 if escaping else 0.0, delta * (2.0 if escaping else 0.8))
+	var flee_accel: float = 6.0 if species == "hare" else 2.0
+	flee = move_toward(flee, 1.0 if escaping else 0.0, delta * (flee_accel if escaping else 0.8))
 	if species == "crow":
 		flight = move_toward(flight, 1.0 if escaping else 0.0, delta * (2.2 if escaping else 0.55))
 	var target: Vector2 = offset
@@ -133,16 +151,39 @@ func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
 		"forage":
 			# Short, slow exploratory steps, not collectible resources.
 			target = Vector2(sin(t * 0.38) * wander_radius * 0.7, cos(t * 0.46) * wander_radius * 0.35)
+	if species == "hare" and behavior == "forage" and sin(t * 3.2) > 0.0:
+		target = offset
 	target = target.limit_length(wander_radius)
 	var prior: Vector2 = offset
-	offset = offset.move_toward(target, pace(species, behavior) * wander_speed * delta).limit_length(wander_radius)
+	var move_speed: float = pace(species, behavior) * wander_speed
+	if species == "hare" and escaping:
+		move_speed = lerpf(75.0, pace(species, behavior), flee) * maxf(wander_speed, 0.85)
+	var move_delta: float = delta
+	if species == "hare" and escaping:
+		move_delta = maxf(0.0, delta - hare_alert_left)
+	offset = offset.move_toward(target, move_speed * move_delta).limit_length(wander_radius)
 	position = home + offset
 	var motion: Vector2 = offset - prior
 	actual_speed = motion.length() / maxf(delta, 0.00001)
 	if absf(motion.x) > 0.025:
 		facing = signf(motion.x)
+	if species == "hare":
+		hare_alert_left = maxf(0.0, hare_alert_left - delta)
+		var next_pose: int = HARE_MOTION.ground_pose(actual_speed, escaping, behavior == "forage", threatened)
+		if next_pose != hare_pose:
+			hare_pose = next_pose
+			hare_phase = 0.0
+		hare_phase = HARE_MOTION.next_phase(hare_phase, delta, hare_pose, actual_speed)
 
 func _draw() -> void:
+	if species == "hare":
+		# Anchored at the feet; sprint extension and hop height are in the art.
+		var size: float = HARE_MOTION.WORLD_SIZE
+		_draw_critter_ellipse(Vector2(0, 1), Vector2(11, 3.2), Color(0.08, 0.06, 0.10, 0.23))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
+		draw_texture_rect_region(HARE_MOTION.TEXTURE, Rect2(-size * 0.5, -size * HARE_MOTION.FOOT_Y / HARE_MOTION.CELL, size, size), HARE_MOTION.frame_region(hare_pose, floori(hare_phase)))
+		draw_set_transform(Vector2.ZERO)
+		return
 	var drift: float = sin(time_alive * 2.0 + phase)
 	var ink: Color = Color("483f4b")
 	var highlight: Color = Color("bbacc0")
