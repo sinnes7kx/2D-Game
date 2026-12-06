@@ -1,0 +1,167 @@
+extends RefCounted
+## Dedicated body-only stealth clips. Cache one atlas per gait for the entire
+## process. The source poses are the original clean directional artwork.
+const CELL := Vector2i(256, 220)
+const FACES: Array[String] = ["right", "front_right", "front", "front_left", "left", "back_left", "back", "back_right"]
+const ANGLED: Array[String] = ["front_right", "front_left", "back_left", "back_right"]
+const CARDINAL_ROOT: String = "res://assets/ghost/weapon_body_v110/"
+const DIAGONAL: Texture2D = preload("res://assets/ghost/skins/ghost_diagonal_v249.png")
+const WALK_DROPS: Array[int] = [30, 32, 34, 32, 30, 32, 34, 32]
+const IDLE_DROPS: Array[int] = [31, 31, 32, 32, 32, 31, 30, 30]
+const SPLIT: int = 102
+const DIAGONAL_GUIDES = preload("res://scripts/ghost_diagonal_art_v247.gd")
+const CARDINAL_GUIDES = preload("res://scripts/cardinal_paired_carry_v296.gd")
+const LAYERS: Array[String] = ["BowCarryV166", "BowPaletteV139", "WeaponPoseV172", "DualDaggersV173", "DualSwordsV174", "EquippedPrestigeFX", "WeaponLayers", "WandVisual", "WandHeldLight", "SwordVisual", "ScytheRigV190", "WeaponTipExtensionV198", "WeaponSweepTrail"]
+static var _atlases: Dictionary = {}
+
+static func is_clip(clip: String) -> bool:
+	return clip.begins_with("sneak_idle_") or clip.begins_with("sneak_walk_")
+
+static func clip_name(face: String, moving: bool) -> String:
+	return ("sneak_walk_" if moving else "sneak_idle_") + (face if face in FACES else "front")
+
+static func drop_for(clip: String, frame: int) -> float:
+	if not is_clip(clip):
+		return 0.0
+	return float(WALK_DROPS[clampi(frame, 0, 7)] if clip.begins_with("sneak_walk_") else IDLE_DROPS[clampi(frame, 0, 7)])
+
+# The visible ring follows the same clean source wrist and exact vertical
+# pose transform; no change to the physical gameplay hand or hit origins.
+static func wrist_local(body: AnimatedSprite2D) -> Vector2:
+	if body == null or not is_clip(str(body.animation)):
+		return Vector2.INF
+	var clip: String = str(body.animation)
+	var source: String = clip.trim_prefix("sneak_")
+	var point: Vector2 = DIAGONAL_GUIDES.wrist(source, body.frame) if not DIAGONAL_GUIDES.diagonal_name(source).is_empty() else CARDINAL_GUIDES.lead_grip(source, body.frame)
+	if not point.is_finite():
+		return Vector2.INF
+	var y: float = point.y + CELL.y * 0.5
+	var drop: float = drop_for(clip, body.frame)
+	point.y = y + drop if y < SPLIT else SPLIT + drop + (y - SPLIT) * (CELL.y - SPLIT - drop) / (CELL.y - SPLIT)
+	point.y -= CELL.y * 0.5
+	if body.flip_h:
+		point.x = -point.x
+	if body.flip_v:
+		point.y = -point.y
+	return point + body.offset
+
+static func _rgba(texture: Texture2D) -> Image:
+	if texture == null:
+		return null
+	var image: Image = texture.get_image()
+	if image == null or image.is_empty():
+		return null
+	if image.is_compressed() and image.decompress() != OK:
+		return null
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+# Keep the entire upper head/face region at its original scale, lower it,
+# then compress only the lower dress/leg silhouette around the foot anchor.
+# This is a conservative pose adaptation of eight existing authored frames,
+# not newly painted knee anatomy or an interpolation of a single still.
+static func _crouched(source: Image, drop: int) -> Image:
+	var result := Image.create_empty(CELL.x, CELL.y, false, Image.FORMAT_RGBA8)
+	var upper: Image = source.get_region(Rect2i(0, 0, CELL.x, SPLIT))
+	result.blit_rect(upper, Rect2i(Vector2i.ZERO, upper.get_size()), Vector2i(0, drop))
+	var lower: Image = source.get_region(Rect2i(0, SPLIT, CELL.x, CELL.y - SPLIT))
+	lower.resize(CELL.x, CELL.y - SPLIT - drop, Image.INTERPOLATE_CUBIC)
+	result.blit_rect(lower, Rect2i(Vector2i.ZERO, lower.get_size()), Vector2i(0, SPLIT + drop))
+	return result
+
+static func _atlas(moving: bool) -> Texture2D:
+	var key: String = "walk" if moving else "idle"
+	if _atlases.has(key):
+		return _atlases[key] as Texture2D
+	var diagonal_image: Image = _rgba(DIAGONAL)
+	if diagonal_image == null or diagonal_image.get_size() != CELL * 8:
+		return null
+	var sheet := Image.create_empty(CELL.x * 8, CELL.y * 8, false, Image.FORMAT_RGBA8)
+	for row in range(FACES.size()):
+		var face: String = FACES[row]
+		for frame in range(8):
+			var source: Image
+			if face in ANGLED:
+				var source_row: int = ANGLED.find(face) + (4 if moving else 0)
+				source = diagonal_image.get_region(Rect2i(Vector2i(frame, source_row) * CELL, CELL))
+			else:
+				var path: String = CARDINAL_ROOT + "%s_%s_%02d.png" % [key, face, frame]
+				source = _rgba(load(path) as Texture2D) if ResourceLoader.exists(path, "Texture2D") else null
+			if source == null or source.get_size() != CELL:
+				return null
+			var pose: Image = _crouched(source, WALK_DROPS[frame] if moving else IDLE_DROPS[frame])
+			sheet.blit_rect(pose, Rect2i(Vector2i.ZERO, CELL), Vector2i(frame, row) * CELL)
+	var atlas: Texture2D = ImageTexture.create_from_image(sheet)
+	_atlases[key] = atlas
+	return atlas
+
+static func install(frames: SpriteFrames) -> bool:
+	if frames == null:
+		return false
+	if bool(frames.get_meta("sneak_body_v1", false)):
+		return true
+	var idle: Texture2D = _atlas(false)
+	var walk: Texture2D = _atlas(true)
+	if idle == null or walk == null:
+		return false
+	for moving: bool in [false, true]:
+		for row in range(FACES.size()):
+			var name: String = clip_name(FACES[row], moving)
+			if frames.has_animation(name):
+				frames.remove_animation(name)
+			frames.add_animation(name)
+			if frames.has_method("set_animation_loop_mode"):
+				frames.call("set_animation_loop_mode", name, 1)
+			else:
+				frames.set_animation_loop(name, true)
+			frames.set_animation_speed(name, 10.0 if moving else 4.0)
+			for col in range(8):
+				var tile := AtlasTexture.new()
+				tile.atlas = walk if moving else idle
+				tile.region = Rect2(Vector2i(col, row) * CELL, CELL)
+				tile.filter_clip = true
+				frames.add_frame(name, tile)
+	frames.set_meta("sneak_body_v1", true)
+	return true
+
+static func play(body: AnimatedSprite2D, face: String, moving: bool, speed: float) -> void:
+	var clip: String = clip_name(face, moving)
+	if not body.sprite_frames.has_animation(clip):
+		return
+	var current: String = str(body.animation)
+	if current != clip:
+		var carry_phase: bool = current.begins_with("sneak_walk_") and moving or current.begins_with("sneak_idle_") and not moving
+		var frame: int = body.frame
+		var progress: float = body.frame_progress
+		body.play(clip)
+		if carry_phase:
+			body.set_frame_and_progress(clampi(frame, 0, 7), progress)
+	elif not body.is_playing():
+		body.play(clip)
+	body.speed_scale = clampf(speed / 84.0, 0.55, 1.35) if moving else 1.0
+
+# Only weapon presentation layers are suppressed. Save the original parent
+# modulation, not equipment or self_modulate (owned by cosmetic renderers).
+# Includes the prestige layer even when reparented under the bow mask.
+static func attach_weapon_gate(body: AnimatedSprite2D) -> void:
+	var layers: Array[CanvasItem] = []
+	var actor: Node = body.get_parent()
+	for layer_name in LAYERS:
+		var node: CanvasItem = actor.find_child(layer_name, true, false) as CanvasItem
+		if node != null:
+			layers.append(node)
+	var previous: Dictionary = {}
+	var sync: Callable = func() -> void:
+		var hidden: bool = is_clip(str(body.animation))
+		for layer: CanvasItem in layers:
+			if not is_instance_valid(layer):
+				continue
+			if hidden:
+				if not previous.has(layer):
+					previous[layer] = layer.modulate.a
+				layer.modulate.a = 0.0
+			elif previous.has(layer):
+				layer.modulate.a = float(previous[layer])
+				previous.erase(layer)
+	body.animation_changed.connect(sync)
+	sync.call()

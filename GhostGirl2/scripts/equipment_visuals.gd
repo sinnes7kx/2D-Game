@@ -1,4 +1,5 @@
 extends Node2D
+const CROUCH = preload("res://scripts/animation/crouch_playback.gd")
 ## Layered cosmetics share Ghost Girl's exact animated transform.
 ## Weapon artwork is integrated in the approved directional body animations.
 ## v1.60 also enables a dedicated wand-hand overlay to replace the placeholder look.
@@ -253,7 +254,7 @@ func _process(delta: float) -> void:
 		_apply_ethereal_body(spectral_material)
 		var clip: String=str(player_art.animation)
 		var pose: Node=player_art.get_node_or_null("WeaponPoseV172")
-		var safe: bool=clip.begins_with("idle") or clip.begins_with("walk") or clip.begins_with("forge_") or (pose!=null and bool(pose.call("_is_equipped",clip)))
+		var safe: bool=CROUCH.is_clip(clip) or clip.begins_with("idle") or clip.begins_with("walk") or clip.begins_with("forge_") or (pose!=null and bool(pose.call("_is_equipped",clip)))
 		var frame_tex: Texture2D=player_art.sprite_frames.get_frame_texture(player_art.animation,player_art.frame) if player_art.sprite_frames!=null else null
 		safe=safe and frame_tex!=null and frame_tex.get_size().is_equal_approx(Vector2(256,220))
 		var finish: int=dress_now.dress_finish() if dress_now!=null else 0
@@ -273,7 +274,7 @@ func _process(delta: float) -> void:
 	var facing: String = str(player.get("facing_name"))
 	var sway: float = sin(Time.get_ticks_msec() * 0.001 * 1.8)
 	# Recast the old wings slot as a delicate tiara/headpiece.
-	wings.position = Vector2(-1.0 if facing == "left" else (1.0 if facing == "right" else 0.0), -74.0 + sway * 0.25)
+	wings.position = Vector2(-1.0 if facing == "left" else (1.0 if facing == "right" else 0.0), -74.0 + sway * 0.25 + CROUCH.drop_for(str(player_art.animation), player_art.frame))
 	wings.rotation = sway * 0.010 + (-0.025 if facing == "left" else (0.025 if facing == "right" else 0.0))
 	wings.scale = Vector2(0.54 if facing in ["left", "right"] else 0.60, 0.36 + 0.01 * sway)
 	wings.modulate.a = 0.90 if facing == "back" else 0.96
