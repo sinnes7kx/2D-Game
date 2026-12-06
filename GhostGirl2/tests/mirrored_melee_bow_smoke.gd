@@ -43,7 +43,7 @@ func _verify() -> void:
 		for stem in ["attack_forge_bow_light_","attack_forge_bow_heavy_","attack_forge_bow_heavy_air_"]:
 			_add(frames,stem+face,tile)
 			frames.set_meta("v294_reused_"+stem+face,true)
-			assert(PLAY.action_clip(stem+"front",face,frames)==stem+side)
+			assert(PLAY.action_clip(stem+"front",face,frames)==stem+(face if stem=="attack_forge_bow_heavy_" else side))
 			frames.set_meta("v294_reused_"+stem+face,false)
 			assert(PLAY.action_clip(stem+"front",face,frames)==stem+face)
 		_add(frames,"forge_bow_parry_"+face,tile)

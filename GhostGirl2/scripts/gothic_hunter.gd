@@ -318,6 +318,10 @@ func _advance_hunter(delta: float) -> void:
 				else:
 					_reset_footwork()
 					velocity = _pursuit_heading(offset.normalized()) * alerted_speed() * 1.08
+			elif warden_role_v352==0 and distance<minf(32.0,warning_reach()) and _can_see_player(girl):
+				# At point blank, ordinary enemies commit instead of repeatedly
+				# trying to find a preferred range or circling through the player.
+				_start_warning(offset,windup_duration)
 			elif _advance_special_footwork(girl,offset,delta):
 				pass
 			elif archetype == "occultist":
