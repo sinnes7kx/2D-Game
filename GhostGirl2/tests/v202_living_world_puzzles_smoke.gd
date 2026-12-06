@@ -39,6 +39,23 @@ func _verify() -> void:
     assert(wildlife.crow_pose_row("forage",1.0,0.0)==4)
     assert(wildlife.crow_frame(3,10.0,5.0)==7)
     assert(wildlife.crow_frame(4,0.4,0.0)==0)
+    var fox_atlas: Texture2D = wildlife.optional_motion_atlas("fox",4)
+    assert(fox_atlas!=null and fox_atlas.get_size()==Vector2(1024,384))
+    assert(wildlife.optional_motion_atlas("fox",6)==null)
+    var fox_raster: Image = fox_atlas.get_image()
+    var fox_seen: Array[PackedByteArray] = []
+    for row in range(4):
+        for frame in range(8):
+            var tile: Image = fox_raster.get_region(Rect2i(frame*128,row*96,128,96))
+            assert(tile.get_used_rect().has_area())
+            var pixels: PackedByteArray = tile.get_data()
+            assert(not fox_seen.has(pixels))
+            fox_seen.append(pixels)
+    assert(wildlife.fox_pose_row("rest",0.0)==0)
+    assert(wildlife.fox_pose_row("forage",0.0)==1)
+    assert(wildlife.fox_pose_row("roam",10.0)==2)
+    assert(wildlife.fox_pose_row("flee",40.0)==3)
+    assert(wildlife.fox_frame(2,0.4,0.0)==0)
     # Each authored crow gathering is independent and non-interactive.
     for scene in [WOODS,HOLLOW,BROOK]:
         var sample: Node2D = scene.instantiate() as Node2D

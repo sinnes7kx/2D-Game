@@ -21,6 +21,9 @@ var crow_alert_age: float = 0.0
 var crow_atlas: Texture2D
 var crow_row: int = 0
 var crow_clock: float = 0.0
+var fox_atlas: Texture2D
+var fox_row: int = 0
+var fox_clock: float = 0.0
 var time_alive: float = 0.0
 var home: Vector2 = Vector2.ZERO
 var offset: Vector2 = Vector2.ZERO
@@ -54,10 +57,17 @@ func _ready() -> void:
 		if candidate!=null and valid_art_size(candidate.get_size()):
 			art=candidate
 	if species=="crow":
-		var candidate: Texture2D = load("res://assets/world/wildlife/crow_motion.svg") as Texture2D
-		if candidate!=null and candidate.get_size()==Vector2(1024,576):
-			crow_atlas=candidate
+		crow_atlas=optional_motion_atlas("crow",6)
+	elif species=="fox":
+		fox_atlas=optional_motion_atlas("fox",4)
 	set_process(true)
+
+static func optional_motion_atlas(kind: String, rows: int) -> Texture2D:
+	var path: String = ART_DIR+kind+"_motion.svg"
+	if not ResourceLoader.exists(path,"Texture2D"):
+		return null
+	var candidate: Texture2D = load(path) as Texture2D
+	return candidate if candidate!=null and candidate.get_size()==Vector2(1024,96*rows) else null
 
 static func valid_art_size(size: Vector2) -> bool:
 	return frame_columns(size)>0
@@ -113,6 +123,8 @@ func _process(delta: float) -> void:
 	advance_behavior(delta, distance, away)
 	if species=="crow":
 		advance_crow_pose(delta)
+	elif species=="fox":
+		advance_fox_pose(delta)
 	queue_redraw()
 
 static func alert_radius(kind: String) -> float:
@@ -224,7 +236,30 @@ static func crow_frame(row: int, age: float, seed_phase: float) -> int:
 		return clampi(floori(age*rate),0,7)
 	return posmod(floori(age*rate+seed_phase*1.27),8)
 
+static func fox_pose_row(mode: String, speed: float) -> int:
+	if speed>1.5:
+		return 3 if mode=="flee" and speed>28.0 else 2
+	return 1 if mode=="forage" else 0
+
+static func fox_frame(row: int, age: float, seed_phase: float) -> int:
+	var rate: float = 4.0 if row==0 else (10.0 if row==1 else 20.0)
+	return posmod(floori(age*rate+seed_phase*1.27),8)
+
+func advance_fox_pose(delta: float) -> void:
+	var next: int = fox_pose_row(behavior,actual_speed)
+	if next!=fox_row:
+		fox_row=next
+		fox_clock=0.0
+	fox_clock+=delta
+
 func _draw() -> void:
+	if species=="fox" and fox_atlas!=null and fox_atlas.get_size()==Vector2(1024,384):
+		_draw_critter_ellipse(Vector2(0,1),Vector2(18,3.8),Color(0.08,0.06,0.10,0.23))
+		var frame: int = fox_frame(fox_row,fox_clock,phase)
+		draw_set_transform(Vector2.ZERO,0.0,Vector2(facing,1.0))
+		draw_texture_rect_region(fox_atlas,Rect2(-32,-41,64,48),Rect2(frame*128,fox_row*96,128,96))
+		draw_set_transform(Vector2.ZERO)
+		return
 	if species=="crow" and crow_atlas!=null and crow_atlas.get_size()==Vector2(1024,576):
 		var lift: float = flight_height(flight)
 		_draw_critter_ellipse(Vector2(0,1),Vector2(10,3),Color(0.08,0.06,0.10,0.22-minf(lift/400.0,0.15)))
