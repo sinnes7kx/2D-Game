@@ -7,13 +7,6 @@ const WINDOWS: PackedVector2Array = [
 	Vector2(4898, 1658), Vector2(1826, 3155), Vector2(5330, 3183),
 	Vector2(4217, 1260), Vector2(4327, 1260),
 ]
-const TRAIL_LANTERNS: PackedVector2Array = [
-	Vector2(397, 2125), Vector2(779, 2170), Vector2(1310, 2190),
-	Vector2(6510, 2400), Vector2(6805, 2375), Vector2(3470, 4260),
-	Vector2(3395, 4485), Vector2(3660, 3980), Vector2(2580, 4315),
-]
-const LANTERN := preload("res://assets/world/westwood_roadside_lantern.webp")
-const FLAME := preload("res://scripts/hearth_light_v242.gd")
 
 var player: Node2D
 var game: Node
@@ -21,9 +14,23 @@ var houses: Array[Node2D] = []
 var doorways: Array[Node2D] = []
 var road_exits: Array[Node2D] = []
 var window_lights: Array[PointLight2D] = []
+var runtime_lights: Node2D
 var clock := 0.0
 
 func _ready() -> void:
+	# Physical fixtures belong to the authored scene. This runtime container
+	# owns only generated illumination and can be rebuilt without duplicates.
+	houses.clear()
+	doorways.clear()
+	road_exits.clear()
+	window_lights.clear()
+	var previous := get_node_or_null("RuntimeTownLights")
+	if previous != null:
+		remove_child(previous)
+		previous.queue_free()
+	runtime_lights = Node2D.new()
+	runtime_lights.name = "RuntimeTownLights"
+	add_child(runtime_lights)
 	for child: Node in get_children():
 		if child is Node2D and child.has_meta("front_edge"):
 			houses.append(child)
@@ -34,22 +41,10 @@ func _ready() -> void:
 			road_exits.append(portal)
 	for point: Vector2 in WINDOWS:
 		window_lights.append(_light_at(point, Vector2(1.0, 0.74), 0.57))
-	for point: Vector2 in TRAIL_LANTERNS:
-		var lamp := Sprite2D.new()
-		lamp.texture = LANTERN
-		lamp.scale = Vector2(0.48, 0.48)
-		lamp.offset.y = 34.0
-		lamp.position = point
-		lamp.z_index = -13
-		add_child(lamp)
-		var flame: Node2D = FLAME.new()
-		flame.kind = "lantern"
-		flame.light_seed = roundi(point.x)
-		flame.position = point
-		add_child(flame)
-		_light_at(point + Vector2(0, 44), Vector2.ONE * 1.42, 0.67)
 	for fixture: Node2D in $Gameplay/Effects.get_children():
-		if fixture.name.begins_with("LanternGlow") or fixture.name == &"ColosseumLantern":
+		if fixture.name.begins_with("TrailLantern"):
+			_light_at(fixture.position + Vector2(0, 44), Vector2.ONE * 1.42, 0.67)
+		elif fixture.name.begins_with("LanternGlow") or fixture.name == &"ColosseumLantern":
 			_light_at(fixture.position + Vector2(0, 35), Vector2.ONE * 1.25, 0.48)
 	_light_at($PlazaStonework.position, Vector2.ONE * 2.95, 0.70)
 
@@ -90,5 +85,5 @@ func _light_at(point: Vector2, stretch: Vector2, power: float) -> PointLight2D:
 	lamp.scale = stretch
 	lamp.color = Color("ffbe77")
 	lamp.energy = power
-	add_child(lamp)
+	runtime_lights.add_child(lamp)
 	return lamp
