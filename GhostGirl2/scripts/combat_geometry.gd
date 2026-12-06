@@ -3,6 +3,7 @@ extends RefCounted
 ## Callers own timing, stamina, damage, stagger, effects and hit ledgers.
 ## Geometry is not proof of contact; a live enemy and clear path are required.
 
+const NEUTRAL = preload("res://scripts/combat/neutral_damage_targets.gd")
 const WORLD_MASK: int = 2
 const WORLD_AND_PROPS_MASK: int = 6
 
@@ -17,9 +18,11 @@ static func is_hittable(candidate: Variant) -> bool:
 
 # Preserve the caller's collision mask and ray height. Ground relics used
 # a <1 px short-path guard; ordinary melee historically always raycast.
-static func obstruction(actor: CharacterBody2D, from: Vector2, to: Vector2, mask: int) -> Dictionary:
+static func obstruction(actor: CharacterBody2D, from: Vector2, to: Vector2, mask: int, target: Node = null) -> Dictionary:
 	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from, to, mask, [actor.get_rid()])
+	if is_instance_valid(target):
+		NEUTRAL.exclude_target(query,target)
 	return actor.get_world_2d().direct_space_state.intersect_ray(query)
 
-static func ground_path_clear(actor: CharacterBody2D, from: Vector2, to: Vector2) -> bool:
-	return from.distance_squared_to(to) < 1.0 or obstruction(actor, from, to, WORLD_AND_PROPS_MASK).is_empty()
+static func ground_path_clear(actor: CharacterBody2D, from: Vector2, to: Vector2, target: Node = null) -> bool:
+	return from.distance_squared_to(to) < 1.0 or obstruction(actor, from, to, WORLD_AND_PROPS_MASK,target).is_empty()

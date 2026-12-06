@@ -107,7 +107,9 @@ static func action_clip(requested: String,eight: String,frames: SpriteFrames) ->
 	if frames!=null and eight in ART.DIRECTIONS and ART.bow_family(requested) and requested.begins_with("attack_"):
 		var angled: String=retarget_request(requested,eight)
 		var side: String=retarget_request(requested,ART.bow_side_face(eight))
-		if has_clip(frames,angled) and not bool(frames.get_meta("v294_reused_"+angled,false)):
+		# Forged heavy bows have a measured staged diagonal wrist even before
+		# bespoke painted rows exist. Do not send that hold back to a side body.
+		if has_clip(frames,angled) and (not bool(frames.get_meta("v294_reused_"+angled,false)) or (requested.contains("forge_bow_heavy_") and ART.staged_ranged(angled))):
 			return angled
 		if has_clip(frames,side) and frames.get_frame_count(side)>=8:
 			return side

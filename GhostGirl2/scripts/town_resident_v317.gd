@@ -51,9 +51,31 @@ var social_partner: Node2D
 var ambient_partner: Node2D
 @onready var art: Sprite2D = $Art
 
+const NEUTRAL = preload("res://scripts/combat/neutral_damage_targets.gd")
+@export var neutral_max_health: float = 42.0
+var neutral_health: float = 0.0
+var neutral_hurtbox: Area2D
+
+func affliction_health() -> float:
+	return neutral_health if NEUTRAL.is_target(self) else 0.0
+
+func hit(amount: float, _poise: float = 1.0) -> void:
+	var before: float = neutral_health
+	neutral_health = NEUTRAL.damage(self,neutral_health,amount)
+	if before>0.0 and neutral_health<=0.0:
+		scheduled_present_v340 = false
+		visit_finished = true
+		remove_from_group("interactable")
+		remove_from_group("town_resident_v317")
+		end_ambient_encounter()
+		NEUTRAL.die(self,neutral_hurtbox)
+
+
 func _ready() -> void:
 	add_to_group("interactable")
 	add_to_group("town_resident_v317")
+	neutral_health = neutral_max_health
+	neutral_hurtbox = NEUTRAL.install(self,22.0,30.0)
 	home = position
 	front_art = art.texture
 	_scale_art(art)
@@ -413,7 +435,7 @@ func interact() -> String:
 
 # Hide only outside player interaction range; never remove a conversation mid-line.
 func set_scheduled_presence_v340(present: bool, immediate: bool = false) -> void:
-	if one_visit or present == scheduled_present_v340:
+	if neutral_health<=0.0 or one_visit or present == scheduled_present_v340:
 		return
 	if not immediate and (visitor_near or conversation_left > 0.0 or is_instance_valid(ambient_partner)):
 		return

@@ -140,7 +140,7 @@ func _physics_process(delta: float) -> void:
 			var target: Node = record.get("collider") as Node
 			if target is Area2D:
 				target = target.get_parent()
-			if target == null or not (target is Node2D) or not target.is_in_group("enemies") or not target.has_method("hit"):
+			if not preload("res://scripts/combat/neutral_damage_targets.gd").is_target(target):
 				continue
 			var target_id: int = target.get_instance_id()
 			if hit_ids.has(target_id):

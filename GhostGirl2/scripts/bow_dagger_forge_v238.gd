@@ -101,7 +101,20 @@ static func bow_span(body: AnimatedSprite2D, name: String, face: String, frame: 
 	var actual_face: String=diagonal.cardinal_for_clip(name,face)
 	var points: PackedVector2Array=span(name,actual_face,frame)
 	points=preload("res://scripts/cardinal_ranged_frames_v302.gd").retarget(body,name,frame,points,0 if actual_face=="left" else 1,HAND.direction(actual_face),32.0)
-	return AIM.aimed_span(body,points,heading) if name.begins_with("attack_") else points
+	return bounded_bow_aim(body,points,heading) if name.begins_with("attack_") else points
+
+# The arrow may still use the full world aim. The painted wrist must not
+# act like a free-spinning turret, especially during a committed jump.
+static func bounded_bow_aim(body: AnimatedSprite2D, points: PackedVector2Array, heading: Vector2) -> PackedVector2Array:
+	var aimed: PackedVector2Array = AIM.aimed_span(body,points,heading)
+	if points.size()!=2 or aimed.size()!=2:
+		return points
+	var axis: Vector2 = points[1]-points[0]
+	var target: Vector2 = aimed[1]-aimed[0]
+	if axis.is_zero_approx() or target.is_zero_approx():
+		return points
+	var turn: float = clampf(axis.angle_to(target),-PI/6.0,PI/6.0)
+	return PackedVector2Array([points[0],points[0]+axis.rotated(turn)])
 
 # Preserve the three established forge models byte-for-byte in geometry and art.
 const ESTABLISHED_BOWS: Array[String] = ["mourning_yew_bow_v238","vesper_recurve_bow_v238","frostveil_bow_v277"]

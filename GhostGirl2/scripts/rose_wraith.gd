@@ -101,7 +101,7 @@ func _physics_process(delta: float) -> void:
 		if windup_left <= 0.0:
 			# The strike only lands when the ghost remains in reach and within
 			# the clearly telegraphed attack direction.
-			if distance < 66.0 and distance > 1.0 and attack_heading.dot(towards.normalized()) > 0.20 and _clear_sight(girl.global_position):
+			if distance < 66.0 and (distance <= 1.0 or attack_heading.dot(towards.normalized()) > 0.20) and _clear_sight(girl.global_position):
 				if girl.has_method("try_parry_contact") and bool(girl.call("try_parry_contact",self)):
 					return
 				if girl.has_method("register_confirmed_evade"):
@@ -122,7 +122,8 @@ func _physics_process(delta: float) -> void:
 		windup_left = ATTACK_TELL
 		velocity = Vector2.ZERO
 	elif sees_alerted_player:
-		velocity = towards.normalized() * PRESSURE.pursuit(move_speed, "rose_wraith", PRESSURE.player_sprint(girl)) * frost_speed_factor if distance > 1.0 else Vector2.ZERO
+		# Do not run through the player while waiting for the next tell.
+		velocity = towards.normalized() * PRESSURE.pursuit(move_speed, "rose_wraith", PRESSURE.player_sprint(girl)) * frost_speed_factor if distance >= 67.0 else Vector2.ZERO
 	elif search_left_v351 > 0.0 and awareness_v351 > 0.08:
 		var step: Vector2 = last_seen_v351 - global_position
 		if step.length() > 25.0 and _clear_sight(last_seen_v351):

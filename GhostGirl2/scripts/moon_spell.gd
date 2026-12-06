@@ -227,7 +227,7 @@ func _find_contact(space: PhysicsDirectSpaceState2D, start: Vector2, finish: Vec
 			var target: Node = collider as Node
 			if target is Area2D:
 				target = target.get_parent()
-			if target is Node2D and not target.is_queued_for_deletion() and target.is_in_group("enemies") and target.has_method("hit") and not struck_ids.has(target.get_instance_id()):
+			if preload("res://scripts/combat/neutral_damage_targets.gd").is_target(target) and not struck_ids.has(target.get_instance_id()):
 				enemy_contact_point=query.transform.origin
 				return target as Node2D
 	return null

@@ -37,14 +37,14 @@ static func blade_sweep_contact(offset: Vector2,angle: float,travel: float,radiu
 
 static func hit_spin(actor: CharacterBody2D,angle: float,travel: float,radius: float,damage: float,age: float,ledger: Dictionary,interval: float) -> int:
 	var hits: int = 0
-	for other in actor.get_tree().get_nodes_in_group("enemies"):
+	for other in GEOMETRY.NEUTRAL.targets(actor.get_tree()):
 		if not GEOMETRY.is_hittable(other):
 			continue
 		var point: Vector2 = (other as Node2D).global_position
 		var key: int = other.get_instance_id()
 		if age<float(ledger.get(key,0.0)) or not blade_sweep_contact(point-actor.global_position,angle,travel,radius,18.0):
 			continue
-		if not clear_path(actor,actor.global_position,point):
+		if not GEOMETRY.ground_path_clear(actor,actor.global_position,point,other):
 			continue
 		ledger[key]=age+interval
 		other.call("hit",damage,0.45)
@@ -55,14 +55,14 @@ static func hit_disk(actor: CharacterBody2D,center: Vector2,radius: float,damage
 	if not is_instance_valid(actor) or not actor.is_inside_tree():
 		return 0
 	var count: int = 0
-	for other in actor.get_tree().get_nodes_in_group("enemies"):
+	for other in GEOMETRY.NEUTRAL.targets(actor.get_tree()):
 		if not GEOMETRY.is_hittable(other):
 			continue
 		var point: Vector2 = (other as Node2D).global_position
 		var d: float = point.distance_squared_to(center)
 		if d>radius*radius or d<inner*inner or ledger.has(other.get_instance_id()):
 			continue
-		if not clear_path(actor,center,point) or not clear_path(actor,actor.global_position,point):
+		if not GEOMETRY.ground_path_clear(actor,center,point,other) or not GEOMETRY.ground_path_clear(actor,actor.global_position,point,other):
 			continue
 		ledger[other.get_instance_id()]=true
 		other.call("hit",damage,poise)

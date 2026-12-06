@@ -1,5 +1,5 @@
 extends Node2D
-## Tiny, bounded, non-interactive town wildlife; no save or combat state.
+## Town wildlife: neutral player damage only; no loot or save state.
 @export var atlas: Texture2D
 @export var route_offsets: PackedVector2Array = PackedVector2Array()
 @export var initial_rest: float = 5.0
@@ -18,6 +18,22 @@ var attention_returning: bool = false
 var attention_origin: Vector2
 var attention_target: Vector2
 var attention_cooldown: float = 0.0
+
+const NEUTRAL = preload("res://scripts/combat/neutral_damage_targets.gd")
+@export var neutral_max_health: float = 18.0
+var neutral_health: float = 0.0
+var neutral_hurtbox: Area2D
+
+func affliction_health() -> float:
+	return neutral_health if NEUTRAL.is_target(self) else 0.0
+
+func hit(amount: float, _poise: float = 1.0) -> void:
+	var before: float = neutral_health
+	neutral_health = NEUTRAL.damage(self,neutral_health,amount)
+	if before>0.0 and neutral_health<=0.0:
+		remove_from_group("town_cat_v322")
+		NEUTRAL.die(self,neutral_hurtbox)
+
 
 func _ready() -> void:
 	home = position
@@ -44,6 +60,8 @@ func _ready() -> void:
 	add_child(sprite)
 	sprite.play(&"sleep")
 	add_to_group("town_cat_v322")
+	neutral_health = neutral_max_health
+	neutral_hurtbox = NEUTRAL.install(self,11.0,10.0)
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(visitor):
@@ -113,7 +131,7 @@ func _attention_tick(delta: float) -> bool:
 	return begin_attention_v325(visitor)
 
 func begin_attention_v325(target: Node2D) -> bool:
-	if not is_instance_valid(target) or attention_left > 0.0 or attention_returning:
+	if neutral_health<=0.0 or not is_instance_valid(target) or attention_left > 0.0 or attention_returning:
 		return false
 	var displacement: Vector2 = target.global_position - global_position
 	if displacement.length() < 45.0 or displacement.length() > 110.0:

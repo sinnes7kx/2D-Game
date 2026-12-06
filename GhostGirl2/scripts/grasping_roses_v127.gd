@@ -40,7 +40,7 @@ func _ensnare() -> void:
     if not relays_checked:
         relays_checked = true
         _awaken_bloom_relays(space)
-    for candidate in get_tree().get_nodes_in_group("enemies"):
+    for candidate in preload("res://scripts/combat/neutral_damage_targets.gd").targets(get_tree()):
         if not is_instance_valid(candidate) or not candidate is Node2D:
             continue
         var enemy: Node2D = candidate as Node2D
@@ -48,6 +48,7 @@ func _ensnare() -> void:
             continue
         var ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position, enemy.global_position)
         ray.collision_mask = 2
+        preload("res://scripts/combat/neutral_damage_targets.gd").exclude_target(ray,enemy)
         if not space.intersect_ray(ray).is_empty():
             continue
         var identity: int = enemy.get_instance_id()

@@ -2757,7 +2757,7 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 	var discharge: bool = heavy_attack and afflictions.profile(sword).get("kind") == "electrocuted"
 	var direct_hits: Array[int] = []
 	var shock_contacts: Array[Dictionary] = []
-	for candidate in get_tree().get_nodes_in_group("enemies"):
+	for candidate in COMBAT_GEOMETRY.NEUTRAL.targets(get_tree()):
 		if not COMBAT_GEOMETRY.is_hittable(candidate):
 			continue
 		var delta_to: Vector2 = candidate.global_position - global_position
@@ -2767,7 +2767,7 @@ func _strike_nearby_enemies(power_multiplier: float = 1.0, twin_edge: bool = fal
 			continue
 		if active_attack_style=="rapier" and not FORGE_TACTICS_V286.thrust_contact(delta_to,attack_direction,reach,heavy_attack):
 			continue
-		if not COMBAT_GEOMETRY.obstruction(self, global_position + Vector2(0, -18), candidate.global_position + Vector2(0, -18), COMBAT_GEOMETRY.WORLD_MASK).is_empty():
+		if not COMBAT_GEOMETRY.obstruction(self, global_position + Vector2(0, -18), candidate.global_position + Vector2(0, -18), COMBAT_GEOMETRY.WORLD_MASK,candidate).is_empty():
 			continue
 		var target_point: Vector2=candidate.global_position+Vector2(0,-24)
 		var target_surface: String=IMPACT_MATERIAL_V239.material_for(candidate,"flesh")
@@ -3252,7 +3252,7 @@ func _eclipse_dance_hit_v262(multiplier: float) -> void:
 	if mod == "execution":
 		damage *= 1.25
 	var contact: bool = false
-	for candidate in get_tree().get_nodes_in_group("enemies"):
+	for candidate in COMBAT_GEOMETRY.NEUTRAL.targets(get_tree()):
 		if not is_instance_valid(candidate) or not candidate is Node2D or candidate.is_queued_for_deletion() or not candidate.has_method("hit"):
 			continue
 		var distance: Vector2 = candidate.global_position-global_position
@@ -3261,6 +3261,7 @@ func _eclipse_dance_hit_v262(multiplier: float) -> void:
 		var ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(global_position+Vector2(0,-18),candidate.global_position+Vector2(0,-18))
 		ray.collision_mask = 2
 		ray.exclude = [get_rid()]
+		COMBAT_GEOMETRY.NEUTRAL.exclude_target(ray,candidate)
 		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
 			continue
 		candidate.call("hit",damage,poise)

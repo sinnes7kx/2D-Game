@@ -318,22 +318,32 @@ func _advance_hunter(delta: float) -> void:
 				else:
 					_reset_footwork()
 					velocity = _pursuit_heading(offset.normalized()) * alerted_speed() * 1.08
+			elif warden_role_v352==0 and distance<minf(32.0,warning_reach()) and _can_see_player(girl):
+				# At point blank, ordinary enemies commit instead of repeatedly
+				# trying to find a preferred range or circling through the player.
+				_start_warning(offset,windup_duration)
 			elif _advance_special_footwork(girl,offset,delta):
 				pass
 			elif archetype == "occultist":
 				if distance < 340.0 and _can_see_player(girl) and distance > 75.0:
 					_start_warning(offset, 1.05)
 				elif distance < 175.0:
-					velocity = _pursuit_heading(-offset.normalized()) * alerted_speed() * 0.80
+					var retreat_axis: Vector2 = -offset.normalized() if distance > 1.0 else -last_target
+					var retreat: Vector2 = _safe_footwork_heading(retreat_axis)
+					if retreat.is_zero_approx() and _can_see_player(girl):
+						_start_warning(offset, 1.05)
+					else:
+						velocity = retreat * alerted_speed() * 0.80
 				else:
 					velocity = _pursuit_heading(offset.normalized()) * alerted_speed()
 			elif warden_role_v352>0 and distance<warning_reach()+38.0 and not _warden_attack_lane_v357(girl):
 				# Give a committed ally room rather than freezing in its attack lane.
 				var p: Dictionary=FOOTWORK.profile(FOOTWORK.role_for(warden_role_v352,archetype,is_elite),warning_reach())
 				velocity=_safe_footwork_heading(FOOTWORK.heading(offset,footwork_side,p,true))*alerted_speed()*0.70
-			elif warden_role_v352==4 and distance<82.0 and _can_see_player(girl) and not _safe_footwork_heading(-offset.normalized()).is_zero_approx():
+			elif warden_role_v352==4 and distance<82.0 and distance>1.0 and _can_see_player(girl) and footwork_wait<=0.0 and not _safe_footwork_heading(-offset.normalized()).is_zero_approx():
 				# Retain the original pike's close-distance safety step between footwork windows.
 				velocity=_safe_footwork_heading(-offset.normalized())*alerted_speed()*0.52
+				footwork_wait=0.25
 			elif distance < warning_reach() and _can_see_player(girl):
 				if archetype == "blade_hunter" and warden_role_v352<3 and not last_warden_v360 and attack_pattern_count % 3 == 2 and feint_cooldown <= 0.0:
 					_start_feint(offset)
