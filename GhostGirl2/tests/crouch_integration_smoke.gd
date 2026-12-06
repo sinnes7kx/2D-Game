@@ -119,6 +119,22 @@ func _verify() -> void:
 			await _capture("GhostGirl_Standing_FrontRight")
 	assert(sword.cosmetic_snapshot() == saved and sword.all_stats() == stats)
 	print("PASS: actual input selects all eight idle and walk headings, hides weapon, restores equipment")
+	# Remove every crouch clip temporarily to force the emergency neutral path.
+	# Restore the original resource before resuming the ordinary fixture.
+	var original_frames: SpriteFrames = art.sprite_frames
+	var damaged: SpriteFrames = original_frames.duplicate() as SpriteFrames
+	for face in CROUCH.FACES:
+		damaged.remove_animation(CROUCH.clip_name(face,true))
+		damaged.remove_animation(CROUCH.clip_name(face,false))
+	art.sprite_frames=damaged
+	CROUCH.play(art,"front_right",true,80.0)
+	assert(bool(art.get_meta("sneak_fallback_active",false)))
+	for layer_name in CROUCH.LAYERS:
+		assert(is_zero_approx((actor.find_child(layer_name,true,false) as CanvasItem).modulate.a))
+	CROUCH.leave(art)
+	for layer_name in CROUCH.LAYERS:
+		assert((actor.find_child(layer_name,true,false) as CanvasItem).modulate.a>0.0)
+	art.sprite_frames=original_frames
 	# Preserve frame phase on an angled turn within the same gait.
 	CROUCH.play(art, "front_right", true, 80.0)
 	art.set_frame_and_progress(5, 0.4)
