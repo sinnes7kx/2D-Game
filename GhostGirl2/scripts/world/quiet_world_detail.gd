@@ -11,6 +11,7 @@ const REACTION_SECONDS: float = 4.0
 @export_enum("flowers", "bench", "water", "bell", "candle", "book") var kind: String = "flowers"
 @export var detail_title: String = "A quiet moment"
 @export_multiline var remark: String = ""
+@export var memory_key: String = "" # Optional, explicit quest participation.
 var active_left: float = 0.0
 var redraw_left: float = 0.0
 var sound: AudioStreamPlayer2D

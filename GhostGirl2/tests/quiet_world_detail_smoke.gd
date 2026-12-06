@@ -1,5 +1,6 @@
 extends SceneTree
 const DETAIL = preload("res://scripts/world/quiet_world_detail.gd")
+const ECHOES = preload("res://scripts/world/quiet_echoes.gd")
 const GAME = preload("res://scripts/game.gd")
 const SCORE = preload("res://scripts/world/continuous_score_v315.gd")
 const SOUND = preload("res://scripts/world/room_soundscape.gd")
@@ -29,6 +30,7 @@ func _verify() -> void:
 	var previous_audio: int = SETTINGS.audio_preset
 	SETTINGS.audio_preset = 0
 	var count: int = 0
+	var echo_keys: Array[String] = []
 	for id in IDS:
 		var packed: PackedScene = load(GAME.ROOMS[id]) as PackedScene
 		assert(packed != null)
@@ -40,6 +42,10 @@ func _verify() -> void:
 			assert(prop is Node2D and not prop is CollisionObject2D)
 			assert(prop.is_in_group("quiet_world_detail") and prop.is_in_group("interactable"))
 			assert(not prop.is_processing())
+			var memory_key: String = str(prop.get("memory_key"))
+			if not memory_key.is_empty():
+				assert(ECHOES.accepts(memory_key) and not echo_keys.has(memory_key))
+				echo_keys.append(memory_key)
 			assert(not str(prop.call("interact")).is_empty())
 			assert(str(prop.call("interact")).is_empty() and prop.get("sound") == null)
 			prop.call("_process", 5.0)
@@ -47,7 +53,7 @@ func _verify() -> void:
 			assert(not str(prop.call("interact")).is_empty())
 			count += 1
 		room.free()
-	assert(count == 20)
+	assert(count == 20 and echo_keys.size() == ECHOES.KEYS.size())
 	SETTINGS.audio_preset = previous_audio
 	print("PASS: original piano streams, 20 unmarked environmental details, cooldown, cleanup and silent settings")
 	quit(0)

@@ -111,6 +111,8 @@ const ROOMS = {
 const ROOM_CACHE_LIMIT: int = 3
 const WARM_POLICY=preload("res://scripts/world/room_warm_policy.gd")
 const PERF_PROFILE=preload("res://scripts/performance_profiles_v230.gd")
+const WORLD_FINISH=preload("res://scripts/world/world_surface_finish.gd")
+const QUIET_ECHOES=preload("res://scripts/world/quiet_echoes.gd")
 var warm_id: String=""
 var warm_origin: String=""
 var warm_attempted: Dictionary={}
@@ -606,7 +608,7 @@ func _on_equipment_changed() -> void:
 	ui.set_health(player.health, player.maximum_health())
 
 func _bind_room() -> void:
-	preload("res://scripts/world/world_surface_finish.gd").apply_room(room_view)
+	WORLD_FINISH.apply_room(room_view)
 	if room_view.has_method("bind_player_depth"):
 		room_view.call("bind_player_depth", player)
 	var coffin := room_view.get_node_or_null("CoffinAwakening")
@@ -952,6 +954,7 @@ func _has_weight(plate: Node2D, candidates: Array) -> bool:
 	return false
 
 func _process(_delta: float) -> void:
+	WORLD_FINISH.refresh_wind()
 	_tick_catacomb_lantern_v365()
 	_tick_village_schedule_v340(_delta)
 	_tick_room_warm(_delta)
@@ -1164,6 +1167,20 @@ func interact() -> void:
 	if target.is_in_group("quiet_world_detail"):
 		var observation: String = str(target.call("interact"))
 		if not observation.is_empty():
+			var memory_key: String = str(target.get("memory_key"))
+			if QUIET_ECHOES.accepts(memory_key):
+				var previous_xp: int = inventory.character_xp
+				var result: int = inventory.commit_quiet_echo(memory_key)
+				match result:
+					QUIET_ECHOES.Result.RECORDED:
+						observation += "\nQuiet Echoes · %d/%d" % [inventory.quiet_echo_count(), QUIET_ECHOES.KEYS.size()]
+					QUIET_ECHOES.Result.COMPLETE:
+						observation += "\nQuiet Echoes complete. Three memories, one forgotten garden."
+						var gained: int = inventory.character_xp - previous_xp
+						if gained > 0:
+							ui.show_pickup("QUIET ECHOES · +%d XP" % gained, Color("dfc8b3"))
+					QUIET_ECHOES.Result.FAILED:
+						observation += "\nThe memory slips away. Try again."
 			ui.call("show_town_remark", str(target.get("detail_title")), observation)
 		return
 	if target.is_in_group("creative_river_interaction"):
