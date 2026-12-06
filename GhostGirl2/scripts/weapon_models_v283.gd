@@ -108,6 +108,10 @@ static func diagonal_attack_span(clip: String,frame: int) -> PackedVector2Array:
 		angles.assign([-0.75,-0.95,-0.40,0.0,0.0,0.17,-0.45,-0.75])
 	elif clip.contains("_heavy_"):
 		angles.assign([-1.35,-1.65,-1.20,-0.35,0.0,1.25,0.80,-0.38])
+	if DIAGONAL.is_modular_combat_v294(clip) and not DIAGONAL.has_guided_pose(clip):
+		var profile: Array[float] = preload("res://scripts/animation/heavy_attack_curves.gd").diagonal_angles(clip)
+		if profile.size()==8:
+			angles=profile
 	var axis: Vector2 = heading.rotated(angles[i]*(-1.0 if left else 1.0))
 	return PackedVector2Array([anchor,anchor+axis*(84.0 if rapier else 68.0)])
 
