@@ -22,6 +22,23 @@ func _verify() -> void:
     assert(wildlife.art_region(2,7,8)==Rect2(896,192,128,96))
     assert(wildlife.art_region(2,7)==Rect2(384,192,128,96))
     assert(wildlife.playback_rate(1,8)==20.0 and wildlife.playback_rate(1,4)==8.0)
+    var atlas: Texture2D = load("res://assets/world/wildlife/crow_motion.svg") as Texture2D
+    assert(atlas!=null and atlas.get_size()==Vector2(1024,576))
+    var raster: Image = atlas.get_image()
+    var seen: Array[PackedByteArray] = []
+    for row in range(6):
+        for frame in range(8):
+            var cell: Image = raster.get_region(Rect2i(frame*128,row*96,128,96))
+            assert(cell.get_used_rect().has_area())
+            var pixels: PackedByteArray = cell.get_data()
+            assert(not seen.has(pixels))
+            seen.append(pixels)
+    assert(wildlife.crow_pose_row("flee",0.1,10.0)==3)
+    assert(wildlife.crow_pose_row("flee",1.0,10.0)==4)
+    assert(wildlife.crow_pose_row("return",0.2,0.0)==5)
+    assert(wildlife.crow_pose_row("forage",1.0,0.0)==4)
+    assert(wildlife.crow_frame(3,10.0,5.0)==7)
+    assert(wildlife.crow_frame(4,0.4,0.0)==0)
     # Each authored crow gathering is independent and non-interactive.
     for scene in [WOODS,HOLLOW,BROOK]:
         var sample: Node2D = scene.instantiate() as Node2D

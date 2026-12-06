@@ -18,6 +18,9 @@ const POSE_CELL: int=48
 @export_range(0.2, 1.8, 0.1) var wander_speed: float = 0.65
 @export_range(0.0, 0.5, 0.01) var crow_reaction_delay: float = 0.0
 var crow_alert_age: float = 0.0
+var crow_atlas: Texture2D
+var crow_row: int = 0
+var crow_clock: float = 0.0
 var time_alive: float = 0.0
 var home: Vector2 = Vector2.ZERO
 var offset: Vector2 = Vector2.ZERO
@@ -50,6 +53,10 @@ func _ready() -> void:
 		var candidate: Texture2D=load(path) as Texture2D
 		if candidate!=null and valid_art_size(candidate.get_size()):
 			art=candidate
+	if species=="crow":
+		var candidate: Texture2D = load("res://assets/world/wildlife/crow_motion.svg") as Texture2D
+		if candidate!=null and candidate.get_size()==Vector2(1024,576):
+			crow_atlas=candidate
 	set_process(true)
 
 static func valid_art_size(size: Vector2) -> bool:
@@ -104,6 +111,8 @@ func _process(delta: float) -> void:
 		distance = difference.length()
 		away = difference.normalized()
 	advance_behavior(delta, distance, away)
+	if species=="crow":
+		advance_crow_pose(delta)
 	queue_redraw()
 
 static func alert_radius(kind: String) -> float:
@@ -193,7 +202,37 @@ func advance_behavior(delta: float, distance: float, away: Vector2) -> void:
 			hare_phase = 0.0
 		hare_phase = HARE_MOTION.next_phase(hare_phase, delta, hare_pose, actual_speed)
 
+static func crow_pose_row(mode: String, lift: float, speed: float) -> int:
+	if mode=="flee":
+		return 3 if lift<0.85 else 4
+	if lift>0.01:
+		return 5 if lift<0.42 else 4
+	if mode=="forage" and speed<3.0:
+		return 1
+	return 2 if speed>1.5 else 0
+
+func advance_crow_pose(delta: float) -> void:
+	var next: int = crow_pose_row(behavior,flight,actual_speed)
+	if next!=crow_row:
+		crow_row=next
+		crow_clock=0.0
+	crow_clock+=delta
+
+static func crow_frame(row: int, age: float, seed_phase: float) -> int:
+	var rate: float = 4.0 if row==0 else (12.0 if row==1 else 20.0)
+	if row in [3,5]:
+		return clampi(floori(age*rate),0,7)
+	return posmod(floori(age*rate+seed_phase*1.27),8)
+
 func _draw() -> void:
+	if species=="crow" and crow_atlas!=null and crow_atlas.get_size()==Vector2(1024,576):
+		var lift: float = flight_height(flight)
+		_draw_critter_ellipse(Vector2(0,1),Vector2(10,3),Color(0.08,0.06,0.10,0.22-minf(lift/400.0,0.15)))
+		var frame: int = crow_frame(crow_row,crow_clock,phase)
+		draw_set_transform(Vector2(0,-lift),0.0,Vector2(facing,1.0))
+		draw_texture_rect_region(crow_atlas,Rect2(-24,-31.5,48,36),Rect2(frame*128,crow_row*96,128,96))
+		draw_set_transform(Vector2.ZERO)
+		return
 	if species == "hare" and HARE_MOTION.valid_atlas(HARE_MOTION.TEXTURE):
 		# Anchored at the feet; sprint extension and hop height are in the art.
 		var size: float = HARE_MOTION.WORLD_SIZE
