@@ -4,14 +4,17 @@ extends Node2D
 const RENDER = preload("res://scripts/animation/weapon_render_contract.gd")
 const FX = preload("res://scripts/fx_intensity_v1924.gd")
 const SCYTHE = preload("res://scripts/scythe_art_v190.gd")
-const LIFE: float = 0.105
-const MAX_SAMPLES: int = 6
+const LIFE: float = 0.17
+const MAX_SAMPLES: int = 12
+const CUT_STYLES: Array[String] = ["blade", "dual_sword", "halberd", "scythe", "twinblade", "axe"]
+var ribbon_width: float = 0.45
 var body: AnimatedSprite2D
 var actor: Node
 var clip_key: String = ""
 var previous_progress: float = -1.0
 var paths: Array = [[],[]]
 var shade: Color = Color("d5cedf")
+var previous_spans: Array = [PackedVector2Array(), PackedVector2Array()]
 
 func _ready() -> void:
     body = get_parent() as AnimatedSprite2D
@@ -29,6 +32,7 @@ func _clear() -> void:
         queue_redraw()
     clip_key = ""
     previous_progress = -1.0
+    previous_spans = [PackedVector2Array(), PackedVector2Array()]
 
 func _spans(style: String, clip: String) -> Array:
     if style in ["dual_sword","dual_dagger"]:
@@ -68,8 +72,10 @@ func _process(delta: float) -> void:
     var progress: float = (float(body.frame)+body.frame_progress)/maxf(1.0,float(frame_count))
     if previous_progress >= 0.0 and progress + 0.05 < previous_progress:
         paths = [[],[]]
+        previous_spans = [PackedVector2Array(), PackedVector2Array()]
     previous_progress = progress
     var cutting: bool = progress>=0.21 and progress<=0.82
+    ribbon_width = 0.48 if style in CUT_STYLES else (0.25 if style == "maul" else 0.16)
     var spans: Array = _spans(style,clip) if cutting else []
     # Seed-derived restrained tint, including ordinary weapons.
     var rolls: Dictionary = item.effect_rolls()
@@ -85,25 +91,45 @@ func _process(delta: float) -> void:
         while not samples.is_empty() and float(samples[0]["age"])>=LIFE:
             samples.pop_front()
         if hand>=spans.size():
-            # No line bridging an occluded weapon.
-            samples.clear()
+            # Retain the short fading wake in recovery, but never bridge an
+            # occluded weapon during a live swing.
+            if cutting:
+                samples.clear()
+            previous_spans[hand] = PackedVector2Array()
             continue
         var span: PackedVector2Array = spans[hand]
         if span.size()!=2 or span[0].distance_squared_to(span[1])<36.0:
             samples.clear()
+            previous_spans[hand] = PackedVector2Array()
             continue
         var grip: Vector2 = body.to_global(span[0])
         var tip: Vector2 = body.to_global(span[1])
-        var inner: Vector2 = grip.lerp(tip,0.76 if style in ["dagger","dual_dagger","rapier","spear"] else 0.65)
+        var inner: Vector2 = grip.lerp(tip,1.0-ribbon_width)
+        var prior: PackedVector2Array = previous_spans[hand]
+        previous_spans[hand] = PackedVector2Array([grip, tip])
         if not samples.is_empty():
             var previous: Vector2 = samples[-1]["tip"]
             var distance: float = previous.distance_to(tip)
             if distance>90.0:
                 samples.clear() # no teleport/reorientation streak
+                prior = PackedVector2Array()
             elif distance<1.6:
                 continue
+        # Fill sparse authored frame transitions with a curved visual wake.
+        # Interpolation affects only the trail, never the displayed weapon or hit path.
+        if prior.size() == 2 and not samples.is_empty() and style in CUT_STYLES:
+            var old_axis: Vector2 = prior[1] - prior[0]
+            var new_axis: Vector2 = tip - grip
+            var turn: float = wrapf(new_axis.angle() - old_axis.angle(), -PI, PI)
+            if old_axis.length() > 6.0 and absf(turn) < PI * 0.75:
+                var steps: int = clampi(ceili(absf(turn) / 0.18), 1, 5)
+                for step in range(1, steps):
+                    var t: float = float(step) / float(steps)
+                    var center: Vector2 = prior[0].lerp(grip, t)
+                    var axis: Vector2 = Vector2.from_angle(old_axis.angle() + turn * t) * lerpf(old_axis.length(), new_axis.length(), t)
+                    samples.append({"tip":center + axis,"inner":center + axis * (1.0-ribbon_width),"age":delta * (1.0-t)})
         samples.append({"tip":tip,"inner":inner,"age":0.0})
-        if samples.size()>MAX_SAMPLES:
+        while samples.size()>MAX_SAMPLES:
             samples.pop_front()
     queue_redraw()
 
@@ -113,8 +139,8 @@ func _draw() -> void:
             var a: Dictionary = samples[i-1]
             var b: Dictionary = samples[i]
             var fade: float = clampf(1.0-float(a["age"])/LIFE,0.0,1.0)*minf(1.0,FX.intensity)
-            var edge: Color = Color(shade.r,shade.g,shade.b,0.48*fade)
-            var soft: Color = Color(shade.r,shade.g,shade.b,0.09*fade)
+            var edge: Color = Color(shade.r,shade.g,shade.b,0.68*fade*fade)
+            var soft: Color = Color(shade.r,shade.g,shade.b,0.25*fade*fade)
             var av: Vector2 = to_local(a["tip"])
             var bv: Vector2 = to_local(b["tip"])
             var ai: Vector2 = to_local(a["inner"])
@@ -125,4 +151,8 @@ func _draw() -> void:
                 draw_polygon(PackedVector2Array([ai,av,bv]),PackedColorArray([transparent,soft,edge]))
             if absf((bv-ai).cross(bi-ai))>0.01:
                 draw_polygon(PackedVector2Array([ai,bv,bi]),PackedColorArray([transparent,edge,transparent]))
-            draw_line(av,bv,edge,1.7,true)
+            # A soft outer halo and a slender luminous edge define the arc.
+            draw_line(av,bv,Color(shade.r,shade.g,shade.b,0.12*fade*fade),4.0,true)
+            draw_line(av,bv,edge,1.6,true)
+            var glint: Color = shade.lerp(Color.WHITE,0.55)
+            draw_line(av,bv,Color(glint.r,glint.g,glint.b,0.24*fade*fade),0.8,true)
