@@ -106,15 +106,15 @@ func _process(delta: float) -> void:
         var tip: Vector2 = body.to_global(span[1])
         var inner: Vector2 = grip.lerp(tip,1.0-ribbon_width)
         var prior: PackedVector2Array = previous_spans[hand]
-        previous_spans[hand] = PackedVector2Array([grip, tip])
         if not samples.is_empty():
             var previous: Vector2 = samples[-1]["tip"]
             var distance: float = previous.distance_to(tip)
-            if distance>90.0:
+            if distance>90.0 or (prior.size() == 2 and prior[0].distance_to(grip)>60.0):
                 samples.clear() # no teleport/reorientation streak
                 prior = PackedVector2Array()
             elif distance<1.6:
                 continue
+        previous_spans[hand] = PackedVector2Array([grip, tip])
         # Fill sparse authored frame transitions with a curved visual wake.
         # Interpolation affects only the trail, never the displayed weapon or hit path.
         if prior.size() == 2 and not samples.is_empty() and style in CUT_STYLES:
@@ -138,9 +138,10 @@ func _draw() -> void:
         for i in range(1,samples.size()):
             var a: Dictionary = samples[i-1]
             var b: Dictionary = samples[i]
-            var fade: float = clampf(1.0-float(a["age"])/LIFE,0.0,1.0)*minf(1.0,FX.intensity)
-            var edge: Color = Color(shade.r,shade.g,shade.b,0.68*fade*fade)
-            var soft: Color = Color(shade.r,shade.g,shade.b,0.25*fade*fade)
+            var fade: float = clampf(1.0-float(a["age"])/LIFE,0.0,1.0)
+            var opacity: float = fade * fade * clampf(FX.intensity,0.0,1.0)
+            var edge: Color = Color(shade.r,shade.g,shade.b,0.68*opacity)
+            var soft: Color = Color(shade.r,shade.g,shade.b,0.25*opacity)
             var av: Vector2 = to_local(a["tip"])
             var bv: Vector2 = to_local(b["tip"])
             var ai: Vector2 = to_local(a["inner"])
@@ -152,7 +153,7 @@ func _draw() -> void:
             if absf((bv-ai).cross(bi-ai))>0.01:
                 draw_polygon(PackedVector2Array([ai,bv,bi]),PackedColorArray([transparent,edge,transparent]))
             # A soft outer halo and a slender luminous edge define the arc.
-            draw_line(av,bv,Color(shade.r,shade.g,shade.b,0.12*fade*fade),4.0,true)
+            draw_line(av,bv,Color(shade.r,shade.g,shade.b,0.12*opacity),4.0,true)
             draw_line(av,bv,edge,1.6,true)
             var glint: Color = shade.lerp(Color.WHITE,0.55)
-            draw_line(av,bv,Color(glint.r,glint.g,glint.b,0.24*fade*fade),0.8,true)
+            draw_line(av,bv,Color(glint.r,glint.g,glint.b,0.24*opacity),0.8,true)
