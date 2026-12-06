@@ -14,6 +14,7 @@ const DIAGONAL_GUIDES = preload("res://scripts/ghost_diagonal_art_v247.gd")
 const CARDINAL_GUIDES = preload("res://scripts/cardinal_paired_carry_v296.gd")
 const LAYERS: Array[String] = ["BowCarryV166", "BowPaletteV139", "WeaponPoseV172", "DualDaggersV173", "DualSwordsV174", "EquippedPrestigeFX", "WeaponLayers", "WandVisual", "WandHeldLight", "SwordVisual", "ScytheRigV190", "WeaponTipExtensionV198", "WeaponSweepTrail"]
 static var _atlases: Dictionary = {}
+static var _northeast_transforms: Dictionary = {}
 
 static func is_clip(clip: String) -> bool:
 	return clip.begins_with("sneak_idle_") or clip.begins_with("sneak_walk_")
@@ -36,6 +37,10 @@ static func wrist_local(body: AnimatedSprite2D) -> Vector2:
 	var point: Vector2 = DIAGONAL_GUIDES.wrist(source, body.frame) if not DIAGONAL_GUIDES.diagonal_name(source).is_empty() else CARDINAL_GUIDES.lead_grip(source, body.frame)
 	if not point.is_finite():
 		return Vector2.INF
+	if source.ends_with("_back_right") and _northeast_transforms.has(clip):
+		var raw: Array = DIAGONAL_GUIDES.WRISTS[source][clampi(body.frame, 0, 7)]
+		var tr: Vector3 = _northeast_transforms[clip][clampi(body.frame, 0, 7)]
+		point = Vector2(float(raw[0]), float(raw[1])) * tr.x + Vector2(tr.y, tr.z) - Vector2(CELL) * 0.5
 	var y: float = point.y + CELL.y * 0.5
 	var drop: float = drop_for(clip, body.frame)
 	point.y = y + drop if y < SPLIT else SPLIT + drop + (y - SPLIT) * (CELL.y - SPLIT - drop) / (CELL.y - SPLIT)
@@ -70,6 +75,24 @@ static func _crouched(source: Image, drop: int) -> Image:
 	result.blit_rect(lower, Rect2i(Vector2i.ZERO, lower.get_size()), Vector2i(0, SPLIT + drop))
 	return result
 
+## Normalize the undersized northeast source against the opposite rear view
+## before crouching. Uniform scaling preserves face and hair proportions.
+static func _normalize_northeast(source: Image, scale_factor: float, clip: String) -> Image:
+	var bounds: Rect2i = DIAGONAL_GUIDES.walk_bounds(source)
+	var tr := Vector3(scale_factor, roundi(128.0 * (1.0 - scale_factor)), roundi(202.0 - float(bounds.end.y - 1) * scale_factor))
+	var mapped := Rect2(Vector2(bounds.position) * tr.x + Vector2(tr.y, tr.z), Vector2(bounds.size) * tr.x)
+	if not bounds.has_area() or mapped.position.x < 1 or mapped.position.y < 1 or mapped.end.x > 255 or mapped.end.y > 219:
+		tr = Vector3(1, 0, 0)
+	var transforms: Array = _northeast_transforms.get(clip, [])
+	transforms.append(tr)
+	_northeast_transforms[clip] = transforms
+	var corrected := Image.create_empty(CELL.x, CELL.y, false, Image.FORMAT_RGBA8)
+	var tile: Image = source.duplicate() as Image
+	if not is_equal_approx(tr.x, 1.0):
+		tile.resize(roundi(CELL.x * tr.x), roundi(CELL.y * tr.x), Image.INTERPOLATE_LANCZOS)
+	corrected.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), Vector2i(roundi(tr.y), roundi(tr.z)))
+	return corrected
+
 static func _atlas(moving: bool) -> Texture2D:
 	var key: String = "walk" if moving else "idle"
 	if _atlases.has(key):
@@ -78,6 +101,16 @@ static func _atlas(moving: bool) -> Texture2D:
 	if diagonal_image == null or diagonal_image.get_size() != CELL * 8:
 		return null
 	var sheet := Image.create_empty(CELL.x * 8, CELL.y * 8, false, Image.FORMAT_RGBA8)
+	var rear_height: float = 0.0
+	var northeast_height: float = 0.0
+	var rear_row: int = ANGLED.find("back_left") + (4 if moving else 0)
+	for frame in range(8):
+		var reference: Image = diagonal_image.get_region(Rect2i(Vector2i(frame, rear_row) * CELL, CELL))
+		rear_height += float(DIAGONAL_GUIDES.walk_bounds(reference).size.y) / 8.0
+		var northeast: Image = diagonal_image.get_region(Rect2i(Vector2i(frame, rear_row + 1) * CELL, CELL))
+		northeast_height += float(DIAGONAL_GUIDES.walk_bounds(northeast).size.y) / 8.0
+	var northeast_scale: float = clampf(rear_height / maxf(1.0, northeast_height), 1.0, 1.20)
+	_northeast_transforms[clip_name("back_right", moving)] = []
 	for row in range(FACES.size()):
 		var face: String = FACES[row]
 		for frame in range(8):
@@ -90,6 +123,8 @@ static func _atlas(moving: bool) -> Texture2D:
 				source = _rgba(load(path) as Texture2D) if ResourceLoader.exists(path, "Texture2D") else null
 			if source == null or source.get_size() != CELL:
 				return null
+			if face == "back_right":
+				source = _normalize_northeast(source, northeast_scale, clip_name(face, moving))
 			var pose: Image = _crouched(source, WALK_DROPS[frame] if moving else IDLE_DROPS[frame])
 			sheet.blit_rect(pose, Rect2i(Vector2i.ZERO, CELL), Vector2i(frame, row) * CELL)
 	var atlas: Texture2D = ImageTexture.create_from_image(sheet)
