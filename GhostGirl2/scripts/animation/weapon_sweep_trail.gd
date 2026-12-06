@@ -72,12 +72,13 @@ func _process(delta: float) -> void:
         clip_key = key
     var style: String = item.weapon_style()
     # Restrict to the active sweep, not the pose's anticipation or recovery.
-    var progress: float = MOTION.phase_of(body)
+    forward_sweep = CURVES.forward_arc(clip)
+    var frame_count: int = body.sprite_frames.get_frame_count(clip)
+    var progress: float = MOTION.phase_of(body) if forward_sweep else (float(body.frame)+body.frame_progress)/maxf(1.0,float(frame_count))
     if previous_progress >= 0.0 and progress + 0.05 < previous_progress:
         paths = [[],[]]
         previous_spans = [PackedVector2Array(), PackedVector2Array()]
     previous_progress = progress
-    forward_sweep = CURVES.forward_arc(clip)
     var cutting: bool = progress >= (0.12 if forward_sweep else 0.21) and progress <= (0.73 if forward_sweep else 0.82)
     heavy_sweep = clip.contains("_heavy_") and style in CUT_STYLES
     ribbon_width = (0.56 if style=="maul" else 0.76) if forward_sweep else ((0.58 if heavy_sweep else 0.48) if style in CUT_STYLES else (0.25 if style == "maul" else 0.16))
