@@ -25,6 +25,19 @@ func _initialize() -> void:
 	var fixture_span := PackedVector2Array([Vector2.ZERO,Vector2.RIGHT*68.0])
 	assert(profiles.apply(null,"attack_axe_heavy_front",4,fixture_span)==fixture_span)
 	var shared_curves = preload("res://scripts/animation/heavy_attack_curves.gd")
+	for face in ["front","front_left","front_right"]:
+		for style in ["axe","maul","scythe","halberd","ashglass_maul"]:
+			assert(shared_curves.southern_heavy("attack_"+style+"_heavy_"+face))
+		assert(shared_curves.southern_air_sword("attack_sword_modular_heavy_air_"+face))
+	assert(not shared_curves.forward_arc("attack_axe_heavy_back_right"))
+	assert(not shared_curves.forward_arc("attack_axe_light_front"))
+	assert(not shared_curves.forward_arc("attack_seraph_scythe_heavy_front"))
+	for style in ["axe","maul","scythe","halberd","blade"]:
+		var hit: float = 0.46
+		assert(shared_curves.swing_angle(style,0.20,hit)>shared_curves.swing_angle(style,0.12,hit))
+		assert(is_zero_approx(shared_curves.swing_angle(style,hit,hit)))
+		assert(shared_curves.swing_angle(style,hit+0.10,hit)>0.0)
+		assert(shared_curves.swing_blend(0.0)==0.0 and shared_curves.swing_blend(1.0)==0.0)
 	for face in DIAGONAL.DIRECTIONS:
 		for style in ["axe","maul","scythe","halberd","ashglass_maul"]:
 			for action in ["light","heavy"]:

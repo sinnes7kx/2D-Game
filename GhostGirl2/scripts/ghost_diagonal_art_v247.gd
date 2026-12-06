@@ -799,6 +799,8 @@ static func guard_neutral_texture(clip: String,frame: int) -> Texture2D:
 	if frame not in [0,7] or not diagonal_name(clip).is_empty():
 		return null
 	var face: String = cardinal_for_clip(clip)
+	if preload("res://scripts/cardinal_heavy_recovery_v301.gd").row(face).size()==8:
+		return null # Recovered endpoints share the brace's actual art and wrists.
 	if not _guard_neutral_cache.has(face):
 		var path: String = "res://assets/ghost/weapon_body_v110/idle_%s_00.png" % face
 		var tile: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path,"Texture2D") else null
@@ -806,9 +808,10 @@ static func guard_neutral_texture(clip: String,frame: int) -> Texture2D:
 	return _guard_neutral_cache[face] as Texture2D
 
 static func recovered_guard_texture(clip: String,frame: int) -> Texture2D:
-	if not diagonal_name(clip).is_empty() or frame in [0,7]:
+	if not diagonal_name(clip).is_empty():
 		return null
-	return preload("res://scripts/cardinal_heavy_recovery_v301.gd").texture(cardinal_for_clip(clip),guard_source_frame(clip,frame))
+	var sample: int = frame if frame in [0,7] else guard_source_frame(clip,frame)
+	return preload("res://scripts/cardinal_heavy_recovery_v301.gd").texture(cardinal_for_clip(clip),sample)
 
 static func guard_texture(frames: SpriteFrames,clip: String,frame: int) -> Texture2D:
 	var neutral: Texture2D = guard_neutral_texture(clip,frame)
@@ -831,7 +834,7 @@ static func guard_wrist(clip: String, frame: int, hand: int = -1) -> Vector2:
 	if not diagonal_name(clip).is_empty():
 		return hand_wrist(source,index,chosen)
 	if recovered_guard_texture(clip,frame)!=null:
-		return preload("res://scripts/cardinal_heavy_recovery_v301.gd").wrist(cardinal_for_clip(clip),index,chosen)
+		return preload("res://scripts/cardinal_heavy_recovery_v301.gd").wrist(cardinal_for_clip(clip),frame if frame in [0,7] else index,chosen)
 	return preload("res://scripts/dagger_thrust_v186.gd").hand_anchor(cardinal_for_clip(clip),index,chosen)
 
 static func guard_base_span(clip: String, frame: int, length: float, hand: int = -1) -> PackedVector2Array:

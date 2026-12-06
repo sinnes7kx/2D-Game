@@ -77,9 +77,22 @@ static func _crouched(source: Image, drop: int) -> Image:
 
 ## Normalize the undersized northeast source against the opposite rear view
 ## before crouching. Uniform scaling preserves face and hair proportions.
-static func _normalize_northeast(source: Image, scale_factor: float, clip: String) -> Image:
+static func northeast_transform(bounds: Rect2i, reference: Rect2i) -> Vector3:
+	if not bounds.has_area() or not reference.has_area():
+		return Vector3(1,0,0)
+	# Match this beat to the opposite rear pose, not an averaged height.
+	# Clamp to actual available canvas width and height instead of a
+	# blanket 20% cap which could leave this row visibly undersized.
+	var factor: float = clampf(float(reference.size.y)/float(bounds.size.y),0.90,1.50)
+	var left: float = maxf(1.0,128.0-float(bounds.position.x))
+	var right: float = maxf(1.0,float(bounds.end.x)-128.0)
+	factor = minf(factor,minf(126.0/left,126.0/right))
+	factor = minf(factor,200.0/maxf(1.0,float(bounds.size.y-1)))
+	return Vector3(factor,roundi(128.0*(1.0-factor)),roundi(202.0-float(bounds.end.y-1)*factor))
+
+static func _normalize_northeast(source: Image, reference: Image, clip: String) -> Image:
 	var bounds: Rect2i = DIAGONAL_GUIDES.walk_bounds(source)
-	var tr := Vector3(scale_factor, roundi(128.0 * (1.0 - scale_factor)), roundi(202.0 - float(bounds.end.y - 1) * scale_factor))
+	var tr: Vector3 = northeast_transform(bounds,DIAGONAL_GUIDES.walk_bounds(reference))
 	var mapped := Rect2(Vector2(bounds.position) * tr.x + Vector2(tr.y, tr.z), Vector2(bounds.size) * tr.x)
 	if not bounds.has_area() or mapped.position.x < 1 or mapped.position.y < 1 or mapped.end.x > 255 or mapped.end.y > 219:
 		tr = Vector3(1, 0, 0)
@@ -101,15 +114,7 @@ static func _atlas(moving: bool) -> Texture2D:
 	if diagonal_image == null or diagonal_image.get_size() != CELL * 8:
 		return null
 	var sheet := Image.create_empty(CELL.x * 8, CELL.y * 8, false, Image.FORMAT_RGBA8)
-	var rear_height: float = 0.0
-	var northeast_height: float = 0.0
 	var rear_row: int = ANGLED.find("back_left") + (4 if moving else 0)
-	for frame in range(8):
-		var reference: Image = diagonal_image.get_region(Rect2i(Vector2i(frame, rear_row) * CELL, CELL))
-		rear_height += float(DIAGONAL_GUIDES.walk_bounds(reference).size.y) / 8.0
-		var northeast: Image = diagonal_image.get_region(Rect2i(Vector2i(frame, rear_row + 1) * CELL, CELL))
-		northeast_height += float(DIAGONAL_GUIDES.walk_bounds(northeast).size.y) / 8.0
-	var northeast_scale: float = clampf(rear_height / maxf(1.0, northeast_height), 1.0, 1.20)
 	_northeast_transforms[clip_name("back_right", moving)] = []
 	for row in range(FACES.size()):
 		var face: String = FACES[row]
@@ -124,7 +129,8 @@ static func _atlas(moving: bool) -> Texture2D:
 			if source == null or source.get_size() != CELL:
 				return null
 			if face == "back_right":
-				source = _normalize_northeast(source, northeast_scale, clip_name(face, moving))
+				var reference: Image = diagonal_image.get_region(Rect2i(Vector2i(frame, rear_row) * CELL, CELL))
+				source = _normalize_northeast(source, reference, clip_name(face, moving))
 			var pose: Image = _crouched(source, WALK_DROPS[frame] if moving else IDLE_DROPS[frame])
 			sheet.blit_rect(pose, Rect2i(Vector2i.ZERO, CELL), Vector2i(frame, row) * CELL)
 	var atlas: Texture2D = ImageTexture.create_from_image(sheet)
