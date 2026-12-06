@@ -7,6 +7,7 @@ const ELEMENTAL_FEEDBACK := preload("res://scripts/combat/elemental_feedback.gd"
 const COMBAT_GEOMETRY = preload("res://scripts/combat_geometry.gd")
 const MELEE_RULES = preload("res://scripts/combat/melee_rules.gd")
 const PLAYBACK = preload("res://scripts/animation/directional_playback.gd")
+const CROUCH = preload("res://scripts/animation/crouch_playback.gd")
 const CARDINAL_REFRESH = preload("res://scripts/cardinal_refresh_v295.gd")
 const PAIRED_CARRY_V296 = preload("res://scripts/cardinal_paired_carry_v296.gd")
 const MELEE_FRAMES_V298 = preload("res://scripts/cardinal_melee_frames_v298.gd")
@@ -335,6 +336,9 @@ func _ready() -> void:
 	# Ground sword samples are installed after the airborne clips.
 	SWORD_V224.install(body_art)
 	_install_directional_frames()
+	if not CROUCH.install(body_art.sprite_frames):
+		push_warning("Dedicated crouch clips unavailable")
+	CROUCH.attach_weapon_gate(body_art)
 	CARDINAL_REFRESH.attach(body_art)
 	GENTLE.prepare_timing(body_art.sprite_frames)
 	collision_mask |= JUMPABLE_BARRIER_MASK
@@ -416,6 +420,9 @@ func _physics_process(delta: float) -> void:
 	if menu_open or world.ui.has_cursor_item() or not Input.is_action_pressed("interact") or not Input.is_action_pressed("sneak"):
 		cancel_cleaning_v357()
 	if (menu_open and not can_walk) or world.ui.has_cursor_item():
+		if CROUCH.is_clip(str(body_art.animation)):
+			body_art.speed_scale = 1.0
+			_play_if_changed(_weapon_motion_prefix(false) + facing_name)
 		parry_left = 0.0
 		_clear_seraph_v292()
 		_clear_ivory_guard_v289()
@@ -780,7 +787,9 @@ func _physics_process(delta: float) -> void:
 	# Face the aim even when standing still, backpedalling or strafing.
 	# Committed actions return above this block and retain their own facing.
 	set_facing(travel_facing)
-	if moving:
+	if sneaking_v351:
+		blink_active = 0.0
+	elif moving:
 		blink_active = 0.0
 		var travel_prefix: String = _weapon_motion_prefix(true)
 		_play_if_changed(travel_prefix + facing_name)
@@ -801,17 +810,11 @@ func _physics_process(delta: float) -> void:
 			_play_if_changed(rest_prefix + facing_name)
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
-	if sneaking_v351:
-		var sneak_clip: String = _resolve_skin_clip("dodge_" + facing_name)
-		if body_art.sprite_frames.has_animation(sneak_clip):
-			if str(body_art.animation) != sneak_clip:
-				body_art.animation = sneak_clip
-			body_art.pause()
-			var frame_count: int = body_art.sprite_frames.get_frame_count(sneak_clip)
-			body_art.frame = clampi(2 + (int(visual_time * 4.0) % 2 if moving else 0), 0, frame_count - 1)
 	var before_step := global_position
 	move_and_slide()
 	var travelled := global_position.distance_to(before_step)
+	if sneaking_v351:
+		CROUCH.play(body_art, facing_eight_name, moving and travelled > 0.1, travelled / maxf(delta, 0.00001))
 	if moving and travelled > 0.1:
 		footfall_distance += travelled
 		var stride := 39.0 if sneaking_v351 else (68.0 if sprinting else 56.0)
@@ -3364,12 +3367,7 @@ func _advance_blood_clean_v357(delta: float,menu_open: bool) -> bool:
 		return false
 	sneaking_v351=true
 	velocity=Vector2.ZERO
-	var clip: String=_resolve_skin_clip("dodge_"+facing_name)
-	if body_art.sprite_frames.has_animation(clip):
-		if str(body_art.animation)!=clip:
-			body_art.animation=clip
-		body_art.pause()
-		body_art.frame=clampi(2,0,body_art.sprite_frames.get_frame_count(clip)-1)
+	CROUCH.play(body_art, facing_eight_name, false, 0.0)
 	clean_progress_v357+=delta
 	move_and_slide()
 	if clean_progress_v357>=CLEAN_SECONDS_V357:

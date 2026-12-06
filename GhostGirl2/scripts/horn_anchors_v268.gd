@@ -4,6 +4,7 @@ extends RefCounted
 ## measured results and at most one decoded atlas.
 const CELL: Vector2i = Vector2i(256,220)
 const DIAGONAL = preload("res://scripts/ghost_diagonal_art_v247.gd")
+const CROUCH = preload("res://scripts/animation/crouch_playback.gd")
 var roots_cache: Dictionary = {}
 var cached_atlas: Texture2D
 var cached_image: Image
@@ -39,13 +40,13 @@ static func _longest_run(img: Image, y: int) -> Vector2i:
 			left=-1
 	return best
 
-static func measure(img: Image, face: String) -> PackedVector2Array:
+static func measure(img: Image, face: String, vertical_offset: int = 0) -> PackedVector2Array:
 	if img==null or img.get_size()!=CELL:
 		return PackedVector2Array()
 	if img.is_compressed() and img.decompress()!=OK:
 		return PackedVector2Array()
 	var top: int = -1
-	for y in range(0,76):
+	for y in range(vertical_offset,mini(CELL.y - 17, 76 + vertical_offset)):
 		var run: Vector2i = _longest_run(img,y)
 		# Reject thin stray strands and narrow weapon silhouettes.
 		if run.x>=0 and run.y-run.x>=19:
@@ -102,10 +103,15 @@ func frame_roots(sprite: AnimatedSprite2D, face: String) -> PackedVector2Array:
 		if roots_cache.size()>=512:
 			roots_cache.clear()
 		var image: Image=_frame_image(texture)
-		var result: PackedVector2Array=measure_action_v357(image,face) if action_pose else measure(image,face)
+		var drop: int = roundi(CROUCH.drop_for(clip, sprite.frame))
+		var result: PackedVector2Array=measure_action_v357(image,face) if action_pose else measure(image,face,drop)
 		if result.size()!=2:
-			result=measure(image,face)
-		roots_cache[key]=result if result.size()==2 else fallback_roots(face)
+			result=measure(image,face,drop)
+		if result.size()!=2:
+			result=fallback_roots(face)
+			for i in range(result.size()):
+				result[i].y += drop
+		roots_cache[key]=result
 	return roots_cache[key]
 
 static func pixel_to_local(pixel: Vector2, sprite: AnimatedSprite2D) -> Vector2:

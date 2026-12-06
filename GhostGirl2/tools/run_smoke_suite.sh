@@ -53,6 +53,7 @@ quick_tests=(
   living_woodland_smoke.gd
   chaos_animal_smoke.gd
   chaos_world_integration_smoke.gd
+  crouch_integration_smoke.gd
   creative_river_smoke.gd
   sanctuary_creativity_smoke.gd
   attack_and_floor_art_smoke.gd
@@ -274,7 +275,18 @@ if [[ "$mode" == full ]]; then
 fi
 for test in "${quick_tests[@]}"; do
   echo "TEST: $test"
-  if [[ "$test" == chaos_world_integration_smoke.gd ]]; then
+  if [[ "$test" == crouch_integration_smoke.gd ]]; then
+    (
+      test_home="$(mktemp -d)"
+      trap 'rm -rf -- "$test_home"' EXIT
+      XDG_DATA_HOME="$test_home/data" XDG_CONFIG_HOME="$test_home/config" CROUCH_INTEGRATION_TEST=1 \
+        "$GODOT" --headless --path GhostGirl2 --fixed-fps 60 --quit-after 1800 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
+      if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' "$test_home/run.log" || ! grep -Fxq 'PASS: crouch main-scene integration' "$test_home/run.log"; then
+        echo "Crouch integration did not pass" >&2
+        exit 1
+      fi
+    )
+  elif [[ "$test" == chaos_world_integration_smoke.gd ]]; then
     (
       test_home="$(mktemp -d)"
       trap 'rm -rf -- "$test_home"' EXIT

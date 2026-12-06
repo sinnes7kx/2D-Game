@@ -5,6 +5,7 @@ extends Node2D
 const WALK_V223 = preload("res://scripts/walk_inbetweens_v223.gd")
 const SWORD_V224 = preload("res://scripts/sword_attack_frames_v224.gd")
 const HORN_ANCHORS = preload("res://scripts/horn_anchors_v268.gd")
+const CROUCH = preload("res://scripts/animation/crouch_playback.gd")
 const MATERIAL_ART = preload("res://scripts/modular_weapon_art_v178.gd")
 var horn_anchors = HORN_ANCHORS.new()
 var phase: float = 0.0
@@ -120,6 +121,8 @@ static func ring_wrist_local(body: AnimatedSprite2D,face: String) -> Vector2:
 		return Vector2.INF
 	var diagonal=preload("res://scripts/ghost_diagonal_art_v247.gd")
 	var clip: String=str(body.animation)
+	if CROUCH.is_clip(clip):
+		return CROUCH.wrist_local(body)
 	if not diagonal.diagonal_name(clip).is_empty():
 		return diagonal.hand_local(body)
 	var melee=preload("res://scripts/cardinal_melee_frames_v298.gd")
@@ -218,6 +221,7 @@ static func pose_eye_centers(animation_name: String, frame_index: int, face: Str
 		offset = Vector2(0.0, [-1.0, -2.0, -3.0, -4.0, -3.0, -2.0, -1.0, 0.0][frame])
 	else:
 		offset.y = [0.0, 0.0, 0.5, 0.5, 0.0, -0.5, -0.5, 0.0][frame]
+	offset.y += CROUCH.drop_for(animation_name, frame_index)
 	var result: Array[Vector2] = []
 	for center in base:
 		result.append(center + offset)
