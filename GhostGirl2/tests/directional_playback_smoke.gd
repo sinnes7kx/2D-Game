@@ -15,7 +15,58 @@ func _add(frames: SpriteFrames,texture: Texture2D,name: String,count: int,loopin
 	for i in range(count):
 		frames.add_frame(name,texture,1.0)
 
+func _verify_motion_standard() -> void:
+	var frames: SpriteFrames = SpriteFrames.new()
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient=Gradient.new()
+	var faces: Array[String] = ["front","back","left","right","front_left","front_right","back_left","back_right"]
+	for family in PAIRED_CARRY.FAMILIES:
+		for face in faces:
+			_add(frames,texture,family+"walk_"+face,8,true)
+	for clip in ["attack_sword_modular_light_front","attack_scythe_heavy_back","attack_thornrose_heavy_left","wand_cast_right"]:
+		_add(frames,texture,clip,8)
+		frames.set_frame(clip,4,texture,2.0)
+	_add(frames,texture,"attack_sword_modular_heavy_front_right",16)
+	_add(frames,texture,"walk_front",8,true)
+	frames.set_frame("walk_front",4,texture,2.0)
+	_add(frames,texture,"walk_back",24,true)
+	_add(frames,texture,"attack_legacy_front",4)
+	_add(frames,texture,"sneak_walk_front",8,true)
+	_add(frames,texture,"idle_front",8,true)
+	var old_seconds: Dictionary = {}
+	var old_counts: Dictionary = {}
+	for clip in frames.get_animation_names():
+		var seconds: float = 0.0
+		for i in range(frames.get_frame_count(clip)):
+			seconds+=frames.get_frame_duration(clip,i)/frames.get_animation_speed(clip)
+		old_seconds[clip]=seconds
+		old_counts[clip]=frames.get_frame_count(clip)
+	var report: Dictionary = PLAYBACK.install_motion_standard(frames)
+	assert(report["walk_eight"]==PAIRED_CARRY.FAMILIES.size()*8+1)
+	assert(report["walk_other"]==1 and report["attacks"]==6)
+	assert(report["short"].has("attack_legacy_front"))
+	for clip in frames.get_animation_names():
+		assert(frames.get_frame_count(clip)==old_counts[clip])
+		var seconds: float = 0.0
+		for i in range(frames.get_frame_count(clip)):
+			assert(frames.get_frame_texture(clip,i)==texture)
+			seconds+=frames.get_frame_duration(clip,i)/frames.get_animation_speed(clip)
+		if clip in ["sneak_walk_front","idle_front"]:
+			assert(is_equal_approx(frames.get_animation_speed(clip),16.0))
+		else:
+			assert(is_equal_approx(frames.get_animation_speed(clip),20.0))
+		var expected: float = 0.4 if (str(clip).contains("walk_") and not str(clip).begins_with("sneak_") and old_counts[clip]==8) else float(old_seconds[clip])
+		assert(is_equal_approx(seconds,expected))
+	assert(is_equal_approx(frames.get_frame_duration("walk_front",4)/frames.get_frame_duration("walk_front",3),2.0))
+	var timed: String = "attack_scythe_heavy_back"
+	var rate: float = MOTION.playback_rate(frames,timed,0.67)
+	assert(is_equal_approx(rate,float(old_seconds[timed])/0.67))
+	var phase_weight: float = frames.get_frame_duration(timed,4)
+	PLAYBACK.install_motion_standard(frames)
+	assert(is_equal_approx(frames.get_frame_duration(timed,4),phase_weight))
+
 func _verify() -> void:
+	_verify_motion_standard()
 	var frames: SpriteFrames = SpriteFrames.new()
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.gradient=Gradient.new()

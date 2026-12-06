@@ -72,7 +72,7 @@ func _verify() -> void:
 				continue
 			assert(frames.get_frame_count(clip)==8 and frames.get_animation_speed(clip)==13.0)
 			for i in range(8):
-				var expected: int = -1 if i in [0,7] else (MELEE.CLEAN_IMPACT if i==4 else i)
+				var expected: int = -1 if i==0 else (MELEE.RECOVERY_IDLE if i==7 else (MELEE.CLEAN_IMPACT if i==4 else i))
 				assert(MELEE.sample_for(body,clip,i)==expected)
 				assert(frames.get_frame_texture(clip,i).resource_path==MELEE.source_path(face,expected))
 				assert(is_equal_approx(frames.get_frame_duration(clip,i),0.5+float(i)*0.125))
@@ -121,14 +121,27 @@ func _verify() -> void:
 	for name in old_weights:
 		var face: String = MELEE.face_for(name)
 		for i in range(8):
-			var sample: int = -1 if i in [0,7] else 8+i
+			var sample: int = -1 if i==0 or (i==7 and str(name).contains("_air_")) else (MELEE.RECOVERY_IDLE if i==7 else 8+i)
 			assert(MELEE.sample_for(body,name,i)==sample)
 			assert(is_equal_approx(frames.get_frame_duration(name,i),old_weights[name][i]))
 			if sample>=8:
 				var hand: int = 0 if face=="left" else 1
-				var wrist: Vector2 = RECOVERED.wrist(face,i,hand)
+				var wrist: Vector2 = CARRY.grip("idle_"+face,7,hand) if sample==MELEE.RECOVERY_IDLE else RECOVERED.wrist(face,i,hand)
 				var span: PackedVector2Array = MELEE.single_span(body,name,i,old_span,60.0)
 				assert(span.is_empty() if wrist==Vector2.INF else span.size()==2 and span[0]==wrist)
+	# Actual source pixels, not just frame slots, must be distinct for the
+	# representative grounded light and restored heavy rows in each heading.
+	for face in CARRY.FACES:
+		for stem in ["attack_dual_sword_light_a_","attack_dual_sword_heavy_"]:
+			var clip: String = stem+face
+			var seen: Array[PackedByteArray] = []
+			for i in range(8):
+				var tile: Texture2D = frames.get_frame_texture(clip,i)
+				var image: Image = tile.get_image()
+				assert(image!=null and not image.is_empty())
+				var pixels: PackedByteArray = image.get_data()
+				assert(not seen.has(pixels))
+				seen.append(pixels)
 	for name in untouched:
 		assert(frames.get_frame_texture(name,4)==untouched[name])
 	# A later replacement cannot inherit stale managed guides.

@@ -7,6 +7,52 @@ const MOTION = preload("res://scripts/gentle_weapon_motion_v191.gd")
 const CARRY = preload("res://scripts/cardinal_paired_carry_v296.gd")
 const SOUTH_MELEE = preload("res://scripts/cardinal_melee_frames_v298.gd")
 
+const MOTION_FPS: float = 20.0
+
+# Run once after all body installers, before building weighted phase tables.
+# Walking uses a genuine 20 samples/second baseline on eight-frame loops;
+# keep relative gait accents. Timed attacks keep their previous per-pose
+# seconds and combat clocks. Longer or incomplete walk rows are not padded,
+# truncated, or silently accelerated. Stealth/idle/guard remain deliberate.
+static func install_motion_standard(frames: SpriteFrames) -> Dictionary:
+	var report: Dictionary = {"walk_eight": 0, "walk_other": 0, "attacks": 0, "short": PackedStringArray()}
+	if frames==null:
+		return report
+	for value in frames.get_animation_names():
+		var clip: String = str(value)
+		var walk: bool = not clip.begins_with("sneak_") and (clip.begins_with("walk_") or clip.contains("_walk_")) and frames.get_animation_loop(clip)
+		var attack: bool = clip.begins_with("attack_") or clip.begins_with("wand_cast_")
+		if not walk and not attack:
+			continue
+		var count: int = frames.get_frame_count(clip)
+		if count==0:
+			continue
+		if count<8:
+			var short: PackedStringArray = report["short"]
+			short.append(clip)
+			report["short"] = short
+		var speed: float = frames.get_animation_speed(clip)
+		if speed<=0.0:
+			continue
+		var scale: float = MOTION_FPS/speed
+		if walk and count==8:
+			var sum: float = 0.0
+			for i in range(count):
+				sum+=frames.get_frame_duration(clip,i)
+			scale=float(count)/maxf(0.001,sum)
+			report["walk_eight"]+=1
+		elif walk:
+			report["walk_other"]+=1
+		else:
+			report["attacks"]+=1
+		# Godot's frame durations are relative weights, not seconds.
+		if not is_equal_approx(scale,1.0):
+			for i in range(count):
+				frames.set_frame(clip,i,frames.get_frame_texture(clip,i),frames.get_frame_duration(clip,i)*scale)
+		if not is_equal_approx(speed,MOTION_FPS):
+			frames.set_animation_speed(clip,MOTION_FPS)
+	return report
+
 static func has_clip(frames: SpriteFrames, clip: String) -> bool:
 	return frames!=null and frames.has_animation(clip) and frames.get_frame_count(clip)>0
 
