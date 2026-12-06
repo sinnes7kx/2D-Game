@@ -77,17 +77,20 @@ static func warn_once(frames: SpriteFrames, requested: String, resolved: String)
 
 # Structural report only. Pixel uniqueness needs an offline image audit.
 static func audit(frames: SpriteFrames) -> Dictionary:
-	var report: Dictionary = {"invalid":PackedStringArray(),"short":PackedStringArray(),"repeated_texture":PackedStringArray()}
+	var invalid := PackedStringArray()
+	var short := PackedStringArray()
+	var repeated := PackedStringArray()
+	var report: Dictionary = {"invalid":invalid,"short":short,"repeated_texture":repeated}
 	if frames==null:
 		return report
 	for value in frames.get_animation_names():
 		var clip: String = str(value)
 		if not valid(frames,clip):
-			report["invalid"].append(clip)
+			invalid.append(clip)
 			continue
 		var count: int = frames.get_frame_count(clip)
 		if count<8:
-			report["short"].append(clip)
+			short.append(clip)
 		var seen: Dictionary = {}
 		for i in range(count):
 			var tile: Texture2D = frames.get_frame_texture(clip,i)
@@ -96,7 +99,7 @@ static func audit(frames: SpriteFrames) -> Dictionary:
 				var cell: AtlasTexture = tile as AtlasTexture
 				key=str(cell.atlas.get_instance_id())+":"+str(cell.region)
 			if seen.has(key):
-				report["repeated_texture"].append(clip)
+				repeated.append(clip)
 				break
 			seen[key]=true
-	return report
+	return {"invalid":invalid,"short":short,"repeated_texture":repeated}
