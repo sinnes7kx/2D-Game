@@ -22,4 +22,5 @@ func _initialize() -> void:
 	assert(room.has_node("Gameplay/CatacombDevicesV353/BrassRing"))
 	assert(room.has_node("Gameplay/Portals/lanternhaven"))
 	room.free()
+	print("PASS: wordless opening scene and routes")
 	quit()

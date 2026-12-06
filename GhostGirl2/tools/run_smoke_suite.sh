@@ -85,6 +85,7 @@ full_tests=(
   blood_runoff_smoke.gd
   targeted_rain_smoke.gd
   opening_crypt_smoke.gd
+  wordless_opening_smoke.gd
   world_event_feedback_smoke.gd
   water_discharge_smoke.gd
   catacomb_test_portals_v364_smoke.gd
@@ -294,6 +295,17 @@ for test in "${quick_tests[@]}"; do
         "$GODOT" --headless --path GhostGirl2 --quit-after 1800 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
       if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' "$test_home/run.log" || ! grep -Fxq 'PASS: Chaos main-scene integration' "$test_home/run.log"; then
         echo "Chaos integration did not pass" >&2
+        exit 1
+      fi
+    )
+  elif [[ "$test" == wordless_opening_smoke.gd ]]; then
+    (
+      test_home="$(mktemp -d)"
+      trap 'rm -rf -- "$test_home"' EXIT
+      XDG_DATA_HOME="$test_home/data" XDG_CONFIG_HOME="$test_home/config" \
+        "$GODOT" --headless --path GhostGirl2 --quit-after 600 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
+      if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' "$test_home/run.log" || ! grep -Fxq 'PASS: wordless opening scene and routes' "$test_home/run.log"; then
+        echo "Wordless opening smoke did not pass" >&2
         exit 1
       fi
     )
