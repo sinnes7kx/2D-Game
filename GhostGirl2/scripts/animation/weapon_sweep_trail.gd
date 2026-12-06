@@ -8,6 +8,7 @@ const LIFE: float = 0.17
 const MAX_SAMPLES: int = 12
 const CUT_STYLES: Array[String] = ["blade", "dual_sword", "halberd", "scythe", "twinblade", "axe"]
 var ribbon_width: float = 0.45
+var heavy_sweep: bool = false
 var body: AnimatedSprite2D
 var actor: Node
 var clip_key: String = ""
@@ -75,7 +76,8 @@ func _process(delta: float) -> void:
         previous_spans = [PackedVector2Array(), PackedVector2Array()]
     previous_progress = progress
     var cutting: bool = progress>=0.21 and progress<=0.82
-    ribbon_width = 0.48 if style in CUT_STYLES else (0.25 if style == "maul" else 0.16)
+    heavy_sweep = clip.contains("_heavy_") and style in CUT_STYLES
+    ribbon_width = (0.58 if heavy_sweep else 0.48) if style in CUT_STYLES else (0.25 if style == "maul" else 0.16)
     var spans: Array = _spans(style,clip) if cutting else []
     # Seed-derived restrained tint, including ordinary weapons.
     var rolls: Dictionary = item.effect_rolls()
@@ -140,8 +142,8 @@ func _draw() -> void:
             var b: Dictionary = samples[i]
             var fade: float = clampf(1.0-float(a["age"])/LIFE,0.0,1.0)
             var opacity: float = fade * fade * clampf(FX.intensity,0.0,1.0)
-            var edge: Color = Color(shade.r,shade.g,shade.b,0.68*opacity)
-            var soft: Color = Color(shade.r,shade.g,shade.b,0.25*opacity)
+            var edge: Color = Color(shade.r,shade.g,shade.b,(0.88 if heavy_sweep else 0.76)*opacity)
+            var soft: Color = Color(shade.r,shade.g,shade.b,(0.34 if heavy_sweep else 0.25)*opacity)
             var av: Vector2 = to_local(a["tip"])
             var bv: Vector2 = to_local(b["tip"])
             var ai: Vector2 = to_local(a["inner"])
@@ -153,7 +155,7 @@ func _draw() -> void:
             if absf((bv-ai).cross(bi-ai))>0.01:
                 draw_polygon(PackedVector2Array([ai,bv,bi]),PackedColorArray([transparent,edge,transparent]))
             # A soft outer halo and a slender luminous edge define the arc.
-            draw_line(av,bv,Color(shade.r,shade.g,shade.b,0.12*opacity),4.0,true)
+            draw_line(av,bv,Color(shade.r,shade.g,shade.b,0.16*opacity),5.0 if heavy_sweep else 4.0,true)
             draw_line(av,bv,edge,1.6,true)
             var glint: Color = shade.lerp(Color.WHITE,0.55)
             draw_line(av,bv,Color(glint.r,glint.g,glint.b,0.24*opacity),0.8,true)
