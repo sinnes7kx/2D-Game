@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://gf2gd2d2ebsg"]
 
+[ext_resource type="PackedScene" path="res://scenes/chaos_hare.tscn" id="chaos_hare"]
 [ext_resource type="Script" uid="uid://ce3362xitjjtv" path="res://scripts/portal.gd" id="2_portal"]
 [ext_resource type="Script" uid="uid://bp1qp2q6xu6yi" path="res://scripts/town_stash_v193.gd" id="3_stash"]
 [ext_resource type="Script" uid="uid://brtmy15hb4qgr" path="res://scripts/lantern_shrine.gd" id="4_shrine"]
@@ -5112,3 +5113,8 @@ texture = ExtResource("town_pine")
 position = Vector2(0, -438.6)
 scale = Vector2(1.443, 1.443)
 flip_h = true
+
+[node name="TownPhysicalHare" parent="Gameplay" instance=ExtResource("chaos_hare")]
+position = Vector2(3020, 3090)
+animal_id = "lanternhaven_hare_01"
+recurring_town = true

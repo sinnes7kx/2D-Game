@@ -2,6 +2,7 @@ extends CanvasLayer
 const UI_SKIN = preload("res://scripts/ui/painted_hud.gd")
 const INPUT_POLICY = preload("res://scripts/ui/input_policy.gd")
 var painted_hud: Node
+var chaos_indicator: Control
 var held_fade: Tween
 var palette_lab_banner: Label
 var debug_admin: Window
@@ -413,6 +414,18 @@ func set_rose_run_progress(active: bool, hooked: int = 0, remaining: float = 0.0
 		return
 	vigil_label.visible = true
 	vigil_label.text = "ROSE PATH  ·  %d / 3  ·  %.1f s" % [hooked, maxf(0.0, remaining)]
+
+func bind_chaos(value: Node) -> void:
+	if not is_instance_valid(chaos_indicator):
+		chaos_indicator = preload("res://scripts/ui/chaos_indicator.gd").new()
+		chaos_indicator.name = "ChaosIndicator"
+		$Overlay.add_child(chaos_indicator)
+		chaos_indicator.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		chaos_indicator.offset_left = -60.0
+		chaos_indicator.offset_right = -12.0
+		chaos_indicator.offset_top = 88.0
+		chaos_indicator.offset_bottom = 136.0
+	chaos_indicator.call("bind_inventory", value)
 
 func show_pickup(label_text: String, tint: Color = Color("d9cbd0")) -> void:
 	pickup_toast.text = label_text.to_upper()
@@ -1105,6 +1118,13 @@ func show_town_remark(speaker: String,remark: String) -> void:
 		town_remark.offset_bottom=85
 	town_remark.call("fit_width",get_viewport().get_visible_rect().size.x)
 	town_remark.call("present",speaker,remark)
+
+func close_town_remark_for(speaker_name: String) -> void:
+	if not is_instance_valid(town_remark) or not town_remark.visible:
+		return
+	var speaker_label: Label = town_remark.get("speaker") as Label
+	if is_instance_valid(speaker_label) and speaker_label.text == speaker_name:
+		close_town_remark()
 
 func close_town_remark() -> void:
 	if is_instance_valid(town_remark):

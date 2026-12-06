@@ -10,6 +10,76 @@ var codex_discoveries: Array = []
 var rainbow_balance: int = 0
 var archery_best_streak: int=0
 signal progression_changed
+signal chaos_changed(value: int, delta: int)
+const CHAOS_RULES = preload("res://scripts/world/chaos_rules.gd")
+var chaos: int = 0
+# A single recurring wilderness rescue slot. The generation is its unique
+# encounter identity; no ever-growing list of repeated rescue flags.
+const CHAOS_RESCUE_COOLDOWN: int = 60
+var chaos_road_cycle: int = 0
+var chaos_road_next_at: int = 0
+# Separate town wildlife generation: a new animal, never a repeated event.
+const CHAOS_TOWN_COOLDOWN: int = 120
+var chaos_town_cycle: int = 0
+var chaos_town_next_at: int = 0
+
+func town_hare_ready() -> bool:
+	return int(Time.get_unix_time_from_system()) >= chaos_town_next_at
+
+func commit_town_hare_event(generation: int, step: int) -> bool:
+	if generation != chaos_town_cycle or step < 0 or step > 1 or not town_hare_ready() or palette_lab_active or not save_block_reason.is_empty():
+		return false
+	var previous: int = chaos
+	var previous_ready: int = chaos_town_next_at
+	chaos = CHAOS_RULES.next_value(chaos, step)
+	chaos_town_cycle += 1
+	chaos_town_next_at = int(Time.get_unix_time_from_system()) + CHAOS_TOWN_COOLDOWN
+	if not _commit_inventory_edit():
+		chaos = previous
+		chaos_town_cycle = generation
+		chaos_town_next_at = previous_ready
+		return false
+	if chaos != previous:
+		chaos_changed.emit(chaos, chaos - previous)
+	return true
+
+func road_hare_ready() -> bool:
+	return int(Time.get_unix_time_from_system()) >= chaos_road_next_at
+
+func commit_road_hare_event(generation: int, step: int) -> bool:
+	if generation != chaos_road_cycle or step < -1 or step > 1 or not road_hare_ready() or palette_lab_active or not save_block_reason.is_empty():
+		return false
+	var previous: int = chaos
+	var previous_ready: int = chaos_road_next_at
+	chaos = CHAOS_RULES.next_value(chaos, step)
+	chaos_road_cycle += 1
+	chaos_road_next_at = int(Time.get_unix_time_from_system()) + CHAOS_RESCUE_COOLDOWN
+	if not _commit_inventory_edit():
+		chaos = previous
+		chaos_road_cycle = generation
+		chaos_road_next_at = previous_ready
+		return false
+	if chaos != previous:
+		chaos_changed.emit(chaos, chaos - previous)
+	return true
+
+# One resolved event and its signed value are written in the same inventory
+# transaction. Zero is allowed for unwitnessed animal deaths; capped rescues
+# still resolve once. Debug palette lab cannot generate durable morality.
+func commit_chaos_act(event_id: String, step: int) -> bool:
+	if not event_id.begins_with("chaos:") or event_id.length() > 140 or step < -1 or step > 1 or palette_lab_active or not save_block_reason.is_empty() or has_collected(event_id):
+		return false
+	var previous: int = chaos
+	chaos = CHAOS_RULES.next_value(chaos, step)
+	collected_pickups[event_id] = true
+	if not _commit_inventory_edit():
+		chaos = previous
+		collected_pickups.erase(event_id)
+		return false
+	if chaos != previous:
+		chaos_changed.emit(chaos, chaos - previous)
+	return true
+
 const PROGRESSION=preload("res://scripts/character_progression.gd")
 const SET_BONUSES=preload("res://scripts/equipment_set_bonuses.gd")
 const CONDENSED_SAPPHIRE: GhostItemData=preload("res://items/condensed_moon_sapphire.tres")
@@ -1336,6 +1406,11 @@ func _build_save_data() -> Dictionary:
 	data["bound_lantern_rank"]=lantern_rank
 	data["bound_hook_rank"]=hook_rank
 	data["archery_best_streak"]=archery_best_streak
+	data["chaos"]=chaos
+	data["chaos_road_cycle"]=chaos_road_cycle
+	data["chaos_road_next_at"]=chaos_road_next_at
+	data["chaos_town_cycle"]=chaos_town_cycle
+	data["chaos_town_next_at"]=chaos_town_next_at
 	data["character_xp"]=character_xp
 	data["skill_ranks"]=skill_ranks.duplicate()
 	data["iron_v340"] = iron_v340
@@ -1498,6 +1573,19 @@ func _restore_save_data(data: Dictionary, migrate_legacy: bool = false) -> bool:
 	lantern_rank=clampi(int(data.get("bound_lantern_rank",0)),0,TOOL_MAX_RANK)
 	hook_rank=clampi(int(data.get("bound_hook_rank",0)),0,TOOL_MAX_RANK)
 	archery_best_streak=clampi(int(data.get("archery_best_streak",0)),0,1000000)
+	chaos=CHAOS_RULES.restored(data.get("chaos",0))
+	chaos_road_cycle = CHAOS_RULES.bounded_int(data.get("chaos_road_cycle", 0), 1000000000)
+	# If system time was reset, never strand a save indefinitely.
+	var now: int = int(Time.get_unix_time_from_system())
+	chaos_road_next_at = CHAOS_RULES.bounded_int(data.get("chaos_road_next_at", 0), now + CHAOS_RESCUE_COOLDOWN)
+	chaos_town_cycle = CHAOS_RULES.bounded_int(data.get("chaos_town_cycle", 0), 1000000000)
+	chaos_town_next_at = CHAOS_RULES.bounded_int(data.get("chaos_town_next_at", 0), now + CHAOS_TOWN_COOLDOWN)
+	if not data.has("chaos_town_cycle") and (data.get("collected", {}) as Dictionary).has("chaos:animal_death:lanternhaven_hare_01"):
+		chaos_town_cycle = 1
+	if not data.has("chaos_road_cycle"):
+		var old_events: Dictionary = data.get("collected", {})
+		if old_events.has("chaos:animal_rescue:westwood_trapped_hare_01") or old_events.has("chaos:animal_death:westwood_trapped_hare_01"):
+			chaos_road_cycle = 1
 	character_xp=clampi(int(data.get("character_xp",0)),0,PROGRESSION.threshold(PROGRESSION.MAX_LEVEL))
 	skill_ranks=PROGRESSION.restore_ranks(data.get("skill_ranks",{}),character_xp)
 	ground_initialized=data.has("ground_drops")

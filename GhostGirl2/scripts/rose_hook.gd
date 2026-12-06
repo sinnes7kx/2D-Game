@@ -98,7 +98,7 @@ func _cast(new_mode: int, aim: Vector2) -> bool:
 		if not collider is RigidBody2D and not (collider is CharacterBody2D and ((collider as Node).is_in_group("enemies") or (collider as Node).is_in_group("human_corpse_v351"))) and not (collider is Node2D and (collider as Node).is_in_group("hook_switch")):
 			return false
 		picked = collider as Node2D
-		if picked.is_in_group("carryable") and bool(picked.get("held")):
+		if picked.is_in_group("chaos_animal") or (picked.is_in_group("carryable") and bool(picked.get("held"))):
 			return false
 		point = hit["position"] as Vector2
 	else:
@@ -265,7 +265,7 @@ func _physics_process(delta: float) -> void:
 					moon_thread.points = PackedVector2Array([to_local(girl.get_node("Hand").global_position),to_local(hook_tip.global_position)])
 					return
 				var body: RigidBody2D = target as RigidBody2D
-				if body == null or (body.is_in_group("carryable") and bool(body.get("held"))):
+				if body == null or body.is_in_group("chaos_animal") or (body.is_in_group("carryable") and bool(body.get("held"))):
 					_start_retract()
 				elif body.global_position.distance_to(girl.global_position) < object_settle_distance:
 					body.linear_velocity *= 0.15

@@ -405,7 +405,9 @@ var flower_progress: int = 0
 var last_shrine_room: String = "lanternhaven"
 var last_shrine_point: Vector2 = Vector2.ZERO
 
+const CHAOS_GATE = preload("res://scripts/world/chaos_rules.gd")
 var crossing_room := false
+var chaos_release_notice_at: int = -10000
 var room_fade: ColorRect
 
 func _make_room_fade() -> void:
@@ -427,6 +429,16 @@ func follow_town_road(portal: Node2D) -> void:
 func _cross_room(destination: String, from_opening: bool = false, doorway: Node2D = null) -> void:
 	if crossing_room or not ROOMS.has(destination):
 		return
+	if is_instance_valid(player.carrying) and player.carrying.is_in_group("chaos_animal"):
+		var now: int = Time.get_ticks_msec()
+		if now - chaos_release_notice_at >= 1800:
+			chaos_release_notice_at = now
+			ui.show_pickup("RELEASE THE HARE BEFORE LEAVING")
+		return
+	var reputation_entry: int = _chaos_town_entry(destination)
+	if reputation_entry == CHAOS_GATE.TownEntry.REFUSE:
+		ui.call("show_town_remark", "Lanternhaven Watch", "No entry. Reports of your deeds have reached us. Make amends beyond these walls.")
+		return
 	crossing_room = true
 	if is_instance_valid(doorway):
 		await doorway.call("play_entry")
@@ -445,6 +457,23 @@ func _cross_room(destination: String, from_opening: bool = false, doorway: Node2
 	await reveal.finished
 	layer.hide()
 	crossing_room = false
+	if entered and reputation_entry == CHAOS_GATE.TownEntry.WARN:
+		ui.call("show_town_remark", "Lanternhaven Watch", "We have heard reports from the road. Mind your conduct within these walls.")
+
+# A reputation boundary can invalidate a currently visible watch notice.
+# Do not dismiss unrelated resident dialogue or refresh on every deed.
+func _on_chaos_reputation_changed(value: int, delta: int) -> void:
+	var before: int = CHAOS_GATE.town_entry("westwood_road", "lanternhaven", value - delta)
+	var after: int = CHAOS_GATE.town_entry("westwood_road", "lanternhaven", value)
+	if before != after:
+		ui.call("close_town_remark_for", "Lanternhaven Watch")
+
+func _chaos_town_entry(destination: String) -> int:
+	# Keep explicit developer-only test links working, without providing
+	# a normal release route around the watch. Recovery is separate.
+	if OS.is_debug_build() and preload("res://scripts/portal.gd").is_catacomb_test_link_v364(room, destination):
+		return CHAOS_GATE.TownEntry.ALLOW
+	return CHAOS_GATE.town_entry(room, destination, int(inventory.chaos))
 
 func _ready() -> void:
 	_make_room_fade()
@@ -466,6 +495,8 @@ func _ready() -> void:
 	preload("res://scripts/input/keybindings_v351.gd").install()
 	reticle.player = player
 	ui.bind_inventory(inventory, player.body_art.sprite_frames)
+	ui.call("bind_chaos", inventory)
+	inventory.chaos_changed.connect(_on_chaos_reputation_changed)
 	player.get_node("EquipmentVisuals").bind_inventory(inventory)
 	player.get_node("Ghost/WeaponLayers").bind_inventory(inventory)
 	player.get_node("Ghost/BowPaletteV139").bind_inventory(inventory)
@@ -594,6 +625,9 @@ func _bind_room() -> void:
 				if enemy != null:
 					enemy.global_position = marker.global_position
 	_apply_village_schedule_v340(true)
+	for animal: Node in get_tree().get_nodes_in_group("chaos_animal"):
+		if room_view.is_ancestor_of(animal):
+			animal.call("bind_chaos", inventory, self)
 	if KINGDOM_BOSSES_V350.has(room) and inventory.has_collected(str(KINGDOM_BOSSES_V350[room])):
 		var defeated: Node = room_view.get_node_or_null("Gameplay/Enemies/Guardian")
 		if defeated != null:
@@ -919,6 +953,10 @@ func _process(_delta: float) -> void:
 	_tick_village_schedule_v340(_delta)
 	_tick_room_warm(_delta)
 	current_target = _choose_target()
+	if is_instance_valid(player.carrying) and player.carrying.is_in_group("chaos_animal"):
+		ui.set_prompt(str(player.carrying.call("carrying_prompt")))
+		ui.set_carrying(true)
+		return
 	if not ui.is_menu_open() and is_instance_valid(player.cleaning_blood_v357):
 		ui.set_prompt("CLEANING BLOOD · %d%%"%roundi(100.0*player.cleaning_fraction_v357()))
 		return
@@ -985,10 +1023,14 @@ func _process(_delta: float) -> void:
 		ui.set_prompt("E  OPEN")
 	elif current_target.is_in_group("collectible"):
 		ui.set_prompt("E  BEFRIEND FAMILIAR" if current_target.is_in_group("wild_familiar_v261") else "E  TAKE")
+	elif current_target.is_in_group("chaos_animal"):
+		ui.set_prompt(str(current_target.call("prompt_text")) if player.carrying == null else "G  RELEASE    T  THROW")
 	elif current_target.is_in_group("carryable"):
 		ui.set_prompt("E  PICK UP  ·  Q  PULL" if player.carrying == null else "")
 	elif current_target.is_in_group("room_portal"):
-		if current_target.is_in_group("v1464_floor_breach"):
+		if _chaos_town_entry(str(current_target.get("destination"))) == CHAOS_GATE.TownEntry.REFUSE:
+			ui.set_prompt("E  SPEAK TO THE WATCH · ENTRY REFUSED")
+		elif current_target.is_in_group("v1464_floor_breach"):
 			ui.set_prompt("E  DESCEND")
 		elif room == "garden" and str(current_target.get("destination")) == "chapel" and not garden_key_used:
 			ui.set_prompt("E  USE KEY" if inventory.has_item("moon_rose_key") else "")
@@ -1060,6 +1102,8 @@ func _choose_target():
 			continue
 		var delta_to: Vector2 = spatial.global_position - player.global_position
 		var distance: float = delta_to.length()
+		if spatial.is_in_group("chaos_animal") and not bool(spatial.call("pickup_reachable", distance)):
+			continue
 		var forward: float = 1.0 if distance < 0.1 else delta_to.normalized().dot(player.facing)
 		if spatial.is_in_group("quiet_world_detail"):
 			if not room_view.is_ancestor_of(spatial) or not preload("res://scripts/world/quiet_world_detail.gd").reachable(distance, forward):
@@ -1079,7 +1123,7 @@ func _choose_target():
 			continue
 		# Loot cannot be retrieved through walls; catacomb gates must not
 		# allow interactions on their far side either.
-		if (room == OPENING_CRYPT or room.begins_with("catacomb_") or spatial.is_in_group("world_loot")) and not _interaction_visible_v361(spatial):
+		if (room == OPENING_CRYPT or room.begins_with("catacomb_") or spatial.is_in_group("world_loot") or spatial.is_in_group("chaos_animal")) and not _interaction_visible_v361(spatial):
 			continue
 		# Favor the object in front when two normal interactables overlap.
 		var rank: float = distance + (16.0 if forward < 0.0 else 0.0)
@@ -1157,7 +1201,7 @@ func interact() -> void:
 			if not inventory.commit_discovery(discovery):
 				ui.show_pickup("COULD NOT RECORD THE CLUE · TRY AGAIN")
 				return
-		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect")))
+		var remark: String = str(target.call("contextual_remark", inventory.has_collected("v202_fletcher_perfect"), inventory.chaos))
 		if not remark.is_empty():
 			ui.call("show_town_remark",str(target.get("resident_name")),remark)
 		return
@@ -1304,9 +1348,13 @@ func interact() -> void:
 			ui.show_pickup(inventory.last_add_failure if not inventory.last_add_failure.is_empty() else "NO FITTING BACKPACK SPACE")
 		return
 	if target.is_in_group("carryable"):
-		if player.carrying == null:
+		if is_instance_valid(player.carrying):
+			return
+		if target.is_in_group("chaos_animal") and (not bool(target.call("pickup_reachable", player.global_position.distance_to(target.global_position))) or not _interaction_visible_v361(target)):
+			return
+		target.pick_up(player.hand)
+		if bool(target.get("held")):
 			player.carrying = target
-			target.pick_up(player.hand)
 		return
 	if target.is_in_group("room_portal"):
 		var destination: String = str(target.get("destination"))
@@ -1509,9 +1557,20 @@ func drop_held(should_throw: bool, aimed_direction: Vector2 = Vector2.ZERO) -> v
 	if player.carrying == null:
 		return
 	var item = player.carrying
-	player.carrying = null
 	var direction: Vector2 = aimed_direction.normalized() if should_throw and aimed_direction.length_squared() > 0.001 else player.facing
 	var landing_pos: Vector2 = player.global_position + direction * (66.0 if should_throw else 57.0)
+	if item.is_in_group("chaos_animal"):
+		var safe_point: Vector2 = item.call("safe_release_point", player, landing_pos)
+		if not safe_point.is_finite():
+			ui.show_pickup("FIND CLEAR SPACE TO RELEASE THE HARE")
+			return
+		var gameplay: Node2D = room_view.get_node_or_null("Gameplay") as Node2D
+		if gameplay == null:
+			return
+		player.carrying = null
+		item.release_to(gameplay, safe_point, direction, should_throw, player)
+		return
+	player.carrying = null
 	item.release_to(self, landing_pos, direction, should_throw, player)
 	removed_room_items.append(item)
 
