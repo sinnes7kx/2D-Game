@@ -4,6 +4,8 @@
 
 > **Mandatory first step:** Read the root [ROADMAP.md](ROADMAP.md) **in full before planning, editing, generating, reviewing, or shipping any Ghost Girl code or asset**. This file is an execution guide; the roadmap is the canonical product brief. If these docs conflict, stop and reconcile the conflict explicitly rather than silently choosing an older interpretation.
 
+> **Mandatory visual reference gate (owner directive, 2026-12-06):** Before every Ghost Girl development/build session, including automated runs, open and visually inspect the current images in [GhostGirl2/art_sources](GhostGirl2/art_sources), following [ART_REFERENCE_GUIDE.md](GhostGirl2/art_sources/ART_REFERENCE_GUIDE.md). Do not merely read filenames or assume prior review is sufficient. Preserve the approved in-game Ghost Girl appearance and use the concept sheets for motion, mechanics, mood and effects inspiration, not a character redesign. If images cannot be viewed, record the blocker and defer reference-dependent visual changes rather than claiming review. Record reference review in the session handoff.
+
 ## 0. Mandatory owner standards — read before any work
 
 The [mandatory owner development standards](ROADMAP.md#mandatory-owner-development-standards-2026-12-03) are required reading before every task. Read them together with the entire roadmap, including before planning or reviewing. These are binding acceptance gates:
