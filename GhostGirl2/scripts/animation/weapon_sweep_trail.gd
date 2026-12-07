@@ -19,6 +19,11 @@ var previous_progress: float = -1.0
 var paths: Array = [[],[]]
 var shade: Color = Color("d5cedf")
 var previous_spans: Array = [PackedVector2Array(), PackedVector2Array()]
+# Scythes sweep the actual curved cutting edge, not the shaft-to-tip chord.
+var scythe_history: Array[Dictionary] = []
+var last_scythe_local: PackedVector2Array = PackedVector2Array()
+var last_scythe_world: PackedVector2Array = PackedVector2Array()
+var scythe_life: float = LIFE
 
 func _ready() -> void:
     body = get_parent() as AnimatedSprite2D
@@ -31,9 +36,10 @@ static func supports(style: String, clip: String) -> bool:
     return clip.begins_with("attack_") and style in ["blade","dagger","dual_dagger","dual_sword","spear","halberd","maul","scythe","twinblade","rapier","axe"] and not clip.contains("seraph_scythe") and not clip.contains("eclipse")
 
 func _clear() -> void:
-    if not paths[0].is_empty() or not paths[1].is_empty():
+    if not paths[0].is_empty() or not paths[1].is_empty() or not scythe_history.is_empty():
         paths = [[],[]]
         queue_redraw()
+    _reset_scythe()
     clip_key = ""
     previous_progress = -1.0
     previous_spans = [PackedVector2Array(), PackedVector2Array()]
@@ -41,18 +47,11 @@ func _clear() -> void:
 func _spans(style: String, clip: String) -> Array:
     if style in ["dual_sword","dual_dagger"]:
         return RENDER.paired_spans(body,style,clip,body.frame)
-    if style in ["scythe","maul","halberd"]:
+    if style in ["maul","halberd"]:
         var heavy: Node = body.get_node_or_null("ScytheRigV190")
         if heavy != null:
             var span: PackedVector2Array = heavy.call("rendered_span")
             if span.size()==2:
-                if style=="scythe":
-                    var profile: Dictionary = heavy.get("profile")
-                    if not profile.is_empty():
-                        var contours: Array[PackedVector2Array] = SCYTHE.contours(span[1],(span[1]-span[0]).normalized(),profile,-1.0 if clip.ends_with("_left") else 1.0)
-                        var outer: PackedVector2Array = contours[0]
-                        if not outer.is_empty():
-                            return [PackedVector2Array([span[0],outer[outer.size()-1]])]
                 return [span]
         return []
     return [RENDER.single_span(body,clip,body.frame)]
@@ -74,15 +73,16 @@ func _process(delta: float) -> void:
     # Restrict to the active sweep, not the pose's anticipation or recovery.
     forward_sweep = CURVES.forward_arc(clip)
     var frame_count: int = body.sprite_frames.get_frame_count(clip)
-    var progress: float = MOTION.phase_of(body) if forward_sweep else (float(body.frame)+body.frame_progress)/maxf(1.0,float(frame_count))
+    var progress: float = MOTION.phase_of(body) if forward_sweep or style == "scythe" else (float(body.frame)+body.frame_progress)/maxf(1.0,float(frame_count))
     if previous_progress >= 0.0 and progress + 0.05 < previous_progress:
         paths = [[],[]]
         previous_spans = [PackedVector2Array(), PackedVector2Array()]
+        _reset_scythe()
     previous_progress = progress
     var cutting: bool = progress >= (0.12 if forward_sweep else 0.21) and progress <= (0.73 if forward_sweep else 0.82)
     heavy_sweep = clip.contains("_heavy_") and style in CUT_STYLES
     ribbon_width = (0.56 if style=="maul" else 0.76) if forward_sweep else ((0.58 if heavy_sweep else 0.48) if style in CUT_STYLES else (0.25 if style == "maul" else 0.16))
-    var spans: Array = _spans(style,clip) if cutting else []
+    var spans: Array = _spans(style,clip) if cutting and style != "scythe" else []
     # Seed-derived restrained tint, including ordinary weapons.
     var rolls: Dictionary = item.effect_rolls()
     shade = Color("e6e1ea").lerp(GhostWeaponFXLibrary.color(int(rolls.get("color",3))),0.24)
@@ -90,6 +90,10 @@ func _process(delta: float) -> void:
         var palette: Array[Color] = item.glow_gradient_colors()
         if not palette.is_empty():
             shade = shade.lerp(palette[0],0.35)
+    if style == "scythe":
+        _update_scythe(delta, cutting, clip)
+        return
+    z_index = 7
     for hand in range(2):
         var samples: Array = paths[hand]
         for sample in samples:
@@ -139,7 +143,94 @@ func _process(delta: float) -> void:
             samples.pop_front()
     queue_redraw()
 
+# Matches draw_scythe's bevel (the inner contour) including handedness,
+# seed-specific curvature and span. No approximation through the handle.
+static func cutting_edge(span: PackedVector2Array, profile: Dictionary, side: float) -> PackedVector2Array:
+    if span.size()!=2 or profile.is_empty() or span[0].distance_squared_to(span[1])<16.0:
+        return PackedVector2Array()
+    return SCYTHE.contours(span[1],(span[1]-span[0]).normalized(),profile,side)[1]
+
+# Compare points in the rig's local space so merely translating the player
+# cannot manufacture an attack trail. Negative means incompatible samples.
+static func edge_motion(a: PackedVector2Array, b: PackedVector2Array) -> float:
+    if a.is_empty() or a.size()!=b.size():
+        return -1.0
+    var distance: float = 0.0
+    for i in range(a.size()):
+        distance = maxf(distance,a[i].distance_to(b[i]))
+    return distance
+
+func _reset_scythe() -> void:
+    scythe_history.clear()
+    last_scythe_local = PackedVector2Array()
+    last_scythe_world = PackedVector2Array()
+
+func _update_scythe(delta: float, cutting: bool, clip: String) -> void:
+    scythe_life = 0.20 if heavy_sweep else 0.11
+    for sample in scythe_history:
+        sample["age"] = float(sample["age"])+delta
+    while not scythe_history.is_empty() and float(scythe_history[0]["age"])>=scythe_life:
+        scythe_history.pop_front()
+    if not cutting:
+        last_scythe_local = PackedVector2Array()
+        last_scythe_world = PackedVector2Array()
+        queue_redraw()
+        return
+    var rig: Node2D = body.get_node_or_null("ScytheRigV190") as Node2D
+    if rig == null or not rig.is_visible_in_tree() or str(rig.get("style"))!="scythe":
+        _reset_scythe()
+        queue_redraw()
+        return
+    z_index = -2 if rig.show_behind_parent else 7
+    var span: PackedVector2Array = rig.call("rendered_span")
+    var profile: Dictionary = rig.get("profile")
+    var edge: PackedVector2Array = cutting_edge(span,profile,-1.0 if clip.ends_with("_left") else 1.0)
+    if edge.is_empty():
+        _reset_scythe()
+        queue_redraw()
+        return
+    var world_edge: PackedVector2Array = PackedVector2Array()
+    for point in edge:
+        world_edge.append(rig.to_global(point))
+    var movement: float = edge_motion(last_scythe_local,edge)
+    var world_movement: float = edge_motion(last_scythe_world,world_edge)
+    if movement<0.0 or world_movement>90.0:
+        _reset_scythe()
+    elif movement<1.6:
+        queue_redraw()
+        return
+    # If old samples expired, start fresh rather than bridging a held pose.
+    scythe_history.append({"edge":world_edge,"age":0.0})
+    last_scythe_local = edge
+    last_scythe_world = world_edge
+    while scythe_history.size()>MAX_SAMPLES:
+        scythe_history.pop_front()
+    queue_redraw()
+
+func _draw_scythe() -> void:
+    for i in range(1,scythe_history.size()):
+        var older: Dictionary = scythe_history[i-1]
+        var newer: Dictionary = scythe_history[i]
+        var a: PackedVector2Array = older["edge"]
+        var b: PackedVector2Array = newer["edge"]
+        var fade: float = clampf(1.0-float(older["age"])/scythe_life,0.0,1.0)
+        var alpha: float = fade*fade*clampf(FX.intensity,0.0,1.0)
+        var tail: Color = Color(shade.r,shade.g,shade.b,0.04*alpha)
+        var rim: Color = Color(shade.r,shade.g,shade.b,(0.48 if heavy_sweep else 0.26)*alpha)
+        for j in range(a.size()-1):
+            var a0: Vector2 = to_local(a[j])
+            var a1: Vector2 = to_local(a[j+1])
+            var b0: Vector2 = to_local(b[j])
+            var b1: Vector2 = to_local(b[j+1])
+            if absf((a1-a0).cross(b1-a0))>0.01:
+                draw_polygon(PackedVector2Array([a0,a1,b1]),PackedColorArray([tail,tail,rim]))
+            if absf((b1-a0).cross(b0-a0))>0.01:
+                draw_polygon(PackedVector2Array([a0,b1,b0]),PackedColorArray([tail,rim,rim]))
+        # Highlight only the actual moving tip, not an invented shaft arc.
+        draw_line(to_local(a[-1]),to_local(b[-1]),Color(shade.r,shade.g,shade.b,0.72*alpha),2.0 if heavy_sweep else 1.0,true)
+
 func _draw() -> void:
+    _draw_scythe()
     for samples in paths:
         for i in range(1,samples.size()):
             var a: Dictionary = samples[i-1]
