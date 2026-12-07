@@ -13,6 +13,18 @@ const AXE_MATERIAL=preload("res://scripts/weapon_models_v283.gd")
 const CROSSBOW=preload("res://scripts/crossbow_v236.gd")
 
 func _initialize() -> void:
+	var trail = preload("res://scripts/animation/weapon_sweep_trail.gd")
+	var scythe_profile: Dictionary = {"scythe_span":1.25,"scythe_curve":0.8,"width_scale":1.1}
+	var cut_span := PackedVector2Array([Vector2(12,18),Vector2(82,-24)])
+	for side in [-1.0,1.0]:
+		var expected: PackedVector2Array = SCYTHE_MATERIAL.contours(cut_span[1],(cut_span[1]-cut_span[0]).normalized(),scythe_profile,side)[1]
+		var edge: PackedVector2Array = trail.cutting_edge(cut_span,scythe_profile,side)
+		assert(edge.size()==13 and edge==expected)
+		assert(trail.edge_motion(edge,edge)==0.0)
+		var changed: PackedVector2Array = trail.cutting_edge(PackedVector2Array([cut_span[0],cut_span[0]+(cut_span[1]-cut_span[0]).rotated(0.3)]),scythe_profile,side)
+		assert(trail.edge_motion(edge,changed)>1.6)
+	assert(trail.cutting_edge(PackedVector2Array(),scythe_profile,1.0).is_empty())
+	assert(trail.edge_motion(PackedVector2Array(),PackedVector2Array())<0.0)
 	var profiles = preload("res://scripts/animation/heavy_attack_profiles.gd")
 	var curves: Array = []
 	for style in ["axe","maul","scythe","halberd"]:
