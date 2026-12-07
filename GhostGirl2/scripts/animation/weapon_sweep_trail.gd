@@ -22,7 +22,7 @@ var previous_spans: Array = [PackedVector2Array(), PackedVector2Array()]
 # Scythes sweep the actual curved cutting edge, not the shaft-to-tip chord.
 var scythe_history: Array[Dictionary] = []
 var last_scythe_local: PackedVector2Array = PackedVector2Array()
-var last_scythe_world: PackedVector2Array = PackedVector2Array()
+var last_scythe_origin: Vector2 = Vector2.INF
 var scythe_life: float = LIFE
 
 func _ready() -> void:
@@ -163,7 +163,7 @@ static func edge_motion(a: PackedVector2Array, b: PackedVector2Array) -> float:
 func _reset_scythe() -> void:
     scythe_history.clear()
     last_scythe_local = PackedVector2Array()
-    last_scythe_world = PackedVector2Array()
+    last_scythe_origin = Vector2.INF
 
 func _update_scythe(delta: float, cutting: bool, clip: String) -> void:
     scythe_life = 0.20 if heavy_sweep else 0.11
@@ -173,7 +173,7 @@ func _update_scythe(delta: float, cutting: bool, clip: String) -> void:
         scythe_history.pop_front()
     if not cutting:
         last_scythe_local = PackedVector2Array()
-        last_scythe_world = PackedVector2Array()
+        last_scythe_origin = Vector2.INF
         queue_redraw()
         return
     var rig: Node2D = body.get_node_or_null("ScytheRigV190") as Node2D
@@ -193,8 +193,9 @@ func _update_scythe(delta: float, cutting: bool, clip: String) -> void:
     for point in edge:
         world_edge.append(rig.to_global(point))
     var movement: float = edge_motion(last_scythe_local,edge)
-    var world_movement: float = edge_motion(last_scythe_world,world_edge)
-    if movement<0.0 or world_movement>90.0:
+    # A long blade may legitimately travel far during a heavy swing. Only
+    # an abrupt rig-origin displacement is a discontinuity, not tip travel.
+    if movement<0.0 or (last_scythe_origin.is_finite() and last_scythe_origin.distance_to(rig.global_position)>60.0):
         _reset_scythe()
     elif movement<1.6:
         queue_redraw()
@@ -202,7 +203,7 @@ func _update_scythe(delta: float, cutting: bool, clip: String) -> void:
     # If old samples expired, start fresh rather than bridging a held pose.
     scythe_history.append({"edge":world_edge,"age":0.0})
     last_scythe_local = edge
-    last_scythe_world = world_edge
+    last_scythe_origin = rig.global_position
     while scythe_history.size()>MAX_SAMPLES:
         scythe_history.pop_front()
     queue_redraw()
