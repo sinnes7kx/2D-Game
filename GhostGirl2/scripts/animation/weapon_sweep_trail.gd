@@ -19,7 +19,13 @@ var previous_progress: float = -1.0
 var paths: Array = [[],[]]
 var shade: Color = Color("d5cedf")
 var previous_spans: Array = [PackedVector2Array(), PackedVector2Array()]
-var previous_local_spans: Array = [PackedVector2Array(), PackedVector2Array()]
+var previous_local_spans: Array = [PackedVector2Array(), PackedVector2Array()] 
+# Scythe cutting-edge trail state.
+var scythe_history: Array[Dictionary] = []
+var last_scythe_local: PackedVector2Array = PackedVector2Array()
+var last_scythe_origin: Vector2 = Vector2.INF
+var scythe_life: float = LIFE
+
 
 func _ready() -> void:
     body = get_parent() as AnimatedSprite2D
@@ -84,6 +90,7 @@ func _process(delta: float) -> void:
         paths = [[],[]]
         previous_spans = [PackedVector2Array(), PackedVector2Array()]
         previous_local_spans = [PackedVector2Array(), PackedVector2Array()]
+        _reset_scythe()
     previous_progress = progress
     var cutting: bool = progress >= (0.12 if forward_sweep else 0.21) and progress <= (0.73 if forward_sweep else 0.82)
     heavy_sweep = clip.contains("_heavy_") and style in CUT_STYLES
