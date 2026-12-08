@@ -31,3 +31,5 @@ Interactive schematic of the intended walking mechanics, not production characte
 ## Frame 8 — Foot lift
 The cycle prepares to return seamlessly to frame one.
 Interactive schematic of the intended walking mechanics, not production character artwork. Select any of the eight frames.
+
+** NEED SPRITES FOR CROUCHING, DODGING AS WELL AS JUMPING/LANDING TOO **
