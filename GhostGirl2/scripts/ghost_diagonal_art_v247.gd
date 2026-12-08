@@ -1021,6 +1021,40 @@ static func install_authored_row(frames: SpriteFrames, sheet: Texture2D, row: in
 	frames.set_meta("authored_combat_"+clip,true)
 	return true
 
+# Pixel integrity gate at the manifest boundary. Blank cells and identical
+# poses must never be promoted as a completed eight-frame replacement.
+# This is a minimum technical gate, not a likeness or motion-quality test.
+static func authored_row_pixels_valid(sheet: Texture2D, row: int) -> bool:
+	if not _valid_dimensions(sheet) or row<0 or row>=8:
+		return false
+	var pixels: Image = sheet.get_image()
+	if pixels==null or pixels.is_empty():
+		return false
+	if pixels.is_compressed() and pixels.decompress()!=OK:
+		return false
+	pixels.convert(Image.FORMAT_RGBA8)
+	var seen: Dictionary = {}
+	for i in range(8):
+		var cell: Image = pixels.get_region(Rect2i(i*CELL.x,row*CELL.y,CELL.x,CELL.y))
+		if not cell.get_used_rect().has_area():
+			return false
+		# Compare the visible pixels: hidden RGB differences in transparent
+		# padding cannot make a repeated pose qualify as a distinct frame.
+		var data: PackedByteArray = cell.get_data()
+		for offset in range(0,data.size(),4):
+			if data[offset+3]==0:
+				data[offset]=0
+				data[offset+1]=0
+				data[offset+2]=0
+		var context := HashingContext.new()
+		if context.start(HashingContext.HASH_SHA256)!=OK or context.update(data)!=OK:
+			return false
+		var signature: String = context.finish().hex_encode()
+		if seen.has(signature):
+			return false
+		seen[signature]=true
+	return true
+
 static func install_authored_combat(frames: SpriteFrames) -> int:
 	if frames==null or not FileAccess.file_exists(AUTHORED_MANIFEST):
 		return 0
@@ -1045,6 +1079,9 @@ static func install_authored_combat(frames: SpriteFrames) -> int:
 		var sheet: Texture2D = null
 		if ResourceLoader.exists(path,"Texture2D"):
 			sheet=load(path) as Texture2D
+		if not authored_row_pixels_valid(sheet,int(row)):
+			push_warning("Blank, repeated or unreadable authored combat cells: "+clip+"; keeping fallback.")
+			continue
 		if install_authored_row(frames,sheet,int(row),clip,entry):
 			seen[clip]=true
 			count+=1

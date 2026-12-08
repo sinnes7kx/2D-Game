@@ -19,11 +19,7 @@ var previous_progress: float = -1.0
 var paths: Array = [[],[]]
 var shade: Color = Color("d5cedf")
 var previous_spans: Array = [PackedVector2Array(), PackedVector2Array()]
-# Scythes sweep the actual curved cutting edge, not the shaft-to-tip chord.
-var scythe_history: Array[Dictionary] = []
-var last_scythe_local: PackedVector2Array = PackedVector2Array()
-var last_scythe_origin: Vector2 = Vector2.INF
-var scythe_life: float = LIFE
+var previous_local_spans: Array = [PackedVector2Array(), PackedVector2Array()]
 
 func _ready() -> void:
     body = get_parent() as AnimatedSprite2D
@@ -43,6 +39,14 @@ func _clear() -> void:
     clip_key = ""
     previous_progress = -1.0
     previous_spans = [PackedVector2Array(), PackedVector2Array()]
+    previous_local_spans = [PackedVector2Array(), PackedVector2Array()]
+
+# Motion is measured in the body frame so carrying a stationary weapon
+# across the room does not create a cutting arc.
+static func relative_motion(previous: PackedVector2Array, current: PackedVector2Array) -> float:
+    if previous.size() != 2 or current.size() != 2:
+        return INF
+    return maxf(previous[0].distance_to(current[0]), previous[1].distance_to(current[1]))
 
 func _spans(style: String, clip: String) -> Array:
     if style in ["dual_sword","dual_dagger"]:
@@ -72,12 +76,14 @@ func _process(delta: float) -> void:
     var style: String = item.weapon_style()
     # Restrict to the active sweep, not the pose's anticipation or recovery.
     forward_sweep = CURVES.forward_arc(clip)
-    var frame_count: int = body.sprite_frames.get_frame_count(clip)
-    var progress: float = MOTION.phase_of(body) if forward_sweep or style == "scythe" else (float(body.frame)+body.frame_progress)/maxf(1.0,float(frame_count))
+    # Frame duration weights can differ substantially within one action.
+    # Use the same elapsed phase as the physical weapon presentation.
+    var progress: float = MOTION.phase_of(body)
+    var authored: bool = bool(body.sprite_frames.get_meta("authored_combat_"+clip,false))
     if previous_progress >= 0.0 and progress + 0.05 < previous_progress:
         paths = [[],[]]
         previous_spans = [PackedVector2Array(), PackedVector2Array()]
-        _reset_scythe()
+        previous_local_spans = [PackedVector2Array(), PackedVector2Array()]
     previous_progress = progress
     var cutting: bool = progress >= (0.12 if forward_sweep else 0.21) and progress <= (0.73 if forward_sweep else 0.82)
     heavy_sweep = clip.contains("_heavy_") and style in CUT_STYLES
@@ -106,28 +112,33 @@ func _process(delta: float) -> void:
             if cutting:
                 samples.clear()
             previous_spans[hand] = PackedVector2Array()
+            previous_local_spans[hand] = PackedVector2Array()
             continue
         var span: PackedVector2Array = spans[hand]
         if span.size()!=2 or span[0].distance_squared_to(span[1])<36.0:
             samples.clear()
             previous_spans[hand] = PackedVector2Array()
+            previous_local_spans[hand] = PackedVector2Array()
             continue
         var grip: Vector2 = body.to_global(span[0])
         var tip: Vector2 = body.to_global(span[1])
         var inner: Vector2 = grip.lerp(tip,1.0-ribbon_width)
         var prior: PackedVector2Array = previous_spans[hand]
+        var prior_local: PackedVector2Array = previous_local_spans[hand]
         if not samples.is_empty():
             var previous: Vector2 = samples[-1]["tip"]
             var distance: float = previous.distance_to(tip)
             if distance>90.0 or (prior.size() == 2 and prior[0].distance_to(grip)>60.0):
                 samples.clear() # no teleport/reorientation streak
                 prior = PackedVector2Array()
-            elif distance<1.6:
+            elif relative_motion(prior_local,span)<1.6:
                 continue
         previous_spans[hand] = PackedVector2Array([grip, tip])
-        # Fill sparse authored frame transitions with a curved visual wake.
-        # Interpolation affects only the trail, never the displayed weapon or hit path.
-        if prior.size() == 2 and not samples.is_empty() and (style in CUT_STYLES or forward_sweep):
+        previous_local_spans[hand] = span.duplicate()
+        # Legacy sparse rigs retain their previous interpolation. Dedicated
+        # authored rows use the observed rendered spans only, not invented
+        # intermediate rotations that can disagree with the new pose.
+        if not authored and prior.size() == 2 and not samples.is_empty() and (style in CUT_STYLES or forward_sweep):
             var old_axis: Vector2 = prior[1] - prior[0]
             var new_axis: Vector2 = tip - grip
             var turn: float = wrapf(new_axis.angle() - old_axis.angle(), -PI, PI)
