@@ -62,6 +62,7 @@ static func locomotion_clip(requested: String,eight: String,cardinal: String,arm
 	if has_clip(frames,selected):
 		return selected
 	var safe: String = FALLBACK.same_family(frames,requested,eight)
+	FALLBACK.warn_once(frames,requested,safe)
 	return safe if not safe.is_empty() else requested
 
 static func _preferred_locomotion(requested: String,eight: String,cardinal: String,armed: bool,frames: SpriteFrames) -> String:
@@ -83,6 +84,7 @@ static func gesture_clip(action: String,fallback: String,eight: String,cardinal:
 	if has_clip(frames,selected):
 		return selected
 	var safe: String = FALLBACK.same_family(frames,fallback,eight)
+	FALLBACK.warn_once(frames,fallback,safe)
 	return safe if not safe.is_empty() else fallback
 
 static func _preferred_gesture(action: String,fallback: String,eight: String,cardinal: String,walk_prefix: String,armed: bool,thrown: bool,frames: SpriteFrames) -> String:
@@ -125,6 +127,7 @@ static func action_clip(requested: String,eight: String,frames: SpriteFrames) ->
 	if has_clip(frames,clip):
 		return clip
 	var safe: String = FALLBACK.same_family(frames,requested,eight)
+	FALLBACK.warn_once(frames,requested,safe)
 	return safe if not safe.is_empty() else requested
 
 # Only suffixes actually present are rewritten. Never replace a weapon
@@ -147,6 +150,9 @@ static func play_locomotion(body: AnimatedSprite2D,clip: String) -> void:
 			clip=FALLBACK.neutral(body.sprite_frames,FALLBACK.face_of(requested))
 		FALLBACK.warn_once(body.sprite_frames,requested,clip)
 		if clip.is_empty():
+			# Keep the last valid presentation rather than restarting an invalid clip.
+			if has_clip(body.sprite_frames,str(body.animation)):
+				body.pause()
 			return
 	if str(body.animation)==clip:
 		# Recover paused looping locomotion, but never restart completed one-shots.
@@ -169,6 +175,9 @@ static func play_action(body: AnimatedSprite2D,requested: String,eight: String,c
 		FALLBACK.warn_once(body.sprite_frames,requested,idle)
 		if not idle.is_empty():
 			body.play(idle)
+			body.pause()
+		elif has_clip(body.sprite_frames,str(body.animation)):
+			body.pause()
 		return 1.0
 	var rate: float = MOTION.playback_rate(body.sprite_frames,clip,seconds)
 	body.play(clip,rate)
