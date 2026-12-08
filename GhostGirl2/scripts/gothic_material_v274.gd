@@ -2,6 +2,7 @@ extends RefCounted
 ## Cached original raster relief plates. Nine-slice bevels retain their
 ## thickness at different window sizes. No per-frame texture generation.
 static var textures: Dictionary = {}
+const PAINTED_MENU = preload("res://scripts/painted_menu_atlas.gd")
 
 static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 	var key: String = bg.to_html()+":"+metal.to_html()+":"+str(deep)
@@ -52,8 +53,11 @@ static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBox
 	style.modulate_color=plate_tint(bg,edge,deep)
 	style.axis_stretch_horizontal=StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	style.axis_stretch_vertical=StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	style.set_texture_margin(SIDE_LEFT,28.0)
+	style.set_texture_margin(SIDE_RIGHT,28.0)
+	style.set_texture_margin(SIDE_TOP,10.0)
+	style.set_texture_margin(SIDE_BOTTOM,10.0)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
-		style.set_texture_margin(side,8.0)
 		style.set_content_margin(side,float(pad))
 	return style
 
@@ -75,7 +79,7 @@ const ACTION_SLOT_ART = preload("res://assets/ui/gothic/painted_action_slot.webp
 
 static func action_slot_style(tint: Color=Color.WHITE,pad: float=5.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
-	style.texture=ACTION_SLOT_ART
+	style.texture=PAINTED_MENU.texture("action")
 	style.modulate_color=Color(tint.r*0.88,tint.g*0.88,tint.b*0.90,tint.a)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_content_margin(side,pad)
@@ -103,13 +107,13 @@ const CLEAN_GRID_CELL = preload("res://assets/ui/gothic/clean_inventory_cell.png
 const CLEAN_GRID_FRAME = preload("res://assets/ui/gothic/clean_inventory_frame.png")
 
 static func draw_clean_grid_cell(canvas: CanvasItem,rect: Rect2) -> void:
-	canvas.draw_texture_rect(CLEAN_GRID_CELL,rect,false)
+	canvas.draw_texture_rect(PAINTED_MENU.texture("grid_cell"),rect,false)
 
 # Use the full-resolution owner-approved clean raster frame, not the
 # 176×72 wide button crop stretched over a large relic presentation well.
 static func relic_well_frame() -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
-	style.texture=CLEAN_GRID_FRAME
+	style.texture=PAINTED_MENU.texture("grid_frame")
 	style.modulate_color=Color(0.98,0.94,1.0,1.0)
 	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
 		style.set_texture_margin(side,16.0)
@@ -118,7 +122,7 @@ static func relic_well_frame() -> StyleBoxTexture:
 
 static func clean_grid_frame() -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
-	style.texture=CLEAN_GRID_FRAME
+	style.texture=PAINTED_MENU.texture("grid_frame")
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_texture_margin(side,16.0)
 		style.set_content_margin(side,12.0)
@@ -180,9 +184,9 @@ static func meter_fill(stamina: bool) -> StyleBoxTexture:
 		_meter_fills[stamina]=style
 	return _meter_fills[stamina]
 
-# Seven independent painted components from the owner-approved transparent
-# Gothic fantasy UI kit. All artwork is imported raster, not generated at
-# startup; preserve alpha at the silhouette and never bake item information.
+# Stable 320x384 region contract. The original file remains available for
+# legacy callers; the active atlas is composited once from the approved
+# painted mobile menu sources, with transparent silhouettes and no baked text.
 const APPROVED_KIT = preload("res://assets/ui/gothic/approved_gothic_kit.webp")
 const KIT_REGIONS: Dictionary = {
 	"panel":Rect2(0,0,144,272),
@@ -199,7 +203,7 @@ static var _kit_textures: Dictionary = {}
 static func kit_texture(kind: String) -> AtlasTexture:
 	if not _kit_textures.has(kind):
 		var region: AtlasTexture=AtlasTexture.new()
-		region.atlas=APPROVED_KIT
+		region.atlas=PAINTED_MENU.texture("atlas")
 		region.region=KIT_REGIONS.get(kind,KIT_REGIONS["wide"])
 		region.filter_clip=true
 		_kit_textures[kind]=region
@@ -211,10 +215,10 @@ static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=kit_texture("panel")
 	style.modulate_color=Color(0.90,0.85,0.94,1.0).lerp(edge.lightened(0.36),0.045)
-	style.set_texture_margin(SIDE_LEFT,15.0)
-	style.set_texture_margin(SIDE_RIGHT,15.0)
+	style.set_texture_margin(SIDE_LEFT,42.0)
+	style.set_texture_margin(SIDE_RIGHT,42.0)
 	style.set_texture_margin(SIDE_TOP,40.0)
-	style.set_texture_margin(SIDE_BOTTOM,17.0)
+	style.set_texture_margin(SIDE_BOTTOM,30.0)
 	style.set_content_margin(SIDE_LEFT,float(maxi(15,pad)))
 	style.set_content_margin(SIDE_RIGHT,float(maxi(15,pad)))
 	style.set_content_margin(SIDE_TOP,float(maxi(40,pad)))
@@ -226,11 +230,11 @@ static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
 const INSPECT_POPUP_ART=preload("res://assets/ui/gothic/inspect_popup_frame.svg")
 static func inspect_popup_frame() -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
-	style.texture=INSPECT_POPUP_ART
-	style.set_texture_margin(SIDE_LEFT,28.0)
-	style.set_texture_margin(SIDE_RIGHT,28.0)
-	style.set_texture_margin(SIDE_TOP,40.0)
-	style.set_texture_margin(SIDE_BOTTOM,24.0)
+	style.texture=PAINTED_MENU.texture("inspect")
+	style.set_texture_margin(SIDE_LEFT,48.0)
+	style.set_texture_margin(SIDE_RIGHT,48.0)
+	style.set_texture_margin(SIDE_TOP,30.0)
+	style.set_texture_margin(SIDE_BOTTOM,30.0)
 	style.set_content_margin(SIDE_LEFT,30.0)
 	style.set_content_margin(SIDE_RIGHT,30.0)
 	style.set_content_margin(SIDE_TOP,30.0)

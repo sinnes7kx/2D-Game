@@ -61,6 +61,7 @@ func _ready() -> void:
 	add_child(panel)
 	UI.apply(panel)
 	panel.add_theme_stylebox_override("panel",MATERIAL.inspect_popup_frame())
+	UI.frame(panel)
 	resized.connect(_layout_popup)
 	panel.minimum_size_changed.connect(_layout_popup)
 	prestige_frame=FRAME.new()
