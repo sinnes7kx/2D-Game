@@ -3,6 +3,7 @@ extends PanelContainer
 signal menu_action_requested(action: String)
 var settings_scroll: ScrollContainer
 var settings_buttons: Dictionary={}
+var section_tabs: Dictionary={}
 const SETTINGS: Dictionary={
 	"graphics":"Graphics profile", "shadows":"Shadow quality", "atmosphere":"World atmosphere",
 	"grade":"Gothic filter", "cloth":"Hair / dress motion",
@@ -19,17 +20,23 @@ func _ready() -> void:
 	offset_top = -235.0
 	offset_bottom = 235.0
 	preload("res://scripts/gothic_ui_v273.gd").apply(self)
+	preload("res://scripts/gothic_ui_v273.gd").frame(self)
 	var stack: VBoxContainer = VBoxContainer.new()
 	add_child(stack)
+	stack.add_theme_constant_override("separation",10)
 	var top: HBoxContainer = HBoxContainer.new()
 	stack.add_child(top)
+	var balance: Control=Control.new()
+	balance.custom_minimum_size.x=30.0
+	top.add_child(balance)
 	heading = Label.new()
+	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preload("res://scripts/gothic_ui_v273.gd").title(heading)
 	heading.add_theme_font_size_override("font_size",22)
 	top.add_child(heading)
 	var close: Button = Button.new()
-	close.text = "Close · Esc"
+	preload("res://scripts/gothic_ui_v273.gd").style_close(close)
 	close.pressed.connect(hide)
 	top.add_child(close)
 	var tabs: HBoxContainer = HBoxContainer.new()
@@ -37,6 +44,9 @@ func _ready() -> void:
 	for section in ["Menu","Discoveries","Effects","Combos"]:
 		var button: Button = Button.new()
 		button.text = section
+		button.toggle_mode=true
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		section_tabs[section]=button
 		button.pressed.connect(show_section.bind(section))
 		tabs.add_child(button)
 	content = RichTextLabel.new()
@@ -49,6 +59,8 @@ func _ready() -> void:
 	hide()
 
 func show_section(section: String) -> void:
+	for key in section_tabs:
+		section_tabs[key].set_pressed_no_signal(key==section)
 	settings_scroll.visible=section=="Menu"
 	content.visible=section!="Menu"
 	heading.text = "Codex" if section in ["Discoveries","Effects","Combos"] else section
@@ -85,7 +97,7 @@ func _build_settings(stack: VBoxContainer) -> void:
 	rows.add_theme_constant_override("separation",5)
 	settings_scroll.add_child(rows)
 	var note: Label=Label.new()
-	note.text="Presentation only · your collection and combat rules are unchanged."
+	note.text="Display, atmosphere and audio"
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(note)
 	var grid: GridContainer=GridContainer.new()
@@ -96,7 +108,11 @@ func _build_settings(stack: VBoxContainer) -> void:
 	for action in SETTINGS:
 		var row: HBoxContainer=HBoxContainer.new()
 		row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		grid.add_child(row)
+		var setting_plate: PanelContainer=PanelContainer.new()
+		setting_plate.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		setting_plate.add_theme_stylebox_override("panel",preload("res://scripts/gothic_material_v274.gd").compact_panel_style(6))
+		grid.add_child(setting_plate)
+		setting_plate.add_child(row)
 		var label: Label=Label.new()
 		label.text=SETTINGS[action]
 		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL

@@ -59,11 +59,11 @@ func _ready() -> void:
 	for control in [$Layout/Header/PreviousPage,page_number,$Layout/Header/NextPage]:
 		control.hide()
 	var material = preload("res://scripts/gothic_material_v274.gd")
-	add_theme_stylebox_override("panel",material.plate(Color("17111b"),Color("947650"),8,false))
+	add_theme_stylebox_override("panel",material.panel_style(Color("242027"),Color("b3a5b0"),12))
 	$Layout/Header/Title.add_theme_font_size_override("font_size",19)
 	notice.add_theme_font_size_override("font_size",13)
 	for well in [$Layout/SlotsWell,$Layout/DetailsWell]:
-		well.add_theme_stylebox_override("panel",material.plate(Color("100e15"),Color("6d553c"),12,true))
+		well.add_theme_stylebox_override("panel",material.compact_panel_style(10))
 	$Layout/SlotsWell.add_theme_stylebox_override("panel",material.clean_grid_frame())
 	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()
 	trim.name = "GothicEngraving"

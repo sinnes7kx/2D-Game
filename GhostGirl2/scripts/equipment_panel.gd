@@ -41,14 +41,8 @@ func _display_icon(item: Variant) -> Texture2D:
 
 func _ready() -> void:
 	UI.apply(self)
-	var panel_ink: StyleBoxFlat=StyleBoxFlat.new()
-	panel_ink.bg_color=Color("151218f5")
-	panel_ink.border_color=Color("574a43")
-	panel_ink.set_border_width_all(1)
-	panel_ink.set_corner_radius_all(3)
-	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
-		panel_ink.set_content_margin(side,8.0)
-	add_theme_stylebox_override("panel",panel_ink)
+	add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("242027"),Color("b3a5b0"),12))
+	UI.frame(self)
 	UI.title($Layout/Title)
 	$Layout/Title.add_theme_font_size_override("font_size",18)
 	# Minimal quiet equipment surface: no extra decorative frame overlay.
@@ -61,9 +55,9 @@ func _ready() -> void:
 	for i in range(SLOT_NAMES.size()):
 		var button: Button = slots.get_node(SLOT_NAMES[i].capitalize()) as Button
 		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE,1.5))
-		button.add_theme_stylebox_override("hover",MATERIAL.slot_style(Color("f3d9b8")))
-		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("d5b79b")))
-		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("a59a98")))
+		button.add_theme_stylebox_override("hover",MATERIAL.slot_style(Color("e7d0da")))
+		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("c2a8b5")))
+		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("c2b9c0")))
 		button.focus_mode=Control.FOCUS_NONE
 		button.text=""
 		button.tooltip_text=empty_slot_hint(SLOT_NAMES[i])
@@ -186,9 +180,9 @@ func refresh() -> void:
 	for stat in ordered:
 		var value: float = inventory.get_stat_total(stat)
 		if absf(value) >= 0.05:
-			totals.append("%+.1f%% %s" % [value, GhostPaletteLibrary.stat_label(str(stat))])
+			totals.append("[cell]%s[/cell][cell][right][color=#e4c5d0]%+.1f%%[/color][/right][/cell]" % [GhostPaletteLibrary.stat_label(str(stat)),value])
 	summary.bbcode_enabled = true
-	var lines: Array[String] = ["[font_size=15][color=#e6c59b]CHARACTER BONUSES[/color][/font_size]"]
+	var lines: Array[String] = ["[font_size=15][color=#d9bfc9]CHARACTER BONUSES[/color][/font_size]"]
 	lines.append("Level %d · Vigil set %d/4"%[inventory.character_level(),mini(4,inventory.equipped_set_count())])
 	var actor: Node=get_tree().get_first_node_in_group("ghost_girl_player")
 	if is_instance_valid(actor) and actor.has_method("maximum_health"):
@@ -196,10 +190,10 @@ func refresh() -> void:
 	var weapon: GhostItemInstance=inventory.get_equipped("sword")
 	if weapon!=null:
 		lines.append("Weapon damage: %.1f"%weapon.weapon_damage())
-	for bonus in totals:
-		lines.append("[font_size=16][color=#b4d2ff]%s[/color][/font_size]" % bonus)
+	if not totals.is_empty():
+		lines.append("\n[table=2]"+"".join(totals)+"[/table]")
 	if totals.is_empty():
-		lines.append("[color=#998f9f]No bonuses yet[/color]")
+		lines.append("[color=#b8aab4]No bonuses yet[/color]")
 	# Equipped relic names already appear in the visible slots and hover details.
 	summary.text = "\n".join(lines)
 	_refresh_tools()
@@ -329,6 +323,10 @@ func _install_stats_toggle() -> void:
 	header_row.add_child(stats_toggle)
 	title.reparent(header_row,false)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var title_balance: Control=Control.new()
+	title_balance.custom_minimum_size.x=50.0
+	header_row.add_child(title_balance)
 	stats_toggle.toggled.connect(_set_stats_expanded)
 	stats_window=PanelContainer.new()
 	stats_window.name="CharacterStatsWindow"
@@ -341,20 +339,27 @@ func _install_stats_toggle() -> void:
 	stats_window.add_child(stack)
 	var header: HBoxContainer=HBoxContainer.new()
 	stack.add_child(header)
+	var balance: Control=Control.new()
+	balance.custom_minimum_size.x=30.0
+	header.add_child(balance)
 	var heading: Label=Label.new()
 	heading.text="Character statistics"
+	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	UI.title(heading)
 	header.add_child(heading)
 	var close: Button=Button.new()
-	close.text="×"
-	close.focus_mode=Control.FOCUS_NONE
+	UI.style_close(close)
 	close.pressed.connect(func():
 		stats_toggle.set_pressed_no_signal(false)
 		_set_stats_expanded(false)
 	)
 	header.add_child(close)
+	UI.frame(stats_window)
 	summary.reparent(stack,false)
+	summary.add_theme_color_override("default_color",Color("f0eaed"))
+	summary.add_theme_constant_override("line_separation",5)
+	summary.add_theme_font_size_override("normal_font_size",15)
 	summary.custom_minimum_size=Vector2.ZERO
 	summary.fit_content=false
 	summary.scroll_active=true
@@ -399,7 +404,7 @@ func _install_inline_tools() -> void:
 		tools_body.add_child(row)
 		var label: Label=Label.new()
 		label.add_theme_font_size_override("font_size",11)
-		label.add_theme_color_override("font_color",Color("d9c9e6"))
+		label.add_theme_color_override("font_color",Color("eee7eb"))
 		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		row.add_child(label)
 		tool_labels[key]=label

@@ -194,24 +194,24 @@ func _draw() -> void:
 		return
 	var target: Rect2=_map_target()
 	draw_rect(target,Color("16131c"))
-	draw_rect(target,Color("806650"),false,1.0)
+	draw_rect(target,Color("a99aa4"),false,1.0)
 	for wall in walls:
 		var a: Vector2=project_point(wall.position,world_bounds,target)
 		var b: Vector2=project_point(wall.end,world_bounds,target)
-		draw_rect(Rect2(a,b-a),Color("5c505b"))
+		draw_rect(Rect2(a,b-a),Color("665b66"))
 	for face in wall_faces:
 		var points := PackedVector2Array()
 		for point in face:
 			points.append(project_point(point, world_bounds, target))
-		draw_colored_polygon(points, Color("5c505b"))
+		draw_colored_polygon(points, Color("665b66"))
 	for outline in outlines:
 		var points: PackedVector2Array=PackedVector2Array()
 		for point in outline:
 			points.append(project_point(point,world_bounds,target))
-		draw_polyline(points,Color("766b78"),1.0,true)
+		draw_polyline(points,Color("a79aa5"),1.0,true)
 	for exit in exits:
 		var at: Vector2=project_point(exit,world_bounds,target)
-		draw_rect(Rect2(at-Vector2(3,3),Vector2(6,6)),Color("caa575"))
+		draw_rect(Rect2(at-Vector2(3,3),Vector2(6,6)),Color("d8c0a3"))
 	for stair in stairs:
 		if is_instance_valid(stair):
 			var heading: int = -1 if stair.stair_direction == PORTAL.StairDirection.ASCEND else 1
@@ -222,7 +222,7 @@ func _draw() -> void:
 
 func _draw_stair_glyph(at: Vector2, heading: int, open: bool) -> void:
 	draw_rect(Rect2(at - Vector2(6, 6), Vector2(12, 12)), Color("15131d"))
-	var edge := Color("e2be86") if open else Color("a6958e")
+	var edge := Color("e4c5d0") if open else Color("a6958e")
 	var steps := PackedVector2Array([
 		at + Vector2(-4, 3 * heading), at + Vector2(-2, 3 * heading),
 		at + Vector2(-2, 1 * heading), at + Vector2(0, 1 * heading),

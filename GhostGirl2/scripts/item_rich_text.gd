@@ -3,14 +3,14 @@ extends RefCounted
 ## Do not print stat/loot/cosmetic seed numbers or cosmetic palette names by default.
 const ROLL_CODE = preload("res://scripts/collector_roll_code_v1931.gd")
 const GOLD = "#dfc38e"
-const MUTED = "#a19aa4"
+const MUTED = "#c5b9c3"
 const GREEN = "#9bcfb4"
 const RED = "#e6a2a2"
 const BLUE = "#a8bcff"
-const HOVER_STAT = "#b4d2ff"
-const HOVER_DAMAGE = "#f3df86"
+const HOVER_STAT = "#eee7eb"
+const HOVER_DAMAGE = "#eadbc6"
 const PALE = "#d9ccd7"
-const FLAVOUR = "#c99fd4"
+const FLAVOUR = "#c6b3be"
 const WEAPON_SURFACE = preload("res://scripts/weapon_surface_v190.gd")
 const SKILLS = preload("res://scripts/unique_specials_v261.gd")
 static var _body_font: SystemFont
@@ -307,7 +307,7 @@ static func flavour_markup(item: Variant, _advanced: bool, hover_layout: bool) -
 			"mourning_longsword": flavor="She buried her name beneath the roots, where the road forgets the moon."
 			"v202_crescent_halo": flavor="The moon has no reflection in the water beneath the silent bell."
 	if not flavor.is_empty():
-		return _hover_center("[font_size=14][color=#c8b29d][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout)
+		return _hover_center("[font_size=14][color=#cbbbc4][i]%s[/i][/color][/font_size]" % escape(flavor),hover_layout)
 	return ""
 
 static func impact_text(_item: Variant) -> String:

@@ -21,6 +21,12 @@ func _ready() -> void:
 	transient = true
 	exclusive = true
 	unresizable = false
+	theme=SKIN.shared_theme()
+	var surface: Panel=Panel.new()
+	surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	surface.add_theme_stylebox_override("panel",preload("res://scripts/gothic_material_v274.gd").compact_panel_style(10))
+	add_child(surface)
+	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	close_requested.connect(_leave)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -33,7 +39,7 @@ func _ready() -> void:
 	margin.add_child(layout)
 	balance = Label.new()
 	balance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	balance.add_theme_color_override("font_color", Color("e5c693"))
+	balance.add_theme_color_override("font_color", Color("e6cdd6"))
 	layout.add_child(balance)
 	choices = OptionButton.new()
 	choices.item_selected.connect(_selection_changed)
@@ -55,7 +61,7 @@ func _ready() -> void:
 	preview.add_child(detail)
 	notice = Label.new()
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notice.add_theme_color_override("font_color", Color("d7b6ac"))
+	notice.add_theme_color_override("font_color", Color("d9c0cb"))
 	layout.add_child(notice)
 	var buttons := HBoxContainer.new()
 	layout.add_child(buttons)

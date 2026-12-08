@@ -8,7 +8,7 @@ var time_left: float=0.0
 
 func _ready() -> void:
 	SKIN.apply(self)
-	add_theme_stylebox_override("panel",MATERIAL.plate(Color("17131c"),Color("96714b"),12,true))
+	add_theme_stylebox_override("panel",MATERIAL.compact_panel_style(12))
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var column: VBoxContainer=VBoxContainer.new()
 	column.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -17,14 +17,14 @@ func _ready() -> void:
 	speaker=Label.new()
 	SKIN.title(speaker)
 	speaker.add_theme_font_size_override("font_size",18)
-	speaker.add_theme_color_override("font_color",Color("e0c3a0"))
+	speaker.add_theme_color_override("font_color",Color("e6d3dc"))
 	speaker.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	speaker.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	speaker.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	column.add_child(speaker)
 	line=Label.new()
 	line.add_theme_font_size_override("font_size",16)
-	line.add_theme_color_override("font_color",Color("ded1c7"))
+	line.add_theme_color_override("font_color",Color("eee7eb"))
 	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	line.mouse_filter=Control.MOUSE_FILTER_IGNORE

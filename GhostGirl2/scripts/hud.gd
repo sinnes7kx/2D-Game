@@ -236,7 +236,7 @@ func _build_codex_bar() -> void:
 		button.expand_icon = true
 		button.custom_minimum_size = Vector2(44,40)
 		button.focus_mode = Control.FOCUS_NONE
-		button.add_theme_color_override("font_color",Color("d8b98f"))
+		button.add_theme_color_override("font_color",Color("e2cbd5"))
 		button.button_down.connect(_open_codex_section.bind(str(entry[1])))
 		bar.add_child(button)
 	var map_button: Button=Button.new()
@@ -568,6 +568,7 @@ func _build_controls_window() -> void:
 	controls_window.offset_bottom=-48.0
 	controls_window.z_index=105
 	preload("res://scripts/gothic_ui_v273.gd").apply(controls_window)
+	preload("res://scripts/gothic_ui_v273.gd").frame(controls_window)
 	var stack: VBoxContainer=VBoxContainer.new()
 	controls_window.add_child(stack)
 	var top: HBoxContainer=HBoxContainer.new()
@@ -579,7 +580,7 @@ func _build_controls_window() -> void:
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
 	var close: Button=Button.new()
-	close.text="H / Esc   Close"
+	preload("res://scripts/gothic_ui_v273.gd").style_close(close)
 	close.pressed.connect(controls_window.hide)
 	top.add_child(close)
 	var rebind: Button = Button.new()
@@ -607,7 +608,7 @@ func _build_controls_window() -> void:
 		var label: Label=Label.new()
 		label.text=str(section[0])
 		label.add_theme_font_size_override("font_size",17)
-		label.add_theme_color_override("font_color",Color("d9b990"))
+		label.add_theme_color_override("font_color",Color("e3ccd6"))
 		rows.add_child(label)
 		for entry in section[1]:
 			var line: HBoxContainer=HBoxContainer.new()
@@ -615,7 +616,7 @@ func _build_controls_window() -> void:
 			var key: Label=Label.new()
 			key.text=str(entry[0])
 			key.custom_minimum_size.x=238.0
-			key.add_theme_color_override("font_color",Color("c4add8"))
+			key.add_theme_color_override("font_color",Color("e2d4df"))
 			line.add_child(key)
 			var description: Label=Label.new()
 			description.text=str(entry[1])

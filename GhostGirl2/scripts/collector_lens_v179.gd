@@ -86,15 +86,19 @@ func _ready() -> void:
 	heading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	header.add_child(heading)
+	var title_plate: PanelContainer=PanelContainer.new()
+	title_plate.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	title_plate.add_theme_stylebox_override("panel",MATERIAL.plate(Color("242027"),Color("b3a5b0"),7))
+	header.add_child(title_plate)
+	title_plate.add_child(heading)
 	var close: Button=Button.new()
 	close.name="CloseInspect"
 	close.text="×"
 	close.tooltip_text="Close"
 	close.custom_minimum_size=Vector2(40,40)
 	close.focus_mode=Control.FOCUS_NONE
-	close.add_theme_font_size_override("font_size",26)
-	close.add_theme_font_override("font",UI.title_font())
+	UI.style_close(close)
+	close.custom_minimum_size=Vector2(40,40)
 	header.add_child(close)
 	close.pressed.connect(close_lens)
 	anomaly_title = Label.new()
@@ -109,7 +113,7 @@ func _ready() -> void:
 	layout.add_child(columns)
 	var well: PanelContainer = PanelContainer.new()
 	well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	well.add_theme_stylebox_override("panel",MATERIAL.relic_well_frame())
+	well.add_theme_stylebox_override("panel",MATERIAL.relic_preview_frame())
 	columns.add_child(well)
 	stage = Control.new()
 	stage.custom_minimum_size = Vector2(365, 350)
@@ -119,7 +123,7 @@ func _ready() -> void:
 	var backdrop: TextureRect=TextureRect.new()
 	backdrop.name="EngravedRelicDisplay"
 	backdrop.texture=MATERIAL.DISPLAY_ART
-	backdrop.modulate=Color(1.0,0.92,1.0,0.76)
+	backdrop.modulate=Color(0.88,0.86,0.90,0.38)
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -136,7 +140,9 @@ func _ready() -> void:
 	info.bbcode_enabled = true
 	MARKUP.style_body(info)
 	info.add_theme_font_override("normal_font",UI.title_font())
-	info.add_theme_constant_override("line_separation",6)
+	info.add_theme_constant_override("line_separation",5)
+	info.add_theme_color_override("default_color",Color("f1ebee"))
+	info.scroll_active=true
 	info.meta_hover_started.connect(_on_skill_hover)
 	info.meta_hover_ended.connect(_on_skill_exit)
 	var right: VBoxContainer=VBoxContainer.new()
@@ -260,6 +266,7 @@ func open_item(value: GhostItemInstance) -> void:
 	_sync_appearance_page()
 	model.call("set_item", value)
 	heading.text = value.display_name()
+	heading.tooltip_text=value.display_name()
 	anomaly_title.hide() # Shared markup displays genuine Prismatic classification once.
 	anomaly_title.tooltip_text = "Test appearance — genuine roll unchanged" if ROLL_CODE.debug_active(value) else ""
 	heading.add_theme_color_override("font_color", value.quality_color())
@@ -483,10 +490,17 @@ func _reset_view() -> void:
 func _position_model() -> void:
 	if stage == null or model == null:
 		return
-	model.position = stage.size * 0.5
-	var factor: float = minf(stage.size.x, stage.size.y) / 146.0 * zoom
-	model.scale = Vector2.ONE * maxf(0.5, factor)
-	model.rotation = angle
+	var factor: float=minf(stage.size.x,stage.size.y)/146.0*zoom
+	var center: Vector2=Vector2.ZERO
+	var bounds: Rect2=model.call("compact_art_bounds")
+	if bounds.has_area():
+		var turned: Rect2=Transform2D(angle,Vector2.ZERO)*bounds
+		var available: Vector2=(stage.size-Vector2(34,34)).max(Vector2.ONE)
+		factor=minf(available.x/maxf(1.0,turned.size.x),available.y/maxf(1.0,turned.size.y))*zoom
+		center=turned.get_center()
+	model.scale=Vector2.ONE*maxf(0.1,factor)
+	model.rotation=angle
+	model.position=stage.size*0.5-center*model.scale
 
 func _stage_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:

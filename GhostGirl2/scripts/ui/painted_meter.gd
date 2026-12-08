@@ -43,7 +43,7 @@ func _draw() -> void:
 	var dest: Rect2=regions["dest"]
 	var crop: Rect2=regions["source"]
 	if dest.has_area() and crop.has_area():
-		draw_texture_rect_region(MATERIAL.APPROVED_KIT,dest,crop,Color.WHITE,false,true)
+		draw_texture_rect_region(MATERIAL.atlas_texture(),dest,crop,Color.WHITE,false,true)
 
 # Small bronze-set jewel with a clockwise depletion ring. Distinct center
 # silhouettes and written labels distinguish resources without relying on color.
@@ -54,10 +54,10 @@ func _draw_resource_dial() -> void:
 	if radius<2.0:
 		return
 	var ratio: float=clampf(source_bar.ratio,0.0,1.0)
-	var hue: Color=Color("82b9ef") if stamina else Color("db626f")
-	var deep: Color=Color("344a72") if stamina else Color("652c3f")
+	var hue: Color=Color("a0bedb") if stamina else Color("cb8190")
+	var deep: Color=Color("43546b") if stamina else Color("6c4352")
 	draw_circle(center,radius+2.0,Color("171219"),true,-1.0,true)
-	draw_circle(center,radius+1.0,Color("987954"),false,1.5,true)
+	draw_circle(center,radius+1.0,Color("c3b0bb"),false,1.5,true)
 	draw_circle(center,radius-3.0,Color("241d27"),true,-1.0,true)
 	draw_arc(center,radius-5.0,0.0,TAU,64,Color("40313c"),5.0,true)
 	if ratio>0.0:

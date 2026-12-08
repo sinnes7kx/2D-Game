@@ -46,7 +46,7 @@ func _ready() -> void:
 	hover_outline.name="HoverOutline"
 	hover_outline.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	hover_outline.z_index=2
-	hover_style=_outline_style(Color(0.87,0.74,0.54,0.07),Color("dfbd89"))
+	hover_style=_outline_style(Color(0.86,0.73,0.80,0.09),Color("e4c5d0"))
 	valid_style=_outline_style(Color(0.35,0.68,0.40,0.30),Color("91c99a"))
 	blocked_style=_outline_style(Color(0.82,0.27,0.29,0.33),Color("e9a1a1"))
 	add_child(hover_outline)
@@ -54,7 +54,7 @@ func _ready() -> void:
 	move_feedback=Panel.new()
 	move_feedback.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	move_feedback.z_index=3
-	move_feedback.add_theme_stylebox_override("panel",_outline_style(Color(0.76,0.57,0.30,0.16),Color("dfbd89")))
+	move_feedback.add_theme_stylebox_override("panel",_outline_style(Color(0.70,0.55,0.64,0.16),Color("e4c5d0")))
 	add_child(move_feedback)
 	move_feedback.hide()
 	visibility_changed.connect(_on_grid_visibility_changed)
@@ -289,7 +289,7 @@ func _draw() -> void:
 				MATERIAL.draw_item_icon(self,shown_icon,bounds.grow(-1.5))
 			else:
 				var label: String=str(item.definition.display_name).left(12)
-				draw_string(get_theme_default_font(),bounds.position+Vector2(3,bounds.size.y*0.5),label,HORIZONTAL_ALIGNMENT_CENTER,bounds.size.x-6,10,Color("d9c7bc"))
+				draw_string(get_theme_default_font(),bounds.position+Vector2(3,bounds.size.y*0.5),label,HORIZONTAL_ALIGNMENT_CENTER,bounds.size.x-6,10,Color("eee7eb"))
 		if held:
 			draw_string(get_theme_default_font(), bounds.position + Vector2(5, bounds.size.y * 0.5), "HELD", HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x - 8, 12, Color(0.96, 0.82, 0.66))
 		# Names remain in the full hover tooltip; the grid prioritizes art.

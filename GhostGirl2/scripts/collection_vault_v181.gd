@@ -61,7 +61,7 @@ const INPUT = preload("res://scripts/ui/input_policy.gd")
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade: ColorRect = ColorRect.new()
-	shade.color = Color(0.035, 0.025, 0.05, 0.95)
+	shade.color = Color(0.035, 0.028, 0.04, 0.64)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center: Control = Control.new()
@@ -72,7 +72,7 @@ func _ready() -> void:
 	panel.custom_minimum_size = Vector2(1000, 565)
 	preload("res://scripts/gothic_ui_v273.gd").apply(panel)
 	center.add_child(panel)
-	panel.add_theme_stylebox_override("panel", preload("res://scripts/gothic_material_v274.gd").panel_style(Color("100d12"),Color("a08056"),18))
+	panel.add_theme_stylebox_override("panel", preload("res://scripts/gothic_material_v274.gd").panel_style(Color("100d12"),Color("a8959e"),18))
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation",10)
 	panel.add_child(layout)
@@ -90,7 +90,7 @@ func _ready() -> void:
 	preload("res://scripts/gothic_ui_v273.gd").title(title)
 	layout.add_child(title)
 	count_label = Label.new()
-	count_label.add_theme_color_override("font_color",Color("d9bd90"))
+	count_label.add_theme_color_override("font_color",Color("e1cad4"))
 	count_label.add_theme_font_size_override("font_size",14)
 	layout.add_child(count_label)
 	var filters: HBoxContainer = HBoxContainer.new()
@@ -183,7 +183,7 @@ func _ready() -> void:
 	gallery_caption=Label.new()
 	gallery_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	gallery_caption.add_theme_font_size_override("font_size",12)
-	gallery_caption.add_theme_color_override("font_color",Color("a99bab"))
+	gallery_caption.add_theme_color_override("font_color",Color("c6b9c2"))
 	gallery_caption.text="Base artwork · inspect for the full appearance"
 	gallery_caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	gallery.add_child(gallery_caption)
@@ -457,7 +457,7 @@ func _refresh_gallery(item: GhostItemInstance) -> void:
 	var present: bool=item!=null and item.definition!=null
 	gallery_name.text=item.display_name() if present else "Choose a treasure"
 	gallery_name.add_theme_color_override("font_color",item.quality_color() if present else Color("b6a7b3"))
-	gallery_frame.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),item.quality_color() if present else Color("73583f"),15))
+	gallery_frame.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),item.quality_color() if present else Color("a8959e"),15))
 	gallery_art.texture=_list_icon(item.definition.icon) if present else null
 	gallery_palette.call("bind",item if present else null)
 	gallery_caption.visible=present

@@ -10,6 +10,11 @@ func _ready() -> void:
 	transient = true
 	exclusive = true
 	close_requested.connect(_close)
+	var surface: Panel=Panel.new()
+	surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	surface.add_theme_stylebox_override("panel",preload("res://scripts/gothic_material_v274.gd").compact_panel_style(10))
+	add_child(surface)
+	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

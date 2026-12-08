@@ -8,8 +8,8 @@ const LIVE_GLOW=preload("res://scripts/visual_choices_v216.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
 const PALETTE_STRIP = preload("res://scripts/ui/tooltip_palette_strip.gd")
 const SOCKET_STRIP = preload("res://scripts/ui/tooltip_socket_strip.gd")
-const SINGLE_WIDTH: float = 284.0
-const ART_HEIGHT: float = 144.0
+const SINGLE_WIDTH: float = 310.0
+const ART_HEIGHT: float = 132.0
 const ART_MARGIN: float = 10.0
 const COLUMN_GAP: float = 8.0
 const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
@@ -47,6 +47,7 @@ var _layout_dirty: bool = true
 @onready var equipped_hint: Label = $Columns/Equipped/Layout/VisualHint
 
 func _ready() -> void:
+    theme=preload("res://scripts/gothic_ui_v273.gd").shared_theme()
     _current_glitter = EFFECT_BORDER.new()
     _equipped_glitter = EFFECT_BORDER.new()
     add_child(_current_glitter)
@@ -57,8 +58,8 @@ func _ready() -> void:
     equipped_body.bbcode_enabled = true
     ITEM_MARKUP.style_body(current_body)
     ITEM_MARKUP.style_body(equipped_body)
-    current_body.add_theme_constant_override("line_separation", 2)
-    equipped_body.add_theme_constant_override("line_separation", 2)
+    current_body.add_theme_constant_override("line_separation", 4)
+    equipped_body.add_theme_constant_override("line_separation", 4)
     equipped_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     current_title.add_theme_font_override("font", ITEM_MARKUP.title_font())
     equipped_title.add_theme_font_override("font", ITEM_MARKUP.title_font())
@@ -120,7 +121,7 @@ func _ready() -> void:
     columns.move_child(skill_column,0)
     skill_frame=PanelContainer.new()
     skill_frame.name="SkillExplanationFrame"
-    skill_frame.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("94734f"),10))
+    skill_frame.add_theme_stylebox_override("panel",MATERIAL.compact_panel_style(12))
     skill_column.add_child(skill_frame)
     skill_text=Label.new()
     skill_text.name="SkillExplanation"
@@ -342,9 +343,10 @@ func _on_equipped_dot_exit(_meta: Variant) -> void:
     equipped_hint.hide()
     _show_skill_card(_current_item)
 
-func _quality_border(panel: PanelContainer, item: Variant) -> void:
-    var metal: Color = Color("7c6347").lerp(item.quality_color(),0.55)
-    panel.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),metal,12))
+func _quality_border(panel: PanelContainer, _item: Variant) -> void:
+    # Rarity is carried by the name, item and special border shader. Keep the
+    # compact painted frame neutral so the actual stat text remains the focus.
+    panel.add_theme_stylebox_override("panel",MATERIAL.compact_panel_style(12))
 
 func _rare_details(item: Variant) -> String:
     var lines: Array[String] = ["RARE SEEDED APPEARANCE", "Cosmetic seed: %d" % item.cosmetic_seed_number()]

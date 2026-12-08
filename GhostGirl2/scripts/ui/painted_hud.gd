@@ -127,10 +127,10 @@ func _plate(name_text: String) -> PanelContainer:
 	panel.name=name_text
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	panel.theme=THEME.shared_theme()
-	panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("9b7955"),7,true))
+	panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("a8959e"),7,true))
 	return panel
 
-func _label(text_value: String,points: int=13,ink: Color=Color("dfcbbb")) -> Label:
+func _label(text_value: String,points: int=13,ink: Color=Color("eee7eb")) -> Label:
 	var label: Label=Label.new()
 	label.text=text_value
 	label.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -175,7 +175,7 @@ func setup(controller: CanvasLayer) -> void:
 	hp_text=_label("",13,Color("fff0e0"))
 	stamina_text=_label("",13,Color("d9e8ff"))
 	for bar in [hp,sp]:
-		var title: Label=_label("STAMINA" if bar==sp else "HEALTH",10,Color("d6bea6"))
+		var title: Label=_label("STAMINA" if bar==sp else "HEALTH",10,Color("e3d6dc"))
 		bar.add_child(title)
 		_anchor_region(title,Rect2(0,0.68,1,0.14))
 		var amount: Label=stamina_text if bar==sp else hp_text
@@ -199,6 +199,8 @@ func setup(controller: CanvasLayer) -> void:
 	_rect(overlay.get_node("LockHint") as Control,Control.PRESET_CENTER_BOTTOM,Rect2(-180,-179,360,24))
 	map_frame=_plate("MapFrame")
 	overlay.add_child(map_frame)
+	map_frame.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("242027"),Color("b3a5b0"),12))
+	THEME.frame(map_frame)
 	map_frame.z_index=80
 	map_frame.mouse_filter=Control.MOUSE_FILTER_STOP
 	_rect(map_frame,Control.PRESET_CENTER,Rect2(-290,-260,580,520))
@@ -210,8 +212,7 @@ func setup(controller: CanvasLayer) -> void:
 	map_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	map_header.add_child(map_title)
 	var map_close: Button=Button.new()
-	map_close.text="Close · M"
-	map_close.focus_mode=Control.FOCUS_NONE
+	THEME.style_close(map_close)
 	map_close.pressed.connect(map_frame.hide)
 	map_header.add_child(map_close)
 	map_view=MAP.new()
@@ -224,7 +225,8 @@ func setup(controller: CanvasLayer) -> void:
 	action_strip=_plate("ActionStrip")
 	var strip: PanelContainer=action_strip
 	overlay.add_child(strip)
-	strip.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("9b7955"),4,true))
+	strip.add_theme_stylebox_override("panel",MATERIAL.compact_panel_style(4))
+	THEME.frame(strip)
 	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-BAR_WIDTH*0.5,-113,BAR_WIDTH,BAR_HEIGHT))
 	var surface: Control=Control.new()
 	surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -260,7 +262,7 @@ func setup(controller: CanvasLayer) -> void:
 			2:
 				art.texture=cropped_icon(DEW_ICON)
 				dew_icon=art
-		var key: Label=_label(["1","2","4","5"][i],17,Color("f6dfbd"))
+		var key: Label=_label(["1","2","4","5"][i],17,Color("f0e7eb"))
 		key.name="Hotkey"
 		key.add_theme_font_override("font",key_font)
 		# Explicit foreground layer and dark outline keep the numeral legible
@@ -289,7 +291,7 @@ func setup(controller: CanvasLayer) -> void:
 		button.pressed.connect(_select_tab.bind(i))
 		tab_buttons.append(button)
 	var tab_close: Button=Button.new()
-	tab_close.text="×"
+	THEME.style_close(tab_close)
 	tab_close.tooltip_text="Close inventory · Esc"
 	tab_close.focus_mode=Control.FOCUS_NONE
 	tab_close.pressed.connect(Callable(hud,"close_inventory_view"))
@@ -297,7 +299,7 @@ func setup(controller: CanvasLayer) -> void:
 	tabs.hide()
 	var header: HBoxContainer=hud.get_node("Overlay/InventoryPanel/Layout/Header") as HBoxContainer
 	var close: Button=Button.new()
-	close.text="×"
+	THEME.style_close(close)
 	close.tooltip_text="Close inventory · Esc"
 	close.focus_mode=Control.FOCUS_NONE
 	close.pressed.connect(Callable(hud,"close_inventory_view"))
@@ -400,7 +402,7 @@ func layout_inventory(opening: bool=false) -> void:
 		panel.scale=Vector2.ONE*float(fit["scale"])
 		panel.position=fit["left"] if panel==eq else fit["right"]
 		var trim: Control=panel.get_node_or_null("GothicEngraving") as Control
-		if trim!=null:
+		if trim!=null and trim.top_level:
 			trim.global_position=panel.global_position
 			trim.size=panel.size
 			trim.scale=panel.scale
@@ -424,7 +426,7 @@ func _refresh_weapon() -> void:
 		var present: bool=not SKILLS.kind(item).is_empty() and not SKILLS.label(item).is_empty()
 		technique_icon.texture=cropped_icon(item.definition.icon) if present else null
 		technique_icon.modulate=Color.WHITE
-		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("e5c28a") if present else Color.WHITE,ACTION_ART_INSET))
+		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("dec6d1") if present else Color.WHITE,ACTION_ART_INSET))
 
 # Crop transparent padding from actual existing authored inventory art.
 static func cropped_icon(source: Texture2D) -> Texture2D:

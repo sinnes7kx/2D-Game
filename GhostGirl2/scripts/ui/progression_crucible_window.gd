@@ -29,7 +29,7 @@ const NODE_POSITIONS: Dictionary = {
 	"rain": Vector2(0.87, 0.51)
 }
 const BRANCH_INK: Dictionary = {
-	"Resolve": Color("c08391"), "Arms": Color("d2b185"), "Mysticism": Color("b6a1e9")
+	"Resolve": Color("c8a0ad"), "Arms": Color("d2bb9d"), "Mysticism": Color("c0b0ce")
 }
 
 class IngredientSlot extends Button:
@@ -87,6 +87,7 @@ var opening_fade: Tween
 
 func _ready() -> void:
 	title = "Paths of the Forgotten · Mourning Crucible"
+	borderless=true
 	size = Vector2i(640, 590)
 	min_size = Vector2i(280, 300)
 	theme = UI.shared_theme()
@@ -96,15 +97,30 @@ func _ready() -> void:
 	content.add_theme_stylebox_override("panel", MATERIAL.panel_style(Color("100d12"), Color("8b6d56"), 10))
 	var outer: VBoxContainer = VBoxContainer.new()
 	content.add_child(outer)
+	outer.add_theme_constant_override("separation",9)
+	var header: HBoxContainer=HBoxContainer.new()
+	outer.add_child(header)
+	var balance: Control=Control.new()
+	balance.custom_minimum_size.x=30.0
+	header.add_child(balance)
+	var heading: Label=Label.new()
+	heading.text=title
+	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	UI.title(heading)
+	heading.add_theme_font_size_override("font_size",19)
+	header.add_child(heading)
+	var close: Button=Button.new()
+	UI.style_close(close)
+	close.pressed.connect(hide)
+	header.add_child(close)
+	UI.frame(content)
 	pages = TabContainer.new()
 	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(pages)
 	_build_paths()
 	_build_cube()
-	var close: Button = Button.new()
-	close.text = "Close · Esc"
-	close.pressed.connect(hide)
-	outer.add_child(close)
 	confirm = ConfirmationDialog.new()
 	confirm.title = "Confirm transmutation"
 	confirm.dialog_text = "Consume these three Moon Sapphires? This cannot be undone. Protected items cannot be used."
@@ -137,7 +153,7 @@ func _page(name_text: String) -> VBoxContainer:
 	scroll.add_child(body)
 	return body
 
-func _center_label(text_value: String, ink: Color = Color("d6bc9a")) -> Label:
+func _center_label(text_value: String, ink: Color = Color("e4d7dd")) -> Label:
 	var result: Label = Label.new()
 	result.text = text_value
 	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -230,8 +246,8 @@ func _node_style(ink: Color, fill: Color, glow: bool) -> StyleBoxFlat:
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		style.set_content_margin(side, 10.0)
 	if glow:
-		style.shadow_color = Color(ink.r, ink.g, ink.b, 0.38)
-		style.shadow_size = 5
+		style.shadow_color = Color(ink.r, ink.g, ink.b, 0.23)
+		style.shadow_size = 3
 	return style
 
 func _node_description(key: String) -> String:
@@ -270,18 +286,18 @@ func _refresh_paths() -> void:
 		var learnable: bool = RULES.can_learn(key, xp, inventory.skill_ranks) and not inventory.is_palette_lab_active()
 		var ink: Color = BRANCH_INK[profile["branch"]]
 		var active: bool = rank > 0
-		var border: Color = ink if active or learnable else Color("514854")
-		var fill: Color = Color("302435") if active else Color("18141d")
+		var border: Color = ink if active or learnable else Color("81717d")
+		var fill: Color = Color("352b35") if active else Color("242027")
 		var button: Button = nodes[key]
 		button.add_theme_stylebox_override("normal", _node_style(border, fill, active))
 		button.add_theme_stylebox_override("hover", _node_style(border.lightened(0.22), fill.lightened(0.08), active or learnable))
 		button.add_theme_stylebox_override("pressed", _node_style(border, fill.lightened(0.13), active or learnable))
 		button.add_theme_stylebox_override("focus", _node_style(Color("ead7a6"), Color(0, 0, 0, 0), false))
-		var icon_ink: Color = Color.WHITE if active or learnable else Color("756c80")
+		var icon_ink: Color = Color.WHITE if active or learnable else Color("a296a3")
 		for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
 			button.add_theme_color_override(state, icon_ink)
 		ranks[key].text = "%d/%d" % [rank, RULES.max_rank(key)]
-		ranks[key].add_theme_color_override("font_color", ink if active else Color("b1a3b4"))
+		ranks[key].add_theme_color_override("font_color", ink if active else Color("d2c4cd"))
 		var state_text: String = "Click to spend one point" if learnable else "Not available"
 		if rank >= RULES.max_rank(key):
 			state_text = "Mastered"
@@ -289,7 +305,7 @@ func _refresh_paths() -> void:
 		if connections.has(key):
 			var parent: String = str(profile["requires"])
 			var parent_rank: int = int(inventory.skill_ranks.get(parent, 0))
-			connections[key].default_color = ink if active else (ink.darkened(0.32) if parent_rank > 0 else Color("4a414c"))
+			connections[key].default_color = ink if active else (ink.darkened(0.32) if parent_rank > 0 else Color("6f616c"))
 
 func _learn(key: String) -> void:
 	if not is_instance_valid(inventory) or skill_confirm.visible or confirm.visible:
@@ -459,10 +475,10 @@ func _selected_count() -> int:
 func _paint_slot(slot: IngredientSlot, item: GhostItemInstance, already_staged: bool) -> void:
 	slot.item = item
 	slot.icon = item.definition.icon if item != null else null
-	var normal: Color = Color("c7a6ed") if slot.in_cube and item != null else Color.WHITE
+	var normal: Color = Color("c5aebb") if slot.in_cube and item != null else Color.WHITE
 	slot.add_theme_stylebox_override("normal", MATERIAL.slot_style(normal, 4))
-	slot.add_theme_stylebox_override("hover", MATERIAL.slot_style(Color("dfbd89"), 4))
-	slot.add_theme_stylebox_override("pressed", MATERIAL.slot_style(Color("b69be3"), 4))
+	slot.add_theme_stylebox_override("hover", MATERIAL.slot_style(Color("e4c5d0"), 4))
+	slot.add_theme_stylebox_override("pressed", MATERIAL.slot_style(Color("baa2b1"), 4))
 	slot.add_theme_stylebox_override("disabled", MATERIAL.slot_style(Color.WHITE, 4))
 	slot.disabled = already_staged
 	slot.add_theme_color_override("icon_normal_color", Color.WHITE)

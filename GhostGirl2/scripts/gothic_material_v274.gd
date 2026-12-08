@@ -44,8 +44,8 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 # raster patina and keep the warm accent confined to a restrained tint.
 static func plate_tint(bg: Color,edge: Color,deep: bool=false) -> Color:
 	var peak: float=maxf(bg.r,maxf(bg.g,bg.b))
-	var tone: float=clampf(0.56+peak*1.18-(0.035 if deep else 0.0),0.50,0.97)
-	return Color(tone,tone*0.95,tone,1.0).lerp(edge.lightened(0.32),0.045)
+	var tone: float=clampf(0.72+peak*0.68-(0.045 if deep else 0.0),0.62,1.0)
+	return Color(tone,tone*0.985,tone*0.99,1.0).lerp(edge.lightened(0.32),0.035)
 
 static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
@@ -69,9 +69,9 @@ static var _slot_draw_styles: Dictionary = {}
 static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=kit_texture("slot")
-	style.modulate_color=Color(tint.r*0.57,tint.g*0.62,tint.b*0.72,tint.a)
+	style.modulate_color=Color(tint.r*0.96,tint.g*0.94,tint.b*0.96,tint.a)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
-		style.set_texture_margin(side,8.0)
+		style.set_texture_margin(side,15.0)
 		style.set_content_margin(side,pad)
 	return style
 
@@ -80,7 +80,7 @@ const ACTION_SLOT_ART = preload("res://assets/ui/gothic/painted_action_slot.webp
 static func action_slot_style(tint: Color=Color.WHITE,pad: float=5.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=PAINTED_MENU.texture("action")
-	style.modulate_color=Color(tint.r*0.88,tint.g*0.88,tint.b*0.90,tint.a)
+	style.modulate_color=Color(tint.r*0.96,tint.g*0.94,tint.b*0.96,tint.a)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_content_margin(side,pad)
 	return style
@@ -94,7 +94,7 @@ static func draw_slot(canvas: CanvasItem,rect: Rect2,ink: Color=Color.WHITE,opac
 	var style: StyleBoxTexture=_slot_draw_styles[bucket]
 	style.draw(canvas.get_canvas_item(),rect)
 	if ink!=Color.WHITE or selected:
-		var edge: Color=Color("f1bfd5") if selected else ink
+		var edge: Color=Color("e4c5d0") if selected else ink
 		edge.a=opacity*(0.92 if selected else 0.63)
 		canvas.draw_rect(rect.grow(-1.0),edge,false,1.8 if selected else 1.0)
 		var inset: Rect2=rect.grow(-3.0)
@@ -114,7 +114,7 @@ static func draw_clean_grid_cell(canvas: CanvasItem,rect: Rect2) -> void:
 static func relic_well_frame() -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=PAINTED_MENU.texture("grid_frame")
-	style.modulate_color=Color(0.98,0.94,1.0,1.0)
+	style.modulate_color=Color.WHITE
 	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
 		style.set_texture_margin(side,16.0)
 		style.set_content_margin(side,14.0)
@@ -144,7 +144,7 @@ static func draw_sockets(canvas: CanvasItem,rect: Rect2,item: Variant,opacity: f
 	for i in range(positions.size()):
 		var at: Vector2=positions[i]
 		canvas.draw_circle(at,radius+0.6,Color(0.06,0.045,0.07,opacity))
-		var ink: Color=Color("b8d5ff") if i<item.socketed.size() else Color("9b7955")
+		var ink: Color=Color("b8d5ff") if i<item.socketed.size() else Color("b3a1a8")
 		ink.a=opacity
 		canvas.draw_arc(at,radius,0.0,TAU,14,ink,1.0,true)
 		if i<item.socketed.size():
@@ -211,35 +211,32 @@ static func kit_texture(kind: String) -> AtlasTexture:
 
 # Long panels keep the original rose-corner artwork, not a tiled ornament.
 # Content margins protect headings and item text from the carved border.
-static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
+static func _painted_frame(kind: String,margin: float,pad: int,top: float=-1.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
-	style.texture=kit_texture("panel")
-	style.modulate_color=Color(0.90,0.85,0.94,1.0).lerp(edge.lightened(0.36),0.045)
-	style.set_texture_margin(SIDE_LEFT,42.0)
-	style.set_texture_margin(SIDE_RIGHT,42.0)
-	style.set_texture_margin(SIDE_TOP,40.0)
-	style.set_texture_margin(SIDE_BOTTOM,30.0)
-	style.set_content_margin(SIDE_LEFT,float(maxi(15,pad)))
-	style.set_content_margin(SIDE_RIGHT,float(maxi(15,pad)))
-	style.set_content_margin(SIDE_TOP,float(maxi(40,pad)))
-	style.set_content_margin(SIDE_BOTTOM,float(maxi(17,pad)))
+	style.texture=PAINTED_MENU.texture(kind)
+	style.modulate_color=Color.WHITE
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		style.set_texture_margin(side,margin)
+		style.set_content_margin(side,float(pad))
+	if top>=0.0:
+		style.set_content_margin(SIDE_TOP,top)
 	return style
 
-# Full-size, text-free popup art. The separate border supports the existing
-# prestige shader; the center stays dark and independent of item content.
+static func panel_style(_bg: Color,_edge: Color,pad: int=12) -> StyleBoxTexture:
+	return _painted_frame("window",40.0,maxi(12,pad),float(maxi(22,pad)))
+
+static func compact_panel_style(pad: int=10) -> StyleBoxTexture:
+	return _painted_frame("compact",24.0,pad)
+
 const INSPECT_POPUP_ART=preload("res://assets/ui/gothic/inspect_popup_frame.svg")
 static func inspect_popup_frame() -> StyleBoxTexture:
-	var style: StyleBoxTexture=StyleBoxTexture.new()
-	style.texture=PAINTED_MENU.texture("inspect")
-	style.set_texture_margin(SIDE_LEFT,48.0)
-	style.set_texture_margin(SIDE_RIGHT,48.0)
-	style.set_texture_margin(SIDE_TOP,30.0)
-	style.set_texture_margin(SIDE_BOTTOM,30.0)
-	style.set_content_margin(SIDE_LEFT,30.0)
-	style.set_content_margin(SIDE_RIGHT,30.0)
-	style.set_content_margin(SIDE_TOP,30.0)
-	style.set_content_margin(SIDE_BOTTOM,26.0)
-	return style
+	return _painted_frame("inspect",43.0,26,34.0)
+
+static func relic_preview_frame() -> StyleBoxTexture:
+	return _painted_frame("relic",49.0,18)
+
+static func atlas_texture() -> Texture2D:
+	return PAINTED_MENU.texture("atlas")
 
 # Baked frame has six empty cells; controls and text remain live children.
 static func hotbar_style() -> StyleBoxTexture:
@@ -254,10 +251,10 @@ static func hotbar_style() -> StyleBoxTexture:
 static func draw_item_well(canvas: CanvasItem,rect: Rect2,ink: Color,opacity: float=1.0,selected: bool=false) -> void:
 	if not rect.has_area():
 		return
-	canvas.draw_rect(rect,Color(0.035,0.033,0.045,opacity))
-	canvas.draw_texture_rect(kit_texture("stone"),rect,false,Color(0.30,0.33,0.39,opacity*0.64))
-	var line: Color=Color("f1bfd5") if selected else ink
-	line.a=opacity*(0.95 if selected else 0.72)
+	canvas.draw_rect(rect,Color(0.075,0.066,0.082,opacity))
+	canvas.draw_texture_rect(kit_texture("stone"),rect,false,Color(0.86,0.84,0.88,opacity*0.72))
+	var line: Color=Color("e4c5d0") if selected else ink
+	line.a=opacity*(1.0 if selected else 0.90)
 	canvas.draw_rect(rect,line,false,1.7 if selected else 1.0)
 
 # Trim transparent icon padding once per texture, not during every hover.

@@ -57,11 +57,11 @@ func _ready() -> void:
 	layout.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	layout.add_theme_constant_override("separation",10)
 	body_scroll.add_child(layout)
-	heading=_label("Daily relic",23,Color("e0c3a0"))
+	heading=_label("Daily relic",23,Color("e6d3dc"))
 	SKIN.title(heading)
 	layout.add_child(heading)
 	var stock: PanelContainer=PanelContainer.new()
-	stock.add_theme_stylebox_override("panel",MATERIAL.plate(Color("141118"),Color("96714b"),10,true))
+	stock.add_theme_stylebox_override("panel",MATERIAL.compact_panel_style(10))
 	layout.add_child(stock)
 	var row: BoxContainer=BoxContainer.new()
 	stock_row=row
@@ -70,7 +70,7 @@ func _ready() -> void:
 	var well: PanelContainer=PanelContainer.new()
 	icon_well=well
 	well.custom_minimum_size=Vector2(108,108)
-	well.add_theme_stylebox_override("panel",MATERIAL.slot_style(Color("b69a7a"),5))
+	well.add_theme_stylebox_override("panel",MATERIAL.slot_style(Color("d0c0cb"),5))
 	row.add_child(well)
 	item_icon=TextureRect.new()
 	item_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -80,25 +80,25 @@ func _ready() -> void:
 	var info: VBoxContainer=VBoxContainer.new()
 	info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	row.add_child(info)
-	category=_label("",12,Color("a99cab"))
+	category=_label("",12,Color("c4b8c2"))
 	info.add_child(category)
-	item_title=_label("",21,Color("e0c3a0"))
+	item_title=_label("",21,Color("e6d3dc"))
 	SKIN.title(item_title)
 	info.add_child(item_title)
-	lore=_label("",14,Color("c8b29d"))
+	lore=_label("",14,Color("cbbbc4"))
 	info.add_child(lore)
 	var payment: BoxContainer=BoxContainer.new()
 	payment_row=payment
 	payment.add_theme_constant_override("separation",12)
 	layout.add_child(payment)
-	cost_label=_label("",16,Color("e5c693"))
+	cost_label=_label("",16,Color("e4c5d0"))
 	cost_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	payment.add_child(cost_label)
 	balance_label=_label("",16,Color("d4c3d9"))
 	payment.add_child(balance_label)
 	availability=_label("",15,Color("c3b4c6"))
 	layout.add_child(availability)
-	layout.add_child(_label("Rare item · exact stats and appearance revealed on purchase. Stock refreshes daily (UTC).",13,Color("a99cab")))
+	layout.add_child(_label("Rare item · exact stats and appearance revealed on purchase. Stock refreshes daily (UTC).",13,Color("c4b8c2")))
 	canceled.connect(invalidate)
 	prepare_viewport(Vector2(1280,720))
 	invalidate()
@@ -130,7 +130,7 @@ func configure(offer_day: int,definition: GhostItemData,balance: int,sold: bool,
 	balance_label.text="Owned  ·  %d" % balance
 	eligible=offer_day>=0 and definition!=null and not sold and balance>=MARKET.COST
 	availability.text="Sold for today" if sold else ("Offer unavailable" if definition==null or offer_day<0 else ("Not enough Rainbows" if balance<MARKET.COST else "One purchase per day"))
-	availability.add_theme_color_override("font_color",Color("d9bd90") if eligible else Color("bba6a7"))
+	availability.add_theme_color_override("font_color",Color("e4c5d0") if eligible else Color("bba6a7"))
 	get_ok_button().disabled=not eligible
 	get_ok_button().text="Buy for %d Rainbow" % MARKET.COST
 

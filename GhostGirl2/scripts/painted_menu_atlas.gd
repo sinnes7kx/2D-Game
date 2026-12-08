@@ -1,6 +1,7 @@
 extends RefCounted
 ## Recompose the owner's original painted mobile-menu artwork into the RPG's
 ## existing 320x384 UI atlas. The work is done once per session, never per frame.
+const PAINT=preload("res://assets/ui/gothic/dusty_rose_painted_source.webp")
 const BUTTON=preload("res://assets/ui/gothic/painted_source/menu_button.webp")
 const FRAME=preload("res://assets/ui/gothic/painted_source/settings_frame.webp")
 const CREST=preload("res://assets/ui/gothic/painted_source/pause_crest.webp")
@@ -50,44 +51,74 @@ static func _rounded_sdf(x: float,y: float,w: float,h: float,inset: float,r: flo
 	var q: Vector2=p-Vector2(w*0.5-inset-r,h*0.5-inset-r)
 	return q.max(Vector2.ZERO).length()+minf(maxf(q.x,q.y),0.0)-r
 
-static func _panel(w: int,h: int,quiet: bool=false) -> Image:
+# The imported raster contains the actual owner's approved painted corners,
+# crest and surface. Recover the silhouette of the black-matted ornaments.
+static func _painted_piece(r: Rect2i,w: int,h: int,flower: bool=false) -> Image:
+	var im: Image=_crop(PAINT,r)
+	for y in range(im.get_height()):
+		for x in range(im.get_width()):
+			var c: Color=im.get_pixel(x,y)
+			var peak: float=maxf(c.r,maxf(c.g,c.b))
+			var alpha: float=smoothstep(0.035,0.22,peak)
+			var l: float=c.get_luminance()
+			c=c.lerp(Color(l*1.04,l*0.99,l*1.02,1.0),0.18 if flower else 0.62)
+			if alpha>0.01:
+				var recover: float=lerpf(1.0,1.0/maxf(alpha,0.25),0.32)
+				c.r=clampf(c.r*recover,0.0,1.0)
+				c.g=clampf(c.g*recover,0.0,1.0)
+				c.b=clampf(c.b*recover,0.0,1.0)
+			c.a=alpha
+			im.set_pixel(x,y,c)
+	return _scaled(im,w,h)
+
+static func _panel(w: int,h: int,quiet: bool=false,ornament: int=32,arched: bool=false) -> Image:
 	var out: Image=_blank(w,h)
-	var material: Image=_scaled(_crop(BUTTON,Rect2i(88,29,294,45)),w,h)
-	var mist: Image=_scaled(_source(MIST),w,h)
+	var material: Image=_scaled(_crop(PAINT,Rect2i(144,0,80,40)),w,h)
 	var radius: float=3.0 if quiet else 7.0
 	for y in range(h):
 		for x in range(w):
-			var px: float=float(x)+0.5
-			var py: float=float(y)+0.5
-			var d: float=_rounded_sdf(px,py,float(w),float(h),3.0,radius)
-			if d>1.0:
+			var d: float=_rounded_sdf(float(x)+0.5,float(y)+0.5,float(w),float(h),2.0,radius)
+			if d>0.5:
 				continue
-			var u: float=float(x)/float(maxi(1,w-1))
-			var v: float=float(y)/float(maxi(1,h-1))
-			var factor: float=(0.72+0.12*sin(v*PI)+0.07*cos((u-0.5)*PI))*(0.75 if quiet else 1.0)
-			var grain: float=(mist.get_pixel(x,y).get_luminance()-0.5)*(7.0 if quiet else 19.0)/255.0
-			var wave: float=sin(u*9.0+v*5.0)/255.0
-			var c: Color=material.get_pixel(x,y)
-			c=Color(clampf(c.r*factor+grain*0.92+wave*3.0,0.0,1.0),clampf(c.g*factor+grain*0.76+wave*2.0,0.0,1.0),clampf(c.b*factor+grain*1.05+wave*4.0,0.0,1.0),clampf(0.5-d,0.0,1.0))
-			var outer: float=1.0-smoothstep(0.55,1.4,absf(d))
-			var edge: Color=Color("4b2f41")
-			c=c.lerp(edge,outer*0.85)
-			var inner: float=1.0-smoothstep(0.4,1.05,absf(d+2.0))
-			c=c.lerp(Color("634c5d") if quiet else Color("ae8095"),inner*0.90)
-			var recess: float=1.0-smoothstep(0.35,0.9,absf(d+4.0))
-			c=c.lerp(Color("493546"),recess*0.7)
+			var lum: float=material.get_pixel(x,y).get_luminance()
+			var mid: float=clampf((lum-0.09)*0.40,-0.025,0.05)
+			var grain: float=float((x*17+y*23+x*y*3)%13-6)/1200.0
+			var c: Color=(Color("1b181e") if quiet else Color("242027")).lightened(maxf(0.0,mid)).darkened(maxf(0.0,-mid))
+			c.r=clampf(c.r+grain,0.0,1.0)
+			c.g=clampf(c.g+grain,0.0,1.0)
+			c.b=clampf(c.b+grain,0.0,1.0)
+			var edge: float=-d
+			if edge<1.2:
+				c=c.lerp(Color("393039"),0.92)
+			elif edge<2.1:
+				c=c.lerp(Color("897d86") if quiet else Color("b3a5b0"),0.93)
+			elif edge<3.1:
+				c=c.lerp(Color("51454f"),0.88)
+			elif not quiet and edge<4.2:
+				c=c.lerp(Color("a395a0"),0.68)
+			elif quiet and edge<4.5:
+				c=c.lerp(Color("39323a"),0.75)
 			c.a=clampf(0.5-d,0.0,1.0)
 			out.set_pixel(x,y,c)
 	if not quiet:
-		var cw: int=mini(48,w/3)
-		var ch: int=mini(29,h/3)
-		for bottom in [false,true]:
-			var r: Rect2i=Rect2i(60,836 if bottom else 15,162,92)
-			var piece: Image=_scaled(_isolate(_crop(FRAME,r),0.13,0.32),cw,ch)
-			var y: int=h-ch-1 if bottom else 1
-			_blend(out,piece,1,y)
-			piece.flip_x()
-			_blend(out,piece,w-cw-1,y)
+		var dim: int=mini(ornament,mini(w/3,h/3))
+		if dim>4:
+			var corner: Image=_painted_piece(Rect2i(0,0,64,64),dim,dim)
+			var top: Image=corner.duplicate() as Image
+			if arched:
+				top=_painted_piece(Rect2i(160,80,64,64),dim,dim)
+			_blend(out,top,1,1)
+			top.flip_x()
+			_blend(out,top,w-dim-1,1)
+			corner.flip_y()
+			_blend(out,corner,1,h-dim-1)
+			corner.flip_x()
+			_blend(out,corner,w-dim-1,h-dim-1)
+			if ornament>=30:
+				var rail: Image=_painted_piece(Rect2i(64,0,64,14),maxi(1,w-2*dim),9)
+				_blend(out,rail,dim,0)
+				rail.flip_y()
+				_blend(out,rail,dim,h-9)
 	return out
 
 static func _wide() -> Image:
@@ -98,23 +129,21 @@ static func _wide() -> Image:
 	for y in range(72):
 		for x in range(176):
 			var c: Color=out.get_pixel(x,y)
-			if c.a<12.0/255.0:
-				c.a=0.0
-				out.set_pixel(x,y,c)
+			var l: float=c.get_luminance()
+			var alpha: float=c.a
+			c=c.lerp(Color(l*1.025,l,l*1.015,alpha),0.56)
+			if l<0.24:
+				c=c.darkened(0.15)
+			c.a=0.0 if alpha<0.045 else alpha
+			out.set_pixel(x,y,c)
 	return out
 
 static func _rose(w: int,h: int) -> Image:
-	var im: Image=_source(ROSE).duplicate() as Image
-	return _scaled(_isolate(im,0.06,0.18),w,h)
+	return _painted_piece(Rect2i(0,64,96,40),w,h,true)
 
 static func _crest() -> Image:
-	# Use just the left ornamental strip and mirror it: no castle or sky.
 	var out: Image=_blank(176,55)
-	var wing: Image=_scaled(_isolate(_crop(CREST,Rect2i(0,21,111,31)),0.17,0.37),76,24)
-	_blend(out,wing,0,21)
-	wing.flip_x()
-	_blend(out,wing,100,21)
-	_blend(out,_rose(42,42),67,5)
+	_blend(out,_rose(144,55),16,0)
 	return out
 
 static func _meter(stamina: bool) -> Image:
@@ -123,18 +152,18 @@ static func _meter(stamina: bool) -> Image:
 		for x in range(176):
 			var c: Color=out.get_pixel(x,y)
 			var l: float=c.get_luminance()
-			out.set_pixel(x,y,Color(l*0.78,l*0.74,l,c.a) if stamina else Color(l,l*0.68,l*0.80,c.a))
+			out.set_pixel(x,y,Color(l*0.78,l*0.85,l*0.94,c.a) if stamina else Color(l*0.94,l*0.68,l*0.76,c.a))
 	return out
 
 static func build_atlas() -> Image:
 	var out: Image=_blank(320,384)
 	_blend(out,_panel(144,272),0,0)
 	_blend(out,_wide(),144,0)
-	_blend(out,_panel(112,112),144,72)
+	_blend(out,_panel(112,112,false,15),144,72)
 	_blend(out,_crest(),144,184)
 	_blend(out,_meter(false),144,240)
 	_blend(out,_meter(true),144,260)
-	var hotbar: Image=_panel(320,96)
+	var hotbar: Image=_panel(320,96,false,27)
 	var slot: Image=_panel(42,64,true)
 	for i in range(6):
 		_blend(hotbar,slot,32+i*43,16)
@@ -150,9 +179,12 @@ static func texture(kind: String) -> Texture2D:
 		match kind:
 			"atlas": im=build_atlas()
 			"grid_cell": im=_panel(64,64,true)
-			"grid_frame": im=_panel(96,96)
-			"action": im=_panel(256,256)
-			"inspect": im=_panel(320,192)
+			"grid_frame": im=_panel(96,96,false,13)
+			"action": im=_panel(256,256,false,24)
+			"window": im=_panel(320,240,false,39)
+			"compact": im=_panel(144,144,false,23)
+			"inspect": im=_panel(320,240,false,42)
+			"relic": im=_panel(192,256,false,48,true)
 			_: im=_crest()
 		_textures[kind]=ImageTexture.create_from_image(im)
 	return _textures[kind]
