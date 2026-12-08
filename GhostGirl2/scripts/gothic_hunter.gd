@@ -174,7 +174,9 @@ func _ready() -> void:
 	home_position = global_position
 	_update_enemy_animation(true)
 	collision_layer = 16
-	collision_mask = 2
+	# Grounded hunters collide with both world geometry and the player body.
+	# Hurtboxes remain independent; hanging/dead enemies keep their zero mask.
+	collision_mask = 3
 	if not Engine.is_editor_hint():
 		add_to_group("enemies")
 		if ceiling_ambush_v353:
@@ -1573,7 +1575,9 @@ func _advance_ceiling_ambush_v353(girl: CharacterBody2D, delta: float) -> void:
 	hanging_v353 = false
 	drop_left_v353 = 0.0
 	collision_layer = 16
-	collision_mask = 2
+	# Grounded hunters collide with both world geometry and the player body.
+	# Hurtboxes remain independent; hanging/dead enemies keep their zero mask.
+	collision_mask = 3
 	$SpellHurtbox.set_deferred("monitorable", true)
 	$SpellHurtbox.set_deferred("collision_layer", 32)
 	add_to_group("enemies")
