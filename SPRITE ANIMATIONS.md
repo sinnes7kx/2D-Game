@@ -32,4 +32,4 @@ Interactive schematic of the intended walking mechanics, not production characte
 The cycle prepares to return seamlessly to frame one.
 Interactive schematic of the intended walking mechanics, not production character artwork. Select any of the eight frames.
 
-** NEED SPRITES FOR CROUCHING, DODGING AS WELL AS JUMPING/LANDING TOO **
+* NEED SPRITES FOR CROUCHING, DODGING AS WELL AS JUMPING/LANDING TOO
