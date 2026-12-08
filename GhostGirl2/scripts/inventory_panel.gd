@@ -65,14 +65,7 @@ func _ready() -> void:
 	for well in [$Layout/SlotsWell,$Layout/DetailsWell]:
 		well.add_theme_stylebox_override("panel",material.compact_panel_style(10))
 	$Layout/SlotsWell.add_theme_stylebox_override("panel",material.clean_grid_frame())
-	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()
-	trim.name = "GothicEngraving"
-	trim.top_level = true
-	add_child(trim)
-	trim.global_position = global_position
-	trim.size = size
-	resized.connect(func() -> void: trim.size = size)
-	item_rect_changed.connect(func() -> void: trim.global_position = global_position)
+	preload("res://scripts/gothic_ui_v273.gd").frame(self)
 	visible = false
 	slots.connect("item_pick_requested", Callable(self, "_on_pick_request"))
 	slots.connect("item_place_requested", Callable(self, "_on_place_request"))

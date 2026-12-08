@@ -59,8 +59,8 @@ func _verify() -> void:
     var slot: StyleBoxTexture=MATERIAL.slot_style()
     var slot_tint: StyleBoxTexture=MATERIAL.slot_style(Color.RED)
     assert(slot.texture==slot_tint.texture and slot!=slot_tint)
-    assert(slot.modulate_color.is_equal_approx(Color(0.96,0.94,0.96,1.0)))
-    assert(slot_tint.modulate_color.is_equal_approx(Color(0.96,0,0,1.0)))
+    assert(slot.modulate_color.is_equal_approx(Color.WHITE))
+    assert(slot_tint.modulate_color.is_equal_approx(Color(0.84,0.84,0.84,1.0)))
     var icon_image: Image=Image.create(128,128,false,Image.FORMAT_RGBA8)
     icon_image.fill(Color.TRANSPARENT)
     icon_image.fill_rect(Rect2i(56,12,16,104),Color.WHITE)
@@ -88,7 +88,7 @@ func _verify() -> void:
     assert(MATERIAL.slot_style().texture.get_size()==Vector2(112,112))
     assert(MATERIAL.kit_texture("rose").get_size()==Vector2(176,55))
     assert(MATERIAL.hotbar_style().texture.get_size()==Vector2(320,96))
-    assert(MATERIAL.action_slot_style().texture.get_size()==Vector2(256,256))
+    assert(MATERIAL.action_slot_style().texture.get_size()==Vector2(112,112))
     var policy: Script=preload("res://scripts/ui/input_policy.gd")
     for gear_open in [false,true]:
         for modal in [false,true]:
@@ -136,7 +136,7 @@ func _verify() -> void:
     assert(not policy.window_open(null))
     _verify_inventory_confirmation()
     var previous: Rect2=Rect2()
-    for i in range(5):
+    for i in range(HUD_SKIN.ACTIONS.size()):
         var cell: Rect2=HUD_SKIN.action_cell(i)
         assert(Rect2(0,0,1,1).encloses(cell))
         assert(cell.size.is_equal_approx(HUD_SKIN.action_cell(0).size))
@@ -144,16 +144,17 @@ func _verify() -> void:
         if i>0:
             assert(previous.end.x<cell.position.x)
         previous=cell
-    assert(HUD_SKIN.ACTIONS==["skill_special","hook_object","hook_anchor","use_dew","skill_reserved"])
-    for i in range(5):
+    assert(HUD_SKIN.ACTIONS==["skill_special","hook_object","use_dew","skill_reserved"])
+    for i in range(HUD_SKIN.ACTIONS.size()):
         assert(HUD_SKIN.action_icon_region(i)==Rect2(0,0,1,1))
         assert(HUD_SKIN.action_icon_region(i).encloses(HUD_SKIN.action_hotkey_region()))
     assert(HUD_SKIN.action_hotkey_region()==Rect2(0,0,1,0.24))
     assert(HUD_SKIN.ACTION_HOTKEY_LAYER>0 and HUD_SKIN.ACTION_ART_INSET==2.0)
-    for i in range(5):
+    var action_keys: Array[int]=[KEY_1,KEY_2,KEY_4,KEY_5]
+    for i in range(HUD_SKIN.ACTIONS.size()):
         var events: Array[InputEvent]=InputMap.action_get_events(HUD_SKIN.ACTIONS[i])
         assert(not events.is_empty() and events[0] is InputEventKey)
-        assert((events[0] as InputEventKey).physical_keycode==KEY_1+i)
+        assert((events[0] as InputEventKey).physical_keycode==action_keys[i])
     var player_script: Script=preload("res://scripts/player.gd")
     assert(player_script.heavy_hold_action(true)=="skill_special")
     assert(player_script.heavy_hold_action(false)=="attack_heavy")
@@ -215,10 +216,11 @@ func _verify() -> void:
         var carry: Rect2=cluster["carrying"]
         var toast: Rect2=cluster["pickup"]
         var strip_width: float=HUD_SKIN.action_strip_width(screen_width)
-        var strip: Rect2=Rect2((screen_width-strip_width)*0.5,-113,strip_width,106)
+        var strip: Rect2=Rect2((screen_width-strip_width)*0.5,-91,strip_width,HUD_SKIN.BAR_HEIGHT)
         assert(frame.encloses(face))
-        assert(face.size.x>=112.0 and face.size.y>=124.0)
-        assert(frame.end.x<hp_dial.position.x and hp_dial.end.x<sp_dial.position.x)
+        assert(face.size.x>=94.0 and face.size.y>=100.0)
+        assert(frame.end.x<hp_dial.position.x and hp_dial.end.y<sp_dial.position.y)
+        assert(hp_dial.size.x>hp_dial.size.y*5.0 and sp_dial.size.x>sp_dial.size.y*5.0)
         assert(sp_dial.end.y<-54.0 and frame.end.y<-54.0)
         assert(not strip.intersects(frame) and not strip.intersects(hp_dial) and not strip.intersects(sp_dial))
         assert(toast.end.y<carry.position.y and carry.end.y<frame.position.y)
@@ -235,7 +237,7 @@ func _verify() -> void:
     assert(METER.fill_regions(Rect2(0,0,224,22),meter_source,-1.0)["dest"].size.x==0.0)
     assert(METER.fill_regions(Rect2(0,0,224,22),meter_source,2.0)["dest"].size.x==218.0)
     var tall: StyleBoxTexture=MATERIAL.panel_style(Color.BLACK,Color.WHITE,10)
-    assert(tall.texture==MATERIAL.painted_plate() and tall.get_content_margin(SIDE_TOP)>=40.0)
+    assert(tall.texture==preload("res://scripts/painted_menu_atlas.gd").texture("window") and tall.get_content_margin(SIDE_TOP)>=22.0)
     assert(MATERIAL.kit_texture("stone").get_size()==Vector2(80,164))
     for key in MATERIAL.KIT_REGIONS:
         var region: Rect2=MATERIAL.KIT_REGIONS[key]
@@ -251,16 +253,14 @@ func _verify() -> void:
         var scale: float=float(fit["scale"])
         var left: Rect2=Rect2(fit["left"],eq_size*scale)
         var right: Rect2=Rect2(fit["right"],bag_size*scale)
-        assert(scale>0.0 and scale<=1.0)
+        assert(scale>0.0 and scale<=1.18)
         assert(Rect2(Vector2.ZERO,dims).encloses(left))
         assert(Rect2(Vector2.ZERO,dims).encloses(right))
-        assert(bool(fit["compact"])==(dims.x<1500.0))
-        if bool(fit["compact"]):
-            assert(left.position==right.position and left.position.y>=66.0)
-        else:
-            assert(not left.intersects(right) and right.position.x-left.end.x>=18.0-0.01)
-        if dims.x>=1280.0:
-            assert(scale>=0.95)
+        assert(not bool(fit["compact"]))
+        assert(not left.intersects(right) and right.position.x-left.end.x>=14.0-0.01)
+        assert(absf(left.position.x-(dims.x-right.end.x))<0.05)
+        if dims.y>=720.0:
+            assert(maxf(left.end.y,right.end.y)<=dims.y-100.0+0.05)
     assert(UI.shared_theme().default_font_size==18)
     var portrait_atlas: Texture2D=preload("res://assets/ui/expressions_v304_compact.webp")
     assert(portrait_atlas.get_size()==Vector2(300,144))

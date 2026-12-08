@@ -3,14 +3,14 @@ extends RefCounted
 ## Do not print stat/loot/cosmetic seed numbers or cosmetic palette names by default.
 const ROLL_CODE = preload("res://scripts/collector_roll_code_v1931.gd")
 const GOLD = "#dfc38e"
-const MUTED = "#c5b9c3"
+const MUTED = "#c8c4bd"
 const GREEN = "#9bcfb4"
 const RED = "#e6a2a2"
 const BLUE = "#a8bcff"
-const HOVER_STAT = "#eee7eb"
+const HOVER_STAT = "#f2eee7"
 const HOVER_DAMAGE = "#eadbc6"
-const PALE = "#d9ccd7"
-const FLAVOUR = "#c6b3be"
+const PALE = "#ded9d1"
+const FLAVOUR = "#cdbeb3"
 const WEAPON_SURFACE = preload("res://scripts/weapon_surface_v190.gd")
 const SKILLS = preload("res://scripts/unique_specials_v261.gd")
 static var _body_font: SystemFont

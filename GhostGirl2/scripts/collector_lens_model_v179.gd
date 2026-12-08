@@ -29,6 +29,8 @@ var look: Dictionary = {}
 var profiles: Array[Dictionary] = []
 var gradients: Array[Color] = []
 var glow_enabled: bool = true
+# Display-only attenuation: no changes to the saved roll or world rig.
+var preview_effect_strength: float = 1.0
 var elapsed: float = 0.0
 var segments: Array[PackedVector2Array] = []
 
@@ -72,8 +74,16 @@ func set_item(value: GhostItemInstance) -> void:
 	if item != null:
 		gradients = item.glow_gradient_colors()
 	_update_painted_preview()
+	_apply_preview_strength()
 	elapsed = 0.0
 	queue_redraw()
+
+func _apply_preview_strength() -> void:
+	if is_instance_valid(scythe_glow):
+		scythe_glow.modulate.a=preview_effect_strength if glow_enabled else 0.0
+	for sprite in [painted_preview,bow_painted_mask]:
+		if is_instance_valid(sprite) and sprite.material is ShaderMaterial:
+			(sprite.material as ShaderMaterial).set_shader_parameter("fx_intensity", FX_LEVEL.intensity*preview_effect_strength if glow_enabled else 0.0)
 
 func _process(delta: float) -> void:
 	if item != null and presentation_key != item.presentation_key():
@@ -86,14 +96,14 @@ func _process(delta: float) -> void:
 	if last_fx_revision != FX_LEVEL.revision:
 		last_fx_revision = FX_LEVEL.revision
 		if is_instance_valid(painted_preview) and painted_preview.material is ShaderMaterial:
-			(painted_preview.material as ShaderMaterial).set_shader_parameter("fx_intensity", FX_LEVEL.intensity)
+			(painted_preview.material as ShaderMaterial).set_shader_parameter("fx_intensity", FX_LEVEL.intensity*preview_effect_strength)
 		if is_instance_valid(bow_painted_mask) and bow_painted_mask.material is ShaderMaterial:
-			(bow_painted_mask.material as ShaderMaterial).set_shader_parameter("fx_intensity", FX_LEVEL.intensity)
+			(bow_painted_mask.material as ShaderMaterial).set_shader_parameter("fx_intensity", FX_LEVEL.intensity*preview_effect_strength)
 		queue_redraw()
 	if is_instance_valid(bow_body_glow) and item != null:
 		bow_body_glow.visible = is_instance_valid(bow_painted_mask) and bow_painted_mask.visible and item.weapon_style() == "bow" and not item.uses_forge_bow() and glow_enabled and FX_LEVEL.intensity > 0.0 and CHOICES_V216.bow_body_visible(item)
 		var mode: int = CHOICES_V216.bow_mode(item)
-		bow_body_glow.modulate.a = clampf(CHOICES_V216.opacity(item, 0.14) * (1.0 if mode == 3 else 0.8) * FX_LEVEL.intensity, 0.0, 1.0)
+		bow_body_glow.modulate.a = clampf(CHOICES_V216.opacity(item, 0.14) * (1.0 if mode == 3 else 0.8) * FX_LEVEL.intensity * preview_effect_strength, 0.0, 1.0)
 	if is_visible_in_tree() and item != null and (glow_enabled or (is_modular() and (item.visual_chrome() or int(look.get("surface_mode", 0)) >= 2))):
 		elapsed += delta
 		queue_redraw()
@@ -136,10 +146,12 @@ func _draw() -> void:
 	var style: String = item.weapon_style()
 	match style:
 		"axe", "rapier":
-			var strength: float = RENDER.melee_model_glow(item,glow_enabled)
+			var strength: float = (RENDER.melee_model_glow(item,glow_enabled)*preview_effect_strength)
 			MODELS_V283.draw_melee(self,str(item.definition.item_id),Vector2(0,30),Vector2(0,-38),item.weapon_base_color(),strength,gradients,look,elapsed,false,item.weapon_gradient_color())
 		"bow":
 			var light: Vector3 = RENDER.bow_light(item,glow_enabled)
+			light.x*=preview_effect_strength
+			light.y*=preview_effect_strength
 			FORGE_V238.draw_bow(self, PackedVector2Array([Vector2.ZERO, Vector2.RIGHT * 32.0]), str(item.definition.item_id), profiles[0], item.bow_limb_gradient_colors(), item.bow_string_gradient_colors(), 0.0, light.x,light.y,light.z>0.0,look,elapsed)
 		"dagger":
 			_draw_straight("forge_dagger" if item.uses_forge_dagger() else "dagger",0)
@@ -148,20 +160,20 @@ func _draw() -> void:
 			var fx: Dictionary = look if glow_enabled and CHOICES_V216.effect_scale(item) > 0.0 else {}
 			if base == "blackthorn_crossbow_v236":
 				for x in [-20.0, 20.0]:
-					CROSSBOW_V236.draw_weapon(self, Vector2(x, 12), Vector2(x, -20), profiles[0], true, base, 0.0, fx, gradients, elapsed,RENDER.effect_scale(item,glow_enabled))
+					CROSSBOW_V236.draw_weapon(self, Vector2(x, 12), Vector2(x, -20), profiles[0], true, base, 0.0, fx, gradients, elapsed,(RENDER.effect_scale(item,glow_enabled)*preview_effect_strength))
 			else:
-				CROSSBOW_V236.draw_weapon(self, Vector2(0, 12), Vector2(0, -20), profiles[0], true, base, 0.0, fx, gradients, elapsed,RENDER.effect_scale(item,glow_enabled))
+				CROSSBOW_V236.draw_weapon(self, Vector2(0, 12), Vector2(0, -20), profiles[0], true, base, 0.0, fx, gradients, elapsed,(RENDER.effect_scale(item,glow_enabled)*preview_effect_strength))
 		"halberd", "maul":
 			var p: Dictionary = RENDER.heavy_profile(profiles[0],look)
-			HEAVY.draw_heavy(self, Vector2(0, 27), Vector2(0, -55 if style == "halberd" else -27), p, look, gradients, elapsed, style, str(item.definition.item_id) == "ashglass_warmaul_v170", 1.0, glow_enabled and CHOICES_V216.effect_scale(item) > 0.0, str(item.definition.item_id),RENDER.effect_scale(item,glow_enabled))
+			HEAVY.draw_heavy(self, Vector2(0, 27), Vector2(0, -55 if style == "halberd" else -27), p, look, gradients, elapsed, style, str(item.definition.item_id) == "ashglass_warmaul_v170", 1.0, glow_enabled and CHOICES_V216.effect_scale(item) > 0.0, str(item.definition.item_id),(RENDER.effect_scale(item,glow_enabled)*preview_effect_strength))
 		"scythe":
 			if str(item.definition.item_id)=="seraph_reaper_v292":
 				if is_instance_valid(scythe_glow):
 					scythe_glow.call("clear_pose")
-				MODELS_V283.draw_melee(self,"seraph_reaper_v292",SERAPH_GRIP,SERAPH_TIP,item.weapon_base_color(),RENDER.melee_model_glow(item,glow_enabled),gradients,look,elapsed,false,item.weapon_gradient_color())
+				MODELS_V283.draw_melee(self,"seraph_reaper_v292",SERAPH_GRIP,SERAPH_TIP,item.weapon_base_color(),(RENDER.melee_model_glow(item,glow_enabled)*preview_effect_strength),gradients,look,elapsed,false,item.weapon_gradient_color())
 				return
 			var p: Dictionary = RENDER.heavy_profile(profiles[0],look)
-			SCYTHE.draw_scythe(self, Vector2(-12, 20), Vector2(-12, -56), p, look, gradients, elapsed, 1.0, glow_enabled and CHOICES_V216.effect_scale(item) > 0.0,RENDER.effect_scale(item,glow_enabled))
+			SCYTHE.draw_scythe(self, Vector2(-12, 20), Vector2(-12, -56), p, look, gradients, elapsed, 1.0, glow_enabled and CHOICES_V216.effect_scale(item) > 0.0,(RENDER.effect_scale(item,glow_enabled)*preview_effect_strength))
 			if is_instance_valid(scythe_glow):
 				if glow_enabled:
 					scythe_glow.call("set_pose", item, Vector2(-12, 20), Vector2(-12, -56), p, 1.0, glow_preview_override)
@@ -202,13 +214,13 @@ func _draw_trident() -> void:
 	segments.append_array(RENDER.draw_polearm(self,PackedVector2Array([Vector2(0,27),Vector2(0,-53)]),true,profiles[0],elapsed))
 
 func _draw_light() -> void:
-	RENDER.draw_light(self,segments,gradients,look,elapsed,RENDER.effect_scale(item,glow_enabled))
+	RENDER.draw_light(self,segments,gradients,look,elapsed,(RENDER.effect_scale(item,glow_enabled)*preview_effect_strength))
 
 # Existing icon artwork remains intact. These display-only effects use its
 # saved colors and signatures; they do not pretend to be an equipped rig.
 func _draw_artwork_effects() -> void:
 	if item.get_slot()=="wand" and wand_preview_span.size()==2:
-		RENDER.draw_wand_head(self,wand_preview_span,gradients,look,elapsed,RENDER.effect_scale(item,glow_enabled))
+		RENDER.draw_wand_head(self,wand_preview_span,gradients,look,elapsed,(RENDER.effect_scale(item,glow_enabled)*preview_effect_strength))
 		return
 	if gradients.size() < 3:
 		return
@@ -217,7 +229,7 @@ func _draw_artwork_effects() -> void:
 	var radius: float = 39.0
 	if item.get_slot() == "wand":
 		radius = 32.0
-	var strength: float = CHOICES_V216.effect_scale(item)
+	var strength: float = CHOICES_V216.effect_scale(item)*preview_effect_strength
 	var pattern_center: Vector2 = Vector2(0, -20.0) if item.get_slot() == "wand" else Vector2.ZERO
 	preload("res://scripts/weapon_particle_paths_v244.gd").draw_pattern(self, pattern_center, Vector2.UP, Vector2(radius, radius * 0.72), gradients, look, elapsed, strength)
 	if not item.has_special_effect():
@@ -229,7 +241,7 @@ func _draw_signature(center: Vector2, radius: float) -> void:
 	if gradients.size() < 3 or sig == 0:
 		return
 	var ink: Color = ANOMALOUS.color_at(gradients, look, 0.4, elapsed)
-	ink.a = FX_LEVEL.alpha(0.32)
+	ink.a = FX_LEVEL.alpha(0.32)*preview_effect_strength
 	var phase: float = elapsed * 0.65
 	if sig == 2 or sig == 5 or tier >= 5:
 		draw_arc(center, radius, phase, phase + PI * 1.35, 48, ink, 1.1, true)
@@ -306,7 +318,7 @@ func _actual_bow_preview() -> bool:
 	var limb_ink: Array[Color] = item.bow_limb_gradient_colors()
 	bow_body_glow.modulate = limb_ink[1]
 	var mode: int = CHOICES_V216.bow_mode(item)
-	bow_body_glow.modulate.a = clampf(CHOICES_V216.opacity(item, 0.14) * (1.0 if mode == 3 else 0.8) * FX_LEVEL.intensity, 0.0, 1.0)
+	bow_body_glow.modulate.a = clampf(CHOICES_V216.opacity(item, 0.14) * (1.0 if mode == 3 else 0.8) * FX_LEVEL.intensity * preview_effect_strength, 0.0, 1.0)
 	bow_body_glow.visible = CHOICES_V216.bow_body_visible(item) and glow_enabled and FX_LEVEL.intensity > 0.0
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	PAINTED_SURFACE.configure(mat, look, Vector2(256, 220), true, PAINTED_SURFACE.bow_pigment(item, look))

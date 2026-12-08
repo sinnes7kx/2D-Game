@@ -9,7 +9,7 @@ const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
 const PALETTE_STRIP = preload("res://scripts/ui/tooltip_palette_strip.gd")
 const SOCKET_STRIP = preload("res://scripts/ui/tooltip_socket_strip.gd")
 const SINGLE_WIDTH: float = 310.0
-const ART_HEIGHT: float = 132.0
+const ART_HEIGHT: float = 112.0
 const ART_MARGIN: float = 10.0
 const COLUMN_GAP: float = 8.0
 const DOUBLE_WIDTH: float = SINGLE_WIDTH * 2.0 + COLUMN_GAP
@@ -129,7 +129,7 @@ func _ready() -> void:
     skill_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     skill_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     skill_text.add_theme_font_size_override("font_size",14)
-    skill_text.add_theme_color_override("font_color",Color("e0cfdc"))
+    skill_text.add_theme_color_override("font_color",Color("e6dfd5"))
     skill_frame.add_child(skill_text)
     skill_column.hide()
     # Decorative descendants must never intercept backpack input.
@@ -188,8 +188,9 @@ func _set_preview(index: int, value: Variant) -> void:
         var model: Node2D=view["model"]
         var key: String=value.presentation_key()
         if view["key"]!=key or art.texture==null:
+            model.set("preview_effect_strength",0.16)
+            model.set("glow_enabled",true)
             model.call("set_item",value)
-            model.set("glow_enabled",false)
             var bounds: Rect2 = model.call("compact_art_bounds")
             var canvas_size := Vector2(viewport.size)
             var zoom := 1.52
@@ -227,7 +228,7 @@ static func fitted_icon(source: Texture2D) -> Texture2D:
     return atlas
 
 static func artwork_height(available_height: float) -> float:
-    return clampf(available_height*0.20,64.0,ART_HEIGHT)
+    return clampf(available_height*0.16,52.0,ART_HEIGHT)
 
 func _visibility_changed() -> void:
     set_process(is_visible_in_tree())
@@ -260,7 +261,7 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
     rare_star.hide()
     anomaly_label.hide() # Special titles live in shared markup.
     impact_label.hide()
-    current_title.add_theme_color_override("font_color", item.quality_color())
+    current_title.add_theme_color_override("font_color", item.quality_color().lerp(Color("f2eee6"),0.12))
     # ALT pins the compact tooltip; detailed roll history lives in P/Inspect.
     current_body.text = ITEM_MARKUP.item_info(item, _advanced, true, false, false, false)
     for i in range(2):
@@ -275,7 +276,7 @@ func display_item(item: Variant, equipped: Variant = null, _advanced: bool = fal
         equipped_title.text = "EQUIPPED · " + equipped.display_name()
         equipped_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
         _quality_border(equipped_panel, equipped)
-        equipped_title.add_theme_color_override("font_color", equipped.quality_color())
+        equipped_title.add_theme_color_override("font_color", equipped.quality_color().lerp(Color("f2eee6"),0.12))
         equipped_body.text = ITEM_MARKUP.changes(item, equipped, true) + "\n\n" + ITEM_MARKUP.item_info(equipped, _advanced, true, false, false, false)
     _current_glitter.call("bind",item,true)
     _equipped_glitter.call("bind",equipped,comparing)

@@ -60,7 +60,7 @@ func bind(item: Variant,active: bool) -> void:
 			for i in range(6):
 				_frame.set_shader_parameter("palette_%d"%i,_colors[i])
 			_frame.set_shader_parameter("seed_offset",float(ROLL.ticket(identity,"border-phase")%1000)/1000.0)
-			_frame.set_shader_parameter("power",tier_power(tier)*0.68)
+			_frame.set_shader_parameter("power",tier_power(tier)*0.42)
 			_frame.set_shader_parameter("motion",1.0 if _special else 0.0)
 	show()
 	_refresh_visibility()

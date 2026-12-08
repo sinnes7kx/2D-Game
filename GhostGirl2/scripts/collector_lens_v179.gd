@@ -85,7 +85,8 @@ func _ready() -> void:
 	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	heading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	heading.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
+	heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var title_plate: PanelContainer=PanelContainer.new()
 	title_plate.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	title_plate.add_theme_stylebox_override("panel",MATERIAL.plate(Color("242027"),Color("b3a5b0"),7))
@@ -116,20 +117,22 @@ func _ready() -> void:
 	well.add_theme_stylebox_override("panel",MATERIAL.relic_preview_frame())
 	columns.add_child(well)
 	stage = Control.new()
-	stage.custom_minimum_size = Vector2(365, 350)
+	stage.custom_minimum_size = Vector2(320, 350)
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_STOP
 	well.add_child(stage)
 	var backdrop: TextureRect=TextureRect.new()
 	backdrop.name="EngravedRelicDisplay"
 	backdrop.texture=MATERIAL.DISPLAY_ART
-	backdrop.modulate=Color(0.88,0.88,0.88,0.18)
+	backdrop.modulate=Color(0.88,0.88,0.88,0.09)
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	stage.add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	model = MODEL.new()
+	model.set("preview_effect_strength",0.38)
+	model.set("glow_enabled",true)
 	# Painted weapon layers may have negative relative z values; keep the
 	# whole display model above the decorative backing.
 	model.z_index=4
@@ -139,14 +142,14 @@ func _ready() -> void:
 	info = RichTextLabel.new()
 	info.bbcode_enabled = true
 	MARKUP.style_body(info)
-	info.add_theme_font_override("normal_font",UI.title_font())
+	info.add_theme_font_override("normal_font",MARKUP.body_font())
 	info.add_theme_constant_override("line_separation",5)
-	info.add_theme_color_override("default_color",Color("f1ebee"))
+	info.add_theme_color_override("default_color",Color("f4f0e9"))
 	info.scroll_active=true
 	info.meta_hover_started.connect(_on_skill_hover)
 	info.meta_hover_ended.connect(_on_skill_exit)
 	var right: VBoxContainer=VBoxContainer.new()
-	right.custom_minimum_size=Vector2(440,350)
+	right.custom_minimum_size=Vector2(400,350)
 	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	columns.add_child(right)
 	var page_tabs: HBoxContainer=HBoxContainer.new()
@@ -269,14 +272,14 @@ func open_item(value: GhostItemInstance) -> void:
 	heading.tooltip_text=value.display_name()
 	anomaly_title.hide() # Shared markup displays genuine Prismatic classification once.
 	anomaly_title.tooltip_text = "Test appearance — genuine roll unchanged" if ROLL_CODE.debug_active(value) else ""
-	heading.add_theme_color_override("font_color", value.quality_color())
+	heading.add_theme_color_override("font_color", value.quality_color().lerp(Color("f0ece5"),0.18))
 	advanced_info = Input.is_key_pressed(KEY_ALT)
 	_refresh_info()
 	motion_button.disabled = false
 	_sync_admin_controls()
 	motion_button.set_pressed_no_signal(false)
 	options_menu.get_popup().set_item_checked(options_menu.get_popup().get_item_index(0), false)
-	model.set("glow_enabled", false)
+	model.set("glow_enabled", true)
 	_reset_view()
 	status.text=""
 	status.hide()
@@ -592,7 +595,7 @@ func _apply_rainbow() -> void:
 		return
 	if owned_inventory.spend_rainbow(inspected):
 		model.call("set_item", inspected)
-		model.set("glow_enabled", false)
+		model.set("glow_enabled", true)
 		_refresh_info()
 		status.text = "Iridescent skin applied · stats and original seed unchanged"
 	else:

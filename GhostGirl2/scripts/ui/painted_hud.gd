@@ -8,7 +8,7 @@ const DEW_ICON = preload("res://assets/ui/reliquary/blood_dew.png")
 const SKILLS=preload("res://scripts/unique_specials_v261.gd")
 const ACTIONS: Array[String] = ["skill_special","hook_object","use_dew","skill_reserved"]
 const BAR_WIDTH: float=324.0
-const BAR_HEIGHT: float=106.0
+const BAR_HEIGHT: float=82.0
 var hook_icon: TextureRect
 var technique_icon: TextureRect
 var technique_cell: PanelContainer
@@ -36,12 +36,14 @@ var room_bound: bool=false
 # Always keep both views on the same screen, including small windows.
 # Natural unequal widths preserve the character column instead of stretching it.
 static func inventory_layout(screen: Vector2,left_size: Vector2,right_size: Vector2,_tab: int=0) -> Dictionary:
-	var gap: float=10.0
-	var margin: float=12.0
-	var top: float=20.0
+	var gap: float=14.0
+	var margin: float=16.0
+	var top: float=30.0 if screen.y>=600.0 else 20.0
 	var high: float=maxf(left_size.y,right_size.y)
-	var fit: float=minf(1.18,minf(maxf(1.0,screen.x-2.0*margin-gap)/maxf(1.0,left_size.x+right_size.x),maxf(1.0,screen.y-top-margin)/maxf(1.0,high)))
-	var x: float=screen.x-margin-right_size.x*fit
+	var bottom: float=100.0 if screen.y>=720.0 else margin
+	var fit: float=minf(1.18,minf(maxf(1.0,screen.x-2.0*margin-gap)/maxf(1.0,left_size.x+right_size.x),maxf(1.0,screen.y-top-bottom)/maxf(1.0,high)))
+	var group_width: float=(left_size.x+right_size.x)*fit+gap
+	var x: float=(screen.x-group_width)*0.5+left_size.x*fit+gap
 	return {"scale":fit,"left":Vector2(x-gap-left_size.x*fit,top),"right":Vector2(x,top),"compact":false}
 
 # Use the inverse canvas transform, not an unscaled rect, for item drops.
@@ -60,16 +62,16 @@ func _rect(control: Control,preset: int,offsets: Rect2) -> void:
 static func resource_layout(screen_width: float) -> Dictionary:
 	var strip_width: float=action_strip_width(screen_width)
 	var strip_left: float=(screen_width-strip_width)*0.5
-	var lift: float=54.0 if strip_left<330.0 else 0.0
+	var lift: float=64.0 if strip_left<330.0 else 0.0
 	return {
-		"frame":Rect2(13,-211-lift,126,138),
-		"portrait":Rect2(20,-204-lift,112,124),
-		"rose":Rect2(13,-221-lift,126,28),
-		"health":Rect2(143,-151-lift,168,18),
-		"stamina":Rect2(143,-102-lift,168,12),
+		"frame":Rect2(13,-187-lift,108,114),
+		"portrait":Rect2(20,-180-lift,94,100),
+		"rose":Rect2(13,-197-lift,108,25),
+		"health":Rect2(132,-147-lift,180,18),
+		"stamina":Rect2(132,-103-lift,180,11),
 		"carrying":Rect2(19,-251-lift,330,22),
 		"pickup":Rect2(19,-279-lift,375,24),
-		"dew":Rect2(143,-70-lift,82,16)
+		"dew":Rect2(132,-76-lift,92,16)
 	}
 
 func layout_resources(screen_width: float) -> void:
@@ -230,9 +232,9 @@ func setup(controller: CanvasLayer) -> void:
 	action_strip=_plate("ActionStrip")
 	var strip: PanelContainer=action_strip
 	overlay.add_child(strip)
-	strip.add_theme_stylebox_override("panel",MATERIAL.compact_panel_style(4))
+	strip.add_theme_stylebox_override("panel",MATERIAL.hotbar_style())
 	THEME.frame(strip)
-	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-BAR_WIDTH*0.5,-113,BAR_WIDTH,BAR_HEIGHT))
+	_rect(strip,Control.PRESET_CENTER_BOTTOM,Rect2(-BAR_WIDTH*0.5,-91,BAR_WIDTH,BAR_HEIGHT))
 	var surface: Control=Control.new()
 	surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	strip.add_child(surface)
@@ -274,7 +276,7 @@ func setup(controller: CanvasLayer) -> void:
 		# over bright item pixels without obscuring the rest of the artwork.
 		key.z_index=ACTION_HOTKEY_LAYER
 		key.add_theme_color_override("font_outline_color",Color("100a12"))
-		key.add_theme_constant_override("outline_size",5)
+		key.add_theme_constant_override("outline_size",3)
 		content.add_child(key)
 		_anchor_region(key,action_hotkey_region())
 		action_keys.append(key)
@@ -373,7 +375,7 @@ func layout_inventory(opening: bool=false) -> void:
 	var dims: Vector2=hud.get_viewport().get_visible_rect().size
 	layout_resources(dims.x)
 	var bar_width: float=action_strip_width(dims.x)
-	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-113,bar_width,BAR_HEIGHT))
+	_rect(action_strip,Control.PRESET_CENTER_BOTTOM,Rect2(-bar_width*0.5,-91,bar_width,BAR_HEIGHT))
 	var left_size: Vector2=eq.get_combined_minimum_size()
 	var right_size: Vector2=inv.get_combined_minimum_size()
 	if not eq.size.is_equal_approx(left_size):
@@ -406,11 +408,6 @@ func layout_inventory(opening: bool=false) -> void:
 		panel.set_anchors_preset(Control.PRESET_TOP_LEFT,true)
 		panel.scale=Vector2.ONE*float(fit["scale"])
 		panel.position=fit["left"] if panel==eq else fit["right"]
-		var trim: Control=panel.get_node_or_null("GothicEngraving") as Control
-		if trim!=null and trim.top_level:
-			trim.global_position=panel.global_position
-			trim.size=panel.size
-			trim.scale=panel.scale
 	if eq.visible:
 		eq.call("_place_stats")
 	layout_busy=false

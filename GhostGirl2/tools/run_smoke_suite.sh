@@ -43,6 +43,7 @@ quick_tests=(
   v230_performance_profiles_smoke.gd
   v231_weapon_variants_smoke.gd
   v232_gothic_polish_smoke.gd
+  painted_dusty_rose_ui_smoke.gd
   v233_arrow_foley_smoke.gd
   v234_halo_bow_smoke.gd
   v235_single_swords_smoke.gd
@@ -178,6 +179,7 @@ ui_selection=(
   v200_collection_transfer_integrity_smoke.gd
   v208_vault_filters_smoke.gd
   v232_gothic_polish_smoke.gd
+  painted_dusty_rose_ui_smoke.gd
   v284_inventory_grid_smoke.gd
   equipped_backpack_space_smoke.gd
   choir_bow_family_smoke.gd
