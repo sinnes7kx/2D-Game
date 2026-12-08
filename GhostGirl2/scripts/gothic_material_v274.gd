@@ -43,8 +43,8 @@ static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
 # raster patina and keep the warm accent confined to a restrained tint.
 static func plate_tint(bg: Color,edge: Color,deep: bool=false) -> Color:
 	var peak: float=maxf(bg.r,maxf(bg.g,bg.b))
-	var tone: float=clampf(0.39+peak*1.40-(0.06 if deep else 0.0),0.34,0.87)
-	return Color(tone*0.92,tone*0.97,tone*1.04,1.0).lerp(edge.lightened(0.32),0.09)
+	var tone: float=clampf(0.56+peak*1.18-(0.035 if deep else 0.0),0.50,0.97)
+	return Color(tone,tone*0.95,tone,1.0).lerp(edge.lightened(0.32),0.045)
 
 static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
@@ -90,7 +90,7 @@ static func draw_slot(canvas: CanvasItem,rect: Rect2,ink: Color=Color.WHITE,opac
 	var style: StyleBoxTexture=_slot_draw_styles[bucket]
 	style.draw(canvas.get_canvas_item(),rect)
 	if ink!=Color.WHITE or selected:
-		var edge: Color=Color("dfbd89") if selected else ink
+		var edge: Color=Color("f1bfd5") if selected else ink
 		edge.a=opacity*(0.92 if selected else 0.63)
 		canvas.draw_rect(rect.grow(-1.0),edge,false,1.8 if selected else 1.0)
 		var inset: Rect2=rect.grow(-3.0)
@@ -110,7 +110,7 @@ static func draw_clean_grid_cell(canvas: CanvasItem,rect: Rect2) -> void:
 static func relic_well_frame() -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=CLEAN_GRID_FRAME
-	style.modulate_color=Color(0.95,0.89,0.84,1.0)
+	style.modulate_color=Color(0.98,0.94,1.0,1.0)
 	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
 		style.set_texture_margin(side,16.0)
 		style.set_content_margin(side,14.0)
@@ -210,7 +210,7 @@ static func kit_texture(kind: String) -> AtlasTexture:
 static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=kit_texture("panel")
-	style.modulate_color=Color(0.56,0.59,0.67,1.0).lerp(edge.lightened(0.36),0.10)
+	style.modulate_color=Color(0.90,0.85,0.94,1.0).lerp(edge.lightened(0.36),0.045)
 	style.set_texture_margin(SIDE_LEFT,15.0)
 	style.set_texture_margin(SIDE_RIGHT,15.0)
 	style.set_texture_margin(SIDE_TOP,40.0)
@@ -219,6 +219,22 @@ static func panel_style(bg: Color,edge: Color,pad: int=12) -> StyleBoxTexture:
 	style.set_content_margin(SIDE_RIGHT,float(maxi(15,pad)))
 	style.set_content_margin(SIDE_TOP,float(maxi(40,pad)))
 	style.set_content_margin(SIDE_BOTTOM,float(maxi(17,pad)))
+	return style
+
+# Full-size, text-free popup art. The separate border supports the existing
+# prestige shader; the center stays dark and independent of item content.
+const INSPECT_POPUP_ART=preload("res://assets/ui/gothic/inspect_popup_frame.svg")
+static func inspect_popup_frame() -> StyleBoxTexture:
+	var style: StyleBoxTexture=StyleBoxTexture.new()
+	style.texture=INSPECT_POPUP_ART
+	style.set_texture_margin(SIDE_LEFT,28.0)
+	style.set_texture_margin(SIDE_RIGHT,28.0)
+	style.set_texture_margin(SIDE_TOP,40.0)
+	style.set_texture_margin(SIDE_BOTTOM,24.0)
+	style.set_content_margin(SIDE_LEFT,30.0)
+	style.set_content_margin(SIDE_RIGHT,30.0)
+	style.set_content_margin(SIDE_TOP,30.0)
+	style.set_content_margin(SIDE_BOTTOM,26.0)
 	return style
 
 # Baked frame has six empty cells; controls and text remain live children.
@@ -236,7 +252,7 @@ static func draw_item_well(canvas: CanvasItem,rect: Rect2,ink: Color,opacity: fl
 		return
 	canvas.draw_rect(rect,Color(0.035,0.033,0.045,opacity))
 	canvas.draw_texture_rect(kit_texture("stone"),rect,false,Color(0.30,0.33,0.39,opacity*0.64))
-	var line: Color=Color("dfbd89") if selected else ink
+	var line: Color=Color("f1bfd5") if selected else ink
 	line.a=opacity*(0.95 if selected else 0.72)
 	canvas.draw_rect(rect,line,false,1.7 if selected else 1.0)
 

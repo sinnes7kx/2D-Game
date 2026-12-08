@@ -2,6 +2,8 @@ extends Control
 ## Collector's Lens: modal inspection and explicitly selected appearance controls.
 ## Debug palette previews never modify saved rarity, stats or identity.
 const UI = preload("res://scripts/gothic_ui_v273.gd")
+const POPUP_LAYOUT = preload("res://scripts/ui/input_policy.gd")
+var popup_panel: PanelContainer
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const MODEL = preload("res://scripts/collector_lens_model_v179.gd")
 const ROLL_CODE = preload("res://scripts/collector_roll_code_v1931.gd")
@@ -51,37 +53,49 @@ var motion_time: float = 0.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var shade: ColorRect = ColorRect.new()
-	shade.color = Color(0.04, 0.025, 0.055, 0.92)
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center: CenterContainer = CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The world and inventory remain visible. No portrait, scenery or full-screen backdrop.
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(940, 540)
-	center.add_child(panel)
+	popup_panel=panel
+	panel.name="EquipmentInspectPopup"
+	panel.custom_minimum_size=Vector2(940,540)
+	add_child(panel)
 	UI.apply(panel)
-	panel.add_theme_stylebox_override("panel",MATERIAL.panel_style(Color("100d12"),Color("9a7953"),18))
+	panel.add_theme_stylebox_override("panel",MATERIAL.inspect_popup_frame())
+	resized.connect(_layout_popup)
+	panel.minimum_size_changed.connect(_layout_popup)
 	prestige_frame=FRAME.new()
 	add_child(prestige_frame)
 	prestige_frame.call("attach_frame",panel)
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 10)
 	panel.add_child(layout)
-	var eyebrow: Label = Label.new()
-	eyebrow.text = "❦  COLLECTOR'S LENS"
-	eyebrow.add_theme_color_override("font_color", Color("d5ad8c"))
-	eyebrow.add_theme_font_size_override("font_size", 13)
-	layout.add_child(eyebrow)
-	heading = Label.new()
-	heading.add_theme_font_size_override("font_size", 24)
-	heading.add_theme_font_override("font", MARKUP.title_font())
-	var header: HBoxContainer = HBoxContainer.new()
+	# Symmetric end controls keep the title centered in the entire popup.
+	var header: HBoxContainer=HBoxContainer.new()
+	header.add_theme_constant_override("separation",10)
 	layout.add_child(header)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var balance: Control=Control.new()
+	balance.custom_minimum_size=Vector2(40,40)
+	balance.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	header.add_child(balance)
+	heading=Label.new()
+	heading.name="ItemName"
+	heading.add_theme_font_size_override("font_size",28)
+	heading.add_theme_font_override("font",MARKUP.title_font())
+	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	heading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	header.add_child(heading)
+	var close: Button=Button.new()
+	close.name="CloseInspect"
+	close.text="×"
+	close.tooltip_text="Close"
+	close.custom_minimum_size=Vector2(40,40)
+	close.focus_mode=Control.FOCUS_NONE
+	close.add_theme_font_size_override("font_size",26)
+	close.add_theme_font_override("font",UI.title_font())
+	header.add_child(close)
+	close.pressed.connect(close_lens)
 	anomaly_title = Label.new()
 	anomaly_title.text = "Prismatic"
 	anomaly_title.add_theme_font_size_override("font_size", 22)
@@ -89,7 +103,7 @@ func _ready() -> void:
 	layout.add_child(anomaly_title)
 	anomaly_title.hide()
 	var columns: HBoxContainer = HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 16)
+	columns.add_theme_constant_override("separation", 24)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(columns)
 	var well: PanelContainer = PanelContainer.new()
@@ -104,7 +118,7 @@ func _ready() -> void:
 	var backdrop: TextureRect=TextureRect.new()
 	backdrop.name="EngravedRelicDisplay"
 	backdrop.texture=MATERIAL.DISPLAY_ART
-	backdrop.modulate=Color(0.84,0.78,0.80,0.72)
+	backdrop.modulate=Color(1.0,0.92,1.0,0.76)
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -120,6 +134,8 @@ func _ready() -> void:
 	info = RichTextLabel.new()
 	info.bbcode_enabled = true
 	MARKUP.style_body(info)
+	info.add_theme_font_override("normal_font",UI.title_font())
+	info.add_theme_constant_override("line_separation",6)
 	info.meta_hover_started.connect(_on_skill_hover)
 	info.meta_hover_ended.connect(_on_skill_exit)
 	var right: VBoxContainer=VBoxContainer.new()
@@ -128,6 +144,7 @@ func _ready() -> void:
 	columns.add_child(right)
 	var page_tabs: HBoxContainer=HBoxContainer.new()
 	right.add_child(page_tabs)
+	page_tabs.hide()
 	var details_page: Button=Button.new()
 	details_page.text="Details"
 	details_page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -180,14 +197,13 @@ func _ready() -> void:
 	menu.add_item("Apply Iridescent skin", 5)
 	menu.id_pressed.connect(_on_option_selected)
 	controls.add_child(options_menu)
-	var close: Button = Button.new()
-	close.text = "Close  ·  Esc"
-	controls.add_child(close)
-	close.pressed.connect(close_lens)
+	options_menu.hide()
+	controls.hide()
 	status = Label.new()
 	status.add_theme_font_size_override("font_size", 12)
 	status.add_theme_color_override("font_color", Color("b1a5ba"))
 	layout.add_child(status)
+	status.hide()
 	appearance_scroll=ScrollContainer.new()
 	appearance_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	appearance_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -207,22 +223,28 @@ func _ready() -> void:
 	appearance_host.visibility_changed.connect(_sync_appearance_page)
 	personalize_scroll.hide()
 	appearance_scroll.hide()
+	_layout_popup()
 	hide()
+
+func _layout_popup() -> void:
+	if not is_instance_valid(popup_panel):
+		return
+	var natural: Vector2=popup_panel.get_combined_minimum_size().max(Vector2(940,540))
+	var fit: Dictionary=POPUP_LAYOUT.centered_panel(size,natural)
+	popup_panel.size=natural
+	popup_panel.scale=Vector2.ONE*float(fit["scale"])
+	popup_panel.position=fit["position"]
 
 func _sync_appearance_page() -> void:
 	if not is_instance_valid(appearance_host) or not is_instance_valid(appearance_page):
 		return
-	var admin: bool=_admin_allowed()
-	appearance_page.visible=OS.is_debug_build()
-	appearance_page.disabled=not admin
-	personalize_page.visible=appearance_host.visible and _owns_inspected()
-	var testing: bool=admin and appearance_page.button_pressed
-	var personalizing: bool=personalize_page.visible and personalize_page.button_pressed and not testing
-	appearance_scroll.visible=testing
-	personalize_scroll.visible=personalizing
-	info.visible=not testing and not personalizing
-	if testing:
-		_sync_admin_controls()
+	# Inspect is a single read-only view. Retain the old control objects for
+	# callers that bind auxiliary inventory/debug hosts, but never show tabs.
+	appearance_page.hide()
+	personalize_page.hide()
+	appearance_scroll.hide()
+	personalize_scroll.hide()
+	info.show()
 
 func _admin_allowed() -> bool:
 	return OS.is_debug_build() and _owns_inspected() and inspected.definition!=null and inspected.get_slot() not in ["none","hook"]
@@ -248,12 +270,12 @@ func open_item(value: GhostItemInstance) -> void:
 	options_menu.get_popup().set_item_checked(options_menu.get_popup().get_item_index(0), false)
 	model.set("glow_enabled", true)
 	_reset_view()
+	status.text=""
+	status.hide()
 	show()
+	_layout_popup()
 	_position_model()
-	status.text = "Drag to rotate · Wheel to zoom"
 	_refresh_rainbow_option()
-	if value.weapon_style() == "scythe":
-		status.text = "Curved blade highlights · seeded glow %d%%" % (SCYTHE_GLOW.rolled_level(value) * 10)
 
 func close_lens() -> void:
 	_on_skill_exit(null)
@@ -577,6 +599,7 @@ func _on_skill_hover(meta: Variant) -> void:
 	skill_hint = message
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.text = skill_hint
+	status.show()
 
 func _on_skill_exit(_meta: Variant) -> void:
 	hovered_skill_meta = ""
@@ -585,4 +608,5 @@ func _on_skill_exit(_meta: Variant) -> void:
 func _clear_skill_hint() -> void:
 	if not skill_hint.is_empty():
 		status.text = previous_status
+		status.hide()
 		skill_hint = ""
