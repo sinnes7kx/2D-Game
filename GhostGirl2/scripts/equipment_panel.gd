@@ -55,9 +55,9 @@ func _ready() -> void:
 	for i in range(SLOT_NAMES.size()):
 		var button: Button = slots.get_node(SLOT_NAMES[i].capitalize()) as Button
 		button.add_theme_stylebox_override("normal",MATERIAL.slot_style(Color.WHITE,1.5))
-		button.add_theme_stylebox_override("hover",MATERIAL.slot_style(Color("e7d0da")))
-		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("c2a8b5")))
-		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("c2b9c0")))
+		button.add_theme_stylebox_override("hover",MATERIAL.slot_style(Color("e7e5e2")))
+		button.add_theme_stylebox_override("pressed",MATERIAL.slot_style(Color("c4c2bf")))
+		button.add_theme_stylebox_override("disabled",MATERIAL.slot_style(Color("c7c7c5")))
 		button.focus_mode=Control.FOCUS_NONE
 		button.text=""
 		button.tooltip_text=empty_slot_hint(SLOT_NAMES[i])
@@ -180,9 +180,9 @@ func refresh() -> void:
 	for stat in ordered:
 		var value: float = inventory.get_stat_total(stat)
 		if absf(value) >= 0.05:
-			totals.append("[cell]%s[/cell][cell][right][color=#e4c5d0]%+.1f%%[/color][/right][/cell]" % [GhostPaletteLibrary.stat_label(str(stat)),value])
+			totals.append("[cell]%s[/cell][cell][right][color=#eeeae6]%+.1f%%[/color][/right][/cell]" % [GhostPaletteLibrary.stat_label(str(stat)),value])
 	summary.bbcode_enabled = true
-	var lines: Array[String] = ["[font_size=15][color=#d9bfc9]CHARACTER BONUSES[/color][/font_size]"]
+	var lines: Array[String] = ["[font_size=15][color=#ddd6d0]CHARACTER BONUSES[/color][/font_size]"]
 	lines.append("Level %d · Vigil set %d/4"%[inventory.character_level(),mini(4,inventory.equipped_set_count())])
 	var actor: Node=get_tree().get_first_node_in_group("ghost_girl_player")
 	if is_instance_valid(actor) and actor.has_method("maximum_health"):

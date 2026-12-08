@@ -29,7 +29,7 @@ const NODE_POSITIONS: Dictionary = {
 	"rain": Vector2(0.87, 0.51)
 }
 const BRANCH_INK: Dictionary = {
-	"Resolve": Color("c8a0ad"), "Arms": Color("d2bb9d"), "Mysticism": Color("c0b0ce")
+	"Resolve": Color("c79898"), "Arms": Color("d2bb9d"), "Mysticism": Color("c6c6c6")
 }
 
 class IngredientSlot extends Button:
@@ -153,7 +153,7 @@ func _page(name_text: String) -> VBoxContainer:
 	scroll.add_child(body)
 	return body
 
-func _center_label(text_value: String, ink: Color = Color("e4d7dd")) -> Label:
+func _center_label(text_value: String, ink: Color = Color("e4e2e0")) -> Label:
 	var result: Label = Label.new()
 	result.text = text_value
 	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -216,7 +216,7 @@ func _build_paths() -> void:
 		ranks[key] = rank
 	tree_canvas.resized.connect(_layout_tree)
 	_layout_tree()
-	var hint: Label = _center_label("Inspect an icon · Click to commit one path point", Color("a99bad"))
+	var hint: Label = _center_label("Inspect an icon · Click to commit one path point", Color("c7c7c7"))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(hint)
 
@@ -286,18 +286,18 @@ func _refresh_paths() -> void:
 		var learnable: bool = RULES.can_learn(key, xp, inventory.skill_ranks) and not inventory.is_palette_lab_active()
 		var ink: Color = BRANCH_INK[profile["branch"]]
 		var active: bool = rank > 0
-		var border: Color = ink if active or learnable else Color("81717d")
-		var fill: Color = Color("352b35") if active else Color("242027")
+		var border: Color = ink if active or learnable else Color("929292")
+		var fill: Color = Color("353333") if active else Color("242424")
 		var button: Button = nodes[key]
 		button.add_theme_stylebox_override("normal", _node_style(border, fill, active))
 		button.add_theme_stylebox_override("hover", _node_style(border.lightened(0.22), fill.lightened(0.08), active or learnable))
 		button.add_theme_stylebox_override("pressed", _node_style(border, fill.lightened(0.13), active or learnable))
 		button.add_theme_stylebox_override("focus", _node_style(Color("ead7a6"), Color(0, 0, 0, 0), false))
-		var icon_ink: Color = Color.WHITE if active or learnable else Color("a296a3")
+		var icon_ink: Color = Color.WHITE if active or learnable else Color("a9a9a9")
 		for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
 			button.add_theme_color_override(state, icon_ink)
 		ranks[key].text = "%d/%d" % [rank, RULES.max_rank(key)]
-		ranks[key].add_theme_color_override("font_color", ink if active else Color("d2c4cd"))
+		ranks[key].add_theme_color_override("font_color", ink if active else Color("d9d9d9"))
 		var state_text: String = "Click to spend one point" if learnable else "Not available"
 		if rank >= RULES.max_rank(key):
 			state_text = "Mastered"
@@ -305,7 +305,7 @@ func _refresh_paths() -> void:
 		if connections.has(key):
 			var parent: String = str(profile["requires"])
 			var parent_rank: int = int(inventory.skill_ranks.get(parent, 0))
-			connections[key].default_color = ink if active else (ink.darkened(0.32) if parent_rank > 0 else Color("6f616c"))
+			connections[key].default_color = ink if active else (ink.darkened(0.32) if parent_rank > 0 else Color("777777"))
 
 func _learn(key: String) -> void:
 	if not is_instance_valid(inventory) or skill_confirm.visible or confirm.visible:
@@ -370,10 +370,10 @@ func _build_cube() -> void:
 	transmute.disabled = true
 	transmute.pressed.connect(_prepare_transmutation)
 	body.add_child(transmute)
-	status = _center_label("", Color("c5b6d2"))
+	status = _center_label("", Color("d2d2d2"))
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(status)
-	var recipe: Label = _center_label("3 Moon Sapphires → 1 Condensed Moon Sapphire · +8% spell power", Color("b5a4c8"))
+	var recipe: Label = _center_label("3 Moon Sapphires → 1 Condensed Moon Sapphire · +8% spell power", Color("c3c3c3"))
 	recipe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(recipe)
 
@@ -475,14 +475,14 @@ func _selected_count() -> int:
 func _paint_slot(slot: IngredientSlot, item: GhostItemInstance, already_staged: bool) -> void:
 	slot.item = item
 	slot.icon = item.definition.icon if item != null else null
-	var normal: Color = Color("c5aebb") if slot.in_cube and item != null else Color.WHITE
+	var normal: Color = Color("c5c5c5") if slot.in_cube and item != null else Color.WHITE
 	slot.add_theme_stylebox_override("normal", MATERIAL.slot_style(normal, 4))
-	slot.add_theme_stylebox_override("hover", MATERIAL.slot_style(Color("e4c5d0"), 4))
-	slot.add_theme_stylebox_override("pressed", MATERIAL.slot_style(Color("baa2b1"), 4))
+	slot.add_theme_stylebox_override("hover", MATERIAL.slot_style(Color("e4e4e4"), 4))
+	slot.add_theme_stylebox_override("pressed", MATERIAL.slot_style(Color("b8b8b8"), 4))
 	slot.add_theme_stylebox_override("disabled", MATERIAL.slot_style(Color.WHITE, 4))
 	slot.disabled = already_staged
 	slot.add_theme_color_override("icon_normal_color", Color.WHITE)
-	slot.add_theme_color_override("icon_disabled_color", Color("67616d"))
+	slot.add_theme_color_override("icon_disabled_color", Color("777777"))
 	if item == null:
 		slot.tooltip_text = "Empty Crucible slot" if slot.in_cube else "No eligible gem"
 	elif already_staged:

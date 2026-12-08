@@ -4,48 +4,15 @@ extends RefCounted
 static var textures: Dictionary = {}
 const PAINTED_MENU = preload("res://scripts/painted_menu_atlas.gd")
 
-static func relief(bg: Color,metal: Color,deep: bool=false) -> Texture2D:
-	var key: String = bg.to_html()+":"+metal.to_html()+":"+str(deep)
-	if textures.has(key):
-		return textures[key]
-	var img: Image = Image.create(128,96,false,Image.FORMAT_RGBA8)
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.seed=274927
-	noise.frequency=0.48
-	for y in range(96):
-		for x in range(128):
-			var edge: int = mini(mini(x,127-x),mini(y,95-y))
-			var grain: float = noise.get_noise_2d(float(x),float(y))*0.085
-			var fissure: float = noise.get_noise_2d(float(x)*0.12,float(y)*0.20)
-			var patina: float = -0.035*absf(fissure)+0.018*sin(float(x)*0.21+fissure*4.0)
-			var light: float = (0.50-float(y)/95.0)*0.105
-			var weave: float = sin(float(x)*1.57)*sin(float(y)*1.57)*0.012
-			var tone: float = light+grain+weave+patina
-			var c: Color = bg.lightened(tone) if tone>=0.0 else bg.darkened(-tone)
-			var lit: bool = x<128-x and x<=y or y<=x and y<96-y
-			if edge==0: c=Color("09070c")
-			elif edge==1: c=metal.darkened(0.54)
-			elif edge==2: c=metal.lightened(0.35 if lit else 0.04)
-			elif edge<=4: c=metal.darkened(0.17 if lit else 0.47)
-			elif edge==5: c=metal.lightened(0.14)
-			elif edge<=7: c=Color("100b12")
-			elif edge==8: c=metal.darkened(0.56)
-			elif edge==9: c=bg.darkened(0.31)
-			elif edge==10: c=bg.lightened(0.075)
-			elif deep and edge<15: c=c.darkened(float(15-edge)*0.045)
-			elif edge>=15 and edge<19 and (x<23 or x>104) and (y<23 or y>72):
-				c=c.lerp(metal,0.19 if (x+y)%3==0 else 0.08)
-			img.set_pixel(x,y,c)
-	var texture: ImageTexture = ImageTexture.create_from_image(img)
-	textures[key]=texture
-	return texture
+static func relief(_bg: Color,_metal: Color,_deep: bool=false) -> Texture2D:
+	return PAINTED_MENU.texture("compact")
 
 # Use the requested control state as a brightness input. Preserve the
 # raster patina and keep the warm accent confined to a restrained tint.
-static func plate_tint(bg: Color,edge: Color,deep: bool=false) -> Color:
+static func plate_tint(bg: Color,_edge: Color,deep: bool=false) -> Color:
 	var peak: float=maxf(bg.r,maxf(bg.g,bg.b))
 	var tone: float=clampf(0.72+peak*0.68-(0.045 if deep else 0.0),0.62,1.0)
-	return Color(tone,tone*0.985,tone*0.99,1.0).lerp(edge.lightened(0.32),0.035)
+	return Color(tone,tone,tone,1.0)
 
 static func plate(bg: Color,edge: Color,pad: int=7,deep: bool=false) -> StyleBoxTexture:
 	var style: StyleBoxTexture = StyleBoxTexture.new()
@@ -69,7 +36,8 @@ static var _slot_draw_styles: Dictionary = {}
 static func slot_style(tint: Color=Color.WHITE,pad: float=3.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=kit_texture("slot")
-	style.modulate_color=Color(tint.r*0.96,tint.g*0.94,tint.b*0.96,tint.a)
+	var tone: float=clampf(tint.get_luminance(),0.73,1.0)
+	style.modulate_color=Color(tone,tone,tone,tint.a)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_texture_margin(side,15.0)
 		style.set_content_margin(side,pad)
@@ -80,7 +48,8 @@ const ACTION_SLOT_ART = preload("res://assets/ui/gothic/painted_action_slot.webp
 static func action_slot_style(tint: Color=Color.WHITE,pad: float=5.0) -> StyleBoxTexture:
 	var style: StyleBoxTexture=StyleBoxTexture.new()
 	style.texture=PAINTED_MENU.texture("action")
-	style.modulate_color=Color(tint.r*0.96,tint.g*0.94,tint.b*0.96,tint.a)
+	var tone: float=clampf(tint.get_luminance(),0.73,1.0)
+	style.modulate_color=Color(tone,tone,tone,tint.a)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		style.set_content_margin(side,pad)
 	return style
@@ -94,7 +63,7 @@ static func draw_slot(canvas: CanvasItem,rect: Rect2,ink: Color=Color.WHITE,opac
 	var style: StyleBoxTexture=_slot_draw_styles[bucket]
 	style.draw(canvas.get_canvas_item(),rect)
 	if ink!=Color.WHITE or selected:
-		var edge: Color=Color("e4c5d0") if selected else ink
+		var edge: Color=Color("ece9e6") if selected else ink
 		edge.a=opacity*(0.92 if selected else 0.63)
 		canvas.draw_rect(rect.grow(-1.0),edge,false,1.8 if selected else 1.0)
 		var inset: Rect2=rect.grow(-3.0)
@@ -144,7 +113,7 @@ static func draw_sockets(canvas: CanvasItem,rect: Rect2,item: Variant,opacity: f
 	for i in range(positions.size()):
 		var at: Vector2=positions[i]
 		canvas.draw_circle(at,radius+0.6,Color(0.06,0.045,0.07,opacity))
-		var ink: Color=Color("b8d5ff") if i<item.socketed.size() else Color("b3a1a8")
+		var ink: Color=Color("b8d5ff") if i<item.socketed.size() else Color("b7b5b2")
 		ink.a=opacity
 		canvas.draw_arc(at,radius,0.0,TAU,14,ink,1.0,true)
 		if i<item.socketed.size():
@@ -226,14 +195,14 @@ static func panel_style(_bg: Color,_edge: Color,pad: int=12) -> StyleBoxTexture:
 	return _painted_frame("window",40.0,maxi(12,pad),float(maxi(22,pad)))
 
 static func compact_panel_style(pad: int=10) -> StyleBoxTexture:
-	return _painted_frame("compact",24.0,pad)
+	return _painted_frame("compact",38.0,pad)
 
 const INSPECT_POPUP_ART=preload("res://assets/ui/gothic/inspect_popup_frame.svg")
 static func inspect_popup_frame() -> StyleBoxTexture:
-	return _painted_frame("inspect",43.0,26,34.0)
+	return _painted_frame("inspect",40.0,26,34.0)
 
 static func relic_preview_frame() -> StyleBoxTexture:
-	return _painted_frame("relic",49.0,18)
+	return _painted_frame("relic",40.0,18)
 
 static func atlas_texture() -> Texture2D:
 	return PAINTED_MENU.texture("atlas")
@@ -251,9 +220,9 @@ static func hotbar_style() -> StyleBoxTexture:
 static func draw_item_well(canvas: CanvasItem,rect: Rect2,ink: Color,opacity: float=1.0,selected: bool=false) -> void:
 	if not rect.has_area():
 		return
-	canvas.draw_rect(rect,Color(0.075,0.066,0.082,opacity))
-	canvas.draw_texture_rect(kit_texture("stone"),rect,false,Color(0.86,0.84,0.88,opacity*0.72))
-	var line: Color=Color("e4c5d0") if selected else ink
+	canvas.draw_rect(rect,Color(0.075,0.075,0.075,opacity))
+	canvas.draw_texture_rect(kit_texture("stone"),rect,false,Color(0.94,0.94,0.94,opacity*0.72))
+	var line: Color=Color("ece9e6") if selected else ink
 	line.a=opacity*(1.0 if selected else 0.90)
 	canvas.draw_rect(rect,line,false,1.7 if selected else 1.0)
 

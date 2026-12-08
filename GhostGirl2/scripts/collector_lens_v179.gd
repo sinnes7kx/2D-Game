@@ -123,7 +123,7 @@ func _ready() -> void:
 	var backdrop: TextureRect=TextureRect.new()
 	backdrop.name="EngravedRelicDisplay"
 	backdrop.texture=MATERIAL.DISPLAY_ART
-	backdrop.modulate=Color(0.88,0.86,0.90,0.38)
+	backdrop.modulate=Color(0.88,0.88,0.88,0.18)
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -276,7 +276,7 @@ func open_item(value: GhostItemInstance) -> void:
 	_sync_admin_controls()
 	motion_button.set_pressed_no_signal(false)
 	options_menu.get_popup().set_item_checked(options_menu.get_popup().get_item_index(0), false)
-	model.set("glow_enabled", true)
+	model.set("glow_enabled", false)
 	_reset_view()
 	status.text=""
 	status.hide()
@@ -592,7 +592,7 @@ func _apply_rainbow() -> void:
 		return
 	if owned_inventory.spend_rainbow(inspected):
 		model.call("set_item", inspected)
-		model.set("glow_enabled", true)
+		model.set("glow_enabled", false)
 		_refresh_info()
 		status.text = "Iridescent skin applied · stats and original seed unchanged"
 	else:

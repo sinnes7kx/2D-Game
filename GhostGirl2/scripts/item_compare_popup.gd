@@ -189,6 +189,7 @@ func _set_preview(index: int, value: Variant) -> void:
         var key: String=value.presentation_key()
         if view["key"]!=key or art.texture==null:
             model.call("set_item",value)
+            model.set("glow_enabled",false)
             var bounds: Rect2 = model.call("compact_art_bounds")
             var canvas_size := Vector2(viewport.size)
             var zoom := 1.52

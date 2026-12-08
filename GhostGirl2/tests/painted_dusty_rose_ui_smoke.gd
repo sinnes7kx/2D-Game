@@ -6,7 +6,8 @@ const UI=preload("res://scripts/gothic_ui_v273.gd")
 func _initialize() -> void:
 	call_deferred("_verify")
 func _verify() -> void:
-	assert(ART.PAINT.get_size()==Vector2(224,144))
+	assert(ART.ATLAS.get_size()==Vector2(320,384))
+	assert(ART.PANELS.get_size()==Vector2(320,384))
 	var atlas: Texture2D=ART.texture("atlas")
 	assert(atlas==ART.texture("atlas"))
 	assert(atlas.get_size()==Vector2(320,384))
@@ -22,6 +23,10 @@ func _verify() -> void:
 	assert(MAT.compact_panel_style().texture==ART.texture("compact"))
 	assert(UI.shared_theme().get_stylebox("tab_selected","TabContainer") is StyleBoxTexture)
 	assert(UI.shared_theme().get_color("font_color","Label").get_luminance()>0.75)
+	assert(ART.ATLAS.get_image().get_size()==Vector2i(320,384))
+	var resources: Dictionary=preload("res://scripts/ui/painted_hud.gd").resource_layout(1600.0)
+	assert(resources["health"].size.x>resources["health"].size.y*5.0)
+	assert(resources["stamina"].size.x>resources["stamina"].size.y*5.0)
 	var hud: CanvasLayer=(load("res://scenes/hud.tscn") as PackedScene).instantiate()
 	root.add_child(hud)
 	await process_frame

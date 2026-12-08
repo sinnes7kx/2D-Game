@@ -3,7 +3,6 @@ extends Node
 const MATERIAL = preload("res://scripts/gothic_material_v274.gd")
 const THEME = preload("res://scripts/gothic_ui_v273.gd")
 const MAP = preload("res://scripts/ui/room_minimap.gd")
-const METER = preload("res://scripts/ui/painted_meter.gd")
 const HOOK_ICON = preload("res://assets/ui/reliquary/rose_hook.png")
 const DEW_ICON = preload("res://assets/ui/reliquary/blood_dew.png")
 const SKILLS=preload("res://scripts/unique_specials_v261.gd")
@@ -66,8 +65,8 @@ static func resource_layout(screen_width: float) -> Dictionary:
 		"frame":Rect2(13,-211-lift,126,138),
 		"portrait":Rect2(20,-204-lift,112,124),
 		"rose":Rect2(13,-221-lift,126,28),
-		"health":Rect2(143,-174-lift,82,101),
-		"stamina":Rect2(229,-174-lift,82,101),
+		"health":Rect2(143,-151-lift,168,18),
+		"stamina":Rect2(143,-102-lift,168,12),
 		"carrying":Rect2(19,-251-lift,330,22),
 		"pickup":Rect2(19,-279-lift,375,24),
 		"dew":Rect2(143,-70-lift,82,16)
@@ -130,7 +129,7 @@ func _plate(name_text: String) -> PanelContainer:
 	panel.add_theme_stylebox_override("panel",MATERIAL.plate(Color("100d12"),Color("a8959e"),7,true))
 	return panel
 
-func _label(text_value: String,points: int=13,ink: Color=Color("eee7eb")) -> Label:
+func _label(text_value: String,points: int=13,ink: Color=Color("eeeae6")) -> Label:
 	var label: Label=Label.new()
 	label.text=text_value
 	label.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -165,22 +164,28 @@ func setup(controller: CanvasLayer) -> void:
 	var hp: ProgressBar=overlay.get_node("HealthMeter") as ProgressBar
 	var sp: ProgressBar=overlay.get_node("StaminaMeter") as ProgressBar
 	for bar in [hp,sp]:
-		# Keep the existing Range and visibility contract; draw no horizontal bar.
-		bar.add_theme_stylebox_override("background",StyleBoxEmpty.new())
-		bar.add_theme_stylebox_override("fill",StyleBoxEmpty.new())
-		var paint: Control=METER.new()
-		paint.call("bind",bar,bar==sp,true)
+		# Horizontal native Range bars retain all existing health/stamina updates.
+		var background: StyleBoxFlat=THEME.plate(Color("171717"),Color("999997"),1,0)
+		background.set_corner_radius_all(4)
+		bar.add_theme_stylebox_override("background",background)
+		bar.add_theme_stylebox_override("fill",MATERIAL.meter_fill(bar==sp))
 		bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		bar.show_percentage=false
-	hp_text=_label("",13,Color("fff0e0"))
-	stamina_text=_label("",13,Color("d9e8ff"))
+	hp_text=_label("",13,Color("f5efea"))
+	stamina_text=_label("",12,Color("e1e1df"))
 	for bar in [hp,sp]:
-		var title: Label=_label("STAMINA" if bar==sp else "HEALTH",10,Color("e3d6dc"))
+		var title: Label=_label("STAMINA" if bar==sp else "HEALTH",11,Color("e6e3df"))
+		title.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
 		bar.add_child(title)
-		_anchor_region(title,Rect2(0,0.68,1,0.14))
+		_anchor_region(title,Rect2(0,0,0.5,0))
+		title.offset_top=-19.0
+		title.offset_bottom=-2.0
 		var amount: Label=stamina_text if bar==sp else hp_text
 		bar.add_child(amount)
-		_anchor_region(amount,Rect2(0,0.82,1,0.18))
+		amount.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		_anchor_region(amount,Rect2(0.5,0,0.5,0))
+		amount.offset_top=-19.0
+		amount.offset_bottom=-2.0
 	layout_resources(hud.get_viewport().get_visible_rect().size.x)
 	# Charge count is outside the skill windows, near the health jewel.
 	dew_text=overlay.get_node("HealingDew") as Label
@@ -262,7 +267,7 @@ func setup(controller: CanvasLayer) -> void:
 			2:
 				art.texture=cropped_icon(DEW_ICON)
 				dew_icon=art
-		var key: Label=_label(["1","2","4","5"][i],17,Color("f0e7eb"))
+		var key: Label=_label(["1","2","4","5"][i],17,Color("f0ede8"))
 		key.name="Hotkey"
 		key.add_theme_font_override("font",key_font)
 		# Explicit foreground layer and dark outline keep the numeral legible
@@ -426,7 +431,7 @@ func _refresh_weapon() -> void:
 		var present: bool=not SKILLS.kind(item).is_empty() and not SKILLS.label(item).is_empty()
 		technique_icon.texture=cropped_icon(item.definition.icon) if present else null
 		technique_icon.modulate=Color.WHITE
-		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("dec6d1") if present else Color.WHITE,ACTION_ART_INSET))
+		technique_cell.add_theme_stylebox_override("panel",MATERIAL.action_slot_style(Color("e0dedb") if present else Color.WHITE,ACTION_ART_INSET))
 
 # Crop transparent padding from actual existing authored inventory art.
 static func cropped_icon(source: Texture2D) -> Texture2D:
