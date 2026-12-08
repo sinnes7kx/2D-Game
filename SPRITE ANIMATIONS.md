@@ -36,3 +36,37 @@ Interactive schematic of the intended walking mechanics, not production characte
 * MAINTAIN WEAPON PLACEMENTS / HAND PLACEMENT.
 * MAKE SURE SHE DOES NOT MOVE A FEW PIXELS BETWEEN FRAMES WHEN IDLE/CANNOT MOVE.
 * NEED SPRITES FOR CROUCHING, DODGING AS WELL AS JUMPING/LANDING.
+
+
+## FULL-BODY ANIMATION STANDARD
+
+Applies to the player character, friendly NPCs and enemies. Every locomotion frame must be a coherent full-body pose, not animated legs underneath a static torso.
+
+- Head: subtle step-synchronized bob, without exaggerated bouncing.
+- Shoulders and chest: natural counter-rotation against the pelvis, with direction-appropriate lean.
+- Hips: believable weight transfer over the supporting leg.
+- Arms: coordinated counter-swing; armed poses adapt to the weapon's weight and grip.
+- Hands: maintain anatomically consistent grips and frame-specific weapon attachment points.
+- Hair, clothing and accessories: restrained secondary motion with natural follow-through.
+- Idle: subtle breathing through the chest and shoulders without root drift or pixel jitter.
+
+## DIRECTIONAL LOCOMOTION AND ALIGNMENT
+
+- Author eight distinct full-body frames per walking direction (N, NE, E, SE, S, SW, W, NW).
+- Preserve approved head, torso and leg proportions throughout all actions.
+- Use a consistent root/pivot and ground reference. Keep intentional body motion separate from accidental sprite displacement.
+- Synchronize planted-foot motion with actual character speed to prevent foot sliding. Ensure seamless looping.
+- Preserve weapon placement and hand contact in every frame.
+
+## ACTION ANIMATIONS
+
+- Crouch: bend knees, hips and torso naturally; never squash or shorten the character.
+- Dodge: show anticipation, weight shift, acceleration and controlled recovery.
+- Jump and landing: show takeoff, airborne pose, ground contact and impact absorption through knees and torso.
+- Light attacks and charged heavy attacks: use weapon-specific full-body anticipation, weight transfer, hip and shoulder rotation, acceleration, impact, follow-through and recovery.
+- Attack effects must follow the actual animated weapon trajectory and contact timing. Thrusts must not use generic sweeping arcs.
+- Use direction- and equipment-compatible fallbacks for missing animations; never substitute an unrelated weapon pose.
+
+## ACCEPTANCE CHECKS
+
+Review all directions at normal gameplay speed and frame by frame in Godot. Check planted feet, loop seams, root stability, proportions, upper-body coordination, weapon grip and secondary motion. Test movement transitions and action recovery. Animation quality takes priority over new content. Do not mark runtime checks as passed without actually running them.
