@@ -124,6 +124,26 @@ func _verify() -> void:
 			await _capture("GhostGirl_Standing_FrontRight")
 	assert(sword.cosmetic_snapshot() == saved and sword.all_stats() == stats)
 	print("PASS: actual input selects all eight idle and walk headings, hides weapon, restores equipment")
+	# Grounded render root remains fixed while idle, including authored blinks.
+	actor.velocity = Vector2.ZERO
+	for key in keys:
+		Input.action_release(key)
+	await _frames(10)
+	for i in range(12):
+		await process_frame
+		assert(art.position.is_equal_approx(actor.BASE_ART_POS))
+		assert(is_zero_approx(art.rotation))
+		assert(art.scale.is_equal_approx(Vector2.ONE * actor.BASE_ART_SCALE))
+	# Walking poses own their silhouette movement; no whole-body rocking.
+	Input.action_press("right")
+	await _frames(12)
+	for i in range(8):
+		await process_frame
+		assert(art.position.is_equal_approx(actor.BASE_ART_POS))
+		assert(is_zero_approx(art.rotation))
+	Input.action_release("right")
+	await _frames(8)
+	print("PASS: fixed grounded render root for idle and walk")
 	# Remove every crouch clip temporarily to force the emergency neutral path.
 	# Restore the original resource before resuming the ordinary fixture.
 	var original_frames: SpriteFrames = art.sprite_frames
