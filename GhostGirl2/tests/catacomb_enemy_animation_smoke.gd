@@ -51,6 +51,7 @@ func _verify() -> void:
 	frames.add_frame("attack",broken)
 	assert(not safe.valid(frames,"attack"))
 	assert(hunter.illustrated_clip(frames,"attack")=="idle")
+	assert(hunter.illustrated_clip(frames,"death").is_empty())
 	frames.clear("idle")
 	assert(hunter.illustrated_clip(frames,"death").is_empty())
 	var key: String = VARIANTS.ROOT+"pilgrim/attack.png"
