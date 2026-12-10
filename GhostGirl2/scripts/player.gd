@@ -391,6 +391,7 @@ func _install_directional_frames() -> void:
 # Reset interpolation AFTER a teleport so rooms and shrines never streak.
 func snap_render_after_teleport() -> void:
 	footfall_distance = 0.0
+	grounded_render_velocity = Vector2.ZERO
 	silk_motion.call("reset")
 	reset_physics_interpolation()
 	var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
@@ -399,6 +400,7 @@ func snap_render_after_teleport() -> void:
 
 var sneaking_v351: bool = false
 var footfall_distance: float = 0.0
+var grounded_render_velocity: Vector2 = Vector2.ZERO
 var dragged_corpse_v351: Node2D
 var cleaning_blood_v357: Node2D
 var clean_progress_v357: float=0.0
@@ -412,6 +414,7 @@ func crypt_footing() -> float:
 	return 0.78 if world.inventory.get_equipped("dress") == null else 1.0
 
 func _physics_process(delta: float) -> void:
+	grounded_render_velocity = Vector2.ZERO
 	sneaking_v351 = false
 	if world == null or waking_in_coffin:
 		return
@@ -795,6 +798,7 @@ func _physics_process(delta: float) -> void:
 	var displacement := global_position - before_step
 	var travelled := displacement.length()
 	var actual_speed: float = GROUNDED_VISUAL.actual_speed(displacement, delta)
+	grounded_render_velocity = displacement.normalized() * actual_speed
 	var travel_moving: bool = GROUNDED_VISUAL.moving(actual_speed)
 	if sneaking_v351:
 		blink_active = 0.0
@@ -836,7 +840,7 @@ func _physics_process(delta: float) -> void:
 
 func can_leave_footprints() -> bool:
 	var clip := str(body_art.animation)
-	return not equipment_preview_only and jump_time_left <= 0.0 and dodge_time_left <= 0.0 and not rose_hook.is_pulling_player() and (clip.begins_with("walk_") or clip.contains("_walk_")) and velocity.length_squared() > 400.0
+	return not equipment_preview_only and jump_time_left <= 0.0 and dodge_time_left <= 0.0 and not rose_hook.is_pulling_player() and (clip.begins_with("walk_") or clip.contains("_walk_")) and grounded_render_velocity.length_squared() > 400.0
 
 func _process(delta: float) -> void:
 	if waking_in_coffin:
@@ -856,7 +860,7 @@ func _process(delta: float) -> void:
 	had_player_draw = needs_draw
 	if not is_instance_valid(body_art):
 		return
-	silk_motion.call("update", body_art, velocity, delta, hitstop_left > 0.0)
+	silk_motion.call("update", body_art, grounded_render_velocity, delta, hitstop_left > 0.0)
 	if hurt_recoil_left > 0.0:
 		var recoil: float = hurt_recoil_left / 0.19
 		body_art.position = BASE_ART_POS - hurt_direction * 3.0 * recoil
@@ -932,22 +936,12 @@ func _process(delta: float) -> void:
 		body_art.scale = Vector2(BASE_ART_SCALE, BASE_ART_SCALE)
 		hand.position = _hand_position_for_facing() + hook_direction * (16.0 * reach)
 	else:
-		var idle: bool = velocity.length_squared() < 1.0
-		var float_y: float = sin(visual_time * 1.7) * 0.8 if idle else 0.0
-		var breath: float = sin(visual_time * 1.7) if idle else 0.0
-		body_art.rotation = sin(visual_time * 1.15) * 0.010 if idle else 0.0
-		body_art.position = BASE_ART_POS + Vector2(0.0, float_y)
-		body_art.scale = Vector2(BASE_ART_SCALE, BASE_ART_SCALE)
-		if not idle and GENTLE.is_walk_clip(str(body_art.animation)):
-			# Continuous render-time stride motion shared by body and child FX.
-			# Do not modify movement speed, collider or gameplay hand origin.
-			var gait: Vector2 = GENTLE.gait_motion(GENTLE.phase_of(body_art), velocity.length() / WALK_SPEED)
-			# Authored diagonal poses already contain stride motion. Extra whole-body
-			# rocking shifts the planted sole and exaggerates foot sliding.
-			if DIAGONAL_ART_V247.diagonal_name(str(body_art.animation)).is_empty():
-				body_art.position.y += gait.x*0.35
-				body_art.rotation = gait.y*0.25
-		hand.position = _hand_position_for_facing() + Vector2(0.0, float_y)
+		# The source frames own body motion. Translating or rocking the whole
+		# sprite here shifts the foot anchor and every attached weapon.
+		body_art.position = BASE_ART_POS
+		body_art.rotation = 0.0
+		body_art.scale = Vector2.ONE * BASE_ART_SCALE
+		hand.position = _hand_position_for_facing()
 	# A restrained landing compression eases the transition into walking.
 	# This scales the existing sprite; it never edits its approved pixels.
 	if landing_recoil_left > 0.0 and jump_time_left <= 0.0 and hurt_recoil_left <= 0.0:
@@ -1126,7 +1120,7 @@ func _play_if_changed(animation_name: String) -> void:
 # Combat state owns duration; the shared playback module owns display timing.
 func _play_action_frames(animation_name: String, duration: float) -> void:
 	CROUCH.leave(body_art)
-	action_animation_rate=PLAYBACK.play_action(body_art,animation_name,facing_eight_name,facing_name,duration)
+	action_animation_rate=PLAYBACK.play_action(body_art,animation_name,facing_eight_name,facing_name,duration,_weapon_motion_prefix(false)+facing_name)
 
 func _resume_timed_action() -> void:
 	if crossbow_stage != 0:
@@ -2111,7 +2105,7 @@ func _begin_crossbow(heavy: bool, airborne: bool) -> void:
 func _sync_crossbow_pose() -> void:
 	var duration: float = CROSSBOW_V236.FIRE_TIME if crossbow_stage == 1 else (CROSSBOW_V236.HEAVY_RELOAD if crossbow_heavy else CROSSBOW_V236.RELOAD_TIME)
 	var sample: Vector2 = CROSSBOW_V236.action_sample(crossbow_left, duration)
-	if not PLAYBACK.has_clip(body_art.sprite_frames,str(body_art.animation)):
+	if PLAYBACK.emergency_action(body_art) or not PLAYBACK.has_clip(body_art.sprite_frames,str(body_art.animation)):
 		return
 	body_art.pause()
 	body_art.set_frame_and_progress(clampi(int(sample.x),0,body_art.sprite_frames.get_frame_count(body_art.animation)-1), sample.y)
@@ -2221,8 +2215,9 @@ func _begin_bow_shot(charged: bool, airborne: bool) -> void:
 		bow_draw_time = 0.0
 		bow_draw_airborne = airborne
 		_play_action_frames(animation, 0.70)
-		body_art.pause()
-		body_art.set_frame_and_progress(0, 0.0)
+		if not PLAYBACK.emergency_action(body_art):
+			body_art.pause()
+			body_art.set_frame_and_progress(0, 0.0)
 	else:
 		# Ordinary LMB bow shots still release quickly, never use the heavy
 		# hold state. Both shots share the same one-arrow collision system.
@@ -2268,7 +2263,8 @@ func _cancel_bow_charge_for_dodge() -> void:
 func _advance_bow_draw(delta: float) -> void:
 	if _weapon_style() != "bow" or carrying != null:
 		bow_draw_active = false
-		body_art.play()
+		if not PLAYBACK.emergency_action(body_art):
+			body_art.play()
 		return
 	var release_requested: bool = not _heavy_held()
 	if not release_requested:

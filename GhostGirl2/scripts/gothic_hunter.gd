@@ -913,6 +913,9 @@ const ANIMATION_SAFE = preload("res://scripts/animation/animation_fallback.gd")
 # Do not show an attack in place of its warning or recovery. If a
 # combat-state clip is absent, use neutral art; AI clocks remain authoritative.
 static func illustrated_clip(frames: SpriteFrames, desired: String) -> String:
+	# A dead enemy must never resume living idle animation as a fallback.
+	if desired == "death":
+		return desired if ANIMATION_SAFE.valid(frames,desired) else ""
 	return ANIMATION_SAFE.first_valid(frames,[desired,"idle"])
 
 func _update_enemy_animation(force: bool = false) -> void:
@@ -1075,6 +1078,12 @@ func _begin_enemy_death() -> void:
 	collision_mask = 0
 	velocity = Vector2.ZERO
 	set_physics_process(false)
+	if illustrated_clip(illustrated_body.sprite_frames,"death").is_empty():
+		# Existing death burst/corpse handling has already run; do not show
+		# a standing procedural fallback during the terminal fade.
+		hide()
+		queue_free()
+		return
 	_update_enemy_animation(true)
 	var fade: Tween = create_tween()
 	fade.tween_interval(0.86)

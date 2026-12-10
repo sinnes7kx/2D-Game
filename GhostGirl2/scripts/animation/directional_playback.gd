@@ -9,6 +9,7 @@ const SOUTH_MELEE = preload("res://scripts/cardinal_melee_frames_v298.gd")
 
 const FALLBACK = preload("res://scripts/animation/animation_fallback.gd")
 const MOTION_FPS: float = 20.0
+const EMERGENCY_ACTION: String = "presentation_emergency_action"
 
 # Run once after all body installers, before building weighted phase tables.
 # Walking uses a genuine 20 samples/second baseline on eight-frame loops;
@@ -26,7 +27,7 @@ static func install_motion_standard(frames: SpriteFrames) -> Dictionary:
 		if not walk and not attack:
 			continue
 		var count: int = frames.get_frame_count(clip)
-		if count==0:
+		if not FALLBACK.valid(frames,clip):
 			continue
 		if count<8:
 			var short: PackedStringArray = report["short"]
@@ -143,9 +144,12 @@ static func retarget_request(current: String,cardinal: String) -> String:
 static func play_locomotion(body: AnimatedSprite2D,clip: String) -> void:
 	if body==null:
 		return
+	body.set_meta(EMERGENCY_ACTION,false)
 	if not has_clip(body.sprite_frames,clip):
 		var requested: String = clip
 		clip=FALLBACK.same_family(body.sprite_frames,clip)
+		if clip.is_empty():
+			clip=FALLBACK.locomotion_gait(body.sprite_frames,requested)
 		if clip.is_empty():
 			clip=FALLBACK.locomotion_idle(body.sprite_frames,requested)
 		if clip.is_empty():
@@ -161,19 +165,22 @@ static func play_locomotion(body: AnimatedSprite2D,clip: String) -> void:
 		if not body.is_playing() and body.sprite_frames.get_animation_loop(clip):
 			resume_action(body,1.0)
 		return
-	var phase: float = MOTION.phase_of(body) if MOTION.same_locomotion_family(str(body.animation),clip) else -1.0
+	var phase: float = MOTION.phase_of(body) if has_clip(body.sprite_frames,str(body.animation)) and MOTION.same_locomotion_family(str(body.animation),clip) else -1.0
 	body.play(clip)
 	if phase>=0.0:
 		MOTION.seek_phase(body,phase)
 
 # Return the exact custom playback rate for later hitstop/menu resume.
-static func play_action(body: AnimatedSprite2D,requested: String,eight: String,cardinal: String,seconds: float) -> float:
+static func play_action(body: AnimatedSprite2D,requested: String,eight: String,cardinal: String,seconds: float,compatible_idle: String="") -> float:
 	if body==null:
 		return 1.0
 	body.speed_scale=1.0
 	var clip: String = action_clip(requested,eight,body.sprite_frames)
 	if not has_clip(body.sprite_frames,clip):
-		var idle: String = FALLBACK.neutral(body.sprite_frames,cardinal)
+		body.set_meta(EMERGENCY_ACTION,true)
+		var idle: String = FALLBACK.same_family(body.sprite_frames,compatible_idle,eight)
+		if idle.is_empty():
+			idle = FALLBACK.neutral(body.sprite_frames,cardinal)
 		FALLBACK.warn_once(body.sprite_frames,requested,idle)
 		if not idle.is_empty():
 			body.play(idle)
@@ -181,12 +188,16 @@ static func play_action(body: AnimatedSprite2D,requested: String,eight: String,c
 		elif has_clip(body.sprite_frames,str(body.animation)):
 			body.pause()
 		return 1.0
+	body.set_meta(EMERGENCY_ACTION,false)
 	var rate: float = MOTION.playback_rate(body.sprite_frames,clip,seconds)
 	body.play(clip,rate)
 	return rate
 
+static func emergency_action(body: AnimatedSprite2D) -> bool:
+	return body != null and bool(body.get_meta(EMERGENCY_ACTION,false))
+
 static func resume_action(body: AnimatedSprite2D,rate: float) -> void:
-	if body==null or not has_clip(body.sprite_frames,str(body.animation)):
+	if body==null or emergency_action(body) or not has_clip(body.sprite_frames,str(body.animation)):
 		return
 	var index: int = body.frame
 	var progress: float = body.frame_progress
@@ -196,7 +207,7 @@ static func resume_action(body: AnimatedSprite2D,rate: float) -> void:
 # Stable weighted phase for a held action, including a completed charge.
 # A missing directional variant leaves the current pose undisturbed.
 static func retarget_action(body: AnimatedSprite2D,cardinal: String,eight: String,seconds: float,previous_rate: float) -> float:
-	if body==null or not has_clip(body.sprite_frames,str(body.animation)):
+	if body==null or emergency_action(body) or not has_clip(body.sprite_frames,str(body.animation)):
 		return previous_rate
 	var requested: String = retarget_request(str(body.animation),cardinal)
 	var resolved: String = action_clip(requested,eight,body.sprite_frames)
@@ -216,13 +227,13 @@ static func bow_draw_frame(fraction: float,count: int) -> int:
 	return mini(maxi(0,count-1),mini(5,floori(clampf(fraction,0.0,1.0)*5.0)))
 
 static func apply_bow_draw(body: AnimatedSprite2D,fraction: float) -> void:
-	if body==null or not has_clip(body.sprite_frames,str(body.animation)):
+	if body==null or emergency_action(body) or not has_clip(body.sprite_frames,str(body.animation)):
 		return
 	body.set_frame_and_progress(bow_draw_frame(fraction,body.sprite_frames.get_frame_count(body.animation)),0.0)
 	body.pause()
 
 static func apply_bow_release(body: AnimatedSprite2D,rate: float) -> void:
-	if body==null or not has_clip(body.sprite_frames,str(body.animation)):
+	if body==null or emergency_action(body) or not has_clip(body.sprite_frames,str(body.animation)):
 		return
 	body.set_frame_and_progress(mini(6,body.sprite_frames.get_frame_count(body.animation)-1),0.0)
 	resume_action(body,rate)
@@ -232,7 +243,7 @@ static func apply_bow_release(body: AnimatedSprite2D,rate: float) -> void:
 # arrow has already left the bow. Start at the real release beat and give
 # the remaining recovery poses the existing action window.
 static func play_quick_bow_release(body: AnimatedSprite2D,seconds: float) -> float:
-	if body==null or not has_clip(body.sprite_frames,str(body.animation)):
+	if body==null or emergency_action(body) or not has_clip(body.sprite_frames,str(body.animation)):
 		return 1.0
 	var frames: SpriteFrames=body.sprite_frames
 	var clip: String=str(body.animation)

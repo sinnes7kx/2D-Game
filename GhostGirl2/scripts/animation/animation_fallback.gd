@@ -69,6 +69,18 @@ static func neutral(frames: SpriteFrames, face: String) -> String:
 
 # Prefer the same equipment's idle when a locomotion row is unavailable.
 # Keep the entire prefix (including skin and empty-hand throw state).
+# A run/sprint without dedicated art may use the same equipment's walk.
+# Never borrow another weapon, skin or crouch family.
+static func locomotion_gait(frames: SpriteFrames, requested: String) -> String:
+	var face: String = face_of(requested)
+	if face.is_empty():
+		return ""
+	var stem: String = requested.trim_suffix(face)
+	for motion in ["sprint_", "run_"]:
+		if stem.ends_with(motion):
+			return same_family(frames,stem.trim_suffix(motion)+"walk_"+face,face)
+	return ""
+
 static func locomotion_idle(frames: SpriteFrames, requested: String) -> String:
 	var face: String = face_of(requested)
 	if face.is_empty():
