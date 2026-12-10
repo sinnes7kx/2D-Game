@@ -55,7 +55,6 @@ var filter_row: HBoxContainer
 var advanced_row: HBoxContainer
 var action_row: HBoxContainer
 var storage_panel: PanelContainer
-var storage_trim: Control
 const INPUT = preload("res://scripts/ui/input_policy.gd")
 
 func _ready() -> void:
@@ -76,13 +75,8 @@ func _ready() -> void:
 	var layout: VBoxContainer = VBoxContainer.new()
 	layout.add_theme_constant_override("separation",10)
 	panel.add_child(layout)
-	var trim: Control = preload("res://scripts/gothic_frame_v241.gd").new()
-	storage_trim=trim
-	trim.top_level=true
-	trim.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	panel.add_child(trim)
-	panel.item_rect_changed.connect(_sync_storage_trim)
-	_sync_storage_trim.call_deferred()
+	# The ornament is a Node2D, not a layout Control. It follows its host.
+	preload("res://scripts/gothic_ui_v273.gd").frame(panel)
 	var title: Label = Label.new()
 	header_title = title
 	title.text = "❦  THE COLLECTION VAULT"
@@ -276,14 +270,6 @@ func _fit_storage() -> void:
 	var fit: Dictionary=INPUT.centered_panel(get_viewport_rect().size,natural)
 	storage_panel.scale=Vector2.ONE*float(fit["scale"])
 	storage_panel.position=fit["position"]
-	_sync_storage_trim()
-
-func _sync_storage_trim() -> void:
-	if not is_instance_valid(storage_panel) or not is_instance_valid(storage_trim):
-		return
-	storage_trim.global_position=storage_panel.global_position
-	storage_trim.size=storage_panel.size
-	storage_trim.scale=storage_panel.scale
 
 func _set_grid_mode(value: bool) -> void:
 	grid_mode=(value or (town_storage_only and _unplaced_items().is_empty())) and _can_transfer()
