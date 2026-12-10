@@ -67,6 +67,19 @@ static func same_family(frames: SpriteFrames, requested: String, preferred: Stri
 static func neutral(frames: SpriteFrames, face: String) -> String:
 	return same_family(frames,"idle_"+(face if face in FACES else "front"),face)
 
+# Prefer the same equipment's idle when a locomotion row is unavailable.
+# Keep the entire prefix (including skin and empty-hand throw state).
+static func locomotion_idle(frames: SpriteFrames, requested: String) -> String:
+	var face: String = face_of(requested)
+	if face.is_empty():
+		return ""
+	var stem: String = requested.trim_suffix(face)
+	for motion in ["walk_", "run_", "sprint_"]:
+		if stem.ends_with(motion):
+			var candidate: String = stem.trim_suffix(motion)+"idle_"+face
+			return same_family(frames,candidate,face)
+	return ""
+
 static func warn_once(frames: SpriteFrames, requested: String, resolved: String) -> void:
 	if frames==null or requested==resolved:
 		return
