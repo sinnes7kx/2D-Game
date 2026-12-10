@@ -13,6 +13,30 @@ func _initialize() -> void:
 	var tr: Vector3 = ART.walk_transform(Rect2i(50,30,135,160),180.0,true)
 	assert(tr.x>1.0 and tr.x<=1.14)
 	assert(absf(189.0*tr.x+tr.z-ART.WALK_TARGET_FOOT)<=0.5)
+	# Measured v249 northeast and northwest source silhouette bounds.
+	var ne: Array[Rect2i] = [Rect2i(64,41,129,159),Rect2i(61,41,135,159),Rect2i(59,42,137,158),Rect2i(59,43,138,157),Rect2i(61,44,134,157),Rect2i(63,43,130,157),Rect2i(64,43,127,157),Rect2i(64,42,128,158)]
+	var nw: Array[Rect2i] = [Rect2i(63,14,129,187),Rect2i(61,14,133,187),Rect2i(58,14,139,187),Rect2i(55,13,145,187),Rect2i(58,15,139,186),Rect2i(64,13,128,187),Rect2i(66,13,123,188),Rect2i(66,15,124,186)]
+	var scale: float = ART.northeast_walk_scale(ne,nw)
+	assert(is_equal_approx(scale,1495.0/1262.0))
+	for bounds in ne:
+		var transform: Vector3 = ART.walk_transform(bounds,186.875,true,scale)
+		assert(is_equal_approx(transform.x,scale))
+		assert(absf(float(bounds.end.y-1)*transform.x+transform.z-ART.WALK_TARGET_FOOT)<=0.5)
+		var mapped := Rect2(Vector2(bounds.position)*transform.x+Vector2(transform.y,transform.z),Vector2(bounds.size)*transform.x)
+		assert(Rect2(1,1,254,218).encloses(mapped))
+	var revised: Texture2D = ART._load_sheet(ART.REVISED_ATLAS)
+	if revised!=null:
+		var corrected: Image = ART._grounded_revised_walk(revised).get_image()
+		var northeast_height: float = 0.0
+		var northwest_height: float = 0.0
+		for col in range(8):
+			var northeast: Rect2i = ART.walk_bounds(corrected.get_region(Rect2i(col*256,7*220,256,220)))
+			var northwest: Rect2i = ART.walk_bounds(corrected.get_region(Rect2i(col*256,6*220,256,220)))
+			assert(northeast.has_area() and northwest.has_area())
+			assert(absf(float(northeast.end.y-1)-ART.WALK_TARGET_FOOT)<=2.0)
+			northeast_height += northeast.size.y
+			northwest_height += northwest.size.y
+		assert(absf(northeast_height/northwest_height-1.0)<=0.03)
 	assert(ART._load_sheet("res://missing_diagonal_test_v271.png")==null)
 	assert(not ART._valid_dimensions(GradientTexture2D.new()))
 	if ART.available():
@@ -150,6 +174,12 @@ func _initialize() -> void:
 		assert(ART.wrist("nocturne_dagger_idle_front_left",0)==Vector2(-2,28))
 		assert(ART.wrist("wand_walk_front_right",0)==ART.corrected_walk_point("walk_front_right",0,Vector2(128,144))-Vector2(128,110))
 		assert(ART.wrist("spear_idle_back_right",0)==Vector2(48,27))
+		for frame in range(8):
+			var raw: Array = ART.WRISTS["walk_back_right"][frame]
+			var corrected_wrist: Vector2 = ART.corrected_walk_point("walk_back_right",frame,Vector2(float(raw[0]),float(raw[1])))-Vector2(128,110)
+			assert(ART.wrist("walk_back_right",frame).is_equal_approx(corrected_wrist))
+			assert(ART.wrist("sword_modular_walk_back_right",frame).is_equal_approx(corrected_wrist))
+			assert(ART.wrist("moonveil_walk_back_right",frame).is_equal_approx(corrected_wrist))
 		assert(ART.far_wrist("dual_sword_walk_front_left",0)==Vector2.INF)
 		for direction in ART.DIRECTIONS:
 			for action in ["idle","walk"]:
