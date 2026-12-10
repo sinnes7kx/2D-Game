@@ -202,10 +202,16 @@ var light_blind_clock: float=0.0
 const OVERHEAD_FOLEY := preload("res://scripts/world/overhead_footsteps.gd")
 @export var heavy_footsteps := false
 var heavy_step_distance := 0.0
+const GROUNDED_VISUAL = preload("res://scripts/animation/grounded_visual_motion.gd")
+var visual_ground_speed: float = 0.0
+var visual_walk_time: float = 0.0
 
 func _physics_process(delta: float) -> void:
 	var before := global_position
 	_advance_hunter(delta)
+	visual_ground_speed = GROUNDED_VISUAL.actual_speed(global_position - before, delta)
+	if GROUNDED_VISUAL.moving(visual_ground_speed):
+		visual_walk_time += delta * clampf(visual_ground_speed / 120.0, 0.0, 2.0)
 	if Engine.is_editor_hint() or hp <= 0.0 or hook_yank_left > 0.0 or state not in [REST, PURSUE, CIRCLE]:
 		return
 	if not (heavy_footsteps or is_elite or warden_role_v352 > 0 or archetype in ["graveguard", "grave_executioner", "wax_bailiff", "kneeling_reliquary"]):
@@ -937,9 +943,7 @@ func _update_enemy_animation(force: bool = false) -> void:
 		desired = "attack"
 	elif state == RECOVER:
 		desired = "recover"
-	elif state == CIRCLE:
-		desired = "walk"
-	elif velocity.length_squared() > 260.0:
+	elif GROUNDED_VISUAL.moving(visual_ground_speed):
 		desired = "walk"
 	var resolved: String = illustrated_clip(illustrated_body.sprite_frames,desired)
 	ANIMATION_SAFE.warn_once(illustrated_body.sprite_frames,desired,resolved)
@@ -950,6 +954,7 @@ func _update_enemy_animation(force: bool = false) -> void:
 	if force or illustrated_body.animation != resolved:
 		illustrated_body.play(resolved)
 		illustrated_body.frame = 0
+	illustrated_body.speed_scale = GROUNDED_VISUAL.walk_rate(visual_ground_speed, 120.0) if resolved == "walk" else 1.0
 	if not Engine.is_editor_hint() and resolved==desired:
 		match desired:
 			"windup":
@@ -1093,7 +1098,7 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 11), 18.0, Color(0, 0, 0, 0.20))
 	if warden_role_v352 > 0 and WARDEN_ART_V352.texture(warden_role_v352) != null:
 		var defensive: bool = state in [WARDEN_TACTICS_V352.GUARD, WARDEN_TACTICS_V352.PARRY, WARN]
-		var region: Rect2 = WARDEN_ART_V352.pose(_body_facing(), velocity.length_squared() > 260.0, defensive, scene_time)
+		var region: Rect2 = WARDEN_ART_V352.pose(_body_facing(), GROUNDED_VISUAL.moving(visual_ground_speed), defensive, visual_walk_time if GROUNDED_VISUAL.moving(visual_ground_speed) else scene_time)
 		var tint: Color = Color("e6c6b7") if stagger_flash > 0.0 else Color.WHITE
 		var atlas: Texture2D = WARDEN_ART_V352.texture(warden_role_v352)
 		var action: String = ""
@@ -1121,9 +1126,9 @@ func _draw() -> void:
 		elif state == STAGGER:
 			action = "hit"
 			action_frame=WARDEN_ART_V352.phase_position(1.0-remaining/maxf(0.05,warden_stagger_duration_v361),0,7)
-		elif velocity.length_squared()>260.0:
+		elif GROUNDED_VISUAL.moving(visual_ground_speed):
 			action = "walk"
-			action_frame = fposmod(scene_time * 9.0 * clampf(velocity.length() / 120.0, 0.7, 2.0), 8.0)
+			action_frame = fposmod(visual_walk_time * 9.0, 8.0)
 		else:
 			action = "idle"
 			action_frame = fposmod(scene_time * 5.0, 8.0)
@@ -1326,9 +1331,9 @@ func _world_hunter_frame(columns: int = 8) -> Vector2i:
 		return Vector2i(WARDEN_ART_V352.phase_frame(1.0 - remaining / recovery, split, columns - 1), 3)
 	if state == STAGGER:
 		return Vector2i(split - 1, 3)
-	if velocity.length_squared() > 260.0:
+	if GROUNDED_VISUAL.moving(visual_ground_speed):
 		var cadence: float = {"mourner": 11.0, "warder": 9.0, "bell_keeper": 12.0, "confessor": 8.0, "shroud_weaver": 10.0, "wax_bailiff": 8.0, "kneeling_reliquary": 7.0}[archetype]
-		return Vector2i(posmod(floori(scene_time * cadence * clampf(velocity.length() / 120.0, 0.7, 2.0) * columns / 8.0), columns), 1)
+		return Vector2i(posmod(floori(visual_walk_time * cadence * columns / 8.0), columns), 1)
 	return Vector2i(posmod(floori(scene_time * 7.0 * columns / 8.0), columns), 0)
 
 func _legacy_body_pose() -> Vector3:
@@ -1356,9 +1361,9 @@ func _draw_catacomb_enemy() -> bool:
 		action = "recover"
 		var recovery: float = maxf(0.05, active_recovery_duration)
 		frame_index = WARDEN_ART_V352.phase_position(1.0 - remaining / recovery, 0, 7)
-	elif velocity.length_squared() > 260.0:
+	elif GROUNDED_VISUAL.moving(visual_ground_speed):
 		action = "walk"
-		frame_index = DUNGEON_ART.walk_position(catacomb_look, scene_time)
+		frame_index = DUNGEON_ART.walk_position(catacomb_look, visual_walk_time)
 	var texture: Texture2D = DUNGEON_ART.sheet(catacomb_look, action)
 	if texture==null:
 		texture=DUNGEON_ART.sheet(catacomb_look,"idle")
