@@ -1126,7 +1126,7 @@ func _play_if_changed(animation_name: String) -> void:
 # Combat state owns duration; the shared playback module owns display timing.
 func _play_action_frames(animation_name: String, duration: float) -> void:
 	CROUCH.leave(body_art)
-	action_animation_rate=PLAYBACK.play_action(body_art,animation_name,facing_eight_name,facing_name,duration)
+	action_animation_rate=PLAYBACK.play_action(body_art,animation_name,facing_eight_name,facing_name,duration,_weapon_motion_prefix(false)+facing_name)
 
 func _resume_timed_action() -> void:
 	if crossbow_stage != 0:
@@ -2111,7 +2111,7 @@ func _begin_crossbow(heavy: bool, airborne: bool) -> void:
 func _sync_crossbow_pose() -> void:
 	var duration: float = CROSSBOW_V236.FIRE_TIME if crossbow_stage == 1 else (CROSSBOW_V236.HEAVY_RELOAD if crossbow_heavy else CROSSBOW_V236.RELOAD_TIME)
 	var sample: Vector2 = CROSSBOW_V236.action_sample(crossbow_left, duration)
-	if not PLAYBACK.has_clip(body_art.sprite_frames,str(body_art.animation)):
+	if PLAYBACK.emergency_action(body_art) or not PLAYBACK.has_clip(body_art.sprite_frames,str(body_art.animation)):
 		return
 	body_art.pause()
 	body_art.set_frame_and_progress(clampi(int(sample.x),0,body_art.sprite_frames.get_frame_count(body_art.animation)-1), sample.y)
@@ -2221,8 +2221,9 @@ func _begin_bow_shot(charged: bool, airborne: bool) -> void:
 		bow_draw_time = 0.0
 		bow_draw_airborne = airborne
 		_play_action_frames(animation, 0.70)
-		body_art.pause()
-		body_art.set_frame_and_progress(0, 0.0)
+		if not PLAYBACK.emergency_action(body_art):
+			body_art.pause()
+			body_art.set_frame_and_progress(0, 0.0)
 	else:
 		# Ordinary LMB bow shots still release quickly, never use the heavy
 		# hold state. Both shots share the same one-arrow collision system.
@@ -2268,7 +2269,8 @@ func _cancel_bow_charge_for_dodge() -> void:
 func _advance_bow_draw(delta: float) -> void:
 	if _weapon_style() != "bow" or carrying != null:
 		bow_draw_active = false
-		body_art.play()
+		if not PLAYBACK.emergency_action(body_art):
+			body_art.play()
 		return
 	var release_requested: bool = not _heavy_held()
 	if not release_requested:
