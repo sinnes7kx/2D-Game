@@ -146,10 +146,38 @@ static func walk_bounds(image: Image) -> Rect2i:
 		return Rect2i()
 	return Rect2i(left,top,right-left+1,bottom-top+1)
 
-static func walk_transform(bounds: Rect2i, target_height: float, enlarge: bool) -> Vector3:
+# Safe uniform scale around the existing horizontal root. Leave a margin
+# for rounded offsets and resampling at the canvas edge.
+static func walk_scale_limit(bounds: Rect2i) -> float:
+	if not bounds.has_area():
+		return 1.0
+	var left: float = maxf(1.0,128.0-float(bounds.position.x))
+	var right: float = maxf(1.0,float(bounds.end.x)-128.0)
+	var height_limit: float = 200.0/maxf(1.0,float(bounds.size.y-1))
+	return minf(1.5,minf(height_limit,minf(126.0/left,126.0/right)))
+
+# A single scale for all eight northeast frames avoids size pumping.
+# Match the opposite rear-facing walking row, not a standing pose.
+static func northeast_walk_scale(source: Array[Rect2i], reference: Array[Rect2i]) -> float:
+	if source.size()!=8 or reference.size()!=8:
+		return 1.0
+	var source_height: float = 0.0
+	var reference_height: float = 0.0
+	var limit: float = 1.5
+	for i in range(8):
+		if not source[i].has_area() or not reference[i].has_area():
+			return 1.0
+		source_height += float(source[i].size.y)
+		reference_height += float(reference[i].size.y)
+		limit = minf(limit,walk_scale_limit(source[i]))
+	return maxf(1.0,minf(reference_height/source_height,limit))
+
+static func walk_transform(bounds: Rect2i, target_height: float, enlarge: bool, shared_scale: float=-1.0) -> Vector3:
 	if not bounds.has_area():
 		return Vector3(1,0,0)
-	var factor: float = clampf(target_height/float(bounds.size.y),1.0,1.14) if enlarge else 1.0
+	var factor: float = 1.0
+	if enlarge:
+		factor = maxf(1.0,minf(walk_scale_limit(bounds),shared_scale if shared_scale>0.0 else target_height/float(bounds.size.y)))
 	# Keep the sole anchor steady; never stretch the body anisotropically.
 	var dx: int = roundi(128.0*(1.0-factor))
 	var dy: int = roundi(float(WALK_TARGET_FOOT)-float(bounds.end.y-1)*factor)
@@ -164,9 +192,15 @@ static func _grounded_revised_walk(sheet: Texture2D) -> Texture2D:
 	original.convert(Image.FORMAT_RGBA8)
 	var result: Image = original.duplicate() as Image
 	var rear_height: float = 0.0
+	var northwest_bounds: Array[Rect2i] = []
+	var northeast_bounds: Array[Rect2i] = []
 	for col in range(8):
-		var tile: Image = original.get_region(Rect2i(col*256,6*220,256,220))
-		rear_height+=float(walk_bounds(tile).size.y)/8.0
+		var nw: Rect2i = walk_bounds(original.get_region(Rect2i(col*256,6*220,256,220)))
+		var ne: Rect2i = walk_bounds(original.get_region(Rect2i(col*256,7*220,256,220)))
+		northwest_bounds.append(nw)
+		northeast_bounds.append(ne)
+		rear_height += float(nw.size.y)/8.0
+	var northeast_scale: float = northeast_walk_scale(northeast_bounds,northwest_bounds)
 	for row in range(4,8):
 		var clip: String = "walk_"+DIRECTIONS[row%4]
 		var transforms: Array[Vector3] = []
@@ -174,7 +208,7 @@ static func _grounded_revised_walk(sheet: Texture2D) -> Texture2D:
 			var region := Rect2i(col*256,row*220,256,220)
 			var tile: Image = original.get_region(region)
 			var bounds: Rect2i = walk_bounds(tile)
-			var tr: Vector3 = walk_transform(bounds,rear_height,row==7)
+			var tr: Vector3 = walk_transform(bounds,rear_height,row==7,northeast_scale if row==7 else -1.0)
 			# Limit correction to safe canvas bounds. Preserve the authored
 			# frame intact if the transformation would clip visible anatomy.
 			var mapped: Rect2 = Rect2(Vector2(bounds.position)*tr.x+Vector2(tr.y,tr.z),Vector2(bounds.size)*tr.x)
