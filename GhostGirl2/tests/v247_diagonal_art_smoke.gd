@@ -174,6 +174,12 @@ func _initialize() -> void:
 		assert(ART.wrist("nocturne_dagger_idle_front_left",0)==Vector2(-2,28))
 		assert(ART.wrist("wand_walk_front_right",0)==ART.corrected_walk_point("walk_front_right",0,Vector2(128,144))-Vector2(128,110))
 		assert(ART.wrist("spear_idle_back_right",0)==Vector2(48,27))
+		for frame in range(8):
+			var raw: Array = ART.WRISTS["walk_back_right"][frame]
+			var corrected_wrist: Vector2 = ART.corrected_walk_point("walk_back_right",frame,Vector2(float(raw[0]),float(raw[1])))-Vector2(128,110)
+			assert(ART.wrist("walk_back_right",frame).is_equal_approx(corrected_wrist))
+			assert(ART.wrist("sword_modular_walk_back_right",frame).is_equal_approx(corrected_wrist))
+			assert(ART.wrist("moonveil_walk_back_right",frame).is_equal_approx(corrected_wrist))
 		assert(ART.far_wrist("dual_sword_walk_front_left",0)==Vector2.INF)
 		for direction in ART.DIRECTIONS:
 			for action in ["idle","walk"]:
