@@ -19,9 +19,12 @@ static func valid(frames: SpriteFrames, clip: String) -> bool:
 	if frames==null or clip.is_empty() or not frames.has_animation(clip):
 		return false
 	var count: int = frames.get_frame_count(clip)
-	if count<=0:
+	if count<=0 or not is_finite(frames.get_animation_speed(clip)) or frames.get_animation_speed(clip)<=0.0:
 		return false
 	for i in range(count):
+		var duration: float = frames.get_frame_duration(clip,i)
+		if not is_finite(duration) or duration<=0.0:
+			return false
 		var tile: Texture2D = frames.get_frame_texture(clip,i)
 		if tile==null:
 			return false
