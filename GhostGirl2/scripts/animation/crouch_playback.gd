@@ -185,15 +185,19 @@ static func play(body: AnimatedSprite2D, face: String, moving: bool, speed: floa
 		return
 	var current: String = str(body.animation)
 	if current != clip:
-		var carry_phase: bool = current.begins_with("sneak_walk_") and moving or current.begins_with("sneak_idle_") and not moving
+		var carry_phase: bool = FALLBACK.valid(body.sprite_frames,current) and ((current.begins_with("sneak_walk_") and clip.begins_with("sneak_walk_")) or (current.begins_with("sneak_idle_") and clip.begins_with("sneak_idle_")))
 		var frame: int = body.frame
 		var progress: float = body.frame_progress
 		body.play(clip)
 		if carry_phase:
 			body.set_frame_and_progress(clampi(frame, 0, body.sprite_frames.get_frame_count(clip)-1), progress)
 	elif not body.is_playing():
+		var frame: int = body.frame
+		var progress: float = body.frame_progress
 		body.play(clip)
-	body.speed_scale = clampf(speed / 84.0, 0.55, 1.35) if moving else 1.0
+		body.set_frame_and_progress(frame, progress)
+	# A missing crouch-walk row must not accelerate its stationary fallback.
+	body.speed_scale = clampf(speed / 84.0, 0.10, 1.35) if clip.begins_with("sneak_walk_") and moving else 1.0
 
 # Only weapon presentation layers are suppressed. Save the original parent
 # modulation, not equipment or self_modulate (owned by cosmetic renderers).

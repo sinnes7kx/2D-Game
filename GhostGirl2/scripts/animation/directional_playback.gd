@@ -147,6 +147,8 @@ static func play_locomotion(body: AnimatedSprite2D,clip: String) -> void:
 		var requested: String = clip
 		clip=FALLBACK.same_family(body.sprite_frames,clip)
 		if clip.is_empty():
+			clip=FALLBACK.locomotion_idle(body.sprite_frames,requested)
+		if clip.is_empty():
 			clip=FALLBACK.neutral(body.sprite_frames,FALLBACK.face_of(requested))
 		FALLBACK.warn_once(body.sprite_frames,requested,clip)
 		if clip.is_empty():

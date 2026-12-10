@@ -7,6 +7,7 @@ const ELEMENTAL_FEEDBACK := preload("res://scripts/combat/elemental_feedback.gd"
 const COMBAT_GEOMETRY = preload("res://scripts/combat_geometry.gd")
 const MELEE_RULES = preload("res://scripts/combat/melee_rules.gd")
 const PLAYBACK = preload("res://scripts/animation/directional_playback.gd")
+const GROUNDED_VISUAL = preload("res://scripts/animation/grounded_visual_motion.gd")
 const CROUCH = preload("res://scripts/animation/crouch_playback.gd")
 const CARDINAL_REFRESH = preload("res://scripts/cardinal_refresh_v295.gd")
 const PAIRED_CARRY_V296 = preload("res://scripts/cardinal_paired_carry_v296.gd")
@@ -789,13 +790,19 @@ func _physics_process(delta: float) -> void:
 	# Face the aim even when standing still, backpedalling or strafing.
 	# Committed actions return above this block and retain their own facing.
 	set_facing(travel_facing)
+	var before_step := global_position
+	move_and_slide()
+	var displacement := global_position - before_step
+	var travelled := displacement.length()
+	var actual_speed: float = GROUNDED_VISUAL.actual_speed(displacement, delta)
+	var travel_moving: bool = GROUNDED_VISUAL.moving(actual_speed)
 	if sneaking_v351:
 		blink_active = 0.0
-	elif moving:
+	elif travel_moving:
 		blink_active = 0.0
 		var travel_prefix: String = _weapon_motion_prefix(true)
 		_play_if_changed(travel_prefix + facing_name)
-		body_art.speed_scale = clampf(velocity.length() / WALK_SPEED, 0.60, 1.55)
+		body_art.speed_scale = GROUNDED_VISUAL.walk_rate(actual_speed, WALK_SPEED) if GENTLE.is_walk_clip(str(body_art.animation)) else 1.0
 	else:
 		body_art.speed_scale = 1.0
 		blink_cooldown -= delta
@@ -812,12 +819,9 @@ func _physics_process(delta: float) -> void:
 			_play_if_changed(rest_prefix + facing_name)
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
-	var before_step := global_position
-	move_and_slide()
-	var travelled := global_position.distance_to(before_step)
 	if sneaking_v351:
-		CROUCH.play(body_art, facing_eight_name, moving and travelled > 0.1, travelled / maxf(delta, 0.00001))
-	if moving and travelled > 0.1:
+		CROUCH.play(body_art, facing_eight_name, travel_moving, actual_speed)
+	if travel_moving and travelled > 0.1:
 		footfall_distance += travelled
 		var stride := 39.0 if sneaking_v351 else (68.0 if sprinting else 56.0)
 		if footfall_distance >= stride:
