@@ -11,7 +11,8 @@ func _initialize() -> void:
 			for i in range(8):
 				frames.add_frame(name, GradientTexture2D.new())
 	var tr: Vector3 = ART.walk_transform(Rect2i(50,30,135,160),180.0,true)
-	assert(tr.x>1.0 and tr.x<=1.14)
+	assert(is_equal_approx(tr.x,180.0/160.0))
+	assert(tr.x<=ART.walk_scale_limit(Rect2i(50,30,135,160)))
 	assert(absf(189.0*tr.x+tr.z-ART.WALK_TARGET_FOOT)<=0.5)
 	# Measured v249 northeast and northwest source silhouette bounds.
 	var ne: Array[Rect2i] = [Rect2i(64,41,129,159),Rect2i(61,41,135,159),Rect2i(59,42,137,158),Rect2i(59,43,138,157),Rect2i(61,44,134,157),Rect2i(63,43,130,157),Rect2i(64,43,127,157),Rect2i(64,42,128,158)]
