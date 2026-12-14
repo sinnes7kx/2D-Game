@@ -3,6 +3,8 @@ extends SceneTree
 const MAIN = preload("res://scenes/main.tscn")
 const CROUCH = preload("res://scripts/animation/crouch_playback.gd")
 const DIR = preload("res://scripts/direction_controller_v245.gd")
+const GAIT = preload("res://scripts/animation/grounded_visual_motion.gd")
+const PRACTICE = preload("res://scripts/training_dummy_v260.gd")
 var game
 var actor
 var art: AnimatedSprite2D
@@ -144,6 +146,35 @@ func _verify() -> void:
 	Input.action_release("right")
 	await _frames(8)
 	print("PASS: fixed grounded render root for idle and walk")
+	# Real locked-on input in the same known-clear town fixture. The target is
+	# non-hostile and has no loot, progression or persistent state.
+	actor.global_position=Vector2(3150,3000)
+	actor.velocity=Vector2.ZERO
+	actor.snap_render_after_teleport()
+	var practice: StaticBody2D=PRACTICE.new()
+	game.add_child(practice)
+	practice.global_position=actor.global_position+Vector2(180,0)
+	actor.lock_target=practice
+	var origin: Vector2=actor.global_position
+	Input.action_press("left")
+	await _frames(12)
+	assert(actor.global_position.x<origin.x)
+	assert(actor.facing_eight_name=="right")
+	assert(GAIT.is_eight_pose_gait(art) and GAIT.clip_heading(str(art.animation)).is_equal_approx(Vector2.RIGHT))
+	assert(int(art.get_meta(GAIT.GAIT_SIGN,0))==-1 and art.speed_scale==0.0)
+	Input.action_press("parry")
+	await _frames(2)
+	Input.action_release("parry")
+	Input.action_release("left")
+	assert(actor.parry_left>0.0 and not art.has_meta(GAIT.DISTANCE_DRIVEN))
+	assert(is_equal_approx(art.speed_scale,1.0))
+	actor.clear_lock_target()
+	practice.queue_free()
+	await _frames(40)
+	assert(actor.parry_left<=0.0)
+	assert(game.inventory.get_equipped("sword")==sword)
+	assert(sword.cosmetic_snapshot()==saved and sword.all_stats()==stats)
+	print("PASS: locked-on backpedal and real guard release of gait ownership")
 	# Remove every crouch clip temporarily to force the emergency neutral path.
 	# Restore the original resource before resuming the ordinary fixture.
 	var original_frames: SpriteFrames = art.sprite_frames
