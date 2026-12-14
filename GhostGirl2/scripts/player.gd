@@ -394,6 +394,7 @@ func snap_render_after_teleport() -> void:
 	grounded_render_velocity = Vector2.ZERO
 	silk_motion.call("reset")
 	GROUNDED_VISUAL.release_gait(body_art)
+	PLAYBACK.release_committed_pose(body_art)
 	var trail: Node = body_art.get_node_or_null("WeaponSweepTrail") if is_instance_valid(body_art) else null
 	if trail != null:
 		trail.call("reset_after_teleport")
@@ -842,6 +843,7 @@ func _physics_process(delta: float) -> void:
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
 	if sneaking_v351:
+		PLAYBACK.release_committed_pose(body_art)
 		if not travel_moving:
 			GROUNDED_VISUAL.release_gait(body_art)
 		CROUCH.play(body_art, facing_eight_name, travel_moving, actual_speed)
@@ -3466,6 +3468,8 @@ func _advance_blood_clean_v357(delta: float,menu_open: bool) -> bool:
 		return false
 	sneaking_v351=true
 	velocity=Vector2.ZERO
+	PLAYBACK.release_committed_pose(body_art)
+	GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.play(body_art, facing_eight_name, false, 0.0)
 	clean_progress_v357+=delta
 	move_and_slide()

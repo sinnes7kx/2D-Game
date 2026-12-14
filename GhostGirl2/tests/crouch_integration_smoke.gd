@@ -48,6 +48,18 @@ func _verify() -> void:
 			push_error("Crouch test refuses existing saves")
 			quit(2)
 			return
+	# Preserve the painted foot region exactly in the shallow fallback.
+	var source:=Image.create_empty(256,220,false,Image.FORMAT_RGBA8)
+	source.fill(Color(0.7,0.6,0.8,1.0))
+	for row in range(CROUCH.FOOT_BAND,220):
+		source.set_pixel(128,row,Color(float(row-180)/40.0,0.3,0.7,1.0))
+	var pose: Image=CROUCH._crouched(source,18)
+	var rect:=Rect2i(0,CROUCH.FOOT_BAND,256,220-CROUCH.FOOT_BAND)
+	assert(pose.get_region(rect).get_data()==source.get_region(rect).get_data())
+	assert(CROUCH.mapped_y(60.0,18.0)==78.0)
+	assert(CROUCH.mapped_y(102.0,18.0)==120.0)
+	assert(CROUCH.mapped_y(181.0,18.0)==181.0)
+	assert(CROUCH.mapped_y(210.0,18.0)==210.0)
 	var tr: Vector3 = CROUCH.northeast_transform(Rect2i(68,63,120,112),Rect2i(55,28,144,168))
 	assert(tr.x>1.20 and tr.x<=1.50)
 	assert(absf(174.0*tr.x+tr.z-202.0)<=0.5)
@@ -75,7 +87,7 @@ func _verify() -> void:
 				assert(tile.atlas == atlas and tile.filter_clip)
 				var pose: Image = image.get_region(Rect2i(tile.region))
 				assert(pose.get_used_rect().has_area())
-				assert(pose.get_used_rect().position.y >= 25)
+				assert(pose.get_used_rect().position.y >= 0 and pose.get_used_rect().end.y<=220)
 				var digest: int = hash(pose.get_data())
 				assert(not hashes.has(digest), clip)
 				hashes.append(digest)

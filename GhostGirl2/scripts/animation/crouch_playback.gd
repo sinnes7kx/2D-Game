@@ -7,9 +7,12 @@ const FACES: Array[String] = ["right", "front_right", "front", "front_left", "le
 const ANGLED: Array[String] = ["front_right", "front_left", "back_left", "back_right"]
 const CARDINAL_ROOT: String = "res://assets/ghost/weapon_body_v110/"
 const DIAGONAL: Texture2D = preload("res://assets/ghost/skins/ghost_diagonal_v249.png")
-const WALK_DROPS: Array[int] = [30, 32, 34, 32, 30, 32, 34, 32]
-const IDLE_DROPS: Array[int] = [31, 31, 32, 32, 32, 31, 30, 30]
+const WALK_DROPS: Array[int] = [17, 18, 19, 18, 17, 18, 19, 18]
+const IDLE_DROPS: Array[int] = [18, 18, 19, 19, 19, 18, 17, 17]
 const SPLIT: int = 102
+# Preserve the actual painted ankle/foot band instead of vertically squashing
+# the entire lower body. This remains a shallow stealth fallback, not new art.
+const FOOT_BAND: int = 181
 const DIAGONAL_GUIDES = preload("res://scripts/ghost_diagonal_art_v247.gd")
 const CARDINAL_GUIDES = preload("res://scripts/cardinal_paired_carry_v296.gd")
 const LAYERS: Array[String] = ["BowCarryV166", "BowPaletteV139", "WeaponPoseV172", "DualDaggersV173", "DualSwordsV174", "EquippedPrestigeFX", "WeaponLayers", "WandVisual", "WandHeldLight", "SwordVisual", "ScytheRigV190", "WeaponTipExtensionV198", "WeaponSweepTrail"]
@@ -43,7 +46,7 @@ static func wrist_local(body: AnimatedSprite2D) -> Vector2:
 		point = Vector2(float(raw[0]), float(raw[1])) * tr.x + Vector2(tr.y, tr.z) - Vector2(CELL) * 0.5
 	var y: float = point.y + CELL.y * 0.5
 	var drop: float = drop_for(clip, body.frame)
-	point.y = y + drop if y < SPLIT else SPLIT + drop + (y - SPLIT) * (CELL.y - SPLIT - drop) / (CELL.y - SPLIT)
+	point.y = mapped_y(y,drop)
 	point.y -= CELL.y * 0.5
 	if body.flip_h:
 		point.x = -point.x
@@ -62,17 +65,29 @@ static func _rgba(texture: Texture2D) -> Image:
 	image.convert(Image.FORMAT_RGBA8)
 	return image
 
-# Keep the entire upper head/face region at its original scale, lower it,
-# then compress only the lower dress/leg silhouette around the foot anchor.
-# This is a conservative pose adaptation of eight existing authored frames,
-# not newly painted knee anatomy or an interpolation of a single still.
+# Shared piecewise coordinate map for art and accessory wrist guides.
+static func mapped_y(y: float,drop: float) -> float:
+	var shift: float=clampf(drop,0.0,float(FOOT_BAND-SPLIT-1))
+	if y<SPLIT:
+		return y+shift
+	if y>=FOOT_BAND:
+		return y
+	return lerpf(float(SPLIT)+shift,float(FOOT_BAND),(y-float(SPLIT))/float(FOOT_BAND-SPLIT))
+
+# Shallow stealth fallback: preserve original head proportions and exact
+# pixels in the lowest band, lower the upper silhouette modestly, and
+# compress the intervening painted fabric. Dedicated authored knee poses
+# are still required; this must not be presented as a finished crouch.
 static func _crouched(source: Image, drop: int) -> Image:
+	var shift: int=clampi(drop,0,FOOT_BAND-SPLIT-1)
 	var result := Image.create_empty(CELL.x, CELL.y, false, Image.FORMAT_RGBA8)
-	var upper: Image = source.get_region(Rect2i(0, 0, CELL.x, SPLIT))
-	result.blit_rect(upper, Rect2i(Vector2i.ZERO, upper.get_size()), Vector2i(0, drop))
-	var lower: Image = source.get_region(Rect2i(0, SPLIT, CELL.x, CELL.y - SPLIT))
-	lower.resize(CELL.x, CELL.y - SPLIT - drop, Image.INTERPOLATE_CUBIC)
-	result.blit_rect(lower, Rect2i(Vector2i.ZERO, lower.get_size()), Vector2i(0, SPLIT + drop))
+	var upper: Image = source.get_region(Rect2i(0,0,CELL.x,SPLIT))
+	result.blit_rect(upper,Rect2i(Vector2i.ZERO,upper.get_size()),Vector2i(0,shift))
+	var middle: Image=source.get_region(Rect2i(0,SPLIT,CELL.x,FOOT_BAND-SPLIT))
+	middle.resize(CELL.x,FOOT_BAND-SPLIT-shift,Image.INTERPOLATE_CUBIC)
+	result.blit_rect(middle,Rect2i(Vector2i.ZERO,middle.get_size()),Vector2i(0,SPLIT+shift))
+	var feet: Image=source.get_region(Rect2i(0,FOOT_BAND,CELL.x,CELL.y-FOOT_BAND))
+	result.blit_rect(feet,Rect2i(Vector2i.ZERO,feet.get_size()),Vector2i(0,FOOT_BAND))
 	return result
 
 ## Normalize the undersized northeast source against the opposite rear view
