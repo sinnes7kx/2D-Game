@@ -10,6 +10,8 @@ if [[ "$mode" != preflight && "$mode" != ui && "$mode" != quick && "$mode" != fu
 fi
 quick_tests=(
   combat_foundation_smoke.gd
+  grounded_visual_motion_smoke.gd
+  bow_affix_neutral_smoke.gd
   directional_playback_smoke.gd
   cardinal_dodge_frames_smoke.gd
   cardinal_jump_frames_smoke.gd
@@ -107,6 +109,7 @@ full_tests=(
   v1791_core_animation_smoke.gd
   v180_anomalous_smoke.gd
   v181_vault_smoke.gd
+  vault_ornament_smoke.gd
   v206_equipment_vault_smoke.gd
   v182_exhibition_smoke.gd
   v207_sanctum_captions_smoke.gd

@@ -15,6 +15,15 @@ func _initialize() -> void:
 	assert(PLAYER.precision_dodge_v325(0.10))
 	assert(not PLAYER.precision_dodge_v325(0.20))
 	actor.free()
+	# Test the first available post-dodge tick at several physics rates.
+	for hz in [30, 60, 120, 144]:
+		var dt: float = 1.0 / float(hz)
+		for remaining in [0.01, 0.10, 0.21]:
+			var wait: float = (ceilf(remaining/dt) + ceilf(PLAYER.DODGE_RECOVERY_V367/dt)) * dt
+			for action in ["light", "heavy"]:
+				assert(PLAYER.combat_buffer_duration(action,remaining,dt)>wait)
+		assert(PLAYER.combat_buffer_duration("dodge",0.21,dt)==PLAYER.INPUT_BUFFER)
+		assert(PLAYER.combat_buffer_duration("light",0.0,dt)==PLAYER.INPUT_BUFFER)
 	var samples: Dictionary={}
 	for kind in FOLEY.LENGTHS:
 		var wav: AudioStreamWAV=JUICE.stream_for(str(kind))

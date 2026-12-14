@@ -425,6 +425,12 @@ func _physics_process(delta: float) -> void:
 	var can_walk: bool=menu_open and world.ui.has_method("allows_inventory_walk") and bool(world.ui.call("allows_inventory_walk"))
 	if menu_open or world.ui.has_cursor_item() or not Input.is_action_pressed("interact") or not Input.is_action_pressed("sneak"):
 		cancel_cleaning_v357()
+	if menu_open or world.ui.has_cursor_item():
+		# Clear pending gameplay input even when a blocking menu returns early.
+		queued_action = ""
+		queue_time_left = 0.0
+		buffered_attack_valid = false
+		buffered_special_v261 = false
 	if (menu_open and not can_walk) or world.ui.has_cursor_item():
 		if CROUCH.is_clip(str(body_art.animation)) or bool(body_art.get_meta("sneak_fallback_active",false)):
 			body_art.speed_scale = 1.0
@@ -456,12 +462,6 @@ func _physics_process(delta: float) -> void:
 			body_art.speed_scale = 0.65
 			move_and_slide()
 			return
-	if menu_open:
-		# Do not queue new attacks or world interaction while browsing gear.
-		# Existing committed recovery, cooldowns and movement still tick.
-		queued_action=""
-		queue_time_left=0.0
-		buffered_attack_valid=false
 	# Short local hitstop: freeze only Ghost Girl, never the whole world or HUD.
 	if hitstop_left > 0.0:
 		if _gameplay_pressed("dodge"):
@@ -787,9 +787,6 @@ func _physics_process(delta: float) -> void:
 		stamina_recovery_left = maxf(stamina_recovery_left, 0.25)
 		world.ui.set_stamina(stamina, MAX_STAMINA)
 	sprint_dust_time = maxf(0.0, sprint_dust_time - delta)
-	if sprinting and velocity.length() > WALK_SPEED * 1.05 and sprint_dust_time <= 0.0:
-		sprint_dust_time = 0.28
-		PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -6), "landing", 0.35, -direction, roundi(visual_time * 51.0))
 	# Face the aim even when standing still, backpedalling or strafing.
 	# Committed actions return above this block and retain their own facing.
 	set_facing(travel_facing)
@@ -799,6 +796,10 @@ func _physics_process(delta: float) -> void:
 	var travelled := displacement.length()
 	var actual_speed: float = GROUNDED_VISUAL.actual_speed(displacement, delta)
 	grounded_render_velocity = displacement.normalized() * actual_speed
+	# Feedback follows real travel: no dust bursts against an impassable wall.
+	if sprinting and actual_speed > WALK_SPEED * 1.05 and sprint_dust_time <= 0.0:
+		sprint_dust_time = 0.28
+		PHYSICAL_FEEL.burst(get_tree().current_scene, global_position + Vector2(0, -6), "landing", 0.35, -displacement.normalized(), roundi(visual_time * 51.0))
 	var travel_moving: bool = GROUNDED_VISUAL.moving(actual_speed)
 	if sneaking_v351:
 		blink_active = 0.0
@@ -2610,11 +2611,18 @@ func _combat_aim_direction() -> Vector2:
 	# an attack unexpectedly turn toward the held movement key.
 	return _free_facing_direction(_movement_input())
 
+static func combat_buffer_duration(action: String, dodge_remaining: float, physics_step: float) -> float:
+	# A late counter input must survive both the active backstep and its
+	# committed recovery, including quantization at the state boundaries.
+	if action in ["light", "heavy"] and dodge_remaining > 0.0:
+		return maxf(INPUT_BUFFER, dodge_remaining + DODGE_RECOVERY_V367 + 2.0 * physics_step)
+	return INPUT_BUFFER
+
 func _queue_combat(action: String) -> void:
 	if action in ["light","heavy"] and thrown_weapon_busy_v273():
 		return
 	queued_action = action
-	queue_time_left = INPUT_BUFFER
+	queue_time_left = combat_buffer_duration(action, dodge_time_left, 1.0 / float(Engine.physics_ticks_per_second))
 	if action == "light" or action == "heavy":
 		buffered_attack_direction = _combat_aim_direction()
 		buffered_special_v261 = action == "heavy" and _special_modifier_v272()
