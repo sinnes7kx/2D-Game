@@ -62,6 +62,13 @@ func _verify_gait() -> void:
 			contacts+=VISUAL.drive_gait(sprite,77.0/float(hz),175.0)
 		assert(contacts==2)
 		assert(is_equal_approx(float(sprite.frame)+sprite.frame_progress,0.8))
+	# Weighted frames: the second support beat is not always halfway in time.
+	frames.set_frame("walk_right",0,texture,3.0)
+	sprite.set_frame_and_progress(0,0.0)
+	assert(VISUAL.drive_gait(sprite,35.0,175.0)==0)
+	assert(sprite.frame==3)
+	assert(VISUAL.drive_gait(sprite,17.5,175.0)==1 and sprite.frame==4)
+	VISUAL.release_gait(sprite)
 	sprite.free()
 
 func _verify_collision() -> void:
@@ -83,15 +90,41 @@ func _verify_collision() -> void:
 	root.add_child(actor)
 	await physics_frame
 	await physics_frame
+	var sprite:=AnimatedSprite2D.new()
+	var frames:=SpriteFrames.new()
+	var texture:=GradientTexture2D.new()
+	texture.gradient=Gradient.new()
+	frames.add_animation("walk_right")
+	frames.set_animation_loop("walk_right",true)
+	frames.set_animation_speed("walk_right",20.0)
+	for i in range(8):
+		frames.add_frame("walk_right",texture)
+	sprite.sprite_frames=frames
+	actor.add_child(sprite)
+	sprite.play("walk_right")
 	var speed: float = 0.0
 	for i in range(40):
 		await physics_frame
 		var before: Vector2 = actor.position
 		actor.velocity = Vector2(120, 0)
 		actor.move_and_slide()
-		speed = VISUAL.actual_speed(actor.position - before, actor.get_physics_process_delta_time())
+		var displacement: Vector2 = actor.position-before
+		speed = VISUAL.actual_speed(displacement, actor.get_physics_process_delta_time())
+		VISUAL.drive_gait(sprite,displacement.length() if VISUAL.moving(speed) else 0.0,175.0)
 	assert(actor.position.x > 0.0 and actor.position.x < 25.0)
 	assert(not VISUAL.moving(speed))
+	var stopped_frame: int = sprite.frame
+	var stopped_progress: float = sprite.frame_progress
+	for i in range(6):
+		await physics_frame
+		var stopped_at: Vector2 = actor.position
+		actor.velocity = Vector2(120,0)
+		actor.move_and_slide()
+		var displacement: Vector2 = actor.position-stopped_at
+		var actual: float = VISUAL.actual_speed(displacement,actor.get_physics_process_delta_time())
+		assert(not VISUAL.moving(actual))
+		assert(VISUAL.drive_gait(sprite,0.0,175.0)==0)
+		assert(sprite.frame==stopped_frame and is_equal_approx(sprite.frame_progress,stopped_progress))
 	await physics_frame
 	var before: Vector2 = actor.position
 	actor.velocity = Vector2(120, 120)
@@ -100,5 +133,9 @@ func _verify_collision() -> void:
 	assert(actor.position.y > before.y)
 	assert(VISUAL.moving(speed))
 	assert(actor.position.x < 25.0 and speed <= Vector2(120, 120).length() + 1.0)
-	print("PASS real wall collision and tangential movement: 5 checks")
+	VISUAL.drive_gait(sprite,(actor.position-before).length(),175.0)
+	assert(sprite.frame!=stopped_frame or not is_equal_approx(sprite.frame_progress,stopped_progress))
+	VISUAL.release_gait(sprite)
+	assert(sprite.speed_scale==1.0)
+	print("PASS real wall collision, stationary support pose and tangential gait")
 	quit()
