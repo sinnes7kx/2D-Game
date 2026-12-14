@@ -828,19 +828,38 @@ func _physics_process(delta: float) -> void:
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
 	if sneaking_v351:
+		GROUNDED_VISUAL.release_gait(body_art)
 		CROUCH.play(body_art, facing_eight_name, travel_moving, actual_speed)
-	if travel_moving and travelled > 0.1:
-		footfall_distance += travelled
-		var stride := 39.0 if sneaking_v351 else (68.0 if sprinting else 56.0)
-		if footfall_distance >= stride:
-			footfall_distance = fmod(footfall_distance, stride)
-			var surface := "earth_step" if str(world.room) in ["westwood_road", "moonthorn_woods", "hollow_veil_moor", "briar_hollow", "weeping_brook"] else "stone_heel"
-			for node in get_tree().get_nodes_in_group("water_body"):
-				var water := node as GhostWaterBody
-				if water != null and water.contains_world_point(global_position) and not water.is_frozen_at(global_position):
-					surface = "water_step"
-					break
-			COMBAT_JUICE.play(get_tree().current_scene, global_position, surface, -33.0 if sneaking_v351 else -23.0)
+	if travel_moving and travelled > 0.0:
+		# Advance the actual eight-pose sequence by distance after collisions,
+		# including when a wall reduces speed or an item increases it.
+		var contacts: int = GROUNDED_VISUAL.drive_gait(body_art,travelled,WALK_SPEED*0.48 if sneaking_v351 else WALK_SPEED)
+		var step_due: bool = contacts>0
+		if contacts>=0:
+			footfall_distance=0.0
+		elif GENTLE.is_walk_clip(str(body_art.animation)) and travelled>0.1:
+			# Preserve the legacy path for other frame counts; an emergency
+			# idle fallback must not manufacture planted-foot sounds.
+			footfall_distance+=travelled
+			var stride := 39.0 if sneaking_v351 else (68.0 if sprinting else 56.0)
+			step_due=footfall_distance>=stride
+			if step_due:
+				footfall_distance=fmod(footfall_distance,stride)
+		else:
+			footfall_distance=0.0
+		if step_due:
+			_play_ground_contact()
+	else:
+		footfall_distance=0.0
+
+func _play_ground_contact() -> void:
+	var surface := "earth_step" if str(world.room) in ["westwood_road", "moonthorn_woods", "hollow_veil_moor", "briar_hollow", "weeping_brook"] else "stone_heel"
+	for node in get_tree().get_nodes_in_group("water_body"):
+		var water := node as GhostWaterBody
+		if water != null and water.contains_world_point(global_position) and not water.is_frozen_at(global_position):
+			surface = "water_step"
+			break
+	COMBAT_JUICE.play(get_tree().current_scene, global_position, surface, -33.0 if sneaking_v351 else -23.0)
 
 func can_leave_footprints() -> bool:
 	var clip := str(body_art.animation)
@@ -1118,11 +1137,13 @@ func _resolve_skin_clip(animation_name: String) -> String:
 	return PLAYBACK.locomotion_clip(animation_name,facing_eight_name,facing_name,armed,body_art.sprite_frames)
 
 func _play_if_changed(animation_name: String) -> void:
+	GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.leave(body_art)
 	PLAYBACK.play_locomotion(body_art,_resolve_skin_clip(animation_name))
 
 # Combat state owns duration; the shared playback module owns display timing.
 func _play_action_frames(animation_name: String, duration: float) -> void:
+	GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.leave(body_art)
 	action_animation_rate=PLAYBACK.play_action(body_art,animation_name,facing_eight_name,facing_name,duration,_weapon_motion_prefix(false)+facing_name)
 
