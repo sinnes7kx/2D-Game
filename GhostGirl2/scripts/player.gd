@@ -474,7 +474,7 @@ func _physics_process(delta: float) -> void:
 				if drag_contacts<0:
 					body_art.speed_scale=GROUNDED_VISUAL.walk_rate(drag_speed,WALK_SPEED) if GENTLE.is_walk_clip(str(body_art.animation)) else 1.0
 				elif drag_contacts>0:
-					_play_ground_contact(-5.0)
+					_report_gait_contacts(drag_start,drag_displacement,-5.0)
 			else:
 				body_art.speed_scale=1.0
 			footfall_distance=0.0
@@ -864,19 +864,41 @@ func _physics_process(delta: float) -> void:
 				footfall_distance=fmod(footfall_distance,stride)
 		else:
 			footfall_distance=0.0
-		if step_due:
-			_play_ground_contact()
+		if contacts>0:
+			_report_gait_contacts(before_step,displacement)
+		elif step_due:
+			_play_ground_contact(global_position)
 	else:
 		footfall_distance=0.0
 
-func _play_ground_contact(volume_offset: float=0.0) -> void:
+# One contact stream drives ground foley and optional world footprints.
+# No signal or world objects are saved; gameplay noise rules stay unchanged.
+func _report_gait_contacts(start: Vector2,displacement: Vector2,volume_offset: float=0.0) -> void:
+	var events: Array[Dictionary]=GROUNDED_VISUAL.take_contacts(body_art)
+	if displacement.length()>36.0:
+		return # Discontinuous travel is not a planted step.
+	var heading: Vector2=GROUNDED_VISUAL.clip_heading(str(body_art.animation))
+	if heading.is_zero_approx():
+		heading=facing
+	var painted_zones: Array[Node]=get_tree().get_nodes_in_group("ground_contact_footprints")
+	for event in events:
+		var point: Vector2=start+displacement*float(event["fraction"])
+		_play_ground_contact(point,volume_offset)
+		for zone in painted_zones:
+			if is_instance_valid(zone) and zone.has_method("record_player_contact"):
+				zone.call("record_player_contact",point,heading,float(event["side"]))
+
+func uses_contact_footprints() -> bool:
+	return is_instance_valid(body_art) and bool(body_art.get_meta(GROUNDED_VISUAL.DISTANCE_DRIVEN,false))
+
+func _play_ground_contact(point: Vector2,volume_offset: float=0.0) -> void:
 	var surface := "earth_step" if str(world.room) in ["westwood_road", "moonthorn_woods", "hollow_veil_moor", "briar_hollow", "weeping_brook"] else "stone_heel"
 	for node in get_tree().get_nodes_in_group("water_body"):
 		var water := node as GhostWaterBody
-		if water != null and water.contains_world_point(global_position) and not water.is_frozen_at(global_position):
+		if water != null and water.contains_world_point(point) and not water.is_frozen_at(point):
 			surface = "water_step"
 			break
-	COMBAT_JUICE.play(get_tree().current_scene, global_position, surface, (-33.0 if sneaking_v351 else -23.0)+volume_offset)
+	COMBAT_JUICE.play(get_tree().current_scene, point, surface, (-33.0 if sneaking_v351 else -23.0)+volume_offset)
 
 func can_leave_footprints() -> bool:
 	var clip := str(body_art.animation)

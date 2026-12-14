@@ -19,6 +19,7 @@ func _initialize() -> void:
 	assert(VISUAL.walk_rate(120.0, 0.0) == 0.0)
 	_verify_gait()
 	_verify_reverse_gait()
+	_verify_contact_stream()
 	print("PASS grounded visual motion and distance-driven support beats")
 	call_deferred("_verify_collision")
 
@@ -138,6 +139,54 @@ func _verify_reverse_gait() -> void:
 	assert(int(sprite.get_meta(VISUAL.GAIT_SIGN))==1)
 	VISUAL.release_gait(sprite)
 	assert(not sprite.has_meta(VISUAL.GAIT_SIGN) and sprite.speed_scale==1.0)
+	sprite.free()
+
+func _verify_contact_stream() -> void:
+	var C=VISUAL.CONTACTS
+	var even: PackedFloat64Array=C.boundaries([1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0])
+	var uneven: PackedFloat64Array=C.boundaries([3.0,1.0,2.0,1.0,2.0,1.0,1.0,1.0])
+	assert(C.valid_boundaries(even) and C.valid_boundaries(uneven))
+	assert(C.boundaries([1.0]).is_empty())
+	for i in range(32):
+		var pose: float=float(i)/4.0
+		assert(is_equal_approx(C.pose_at(C.phase_at(pose,uneven),uneven),pose))
+		assert(is_equal_approx(C.pose_at(C.phase_at(pose,even),even),pose))
+	var contacts: Array[Dictionary]=C.events(0.25,1.0,even)
+	assert(contacts.size()==2)
+	assert(contacts[0]["frame"]==4 and contacts[1]["frame"]==0)
+	assert(is_equal_approx(float(contacts[0]["fraction"]),0.25))
+	assert(is_equal_approx(float(contacts[1]["fraction"]),0.75))
+	contacts=C.events(0.75,-1.0,even)
+	assert(contacts.size()==2 and contacts[0]["frame"]==4 and contacts[1]["frame"]==0)
+	assert(is_equal_approx(float(contacts[0]["fraction"]),0.125))
+	assert(C.events(0.5,0.0,even).is_empty())
+	assert(C.events(0.0,1000.0,even).size()==C.MAX_EVENTS)
+	assert(C.events(0.0,1.0,even,Vector2i(4,0)).is_empty())
+	contacts=C.events(0.0,1.0,even,Vector2i(2,6))
+	assert(contacts.size()==2 and contacts[0]["frame"]==2)
+	# Exact pose survives a turn onto a differently weighted walk row.
+	var sprite:=AnimatedSprite2D.new()
+	var frames:=SpriteFrames.new()
+	var texture:=GradientTexture2D.new()
+	texture.gradient=Gradient.new()
+	for face in ["left","right"]:
+		var clip: String="walk_"+face
+		frames.add_animation(clip)
+		frames.set_animation_loop(clip,true)
+		frames.set_animation_speed(clip,20.0)
+		for i in range(8):
+			frames.add_frame(clip,texture,3.0 if face=="left" and i==0 else 1.0)
+	sprite.sprite_frames=frames
+	sprite.play("walk_right")
+	VISUAL.drive_gait(sprite,35.0,175.0,Vector2.RIGHT)
+	assert(VISUAL.take_contacts(sprite).size()==1)
+	assert(VISUAL.take_contacts(sprite).is_empty())
+	sprite.play("walk_left")
+	VISUAL.drive_gait(sprite,0.0,175.0,Vector2.LEFT)
+	assert(sprite.frame==4 and is_zero_approx(sprite.frame_progress))
+	assert(VISUAL.take_contacts(sprite).is_empty())
+	VISUAL.release_gait(sprite)
+	assert(not sprite.has_meta(VISUAL.GAIT_POSE))
 	sprite.free()
 
 func _verify_collision() -> void:

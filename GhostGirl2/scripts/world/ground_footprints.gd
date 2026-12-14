@@ -16,6 +16,9 @@ var marks: Array[Dictionary] = []
 var clock: float = 0.0
 var pending: float = 0.0
 
+func _ready() -> void:
+	add_to_group("ground_contact_footprints")
+
 func soft_ground_at(point: Vector2) -> bool:
 	for path in [trail, branch]:
 		for i in range(1, path.size()):
@@ -50,6 +53,9 @@ func _sample(actor: Node2D, size_factor: float, nearby_ids: Dictionary) -> void:
 	if not actor.has_method("can_leave_footprints"):
 		return
 	var id := actor.get_instance_id()
+	if actor.has_method("uses_contact_footprints") and bool(actor.call("uses_contact_footprints")):
+		tracks.erase(id)
+		return # Player contact stream owns footprints for reviewed eight-pose gaits.
 	if not bool(actor.call("can_leave_footprints")):
 		tracks.erase(id)
 		return
@@ -69,12 +75,28 @@ func _sample(actor: Node2D, size_factor: float, nearby_ids: Dictionary) -> void:
 		var heading := motion.normalized()
 		var stamp := point + heading.orthogonal() * float(track["side"]) * 6.0 * size_factor
 		track["side"] = -float(track["side"])
-		if soft_ground_at(stamp) and not _in_water(to_global(stamp)):
-			var cap: int = LIMIT / 2 if PERF.profile == PERF.Profile.LOW else LIMIT
-			while marks.size() >= cap:
-				marks.pop_front()
-			marks.append({"point": stamp, "angle": heading.angle() + PI * 0.5, "size": size_factor, "time": clock})
+		_stamp(stamp,heading,size_factor)
 	tracks[id] = track
+
+# The player uses the body-facing axis rather than travel heading, so a
+# backpedal leaves feet oriented toward the target rather than away.
+func record_player_contact(world_point: Vector2,world_heading: Vector2,side: float) -> void:
+	if not is_visible_in_tree() or not world_point.is_finite() or not world_heading.is_finite() or world_heading.is_zero_approx():
+		return
+	var heading: Vector2=(to_local(world_point+world_heading)-to_local(world_point)).normalized()
+	if heading.is_zero_approx():
+		return
+	var point: Vector2=to_local(world_point)+heading.orthogonal()*clampf(side,-1.0,1.0)*6.0
+	_stamp(point,heading,1.0)
+	
+func _stamp(point: Vector2,heading: Vector2,size_factor: float) -> void:
+	if not soft_ground_at(point) or _in_water(to_global(point)):
+		return
+	var cap: int = LIMIT / 2 if PERF.profile == PERF.Profile.LOW else LIMIT
+	while marks.size() >= cap:
+		marks.pop_front()
+	marks.append({"point":point,"angle":heading.angle()+PI*0.5,"size":size_factor,"time":clock})
+	queue_redraw()
 
 func _in_water(point: Vector2) -> bool:
 	for water in get_tree().get_nodes_in_group("water_body"):
