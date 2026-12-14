@@ -74,6 +74,9 @@ static func pose_join_gap(pose_seconds: float, life: float) -> float:
 func _join_gap(previous_frame: int, life: float) -> float:
     if body.frame!=previous_frame+1 or not body.is_playing() or previous_frame<0 or previous_frame>=body.sprite_frames.get_frame_count(body.animation):
         return MAX_JOIN_GAP
+    var committed_seconds: float=PLAYBACK.committed_frame_seconds(body,previous_frame)
+    if committed_seconds>0.0:
+        return pose_join_gap(committed_seconds,life)
     var fps: float = body.sprite_frames.get_animation_speed(body.animation)*absf(body.get_playing_speed())
     if fps<=0.0:
         return MAX_JOIN_GAP

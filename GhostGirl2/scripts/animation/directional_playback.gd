@@ -11,6 +11,7 @@ const FALLBACK = preload("res://scripts/animation/animation_fallback.gd")
 const MOTION_FPS: float = 20.0
 const EMERGENCY_ACTION: String = "presentation_emergency_action"
 const ACTION_SERIAL: String = "presentation_action_serial"
+const COMMITTED_DURATION: String = "committed_melee_pose_duration"
 
 # Run once after all body installers, before building weighted phase tables.
 # Walking uses a genuine 20 samples/second baseline on eight-frame loops;
@@ -145,6 +146,7 @@ static func retarget_request(current: String,cardinal: String) -> String:
 static func play_locomotion(body: AnimatedSprite2D,clip: String) -> void:
 	if body==null:
 		return
+	release_committed_pose(body)
 	body.set_meta(EMERGENCY_ACTION,false)
 	if not has_clip(body.sprite_frames,clip):
 		var requested: String = clip
@@ -175,6 +177,7 @@ static func play_locomotion(body: AnimatedSprite2D,clip: String) -> void:
 static func play_action(body: AnimatedSprite2D,requested: String,eight: String,cardinal: String,seconds: float,compatible_idle: String="") -> float:
 	if body==null:
 		return 1.0
+	release_committed_pose(body)
 	body.speed_scale=1.0
 	var clip: String = action_clip(requested,eight,body.sprite_frames)
 	if not has_clip(body.sprite_frames,clip):
@@ -198,6 +201,36 @@ static func play_action(body: AnimatedSprite2D,requested: String,eight: String,c
 	body.set_frame_and_progress(0,0.0)
 	return rate
 
+# Ordinary committed melee uses the same elapsed clock for its visual pose
+# and hit threshold. Other actions retain their presentation controllers.
+static func sync_committed_pose(body: AnimatedSprite2D,remaining: float,duration: float) -> bool:
+	if body==null or emergency_action(body) or not is_finite(remaining) or not is_finite(duration) or duration<=0.0:
+		return false
+	var clip: String=str(body.animation)
+	if not clip.begins_with("attack_") or not has_clip(body.sprite_frames,clip):
+		return false
+	body.set_meta(COMMITTED_DURATION,duration)
+	body.speed_scale=0.0
+	MOTION.seek_phase(body,clampf(1.0-remaining/duration,0.0,1.0),false)
+	return true
+
+static func release_committed_pose(body: AnimatedSprite2D) -> void:
+	if body!=null and body.has_meta(COMMITTED_DURATION):
+		body.remove_meta(COMMITTED_DURATION)
+		body.speed_scale=1.0
+
+static func committed_frame_seconds(body: AnimatedSprite2D,frame: int) -> float:
+	if body==null or not body.has_meta(COMMITTED_DURATION) or not has_clip(body.sprite_frames,str(body.animation)):
+		return 0.0
+	var frames: SpriteFrames=body.sprite_frames
+	var count: int=frames.get_frame_count(body.animation)
+	if frame<0 or frame>=count:
+		return 0.0
+	var weight: float=0.0
+	for i in range(count):
+		weight+=frames.get_frame_duration(body.animation,i)
+	return float(body.get_meta(COMMITTED_DURATION))*frames.get_frame_duration(body.animation,frame)/maxf(0.001,weight)
+
 static func emergency_action(body: AnimatedSprite2D) -> bool:
 	return body != null and bool(body.get_meta(EMERGENCY_ACTION,false))
 
@@ -208,6 +241,8 @@ static func resume_action(body: AnimatedSprite2D,rate: float) -> void:
 	var progress: float = body.frame_progress
 	body.play(body.animation,rate)
 	body.set_frame_and_progress(index,progress)
+	if body.has_meta(COMMITTED_DURATION):
+		body.speed_scale=0.0
 
 # Stable weighted phase for a held action, including a completed charge.
 # A missing directional variant leaves the current pose undisturbed.

@@ -1721,6 +1721,7 @@ func _begin_parry() -> void:
 	velocity = Vector2.ZERO
 	_reset_combo_v239()
 	var guard: String = DIAGONAL_ART_V247.guard_clip(_weapon_motion_prefix(false),facing_eight_name,facing_name,body_art.sprite_frames)
+	PLAYBACK.release_committed_pose(body_art)
 	GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.leave(body_art)
 	if not PLAYBACK.has_clip(body_art.sprite_frames,guard):
@@ -2649,6 +2650,8 @@ func _begin_attack(heavy: bool) -> void:
 	_play_action_frames(attack_animation, attack_duration)
 	# Repeated same-direction combo attacks are new actions, not resumes.
 	body_art.set_frame_and_progress(0, 0.0)
+	if active_special_v261.is_empty() and not dagger_charge_active and not throw_charge_active_v276:
+		PLAYBACK.sync_committed_pose(body_art,attack_time_left,attack_duration)
 
 func _free_facing_direction(travel: Vector2) -> Vector2:
 	if is_instance_valid(lock_target):
@@ -2732,6 +2735,11 @@ func _advance_attack(delta: float) -> void:
 		# damage, stamina cost and hit count remain the existing heavy values.
 		attack_time_left = attack_duration * 0.65
 	attack_time_left = maxf(0.0, attack_time_left - delta)
+	# Align the visible blade and authored recovery to the same committed
+	# time used by the hit calculation. Charged dagger enters this clock
+	# only after release; unique throw/other specials remain independent.
+	if active_special_v261.is_empty():
+		PLAYBACK.sync_committed_pose(body_art,attack_time_left,attack_duration)
 	if not attack_hit_done and attack_time_left <= attack_duration * attack_hit_threshold:
 		attack_hit_done = true
 		if heavy_attack:
@@ -3225,6 +3233,7 @@ func _diagonal_action_clip(action: String, fallback: String) -> String:
 	return PLAYBACK.gesture_clip(action,fallback,facing_eight_name,facing_name,_weapon_motion_prefix(true),armed,thrown_weapon_busy_v273(),body_art.sprite_frames)
 
 func _start_eclipse_dance_v262() -> void:
+	PLAYBACK.release_committed_pose(body_art)
 	GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.leave(body_art)
 	dance_stage_v262 = 1
