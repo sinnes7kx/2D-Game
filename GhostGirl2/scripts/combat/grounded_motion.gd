@@ -21,7 +21,7 @@ static func facing_speed_factor(direction: Vector2, heading: Vector2) -> float:
 
 static func walking_velocity(current: Vector2, direction: Vector2, speed: float, delta: float) -> Vector2:
 	var moving: bool = direction.length_squared() > 0.01
-	var target: Vector2 = direction.normalized() * speed if moving else Vector2.ZERO
+	var target: Vector2 = direction.limit_length(1.0) * maxf(0.0, speed) if moving else Vector2.ZERO
 	var turn: bool = moving and current.length_squared() > 50.0 and current.normalized().dot(direction.normalized()) < 0.22
 	var response: float = TURN_ACCELERATION if turn else (MOVE_ACCELERATION if moving else MOVE_BRAKE)
 	return current.move_toward(target,response*delta)
@@ -35,7 +35,7 @@ static func charge_velocity(current: Vector2, direction: Vector2, speed: float, 
 	return result.limit_length(maxf(0.0,speed)*CHARGE_WALK_FACTOR)
 
 static func channel_velocity(current: Vector2,direction: Vector2,speed: float,delta: float) -> Vector2:
-	return current.move_toward(direction.normalized()*speed if direction.length_squared()>0.01 else Vector2.ZERO,MOVE_ACCELERATION*delta)
+	return current.move_toward(direction.limit_length(1.0)*maxf(0.0,speed) if direction.length_squared()>0.01 else Vector2.ZERO,MOVE_ACCELERATION*delta)
 
 # Preserve the original multiplication order and per-zone callbacks.
 static func terrain_speed(actor: Node2D, speed: float) -> float:

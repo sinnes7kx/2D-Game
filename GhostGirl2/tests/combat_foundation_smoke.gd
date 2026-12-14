@@ -116,6 +116,15 @@ func _initialize() -> void:
 		assert(MOTION.charge_target(heading*0.5,200.0).is_equal_approx(heading*45.0))
 		assert(MOTION.charge_velocity(heading*200.0,heading,200.0,dt).is_equal_approx(heading*90.0))
 		assert(MOTION.channel_velocity(Vector2.ZERO,heading,140.0,dt).is_equal_approx(heading*1700.0*dt))
+	# Partial stick travel must stay partial, not jump to full walking speed.
+	for i in range(8):
+		var heading: Vector2 = Vector2.from_angle(float(i)*PI/4.0)
+		for strength in [0.25, 0.5, 0.75, 1.0]:
+			var travel: Vector2 = heading * strength
+			assert(MOTION.walking_velocity(Vector2.ZERO,travel,175.0,1.0).is_equal_approx(heading*175.0*strength))
+			assert(MOTION.channel_velocity(Vector2.ZERO,travel,140.0,1.0).is_equal_approx(heading*140.0*strength))
+	assert(MOTION.walking_velocity(Vector2.ZERO,Vector2(1,1),175.0,1.0).length()<=175.001)
+	assert(MOTION.walking_velocity(Vector2.ZERO,Vector2.RIGHT*0.05,175.0,1.0)==Vector2.ZERO)
 	assert(MOTION.charge_target(Vector2(1,1),200.0).length()<=90.001)
 	assert(MOTION.charge_target(Vector2.RIGHT,-10.0)==Vector2.ZERO)
 	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
