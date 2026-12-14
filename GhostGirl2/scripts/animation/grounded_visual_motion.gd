@@ -24,7 +24,10 @@ static func crossed_contacts(phase: float, advance: float, second_contact: float
 		return 0
 	var start: float = fposmod(phase,1.0)
 	var end: float = start+advance
-	return floori(end)-floori(start)+floori(end-second_contact)-floori(start-second_contact)
+	# Sprite frame progress is stored at finite precision. Treat both ends
+	# consistently at a contact boundary so a rounded pose cannot retrigger it.
+	const EPSILON: float = 0.0000001
+	return floori(end+EPSILON)-floori(start+EPSILON)+floori(end-second_contact+EPSILON)-floori(start-second_contact+EPSILON)
 
 static func distance_advance(distance: float, cycle_seconds: float, reference_speed: float) -> float:
 	if not is_finite(distance) or not is_finite(cycle_seconds) or not is_finite(reference_speed) or distance <= 0.0 or cycle_seconds <= 0.0 or reference_speed <= 0.0:
