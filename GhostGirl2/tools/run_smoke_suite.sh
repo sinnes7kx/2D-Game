@@ -262,11 +262,27 @@ if [[ "$mode" == ui ]]; then
   exit 0
 fi
 # Import once per run rather than once per test.
-"$GODOT" --headless --editor --path GhostGirl2 --import
+# Like the UI gate, the general suite must reject script errors even when
+# Godot exits successfully. A fresh log avoids matching an earlier invocation.
+checked_godot() {
+  local run_log
+  run_log=$(mktemp)
+  if ! "$GODOT" "$@" 2>&1 | tee "$run_log"; then
+    rm -f -- "$run_log"
+    return 1
+  fi
+  if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' "$run_log"; then
+    echo "Godot gate: script error reported despite process status" >&2
+    rm -f -- "$run_log"
+    return 1
+  fi
+  rm -f -- "$run_log"
+}
+checked_godot --headless --editor --path GhostGirl2 --import
 # Check important entrypoints explicitly: the editor import may log a parse
 # error without failing its exit status. Check-only does not run gameplay.
 for script in wand_idle_glimmer game hearth_light_v242 world/textured_weather_v311 gothic_hunter world/height_traversal world/height_traversal_lab; do
-  "$GODOT" --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
+  checked_godot --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
 done
 if [[ "$mode" == full ]]; then
   python3 GhostGirl2/tests/validate_v1722.py
@@ -275,7 +291,7 @@ if [[ "$mode" == full ]]; then
   python3 GhostGirl2/tests/validate_v174.py
   python3 GhostGirl2/tests/validate_v175.py
   for script in weapon_prestige_fx v173_dual_daggers v173_dual_dagger_blade v174_dual_swords v174_dual_sword_blade v175_hookfree_weapon_body bow_palette_overlay_v139 v172_weapon_pose; do
-    "$GODOT" --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
+    checked_godot --headless --path GhostGirl2 --check-only --script "res://scripts/${script}.gd"
   done
   quick_tests+=("${full_tests[@]}")
 fi
@@ -286,7 +302,7 @@ for test in "${quick_tests[@]}"; do
       test_home="$(mktemp -d)"
       trap 'rm -rf -- "$test_home"' EXIT
       XDG_DATA_HOME="$test_home/data" XDG_CONFIG_HOME="$test_home/config" CROUCH_INTEGRATION_TEST=1 \
-        "$GODOT" --headless --path GhostGirl2 --fixed-fps 60 --quit-after 1800 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
+        checked_godot --headless --path GhostGirl2 --fixed-fps 60 --quit-after 1800 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
       if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' "$test_home/run.log" || ! grep -Fxq 'PASS: crouch main-scene integration' "$test_home/run.log"; then
         echo "Crouch integration did not pass" >&2
         exit 1
@@ -297,7 +313,7 @@ for test in "${quick_tests[@]}"; do
       test_home="$(mktemp -d)"
       trap 'rm -rf -- "$test_home"' EXIT
       XDG_DATA_HOME="$test_home/data" XDG_CONFIG_HOME="$test_home/config" CHAOS_INTEGRATION_TEST=1 \
-        "$GODOT" --headless --path GhostGirl2 --quit-after 1800 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
+        checked_godot --headless --path GhostGirl2 --quit-after 1800 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
       if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' "$test_home/run.log" || ! grep -Fxq 'PASS: Chaos main-scene integration' "$test_home/run.log"; then
         echo "Chaos integration did not pass" >&2
         exit 1
@@ -308,7 +324,7 @@ for test in "${quick_tests[@]}"; do
       test_home="$(mktemp -d)"
       trap 'rm -rf -- "$test_home"' EXIT
       XDG_DATA_HOME="$test_home/data" XDG_CONFIG_HOME="$test_home/config" \
-        "$GODOT" --headless --path GhostGirl2 --quit-after 600 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
+        checked_godot --headless --path GhostGirl2 --quit-after 600 --script "res://tests/$test" 2>&1 | tee "$test_home/run.log"
       if grep -Eq 'SCRIPT ERROR:|Parse Error:|Assertion failed' "$test_home/run.log" || ! grep -Fxq 'PASS: wordless opening scene and routes' "$test_home/run.log"; then
         echo "Wordless opening smoke did not pass" >&2
         exit 1
@@ -319,11 +335,16 @@ for test in "${quick_tests[@]}"; do
       test_home="$(mktemp -d)"
       trap 'rm -rf -- "$test_home"' EXIT
       XDG_DATA_HOME="$test_home/data" XDG_CONFIG_HOME="$test_home/config" \
-        "$GODOT" --headless --path GhostGirl2 --script "res://tests/$test"
+        checked_godot --headless --path GhostGirl2 --script "res://tests/$test"
     )
   else
-    "$GODOT" --headless --path GhostGirl2 --script "res://tests/$test"
+    checked_godot --headless --path GhostGirl2 --script "res://tests/$test"
   fi
 done
-"$GODOT" --headless --path GhostGirl2 --quit-after 10
+(
+  test_home="$(mktemp -d)"
+  trap 'rm -rf -- "$test_home"' EXIT
+  XDG_DATA_HOME="$test_home/data" XDG_CONFIG_HOME="$test_home/config" \
+    checked_godot --headless --path GhostGirl2 --quit-after 10
+)
 echo "$mode suite PASSED"

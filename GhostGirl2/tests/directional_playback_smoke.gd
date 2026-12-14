@@ -130,6 +130,22 @@ func _verify_fallbacks() -> void:
 	assert(not PLAYBACK.emergency_action(body) and body.is_playing())
 	PLAYBACK.play_action(body,"attack_sword_modular_light_front","front","front",0.5)
 	assert(not PLAYBACK.emergency_action(body) and body.is_playing())
+	# A repeated same-direction attack starts a new presentation, while
+	# hitstop/resume keeps the current action and its exact weighted phase.
+	var serial: int = int(body.get_meta(PLAYBACK.ACTION_SERIAL,0))
+	body.set_frame_and_progress(5,0.65)
+	var first_rate: float = PLAYBACK.play_action(body,"attack_sword_modular_light_front","front","front",0.5)
+	assert(body.frame==0 and is_zero_approx(body.frame_progress))
+	assert(int(body.get_meta(PLAYBACK.ACTION_SERIAL))==serial+1)
+	body.set_frame_and_progress(3,0.35)
+	body.pause()
+	PLAYBACK.resume_action(body,first_rate)
+	assert(body.frame==3 and is_equal_approx(body.frame_progress,0.35))
+	assert(int(body.get_meta(PLAYBACK.ACTION_SERIAL))==serial+1)
+	body.pause()
+	assert(is_equal_approx(PLAYBACK.play_action(body,"attack_sword_modular_light_front","front","front",0.5),first_rate))
+	assert(body.frame==0 and is_zero_approx(body.frame_progress) and body.is_playing())
+	assert(int(body.get_meta(PLAYBACK.ACTION_SERIAL))==serial+2)
 	# Broken current timing cannot contaminate the next valid walking phase.
 	body.play("sword_modular_walk_back")
 	PLAYBACK.play_locomotion(body,"sword_modular_walk_front")
