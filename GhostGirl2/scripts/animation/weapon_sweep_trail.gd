@@ -7,6 +7,9 @@ const SCYTHE = preload("res://scripts/scythe_art_v190.gd")
 const LIFE: float = 0.17
 const MOTION = preload("res://scripts/gentle_weapon_motion_v191.gd")
 const CURVES = preload("res://scripts/animation/heavy_attack_curves.gd")
+const PLAYBACK = preload("res://scripts/animation/directional_playback.gd")
+const MAX_JOIN_GAP: float = 0.075
+const MAX_ORIGIN_JUMP: float = 60.0
 const MAX_SAMPLES: int = 12
 const CUT_STYLES: Array[String] = ["blade", "dual_sword", "halberd", "scythe", "twinblade", "axe"]
 var ribbon_width: float = 0.45
@@ -18,7 +21,6 @@ var clip_key: String = ""
 var previous_progress: float = -1.0
 var paths: Array = [[],[]]
 var shade: Color = Color("d5cedf")
-var previous_spans: Array = [PackedVector2Array(), PackedVector2Array()]
 var previous_local_spans: Array = [PackedVector2Array(), PackedVector2Array()] 
 # Scythe cutting-edge trail state.
 var scythe_history: Array[Dictionary] = []
@@ -44,15 +46,38 @@ func _clear() -> void:
     _reset_scythe()
     clip_key = ""
     previous_progress = -1.0
-    previous_spans = [PackedVector2Array(), PackedVector2Array()]
     previous_local_spans = [PackedVector2Array(), PackedVector2Array()]
+
+func reset_after_teleport() -> void:
+    _clear()
+
+static func valid_span(span: PackedVector2Array) -> bool:
+    return span.size()==2 and span[0].is_finite() and span[1].is_finite() and span[0].distance_squared_to(span[1])>=36.0
 
 # Motion is measured in the body frame so carrying a stationary weapon
 # across the room does not create a cutting arc.
 static func relative_motion(previous: PackedVector2Array, current: PackedVector2Array) -> float:
-    if previous.size() != 2 or current.size() != 2:
+    if not valid_span(previous) or not valid_span(current):
         return INF
     return maxf(previous[0].distance_to(current[0]), previous[1].distance_to(current[1]))
+
+# Segment breaks are based on time and actual root/wrist discontinuity,
+# not tip travel: a long blade can legitimately sweep more than 90 pixels.
+static func can_join(age: float, origin_distance: float, wrist_distance: float = 0.0, gap: float = MAX_JOIN_GAP) -> bool:
+    return is_finite(age) and is_finite(origin_distance) and is_finite(wrist_distance) and is_finite(gap) and age>=0.0 and age<=gap and origin_distance>=0.0 and origin_distance<=MAX_ORIGIN_JUMP and wrist_distance>=0.0 and wrist_distance<=MAX_ORIGIN_JUMP
+
+# A slow, genuinely authored pose can last longer than the ordinary sampling
+# gap. Allow its next actual pose to join, but never beyond the fading life.
+static func pose_join_gap(pose_seconds: float, life: float) -> float:
+    return minf(life,maxf(MAX_JOIN_GAP,pose_seconds+1.0/30.0)) if is_finite(pose_seconds) and pose_seconds>0.0 else MAX_JOIN_GAP
+
+func _join_gap(previous_frame: int, life: float) -> float:
+    if body.frame!=previous_frame+1 or not body.is_playing() or previous_frame<0 or previous_frame>=body.sprite_frames.get_frame_count(body.animation):
+        return MAX_JOIN_GAP
+    var fps: float = body.sprite_frames.get_animation_speed(body.animation)*absf(body.get_playing_speed())
+    if fps<=0.0:
+        return MAX_JOIN_GAP
+    return pose_join_gap(body.sprite_frames.get_frame_duration(body.animation,previous_frame)/fps,life)
 
 func _spans(style: String, clip: String) -> Array:
     if style in ["dual_sword","dual_dagger"]:
@@ -75,7 +100,7 @@ func _process(delta: float) -> void:
     if item == null or not supports(item.weapon_style(),clip) or not str(actor.get("relic_channel_v288")).is_empty() or not str(actor.get("active_special_v261")).is_empty():
         _clear()
         return
-    var key: String = clip+"|"+item.presentation_key()
+    var key: String = clip+"|"+item.presentation_key()+"|"+str(body.get_meta(PLAYBACK.ACTION_SERIAL,0))
     if key != clip_key:
         _clear()
         clip_key = key
@@ -85,10 +110,8 @@ func _process(delta: float) -> void:
     # Frame duration weights can differ substantially within one action.
     # Use the same elapsed phase as the physical weapon presentation.
     var progress: float = MOTION.phase_of(body)
-    var authored: bool = bool(body.sprite_frames.get_meta("authored_combat_"+clip,false))
     if previous_progress >= 0.0 and progress + 0.05 < previous_progress:
         paths = [[],[]]
-        previous_spans = [PackedVector2Array(), PackedVector2Array()]
         previous_local_spans = [PackedVector2Array(), PackedVector2Array()]
         _reset_scythe()
     previous_progress = progress
@@ -114,49 +137,36 @@ func _process(delta: float) -> void:
         while not samples.is_empty() and float(samples[0]["age"])>=LIFE:
             samples.pop_front()
         if hand>=spans.size():
-            # Retain the short fading wake in recovery, but never bridge an
-            # occluded weapon during a live swing.
+            # Fade the previous wake, but do not bridge an occluded weapon.
             if cutting:
                 samples.clear()
-            previous_spans[hand] = PackedVector2Array()
             previous_local_spans[hand] = PackedVector2Array()
             continue
         var span: PackedVector2Array = spans[hand]
-        if span.size()!=2 or span[0].distance_squared_to(span[1])<36.0:
+        if not valid_span(span):
             samples.clear()
-            previous_spans[hand] = PackedVector2Array()
             previous_local_spans[hand] = PackedVector2Array()
             continue
         var grip: Vector2 = body.to_global(span[0])
         var tip: Vector2 = body.to_global(span[1])
+        if not grip.is_finite() or not tip.is_finite():
+            samples.clear()
+            previous_local_spans[hand] = PackedVector2Array()
+            continue
         var inner: Vector2 = grip.lerp(tip,1.0-ribbon_width)
-        var prior: PackedVector2Array = previous_spans[hand]
         var prior_local: PackedVector2Array = previous_local_spans[hand]
-        if not samples.is_empty():
-            var previous: Vector2 = samples[-1]["tip"]
-            var distance: float = previous.distance_to(tip)
-            if distance>90.0 or (prior.size() == 2 and prior[0].distance_to(grip)>60.0):
-                samples.clear() # no teleport/reorientation streak
-                prior = PackedVector2Array()
-            elif relative_motion(prior_local,span)<1.6:
-                continue
-        previous_spans[hand] = PackedVector2Array([grip, tip])
+        if valid_span(prior_local) and relative_motion(prior_local,span)<1.6:
+            # Even if the actor translates, a held weapon is not a new cut.
+            continue
+        var connected: bool = false
+        if not samples.is_empty() and valid_span(prior_local):
+            var last: Dictionary = samples[-1]
+            var origin: Vector2 = last["origin"]
+            connected = can_join(float(last["age"]),origin.distance_to(body.global_position),prior_local[0].distance_to(span[0]),_join_gap(int(last["frame"]),LIFE))
         previous_local_spans[hand] = span.duplicate()
-        # Legacy sparse rigs retain their previous interpolation. Dedicated
-        # authored rows use the observed rendered spans only, not invented
-        # intermediate rotations that can disagree with the new pose.
-        if not authored and prior.size() == 2 and not samples.is_empty() and (style in CUT_STYLES or forward_sweep):
-            var old_axis: Vector2 = prior[1] - prior[0]
-            var new_axis: Vector2 = tip - grip
-            var turn: float = wrapf(new_axis.angle() - old_axis.angle(), -PI, PI)
-            if old_axis.length() > 6.0 and absf(turn) < PI * 0.75:
-                var steps: int = clampi(ceili(absf(turn) / 0.18), 1, 5)
-                for step in range(1, steps):
-                    var t: float = float(step) / float(steps)
-                    var center: Vector2 = prior[0].lerp(grip, t)
-                    var axis: Vector2 = Vector2.from_angle(old_axis.angle() + turn * t) * lerpf(old_axis.length(), new_axis.length(), t)
-                    samples.append({"tip":center + axis,"inner":center + axis * (1.0-ribbon_width),"age":delta * (1.0-t)})
-        samples.append({"tip":tip,"inner":inner,"age":0.0})
+        # Only observed rendered blade samples. Legacy rigs already apply their
+        # own subframe interpolation; never invent a second rotation here.
+        samples.append({"tip":tip,"inner":inner,"age":0.0,"origin":body.global_position,"frame":body.frame,"connected":connected})
         while samples.size()>MAX_SAMPLES:
             samples.pop_front()
     queue_redraw()
@@ -164,7 +174,7 @@ func _process(delta: float) -> void:
 # Matches draw_scythe's bevel (the inner contour) including handedness,
 # seed-specific curvature and span. No approximation through the handle.
 static func cutting_edge(span: PackedVector2Array, profile: Dictionary, side: float) -> PackedVector2Array:
-    if span.size()!=2 or profile.is_empty() or span[0].distance_squared_to(span[1])<16.0:
+    if not valid_span(span) or profile.is_empty():
         return PackedVector2Array()
     return SCYTHE.contours(span[1],(span[1]-span[0]).normalized(),profile,side)[1]
 
@@ -175,6 +185,8 @@ static func edge_motion(a: PackedVector2Array, b: PackedVector2Array) -> float:
         return -1.0
     var distance: float = 0.0
     for i in range(a.size()):
+        if not a[i].is_finite() or not b[i].is_finite():
+            return -1.0
         distance = maxf(distance,a[i].distance_to(b[i]))
     return distance
 
@@ -209,7 +221,12 @@ func _update_scythe(delta: float, cutting: bool, clip: String) -> void:
         return
     var world_edge: PackedVector2Array = PackedVector2Array()
     for point in edge:
-        world_edge.append(rig.to_global(point))
+        var world_point: Vector2 = rig.to_global(point)
+        if not world_point.is_finite():
+            _reset_scythe()
+            queue_redraw()
+            return
+        world_edge.append(world_point)
     var movement: float = edge_motion(last_scythe_local,edge)
     # A long blade may legitimately travel far during a heavy swing. Only
     # an abrupt rig-origin displacement is a discontinuity, not tip travel.
@@ -219,7 +236,8 @@ func _update_scythe(delta: float, cutting: bool, clip: String) -> void:
         queue_redraw()
         return
     # If old samples expired, start fresh rather than bridging a held pose.
-    scythe_history.append({"edge":world_edge,"age":0.0})
+    var connected: bool = not scythe_history.is_empty() and last_scythe_origin.is_finite() and can_join(float(scythe_history[-1]["age"]),last_scythe_origin.distance_to(rig.global_position),0.0,_join_gap(int(scythe_history[-1]["frame"]),scythe_life))
+    scythe_history.append({"edge":world_edge,"age":0.0,"frame":body.frame,"connected":connected})
     last_scythe_local = edge
     last_scythe_origin = rig.global_position
     while scythe_history.size()>MAX_SAMPLES:
@@ -230,6 +248,8 @@ func _draw_scythe() -> void:
     for i in range(1,scythe_history.size()):
         var older: Dictionary = scythe_history[i-1]
         var newer: Dictionary = scythe_history[i]
+        if not bool(newer.get("connected",false)):
+            continue
         var a: PackedVector2Array = older["edge"]
         var b: PackedVector2Array = newer["edge"]
         var fade: float = clampf(1.0-float(older["age"])/scythe_life,0.0,1.0)
@@ -254,6 +274,8 @@ func _draw() -> void:
         for i in range(1,samples.size()):
             var a: Dictionary = samples[i-1]
             var b: Dictionary = samples[i]
+            if not bool(b.get("connected",false)):
+                continue
             var fade: float = clampf(1.0-float(a["age"])/LIFE,0.0,1.0)
             var opacity: float = (fade if forward_sweep else fade*fade) * clampf(FX.intensity,0.0,1.0)
             var edge: Color = Color(shade.r,shade.g,shade.b,(0.96 if forward_sweep else (0.88 if heavy_sweep else 0.76))*opacity)

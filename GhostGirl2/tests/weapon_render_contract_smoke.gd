@@ -25,6 +25,22 @@ func _initialize() -> void:
 		assert(trail.edge_motion(edge,changed)>1.6)
 	assert(trail.cutting_edge(PackedVector2Array(),scythe_profile,1.0).is_empty())
 	assert(trail.edge_motion(PackedVector2Array(),PackedVector2Array())<0.0)
+	assert(not trail.valid_span(PackedVector2Array([Vector2.ZERO,Vector2.INF])))
+	assert(not trail.valid_span(PackedVector2Array([Vector2.ZERO,Vector2.ONE])))
+	assert(trail.valid_span(cut_span) and trail.relative_motion(cut_span,cut_span)==0.0)
+	assert(trail.edge_motion(PackedVector2Array([Vector2.INF]),PackedVector2Array([Vector2.ZERO]))<0.0)
+	assert(trail.can_join(1.0/60.0,2.0,4.0))
+	assert(not trail.can_join(0.10,2.0,4.0))
+	assert(trail.can_join(0.10,2.0,4.0,trail.pose_join_gap(0.12,0.17)))
+	assert(is_equal_approx(trail.pose_join_gap(0.50,0.17),0.17))
+	assert(is_equal_approx(trail.pose_join_gap(0.02,0.17),trail.MAX_JOIN_GAP))
+	assert(not trail.can_join(1.0/60.0,100.0,4.0))
+	assert(not trail.can_join(1.0/60.0,2.0,100.0))
+	assert(not trail.can_join(1.0/60.0,INF,0.0))
+	# A long real tip sweep is valid even when it exceeds the former fixed cap.
+	var long_before := PackedVector2Array([Vector2.ZERO,Vector2(100,0)])
+	var long_after := PackedVector2Array([Vector2.ZERO,Vector2(0,100)])
+	assert(trail.relative_motion(long_before,long_after)>90.0 and trail.can_join(1.0/60.0,0.0,0.0))
 	var profiles = preload("res://scripts/animation/heavy_attack_profiles.gd")
 	var curves: Array = []
 	for style in ["axe","maul","scythe","halberd"]:

@@ -393,6 +393,9 @@ func snap_render_after_teleport() -> void:
 	footfall_distance = 0.0
 	grounded_render_velocity = Vector2.ZERO
 	silk_motion.call("reset")
+	var trail: Node = body_art.get_node_or_null("WeaponSweepTrail") if is_instance_valid(body_art) else null
+	if trail != null:
+		trail.call("reset_after_teleport")
 	reset_physics_interpolation()
 	var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
 	if camera != null:

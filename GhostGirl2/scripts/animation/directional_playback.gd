@@ -10,6 +10,7 @@ const SOUTH_MELEE = preload("res://scripts/cardinal_melee_frames_v298.gd")
 const FALLBACK = preload("res://scripts/animation/animation_fallback.gd")
 const MOTION_FPS: float = 20.0
 const EMERGENCY_ACTION: String = "presentation_emergency_action"
+const ACTION_SERIAL: String = "presentation_action_serial"
 
 # Run once after all body installers, before building weighted phase tables.
 # Walking uses a genuine 20 samples/second baseline on eight-frame loops;
@@ -190,7 +191,11 @@ static func play_action(body: AnimatedSprite2D,requested: String,eight: String,c
 		return 1.0
 	body.set_meta(EMERGENCY_ACTION,false)
 	var rate: float = MOTION.playback_rate(body.sprite_frames,clip,seconds)
+	# AnimatedSprite2D.play on the same clip may resume an old pose. A new
+	# committed action must always start at its first authored frame.
+	body.set_meta(ACTION_SERIAL,int(body.get_meta(ACTION_SERIAL,0))+1)
 	body.play(clip,rate)
+	body.set_frame_and_progress(0,0.0)
 	return rate
 
 static func emergency_action(body: AnimatedSprite2D) -> bool:
