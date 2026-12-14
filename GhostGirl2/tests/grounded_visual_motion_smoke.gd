@@ -18,6 +18,7 @@ func _initialize() -> void:
 	assert(VISUAL.actual_speed(Vector2(INF, 0), step) == 0.0)
 	assert(VISUAL.walk_rate(120.0, 0.0) == 0.0)
 	_verify_gait()
+	_verify_reverse_gait()
 	print("PASS grounded visual motion and distance-driven support beats")
 	call_deferred("_verify_collision")
 
@@ -83,6 +84,60 @@ func _verify_gait() -> void:
 	var exact_phase: float=float(sprite.get_meta(VISUAL.GAIT_PHASE))
 	assert(minf(exact_phase,1.0-exact_phase)<0.000001)
 	VISUAL.release_gait(sprite)
+	sprite.free()
+
+func _verify_reverse_gait() -> void:
+	for i in range(8):
+		var face: String = VISUAL.DIR.NAMES[i]
+		var heading: Vector2 = VISUAL.DIR.heading(i)
+		assert(VISUAL.clip_heading("sword_modular_walk_"+face).is_equal_approx(heading))
+		assert(VISUAL.travel_sign(heading,heading)==1)
+		assert(VISUAL.travel_sign(-heading,heading)==-1)
+		assert(VISUAL.travel_sign(heading.rotated(PI*0.5),heading)==1)
+	assert(VISUAL.clip_heading("invalid_walk")==Vector2.ZERO)
+	assert(VISUAL.travel_sign(Vector2(-0.25,0.9682458),Vector2.RIGHT,1)==1)
+	assert(VISUAL.travel_sign(Vector2(-0.25,0.9682458),Vector2.RIGHT,-1)==-1)
+	assert(VISUAL.travel_sign(Vector2.ZERO,Vector2.RIGHT,-1)==-1)
+	assert(VISUAL.crossed_beat(0.7,-0.1,0.625)==1)
+	assert(VISUAL.crossed_beat(0.05,-1.0,0.125)==1)
+	assert(VISUAL.crossed_beat(0.125,-0.02,0.125)==0)
+	assert(VISUAL.crossed_beat(0.2,-0.075,0.125)==1)
+	assert(VISUAL.crossed_beat(0.125,0.02,0.125)==0)
+	assert(VISUAL.crossed_beat(0.2,0.0,0.125)==0)
+	var sprite:=AnimatedSprite2D.new()
+	var frames:=SpriteFrames.new()
+	var texture:=GradientTexture2D.new()
+	texture.gradient=Gradient.new()
+	for face in ["right","left"]:
+		var clip: String = "walk_"+face
+		frames.add_animation(clip)
+		frames.set_animation_loop(clip,true)
+		frames.set_animation_speed(clip,20.0)
+		for i in range(8):
+			frames.add_frame(clip,texture)
+	sprite.sprite_frames=frames
+	sprite.play("walk_right")
+	for hz in [30,60,120,144]:
+		VISUAL.release_gait(sprite)
+		sprite.set_frame_and_progress(0,0.0)
+		var total: int=0
+		for i in range(hz):
+			total+=VISUAL.drive_gait(sprite,77.0/float(hz),175.0,Vector2.LEFT)
+		assert(total==2)
+		assert(is_equal_approx(float(sprite.get_meta(VISUAL.GAIT_PHASE)),0.9))
+		assert(int(sprite.get_meta(VISUAL.GAIT_SIGN))==-1)
+	VISUAL.release_gait(sprite)
+	sprite.set_frame_and_progress(2,0.0)
+	VISUAL.drive_gait(sprite,7.0,175.0,Vector2.LEFT)
+	assert(is_equal_approx(float(sprite.get_meta(VISUAL.GAIT_PHASE)),0.15))
+	VISUAL.drive_gait(sprite,7.0,175.0,Vector2.RIGHT)
+	assert(is_equal_approx(float(sprite.get_meta(VISUAL.GAIT_PHASE)),0.25))
+	sprite.play("walk_left")
+	VISUAL.drive_gait(sprite,7.0,175.0,Vector2.LEFT)
+	assert(is_equal_approx(float(sprite.get_meta(VISUAL.GAIT_PHASE)),0.35))
+	assert(int(sprite.get_meta(VISUAL.GAIT_SIGN))==1)
+	VISUAL.release_gait(sprite)
+	assert(not sprite.has_meta(VISUAL.GAIT_SIGN) and sprite.speed_scale==1.0)
 	sprite.free()
 
 func _verify_collision() -> void:
