@@ -58,6 +58,7 @@ func _verify_gait() -> void:
 	sprite.play("walk_right")
 	# Same travel, irrespective of how many physics ticks divided it.
 	for hz in [30,60,120,144]:
+		VISUAL.release_gait(sprite)
 		sprite.set_frame_and_progress(0,0.0)
 		var contacts: int = 0
 		for i in range(hz):
@@ -65,12 +66,22 @@ func _verify_gait() -> void:
 		assert(contacts==2)
 		assert(is_equal_approx(float(sprite.frame)+sprite.frame_progress,0.8))
 	# Weighted frames: the second support beat is not always halfway in time.
+	VISUAL.release_gait(sprite)
 	frames.set_frame("walk_right",0,texture,3.0)
 	sprite.set_frame_and_progress(0,0.0)
 	assert(VISUAL.drive_gait(sprite,35.0,175.0)==0)
 	assert(is_equal_approx(VISUAL.MOTION.phase_of(sprite),0.4))
 	assert(VISUAL.drive_gait(sprite,17.5,175.0)==1)
 	assert(is_equal_approx(VISUAL.MOTION.phase_of(sprite),0.6))
+	# Exactly one weighted cycle at 144 ticks: no dropped wrap contact.
+	VISUAL.release_gait(sprite)
+	sprite.set_frame_and_progress(0,0.0)
+	var total: int=0
+	for i in range(144):
+		total+=VISUAL.drive_gait(sprite,87.5/144.0,175.0)
+	assert(total==2)
+	var exact_phase: float=float(sprite.get_meta(VISUAL.GAIT_PHASE))
+	assert(minf(exact_phase,1.0-exact_phase)<0.000001)
 	VISUAL.release_gait(sprite)
 	sprite.free()
 

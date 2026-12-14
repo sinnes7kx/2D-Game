@@ -809,7 +809,7 @@ func _physics_process(delta: float) -> void:
 	elif travel_moving:
 		blink_active = 0.0
 		var travel_prefix: String = _weapon_motion_prefix(true)
-		_play_if_changed(travel_prefix + facing_name)
+		_play_if_changed(travel_prefix + facing_name,true)
 		body_art.speed_scale = GROUNDED_VISUAL.walk_rate(actual_speed, WALK_SPEED) if GENTLE.is_walk_clip(str(body_art.animation)) else 1.0
 	else:
 		body_art.speed_scale = 1.0
@@ -828,8 +828,11 @@ func _physics_process(delta: float) -> void:
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
 	if sneaking_v351:
-		GROUNDED_VISUAL.release_gait(body_art)
+		if not travel_moving:
+			GROUNDED_VISUAL.release_gait(body_art)
 		CROUCH.play(body_art, facing_eight_name, travel_moving, actual_speed)
+		if not GROUNDED_VISUAL.is_eight_pose_gait(body_art):
+			GROUNDED_VISUAL.release_gait(body_art)
 	if travel_moving and travelled > 0.0:
 		# Advance the actual eight-pose sequence by distance after collisions,
 		# including when a wall reduces speed or an item increases it.
@@ -1136,10 +1139,13 @@ func _resolve_skin_clip(animation_name: String) -> String:
 		armed = world.inventory.get_equipped("sword") != null or world.inventory.get_equipped("wand") != null
 	return PLAYBACK.locomotion_clip(animation_name,facing_eight_name,facing_name,armed,body_art.sprite_frames)
 
-func _play_if_changed(animation_name: String) -> void:
-	GROUNDED_VISUAL.release_gait(body_art)
+func _play_if_changed(animation_name: String, preserve_gait: bool=false) -> void:
+	if not preserve_gait:
+		GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.leave(body_art)
 	PLAYBACK.play_locomotion(body_art,_resolve_skin_clip(animation_name))
+	if preserve_gait and not GROUNDED_VISUAL.is_eight_pose_gait(body_art):
+		GROUNDED_VISUAL.release_gait(body_art)
 
 # Combat state owns duration; the shared playback module owns display timing.
 func _play_action_frames(animation_name: String, duration: float) -> void:
