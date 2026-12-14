@@ -41,3 +41,6 @@ Ordinary grounded melee and released charged daggers sample weighted attack pose
 
 ## Shallow stealth presentation and clock transitions
 The current derived crouch fallback lowered the head by 30–34 pixels and compressed the entire lower body, including feet. This pass reduces that drop to 17–19 pixels and retains the bottom 39 pixels of each source cell exactly; only the intermediate region is compressed. The wrist uses the same piecewise coordinate map. This is intentionally a shallow stealth pose adaptation, not a finished painted kneeling or crouching animation. Original approved standing art remains untouched. Guard, teleport, normal sneak and blood cleaning release incompatible presentation clocks. Added a synthetic pixel-band preservation check; authored bending, diagonal and accessory alignment still need actual visual approval.
+
+## Trajectory-shaped ribbon segments
+Each non-scythe sweep segment now derives its width and edge thickness from measured lateral versus axial tip travel relative to the actual blade axis. Straight thrusts produce narrower streaks, and explicitly named pierce clips stop connecting new ribbon segments during retraction. Scythe continues to sample its real curved cutting contour. Existing hit clocks, colors and cosmetic rarity are unchanged; these are presentation changes awaiting renderer review.

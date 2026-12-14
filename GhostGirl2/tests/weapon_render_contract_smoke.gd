@@ -41,6 +41,19 @@ func _initialize() -> void:
 	var long_before := PackedVector2Array([Vector2.ZERO,Vector2(100,0)])
 	var long_after := PackedVector2Array([Vector2.ZERO,Vector2(0,100)])
 	assert(trail.relative_motion(long_before,long_after)>90.0 and trail.can_join(1.0/60.0,0.0,0.0))
+	# Real tip direction, not weapon-class name, controls each ribbon width.
+	var axial := PackedVector2Array([Vector2(12,0),Vector2(112,0)])
+	var sideways := PackedVector2Array([Vector2(0,12),Vector2(100,12)])
+	var retracted := PackedVector2Array([Vector2(-12,0),Vector2(88,0)])
+	var axial_shape: Vector2=trail.motion_shape(long_before,axial)
+	var lateral_shape: Vector2=trail.motion_shape(long_before,sideways)
+	assert(axial_shape.is_equal_approx(Vector2(0,1)))
+	assert(lateral_shape.is_equal_approx(Vector2(1,0)))
+	assert(trail.motion_shape(long_before,retracted).is_equal_approx(Vector2(0,-1)))
+	assert(trail.motion_shape(long_before,long_before)==Vector2.ZERO)
+	assert(trail.segment_width(axial_shape,0.6)<trail.segment_width(lateral_shape,0.6))
+	assert(is_equal_approx(trail.segment_width(lateral_shape,0.6),0.6))
+	assert(trail.is_thrust("attack_spear_heavy_pierce_front") and not trail.is_thrust("attack_scythe_light_front"))
 	var profiles = preload("res://scripts/animation/heavy_attack_profiles.gd")
 	var curves: Array = []
 	for style in ["axe","maul","scythe","halberd"]:

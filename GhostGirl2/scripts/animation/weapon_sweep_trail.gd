@@ -61,6 +61,28 @@ static func relative_motion(previous: PackedVector2Array, current: PackedVector2
         return INF
     return maxf(previous[0].distance_to(current[0]), previous[1].distance_to(current[1]))
 
+# Measure the real projected tip displacement relative to the blade axis.
+# X is lateral sweep (0 = straight thrust), Y is signed axial travel.
+static func motion_shape(previous: PackedVector2Array,current: PackedVector2Array) -> Vector2:
+    if not valid_span(previous) or not valid_span(current):
+        return Vector2.ZERO
+    var travel: Vector2=current[1]-previous[1]
+    if travel.length_squared()<0.0001:
+        return Vector2.ZERO
+    var a: Vector2=(previous[1]-previous[0]).normalized()
+    var b: Vector2=(current[1]-current[0]).normalized()
+    var axis: Vector2=(a+b).normalized()
+    if axis.is_zero_approx():
+        axis=b
+    var direction: Vector2=travel.normalized()
+    return Vector2(absf(direction.cross(axis)),clampf(direction.dot(axis),-1.0,1.0))
+
+static func segment_width(shape: Vector2,maximum: float) -> float:
+    return lerpf(minf(0.10,maximum),maximum,smoothstep(0.12,0.82,clampf(shape.x,0.0,1.0)))
+
+static func is_thrust(clip: String) -> bool:
+    return clip.contains("_pierce_")
+
 # Segment breaks are based on time and actual root/wrist discontinuity,
 # not tip travel: a long blade can legitimately sweep more than 90 pixels.
 static func can_join(age: float, origin_distance: float, wrist_distance: float = 0.0, gap: float = MAX_JOIN_GAP) -> bool:
@@ -156,20 +178,24 @@ func _process(delta: float) -> void:
             samples.clear()
             previous_local_spans[hand] = PackedVector2Array()
             continue
-        var inner: Vector2 = grip.lerp(tip,1.0-ribbon_width)
         var prior_local: PackedVector2Array = previous_local_spans[hand]
         if valid_span(prior_local) and relative_motion(prior_local,span)<1.6:
             # Even if the actor translates, a held weapon is not a new cut.
             continue
+        var shape: Vector2=motion_shape(prior_local,span)
+        var width: float=segment_width(shape,ribbon_width)
         var connected: bool = false
         if not samples.is_empty() and valid_span(prior_local):
             var last: Dictionary = samples[-1]
             var origin: Vector2 = last["origin"]
             connected = can_join(float(last["age"]),origin.distance_to(body.global_position),prior_local[0].distance_to(span[0]),_join_gap(int(last["frame"]),LIFE))
+        # A thrust retraction is recovery, not another forward attack streak.
+        if is_thrust(clip) and shape.y< -0.15:
+            connected=false
         previous_local_spans[hand] = span.duplicate()
         # Only observed rendered blade samples. Legacy rigs already apply their
         # own subframe interpolation; never invent a second rotation here.
-        samples.append({"tip":tip,"inner":inner,"age":0.0,"origin":body.global_position,"frame":body.frame,"connected":connected})
+        samples.append({"tip":tip,"grip":grip,"width":width,"lateral":shape.x,"age":0.0,"origin":body.global_position,"frame":body.frame,"connected":connected})
         while samples.size()>MAX_SAMPLES:
             samples.pop_front()
     queue_redraw()
@@ -285,8 +311,9 @@ func _draw() -> void:
             var soft: Color = Color(shade.r,shade.g,shade.b,(0.48 if forward_sweep else (0.34 if heavy_sweep else 0.25))*opacity)
             var av: Vector2 = to_local(a["tip"])
             var bv: Vector2 = to_local(b["tip"])
-            var ai: Vector2 = to_local(a["inner"])
-            var bi: Vector2 = to_local(b["inner"])
+            var width: float=float(b.get("width",ribbon_width))
+            var ai: Vector2 = to_local((a["grip"] as Vector2).lerp(a["tip"],1.0-width))
+            var bi: Vector2 = to_local((b["grip"] as Vector2).lerp(b["tip"],1.0-width))
             var transparent: Color = Color(soft.r,soft.g,soft.b,0.0)
             # Two explicit triangles avoid invalid crossed quads at fast turns.
             if absf((av-ai).cross(bv-ai))>0.01:
@@ -294,7 +321,8 @@ func _draw() -> void:
             if absf((bv-ai).cross(bi-ai))>0.01:
                 draw_polygon(PackedVector2Array([ai,bv,bi]),PackedColorArray([transparent,edge,transparent]))
             # A soft outer halo and a slender luminous edge define the arc.
-            draw_line(av,bv,Color(shade.r,shade.g,shade.b,0.16*opacity),5.0 if heavy_sweep else 4.0,true)
-            draw_line(av,bv,edge,1.6,true)
+            var lateral: float=float(b.get("lateral",1.0))
+            draw_line(av,bv,Color(shade.r,shade.g,shade.b,0.16*opacity),lerpf(2.0,5.0 if heavy_sweep else 4.0,lateral),true)
+            draw_line(av,bv,edge,lerpf(0.9,1.6,lateral),true)
             var glint: Color = shade.lerp(Color.WHITE,0.55)
             draw_line(av,bv,Color(glint.r,glint.g,glint.b,0.24*opacity),0.8,true)
