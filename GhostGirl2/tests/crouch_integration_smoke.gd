@@ -3,6 +3,8 @@ extends SceneTree
 const MAIN = preload("res://scenes/main.tscn")
 const CROUCH = preload("res://scripts/animation/crouch_playback.gd")
 const DIR = preload("res://scripts/direction_controller_v245.gd")
+const GAIT = preload("res://scripts/animation/grounded_visual_motion.gd")
+const PRACTICE = preload("res://scripts/training_dummy_v260.gd")
 var game
 var actor
 var art: AnimatedSprite2D
@@ -46,6 +48,18 @@ func _verify() -> void:
 			push_error("Crouch test refuses existing saves")
 			quit(2)
 			return
+	# Preserve the painted foot region exactly in the shallow fallback.
+	var source:=Image.create_empty(256,220,false,Image.FORMAT_RGBA8)
+	source.fill(Color(0.7,0.6,0.8,1.0))
+	for row in range(CROUCH.FOOT_BAND,220):
+		source.set_pixel(128,row,Color(float(row-180)/40.0,0.3,0.7,1.0))
+	var pose: Image=CROUCH._crouched(source,18)
+	var rect:=Rect2i(0,CROUCH.FOOT_BAND,256,220-CROUCH.FOOT_BAND)
+	assert(pose.get_region(rect).get_data()==source.get_region(rect).get_data())
+	assert(CROUCH.mapped_y(60.0,18.0)==78.0)
+	assert(CROUCH.mapped_y(102.0,18.0)==120.0)
+	assert(CROUCH.mapped_y(181.0,18.0)==181.0)
+	assert(CROUCH.mapped_y(210.0,18.0)==210.0)
 	var tr: Vector3 = CROUCH.northeast_transform(Rect2i(68,63,120,112),Rect2i(55,28,144,168))
 	assert(tr.x>1.20 and tr.x<=1.50)
 	assert(absf(174.0*tr.x+tr.z-202.0)<=0.5)
@@ -73,7 +87,7 @@ func _verify() -> void:
 				assert(tile.atlas == atlas and tile.filter_clip)
 				var pose: Image = image.get_region(Rect2i(tile.region))
 				assert(pose.get_used_rect().has_area())
-				assert(pose.get_used_rect().position.y >= 25)
+				assert(pose.get_used_rect().position.y >= 0 and pose.get_used_rect().end.y<=220)
 				var digest: int = hash(pose.get_data())
 				assert(not hashes.has(digest), clip)
 				hashes.append(digest)
@@ -144,6 +158,35 @@ func _verify() -> void:
 	Input.action_release("right")
 	await _frames(8)
 	print("PASS: fixed grounded render root for idle and walk")
+	# Real locked-on input in the same known-clear town fixture. The target is
+	# non-hostile and has no loot, progression or persistent state.
+	actor.global_position=Vector2(3150,3000)
+	actor.velocity=Vector2.ZERO
+	actor.snap_render_after_teleport()
+	var practice: StaticBody2D=PRACTICE.new()
+	game.add_child(practice)
+	practice.global_position=actor.global_position+Vector2(180,0)
+	actor.lock_target=practice
+	var origin: Vector2=actor.global_position
+	Input.action_press("left")
+	await _frames(12)
+	assert(actor.global_position.x<origin.x)
+	assert(actor.facing_eight_name=="right")
+	assert(GAIT.is_eight_pose_gait(art) and GAIT.clip_heading(str(art.animation)).is_equal_approx(Vector2.RIGHT))
+	assert(int(art.get_meta(GAIT.GAIT_SIGN,0))==-1 and art.speed_scale==0.0)
+	Input.action_press("parry")
+	await _frames(2)
+	Input.action_release("parry")
+	Input.action_release("left")
+	assert(actor.parry_left>0.0 and not art.has_meta(GAIT.DISTANCE_DRIVEN))
+	assert(is_equal_approx(art.speed_scale,1.0))
+	actor.clear_lock_target()
+	practice.queue_free()
+	await _frames(40)
+	assert(actor.parry_left<=0.0)
+	assert(game.inventory.get_equipped("sword")==sword)
+	assert(sword.cosmetic_snapshot()==saved and sword.all_stats()==stats)
+	print("PASS: locked-on backpedal and real guard release of gait ownership")
 	# Remove every crouch clip temporarily to force the emergency neutral path.
 	# Restore the original resource before resuming the ordinary fixture.
 	var original_frames: SpriteFrames = art.sprite_frames

@@ -393,6 +393,11 @@ func snap_render_after_teleport() -> void:
 	footfall_distance = 0.0
 	grounded_render_velocity = Vector2.ZERO
 	silk_motion.call("reset")
+	GROUNDED_VISUAL.release_gait(body_art)
+	PLAYBACK.release_committed_pose(body_art)
+	var trail: Node = body_art.get_node_or_null("WeaponSweepTrail") if is_instance_valid(body_art) else null
+	if trail != null:
+		trail.call("reset_after_teleport")
 	reset_physics_interpolation()
 	var camera: Camera2D = get_node_or_null("Camera2D") as Camera2D
 	if camera != null:
@@ -432,7 +437,8 @@ func _physics_process(delta: float) -> void:
 		buffered_attack_valid = false
 		buffered_special_v261 = false
 	if (menu_open and not can_walk) or world.ui.has_cursor_item():
-		if CROUCH.is_clip(str(body_art.animation)) or bool(body_art.get_meta("sneak_fallback_active",false)):
+		if CROUCH.is_clip(str(body_art.animation)) or bool(body_art.get_meta("sneak_fallback_active",false)) or bool(body_art.get_meta(GROUNDED_VISUAL.DISTANCE_DRIVEN,false)):
+			footfall_distance=0.0
 			body_art.speed_scale = 1.0
 			_play_if_changed(_weapon_motion_prefix(false) + facing_name)
 		parry_left = 0.0
@@ -458,9 +464,21 @@ func _physics_process(delta: float) -> void:
 			velocity = GROUNDED.walking_velocity(velocity, drag_direction, WALK_SPEED * 0.43, delta)
 			if drag_direction.length_squared() > 0.01:
 				set_facing(drag_direction)
-			_play_if_changed(_weapon_motion_prefix(drag_direction.length_squared() > 0.01) + facing_name)
-			body_art.speed_scale = 0.65
+			var drag_start: Vector2 = global_position
 			move_and_slide()
+			var drag_displacement: Vector2 = global_position-drag_start
+			var drag_speed: float = GROUNDED_VISUAL.actual_speed(drag_displacement,delta)
+			var drag_moving: bool = GROUNDED_VISUAL.moving(drag_speed)
+			_play_if_changed(_weapon_motion_prefix(drag_moving)+facing_name,drag_moving)
+			if drag_moving:
+				var drag_contacts: int = GROUNDED_VISUAL.drive_gait(body_art,drag_displacement.length(),WALK_SPEED,drag_displacement)
+				if drag_contacts<0:
+					body_art.speed_scale=GROUNDED_VISUAL.walk_rate(drag_speed,WALK_SPEED) if GENTLE.is_walk_clip(str(body_art.animation)) else 1.0
+				elif drag_contacts>0:
+					_report_gait_contacts(drag_start,drag_displacement,-5.0)
+			else:
+				body_art.speed_scale=1.0
+			footfall_distance=0.0
 			return
 	# Short local hitstop: freeze only Ghost Girl, never the whole world or HUD.
 	if hitstop_left > 0.0:
@@ -806,7 +824,7 @@ func _physics_process(delta: float) -> void:
 	elif travel_moving:
 		blink_active = 0.0
 		var travel_prefix: String = _weapon_motion_prefix(true)
-		_play_if_changed(travel_prefix + facing_name)
+		_play_if_changed(travel_prefix + facing_name,true)
 		body_art.speed_scale = GROUNDED_VISUAL.walk_rate(actual_speed, WALK_SPEED) if GENTLE.is_walk_clip(str(body_art.animation)) else 1.0
 	else:
 		body_art.speed_scale = 1.0
@@ -825,19 +843,64 @@ func _physics_process(delta: float) -> void:
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
 	if sneaking_v351:
+		PLAYBACK.release_committed_pose(body_art)
+		if not travel_moving:
+			GROUNDED_VISUAL.release_gait(body_art)
 		CROUCH.play(body_art, facing_eight_name, travel_moving, actual_speed)
-	if travel_moving and travelled > 0.1:
-		footfall_distance += travelled
-		var stride := 39.0 if sneaking_v351 else (68.0 if sprinting else 56.0)
-		if footfall_distance >= stride:
-			footfall_distance = fmod(footfall_distance, stride)
-			var surface := "earth_step" if str(world.room) in ["westwood_road", "moonthorn_woods", "hollow_veil_moor", "briar_hollow", "weeping_brook"] else "stone_heel"
-			for node in get_tree().get_nodes_in_group("water_body"):
-				var water := node as GhostWaterBody
-				if water != null and water.contains_world_point(global_position) and not water.is_frozen_at(global_position):
-					surface = "water_step"
-					break
-			COMBAT_JUICE.play(get_tree().current_scene, global_position, surface, -33.0 if sneaking_v351 else -23.0)
+		if not GROUNDED_VISUAL.is_eight_pose_gait(body_art):
+			GROUNDED_VISUAL.release_gait(body_art)
+	if travel_moving and travelled > 0.0:
+		# Advance the actual eight-pose sequence by distance after collisions,
+		# including when a wall reduces speed or an item increases it.
+		var contacts: int = GROUNDED_VISUAL.drive_gait(body_art,travelled,WALK_SPEED*0.48 if sneaking_v351 else WALK_SPEED,displacement)
+		var step_due: bool = contacts>0
+		if contacts>=0:
+			footfall_distance=0.0
+		elif GENTLE.is_walk_clip(str(body_art.animation)) and travelled>0.1:
+			# Preserve the legacy path for other frame counts; an emergency
+			# idle fallback must not manufacture planted-foot sounds.
+			footfall_distance+=travelled
+			var stride := 39.0 if sneaking_v351 else (68.0 if sprinting else 56.0)
+			step_due=footfall_distance>=stride
+			if step_due:
+				footfall_distance=fmod(footfall_distance,stride)
+		else:
+			footfall_distance=0.0
+		if contacts>0:
+			_report_gait_contacts(before_step,displacement)
+		elif step_due:
+			_play_ground_contact(global_position)
+	else:
+		footfall_distance=0.0
+
+# One contact stream drives ground foley and optional world footprints.
+# No signal or world objects are saved; gameplay noise rules stay unchanged.
+func _report_gait_contacts(start: Vector2,displacement: Vector2,volume_offset: float=0.0) -> void:
+	var events: Array[Dictionary]=GROUNDED_VISUAL.take_contacts(body_art)
+	if displacement.length()>36.0:
+		return # Discontinuous travel is not a planted step.
+	var heading: Vector2=GROUNDED_VISUAL.clip_heading(str(body_art.animation))
+	if heading.is_zero_approx():
+		heading=facing
+	var painted_zones: Array[Node]=get_tree().get_nodes_in_group("ground_contact_footprints")
+	for event in events:
+		var point: Vector2=start+displacement*float(event["fraction"])
+		_play_ground_contact(point,volume_offset)
+		for zone in painted_zones:
+			if is_instance_valid(zone) and zone.has_method("record_player_contact"):
+				zone.call("record_player_contact",point,heading,float(event["side"]))
+
+func uses_contact_footprints() -> bool:
+	return is_instance_valid(body_art) and bool(body_art.get_meta(GROUNDED_VISUAL.DISTANCE_DRIVEN,false))
+
+func _play_ground_contact(point: Vector2,volume_offset: float=0.0) -> void:
+	var surface := "earth_step" if str(world.room) in ["westwood_road", "moonthorn_woods", "hollow_veil_moor", "briar_hollow", "weeping_brook"] else "stone_heel"
+	for node in get_tree().get_nodes_in_group("water_body"):
+		var water := node as GhostWaterBody
+		if water != null and water.contains_world_point(point) and not water.is_frozen_at(point):
+			surface = "water_step"
+			break
+	COMBAT_JUICE.play(get_tree().current_scene, point, surface, (-33.0 if sneaking_v351 else -23.0)+volume_offset)
 
 func can_leave_footprints() -> bool:
 	var clip := str(body_art.animation)
@@ -1114,12 +1177,17 @@ func _resolve_skin_clip(animation_name: String) -> String:
 		armed = world.inventory.get_equipped("sword") != null or world.inventory.get_equipped("wand") != null
 	return PLAYBACK.locomotion_clip(animation_name,facing_eight_name,facing_name,armed,body_art.sprite_frames)
 
-func _play_if_changed(animation_name: String) -> void:
+func _play_if_changed(animation_name: String, preserve_gait: bool=false) -> void:
+	if not preserve_gait:
+		GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.leave(body_art)
 	PLAYBACK.play_locomotion(body_art,_resolve_skin_clip(animation_name))
+	if preserve_gait and not GROUNDED_VISUAL.is_eight_pose_gait(body_art):
+		GROUNDED_VISUAL.release_gait(body_art)
 
 # Combat state owns duration; the shared playback module owns display timing.
 func _play_action_frames(animation_name: String, duration: float) -> void:
+	GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.leave(body_art)
 	action_animation_rate=PLAYBACK.play_action(body_art,animation_name,facing_eight_name,facing_name,duration,_weapon_motion_prefix(false)+facing_name)
 
@@ -1655,6 +1723,8 @@ func _begin_parry() -> void:
 	velocity = Vector2.ZERO
 	_reset_combo_v239()
 	var guard: String = DIAGONAL_ART_V247.guard_clip(_weapon_motion_prefix(false),facing_eight_name,facing_name,body_art.sprite_frames)
+	PLAYBACK.release_committed_pose(body_art)
+	GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.leave(body_art)
 	if not PLAYBACK.has_clip(body_art.sprite_frames,guard):
 		_play_if_changed(_weapon_motion_prefix(false)+facing_name)
@@ -2582,6 +2652,8 @@ func _begin_attack(heavy: bool) -> void:
 	_play_action_frames(attack_animation, attack_duration)
 	# Repeated same-direction combo attacks are new actions, not resumes.
 	body_art.set_frame_and_progress(0, 0.0)
+	if active_special_v261.is_empty() and not dagger_charge_active and not throw_charge_active_v276:
+		PLAYBACK.sync_committed_pose(body_art,attack_time_left,attack_duration)
 
 func _free_facing_direction(travel: Vector2) -> Vector2:
 	if is_instance_valid(lock_target):
@@ -2665,6 +2737,11 @@ func _advance_attack(delta: float) -> void:
 		# damage, stamina cost and hit count remain the existing heavy values.
 		attack_time_left = attack_duration * 0.65
 	attack_time_left = maxf(0.0, attack_time_left - delta)
+	# Align the visible blade and authored recovery to the same committed
+	# time used by the hit calculation. Charged dagger enters this clock
+	# only after release; unique throw/other specials remain independent.
+	if active_special_v261.is_empty():
+		PLAYBACK.sync_committed_pose(body_art,attack_time_left,attack_duration)
 	if not attack_hit_done and attack_time_left <= attack_duration * attack_hit_threshold:
 		attack_hit_done = true
 		if heavy_attack:
@@ -3158,6 +3235,9 @@ func _diagonal_action_clip(action: String, fallback: String) -> String:
 	return PLAYBACK.gesture_clip(action,fallback,facing_eight_name,facing_name,_weapon_motion_prefix(true),armed,thrown_weapon_busy_v273(),body_art.sprite_frames)
 
 func _start_eclipse_dance_v262() -> void:
+	PLAYBACK.release_committed_pose(body_art)
+	GROUNDED_VISUAL.release_gait(body_art)
+	CROUCH.leave(body_art)
 	dance_stage_v262 = 1
 	dance_elapsed_v262 = 0.0
 	dance_hit_index_v262 = 0
@@ -3388,6 +3468,8 @@ func _advance_blood_clean_v357(delta: float,menu_open: bool) -> bool:
 		return false
 	sneaking_v351=true
 	velocity=Vector2.ZERO
+	PLAYBACK.release_committed_pose(body_art)
+	GROUNDED_VISUAL.release_gait(body_art)
 	CROUCH.play(body_art, facing_eight_name, false, 0.0)
 	clean_progress_v357+=delta
 	move_and_slide()
