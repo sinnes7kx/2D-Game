@@ -63,8 +63,21 @@ static func relative_motion(previous: PackedVector2Array, current: PackedVector2
 
 # Segment breaks are based on time and actual root/wrist discontinuity,
 # not tip travel: a long blade can legitimately sweep more than 90 pixels.
-static func can_join(age: float, origin_distance: float, wrist_distance: float = 0.0) -> bool:
-    return is_finite(age) and is_finite(origin_distance) and is_finite(wrist_distance) and age>=0.0 and age<=MAX_JOIN_GAP and origin_distance>=0.0 and origin_distance<=MAX_ORIGIN_JUMP and wrist_distance>=0.0 and wrist_distance<=MAX_ORIGIN_JUMP
+static func can_join(age: float, origin_distance: float, wrist_distance: float = 0.0, gap: float = MAX_JOIN_GAP) -> bool:
+    return is_finite(age) and is_finite(origin_distance) and is_finite(wrist_distance) and is_finite(gap) and age>=0.0 and age<=gap and origin_distance>=0.0 and origin_distance<=MAX_ORIGIN_JUMP and wrist_distance>=0.0 and wrist_distance<=MAX_ORIGIN_JUMP
+
+# A slow, genuinely authored pose can last longer than the ordinary sampling
+# gap. Allow its next actual pose to join, but never beyond the fading life.
+static func pose_join_gap(pose_seconds: float, life: float) -> float:
+    return minf(life,maxf(MAX_JOIN_GAP,pose_seconds+1.0/30.0)) if is_finite(pose_seconds) and pose_seconds>0.0 else MAX_JOIN_GAP
+
+func _join_gap(previous_frame: int, life: float) -> float:
+    if body.frame!=previous_frame+1 or not body.is_playing() or previous_frame<0 or previous_frame>=body.sprite_frames.get_frame_count(body.animation):
+        return MAX_JOIN_GAP
+    var fps: float = body.sprite_frames.get_animation_speed(body.animation)*absf(body.get_playing_speed())
+    if fps<=0.0:
+        return MAX_JOIN_GAP
+    return pose_join_gap(body.sprite_frames.get_frame_duration(body.animation,previous_frame)/fps,life)
 
 func _spans(style: String, clip: String) -> Array:
     if style in ["dual_sword","dual_dagger"]:
@@ -149,11 +162,11 @@ func _process(delta: float) -> void:
         if not samples.is_empty() and valid_span(prior_local):
             var last: Dictionary = samples[-1]
             var origin: Vector2 = last["origin"]
-            connected = can_join(float(last["age"]),origin.distance_to(body.global_position),prior_local[0].distance_to(span[0]))
+            connected = can_join(float(last["age"]),origin.distance_to(body.global_position),prior_local[0].distance_to(span[0]),_join_gap(int(last["frame"]),LIFE))
         previous_local_spans[hand] = span.duplicate()
         # Only observed rendered blade samples. Legacy rigs already apply their
         # own subframe interpolation; never invent a second rotation here.
-        samples.append({"tip":tip,"inner":inner,"age":0.0,"origin":body.global_position,"connected":connected})
+        samples.append({"tip":tip,"inner":inner,"age":0.0,"origin":body.global_position,"frame":body.frame,"connected":connected})
         while samples.size()>MAX_SAMPLES:
             samples.pop_front()
     queue_redraw()
@@ -223,8 +236,8 @@ func _update_scythe(delta: float, cutting: bool, clip: String) -> void:
         queue_redraw()
         return
     # If old samples expired, start fresh rather than bridging a held pose.
-    var connected: bool = not scythe_history.is_empty() and last_scythe_origin.is_finite() and can_join(float(scythe_history[-1]["age"]),last_scythe_origin.distance_to(rig.global_position))
-    scythe_history.append({"edge":world_edge,"age":0.0,"connected":connected})
+    var connected: bool = not scythe_history.is_empty() and last_scythe_origin.is_finite() and can_join(float(scythe_history[-1]["age"]),last_scythe_origin.distance_to(rig.global_position),0.0,_join_gap(int(scythe_history[-1]["frame"]),scythe_life))
+    scythe_history.append({"edge":world_edge,"age":0.0,"frame":body.frame,"connected":connected})
     last_scythe_local = edge
     last_scythe_origin = rig.global_position
     while scythe_history.size()>MAX_SAMPLES:

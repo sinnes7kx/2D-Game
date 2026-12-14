@@ -14,7 +14,7 @@ This is a source refinement on draft PR #351, not a released or runtime-verified
 ## Source changes
 - A new timed action explicitly begins at pose zero, even if its clip is identical to the last action. Resume and retarget preserve phase. A presentation serial prevents trails joining distinct attacks on the same clip.
 - Blade trails sample only the visible rig span; no additional interpolated rotations. Scythe trails follow the actual inner cutting edge. Retain the existing light/heavy opacity, lifespan, and visual phase gates for now.
-- Segment gaps and root/wrist discontinuities stop joins; legitimate long-blade travel is no longer rejected solely for exceeding a fixed tip distance. Invalid/nonfinite spans are ignored. Room/teleport reset clears active trails.
+- Segment gaps and root/wrist discontinuities stop joins; the next actual authored pose may join within its weighted duration and fading lifetime, so slow heavy poses are not rejected by the ordinary sampling gap. Legitimate long-blade travel is no longer rejected solely for exceeding a fixed tip distance. Invalid/nonfinite spans are ignored. Room/teleport reset clears active trails.
 - Ordinary headless suite now rejects logged script errors as well as nonzero process exit. Final startup check uses a disposable XDG home (Linux).
 - Added targeted synthetic assertions to existing directional playback and weapon render contract tests. No gameplay damage, attack duration, stamina, loot rarity, save schema, environment art or weapon art changes in this pass.
 
