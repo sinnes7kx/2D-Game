@@ -884,11 +884,11 @@ func _report_gait_contacts(start: Vector2,displacement: Vector2,volume_offset: f
 		heading=facing
 	var painted_zones: Array[Node]=get_tree().get_nodes_in_group("ground_contact_footprints")
 	for event in events:
-		var point: Vector2=start+displacement*float(event["fraction"])
+		var point: Vector2=GROUNDED_VISUAL.contact_point(start,displacement,heading,float(event["fraction"]),float(event["side"]))
 		_play_ground_contact(point,volume_offset)
 		for zone in painted_zones:
-			if is_instance_valid(zone) and zone.has_method("record_player_contact"):
-				zone.call("record_player_contact",point,heading,float(event["side"]))
+			if is_instance_valid(zone) and zone.has_method("record_player_contact_at"):
+				zone.call("record_player_contact_at",point,heading)
 
 func uses_contact_footprints() -> bool:
 	return is_instance_valid(body_art) and bool(body_art.get_meta(GROUNDED_VISUAL.DISTANCE_DRIVEN,false))

@@ -89,6 +89,16 @@ func record_player_contact(world_point: Vector2,world_heading: Vector2,side: flo
 	var point: Vector2=to_local(world_point)+heading.orthogonal()*clampf(side,-1.0,1.0)*6.0
 	_stamp(point,heading,1.0)
 	
+# Exact world-space contact shared with the terrain audio. Keep the legacy
+# root/side entry point above for callers without a resolved contact.
+func record_player_contact_at(world_point: Vector2,world_heading: Vector2) -> void:
+	if not is_visible_in_tree() or not world_point.is_finite() or not world_heading.is_finite() or world_heading.is_zero_approx():
+		return
+	var heading: Vector2=(to_local(world_point+world_heading)-to_local(world_point)).normalized()
+	if heading.is_zero_approx():
+		return
+	_stamp(to_local(world_point),heading,1.0)
+
 func _stamp(point: Vector2,heading: Vector2,size_factor: float) -> void:
 	if not soft_ground_at(point) or _in_water(to_global(point)):
 		return
