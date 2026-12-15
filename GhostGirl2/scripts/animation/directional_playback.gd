@@ -255,8 +255,12 @@ static func retarget_action(body: AnimatedSprite2D,cardinal: String,eight: Strin
 		return previous_rate
 	var phase: float = MOTION.phase_of(body)
 	var paused: bool = not body.is_playing()
-	var rate: float = play_action(body,requested,eight,cardinal,seconds)
+	# Retargeting is the same committed action, not a new attack. Keep its
+	# serial and manual clock; a different clip still breaks weapon trail joins.
+	var rate: float = MOTION.playback_rate(body.sprite_frames,resolved,seconds)
+	body.play(resolved,rate)
 	MOTION.seek_phase(body,phase,false)
+	body.speed_scale=0.0 if body.has_meta(COMMITTED_DURATION) else 1.0
 	if paused:
 		body.pause()
 	return rate

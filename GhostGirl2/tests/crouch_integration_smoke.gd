@@ -53,9 +53,9 @@ func _verify() -> void:
 	source.fill(Color(0.7,0.6,0.8,1.0))
 	for row in range(CROUCH.FOOT_BAND,220):
 		source.set_pixel(128,row,Color(float(row-180)/40.0,0.3,0.7,1.0))
-	var pose: Image=CROUCH._crouched(source,18)
+	var synthetic_pose: Image=CROUCH._crouched(source,18)
 	var rect:=Rect2i(0,CROUCH.FOOT_BAND,256,220-CROUCH.FOOT_BAND)
-	assert(pose.get_region(rect).get_data()==source.get_region(rect).get_data())
+	assert(synthetic_pose.get_region(rect).get_data()==source.get_region(rect).get_data())
 	assert(CROUCH.mapped_y(60.0,18.0)==78.0)
 	assert(CROUCH.mapped_y(102.0,18.0)==120.0)
 	assert(CROUCH.mapped_y(181.0,18.0)==181.0)

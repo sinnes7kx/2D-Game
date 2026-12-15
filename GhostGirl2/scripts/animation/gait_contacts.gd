@@ -44,13 +44,41 @@ static func phase_at(pose: float,prefix: PackedFloat64Array) -> float:
 	var index: int=floori(normalized)
 	return lerpf(prefix[index],prefix[index+1],normalized-float(index))
 
+# Preserve contact identity and time within each support pose when
+# changing between independently authored gait rows.
+static func valid_contact_frames(pair: Vector2i) -> bool:
+	return pair.x>=0 and pair.y<=7 and pair.x<pair.y
+
+static func remap_pose(pose: float,source_pair: Vector2i,target_pair: Vector2i) -> float:
+	if not is_finite(pose):
+		return 0.0
+	if not valid_contact_frames(source_pair) or not valid_contact_frames(target_pair) or source_pair==target_pair:
+		return fposmod(pose,8.0)
+	var offset: float=fposmod(pose-float(source_pair.x),8.0)
+	var source_split: float=float(source_pair.y-source_pair.x)
+	var target_split: float=float(target_pair.y-target_pair.x)
+	var second: bool=offset>=source_split
+	var source_length: float=8.0-source_split if second else source_split
+	var target_length: float=8.0-target_split if second else target_split
+	var local: float=offset-source_split if second else offset
+	# Adjacent beats use proportional mapping to avoid a zero-length gap.
+	# Otherwise preserve both edges of the contact cell.
+	var mapped: float
+	if source_length<=1.0 or target_length<=1.0:
+		mapped=local/source_length*target_length
+	elif local<1.0:
+		mapped=local
+	else:
+		mapped=1.0+(local-1.0)/(source_length-1.0)*(target_length-1.0)
+	return fposmod(float(target_pair.y if second else target_pair.x)+mapped,8.0)
+
 # Ordered arrivals during this physics step. Fractions place world feedback
 # along the collision-resolved movement segment. Cap pathological steps.
 static func events(phase: float,advance: float,prefix: PackedFloat64Array,contact_frames: Vector2i=Vector2i(0,4)) -> Array[Dictionary]:
 	var result: Array[Dictionary]=[]
 	if not valid_boundaries(prefix) or not is_finite(phase) or not is_finite(advance) or absf(advance)<=EPS:
 		return result
-	if contact_frames.x<0 or contact_frames.y>7 or contact_frames.x>=contact_frames.y:
+	if not valid_contact_frames(contact_frames):
 		return result
 	var start: float=fposmod(phase,1.0)
 	var finish: float=start+advance

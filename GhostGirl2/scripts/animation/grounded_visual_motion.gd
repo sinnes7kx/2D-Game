@@ -11,6 +11,10 @@ const CONTACT_EVENTS: String = "distance_gait_contacts"
 const CONTACTS = preload("res://scripts/animation/gait_contacts.gd")
 # Optional exact-clip contact frame pairs from reviewed source artwork.
 const CONTACT_PROFILE: String = "authored_gait_contact_frames"
+const GAIT_GUIDE: String = "distance_gait_guide"
+const GAIT_REST: String = "distance_gait_rest"
+const REST_GRACE: float = 0.18
+const FOOT_LATERAL: float = 6.0
 const FACES = preload("res://scripts/animation/animation_fallback.gd")
 const DIR = preload("res://scripts/direction_controller_v245.gd")
 const REVERSE_ENTER: float = -0.35
@@ -78,6 +82,27 @@ static func is_eight_pose_gait(body: AnimatedSprite2D) -> bool:
 	var clip: String = str(body.animation)
 	return MOTION.is_walk_clip(clip) and frames.has_animation(clip) and frames.get_animation_loop(clip) and frames.get_frame_count(clip)==8
 
+# Exact authored overrides are optional. Never infer contacts from a clip
+# name or from a silhouette's bottommost pixel.
+static func contact_guide(frames: SpriteFrames,clip: String) -> Vector2i:
+	var fallback := Vector2i(0,4)
+	if frames==null:
+		return fallback
+	var guides: Variant=frames.get_meta(CONTACT_PROFILE,{})
+	if guides is Dictionary:
+		var candidate: Variant=guides.get(clip,fallback)
+		if candidate is Vector2i and CONTACTS.valid_contact_frames(candidate):
+			return candidate
+	return fallback
+
+# Shared world-space position for terrain audio and footprint placement.
+# This is a provisional root-relative estimate, not a measured toe position.
+static func contact_point(start: Vector2,displacement: Vector2,heading: Vector2,fraction: float,side: float) -> Vector2:
+	var point: Vector2=start+displacement*clampf(fraction,0.0,1.0)
+	if heading.is_finite() and not heading.is_zero_approx():
+		point+=heading.normalized().orthogonal()*clampf(side,-1.0,1.0)*FOOT_LATERAL
+	return point
+
 # The ordinary walking controller owns these eight-pose cycles. No extra
 # frames, body transforms, weapon interpolation or attack clocks are altered.
 # Returns -1 for a legacy/non-walk clip; callers retain their old fallback.
@@ -109,22 +134,31 @@ static func drive_gait(body: AnimatedSprite2D, distance: float, reference_speed:
 	# Reuse it across directional turns in the same gait family only.
 	var previous_clip: String = str(body.get_meta(GAIT_CLIP,""))
 	var phase: float = MOTION.phase_of(body)
-	if bool(body.get_meta(DISTANCE_DRIVEN,false)):
-		if previous_clip==clip:
+	var contact_frames: Vector2i=contact_guide(frames,clip)
+	var same_family: bool=previous_clip==clip or MOTION.same_locomotion_family(previous_clip,clip)
+	if bool(body.get_meta(DISTANCE_DRIVEN,false)) and same_family:
+		var old_guide: Vector2i=body.get_meta(GAIT_GUIDE,contact_frames)
+		if previous_clip==clip and old_guide==contact_frames:
 			phase=float(body.get_meta(GAIT_PHASE,phase))
-		elif MOTION.same_locomotion_family(previous_clip,clip):
-			# Retain the actual foot pose across unequal weighted rows.
-			phase=CONTACTS.phase_at(float(body.get_meta(GAIT_POSE,CONTACTS.pose_at(phase,prefix))),prefix)
-	var previous_sign: int = int(body.get_meta(GAIT_SIGN,1)) if previous_clip==clip else 1
+		else:
+			var old_pose: float=float(body.get_meta(GAIT_POSE,CONTACTS.pose_at(phase,prefix)))
+			phase=CONTACTS.phase_at(CONTACTS.remap_pose(old_pose,old_guide,contact_frames),prefix)
+	var previous_sign: int = int(body.get_meta(GAIT_SIGN,1)) if same_family else 1
+	# A brief ordinary stop should not always restart the same foot.
+	# Longer rests, different equipment families and committed actions reset.
+	if not bool(body.get_meta(DISTANCE_DRIVEN,false)) and body.has_meta(GAIT_REST):
+		var rest: Dictionary=body.get_meta(GAIT_REST)
+		var rest_clip: String=str(rest["clip"])
+		if float(rest["remaining"])>0.0 and MOTION.same_locomotion_family(rest_clip,clip):
+			var rest_guide: Vector2i=rest["guide"]
+			phase=CONTACTS.phase_at(CONTACTS.remap_pose(float(rest["pose"]),rest_guide,contact_frames),prefix)
+			previous_sign=int(rest["sign"])
+	if body.has_meta(GAIT_REST):
+		body.remove_meta(GAIT_REST)
 	var sign_value: int = travel_sign(displacement,clip_heading(clip),previous_sign)
 	var advance: float = distance_advance(distance,weight/fps,reference_speed)*float(sign_value)
 	# Support poses 0 and 4 are entered at their first weighted boundary
 	# when playing forward, and at their opposite boundary in reverse.
-	var contact_frames: Vector2i=Vector2i(0,4)
-	var guides: Dictionary=frames.get_meta(CONTACT_PROFILE,{})
-	var guide: Variant=guides.get(clip,contact_frames)
-	if guide is Vector2i and guide.x>=0 and guide.y<=7 and guide.x<guide.y:
-		contact_frames=guide
 	var events: Array[Dictionary]=CONTACTS.events(phase,advance,prefix,contact_frames)
 	body.set_meta(CONTACT_EVENTS,events)
 	var next_phase: float = fposmod(phase+advance,1.0)
@@ -132,6 +166,7 @@ static func drive_gait(body: AnimatedSprite2D, distance: float, reference_speed:
 	body.set_meta(GAIT_PHASE,next_phase)
 	body.set_meta(GAIT_POSE,CONTACTS.pose_at(next_phase,prefix))
 	body.set_meta(GAIT_CLIP,clip)
+	body.set_meta(GAIT_GUIDE,contact_frames)
 	body.set_meta(GAIT_SIGN,sign_value)
 	body.speed_scale=0.0
 	MOTION.seek_phase(body,next_phase)
@@ -144,15 +179,37 @@ static func take_contacts(body: AnimatedSprite2D) -> Array[Dictionary]:
 		body.remove_meta(CONTACT_EVENTS)
 	return result
 
-# Restore automatic playback only for a clip previously owned by the gait
-# driver. Called at locomotion/action selection, not during a blocked menu.
-static func release_gait(body: AnimatedSprite2D) -> void:
-	if body!=null and bool(body.get_meta(DISTANCE_DRIVEN,false)):
+# Only the normal grounded idle path may retain a short-lived gait phase.
+# Idle uses its own painted pose; no foot event occurs while stopped.
+static func hold_for_idle(body: AnimatedSprite2D,delta: float) -> void:
+	if body==null:
+		return
+	if not is_finite(delta) or delta<0.0:
+		release_gait(body)
+		return
+	if bool(body.get_meta(DISTANCE_DRIVEN,false)):
+		body.set_meta(GAIT_REST,{"clip":str(body.get_meta(GAIT_CLIP,"")),"pose":float(body.get_meta(GAIT_POSE,0.0)),"guide":body.get_meta(GAIT_GUIDE,Vector2i(0,4)),"sign":int(body.get_meta(GAIT_SIGN,1)),"remaining":REST_GRACE})
+		release_gait(body,true)
+	if body.has_meta(GAIT_REST):
+		var rest: Dictionary=body.get_meta(GAIT_REST)
+		rest["remaining"]=float(rest["remaining"])-delta
+		if float(rest["remaining"])<=0.0:
+			body.remove_meta(GAIT_REST)
+
+# Restore automatic playback and discard rest memory on action/teleport.
+static func release_gait(body: AnimatedSprite2D,keep_rest: bool=false) -> void:
+	if body==null:
+		return
+	if not keep_rest and body.has_meta(GAIT_REST):
+		body.remove_meta(GAIT_REST)
+	if bool(body.get_meta(DISTANCE_DRIVEN,false)):
 		body.remove_meta(DISTANCE_DRIVEN)
 		body.remove_meta(GAIT_PHASE)
 		body.remove_meta(GAIT_CLIP)
 		body.remove_meta(GAIT_SIGN)
 		body.remove_meta(GAIT_POSE)
+		if body.has_meta(GAIT_GUIDE):
+			body.remove_meta(GAIT_GUIDE)
 		if body.has_meta(CONTACT_EVENTS):
 			body.remove_meta(CONTACT_EVENTS)
 		body.speed_scale=1.0
