@@ -17,6 +17,8 @@ func _add(frames: SpriteFrames,texture: Texture2D,name: String,count: int,loopin
 
 func _verify_motion_standard() -> void:
 	var frames: SpriteFrames = SpriteFrames.new()
+	# SpriteFrames supplies an empty default animation; this fixture tests installed clips.
+	frames.remove_animation("default")
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.gradient=Gradient.new()
 	var faces: Array[String] = ["front","back","left","right","front_left","front_right","back_left","back_right"]
