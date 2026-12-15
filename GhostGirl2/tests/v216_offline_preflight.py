@@ -91,6 +91,7 @@ def main() -> int:
     errors += verify("scripts/scythe_glow_layer_v211.gd", (
         "return 7 if CHOICES.effect_scale(item)>0.0 else 0",
         "return 0.70 if level_index>0 else 0.0",
+        "CHOICES.normalized_glow_level(override_level) if override_level >= 0 else rolled_level(item)",
     ), ("if item.glow_level_override >= 0:", "return CHOICES.normalized_glow_level(item.glow_level_override)"))
     errors += verify("scripts/weapon_prestige_fx.gd", (
         "CHOICES_V216.effect_scale(item)",
@@ -102,10 +103,14 @@ def main() -> int:
     ))
     errors += verify("scripts/collector_lens_v179.gd", (
         "func bind_inventory(value: Node)", "func _owns_inspected() -> bool:",
-        'model.set("glow_enabled", true)', "SCYTHE_GLOW.rolled_level(value)",
+        'model.set("glow_enabled", true)',
     ), ("inspected.glow_level_override = previous",
         "scythe_glow_choices.select(glow_choice_index(value.glow_level_override))"))
     errors += verify("scripts/collector_lens_model_v179.gd", (
+        'scythe_glow = SCYTHE_GLOW.new() as Node2D',
+        'scythe_glow.call("set_pose", item, Vector2(-12, 20), Vector2(-12, -56), p, 1.0, glow_preview_override)',
+        'if glow_enabled:\n\t\t\t\t\tscythe_glow.call("set_pose"',
+        'else:\n\t\t\t\t\tscythe_glow.call("clear_pose")',
         '"BowGlowLayerV216"', "CHOICES_V216.bow_body_visible(item)",
         "FX_LEVEL.intensity > 0.0", "1.0 if mode == 3 else 0.8",
     ))
