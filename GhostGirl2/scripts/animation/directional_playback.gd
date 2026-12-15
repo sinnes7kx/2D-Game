@@ -260,8 +260,7 @@ static func retarget_action(body: AnimatedSprite2D,cardinal: String,eight: Strin
 	var rate: float = MOTION.playback_rate(body.sprite_frames,resolved,seconds)
 	body.play(resolved,rate)
 	MOTION.seek_phase(body,phase,false)
-	if body.has_meta(COMMITTED_DURATION):
-		body.speed_scale=0.0
+	body.speed_scale=0.0 if body.has_meta(COMMITTED_DURATION) else 1.0
 	if paused:
 		body.pause()
 	return rate

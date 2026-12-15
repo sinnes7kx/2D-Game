@@ -437,6 +437,8 @@ func _physics_process(delta: float) -> void:
 		buffered_attack_valid = false
 		buffered_special_v261 = false
 	if (menu_open and not can_walk) or world.ui.has_cursor_item():
+		if body_art.has_meta(GROUNDED_VISUAL.GAIT_REST):
+			body_art.remove_meta(GROUNDED_VISUAL.GAIT_REST)
 		if CROUCH.is_clip(str(body_art.animation)) or bool(body_art.get_meta("sneak_fallback_active",false)) or bool(body_art.get_meta(GROUNDED_VISUAL.DISTANCE_DRIVEN,false)):
 			footfall_distance=0.0
 			body_art.speed_scale = 1.0
@@ -827,6 +829,10 @@ func _physics_process(delta: float) -> void:
 		_play_if_changed(travel_prefix + facing_name,true)
 		body_art.speed_scale = GROUNDED_VISUAL.walk_rate(actual_speed, WALK_SPEED) if GENTLE.is_walk_clip(str(body_art.animation)) else 1.0
 	else:
+		if menu_open:
+			GROUNDED_VISUAL.release_gait(body_art)
+		else:
+			GROUNDED_VISUAL.hold_for_idle(body_art,delta)
 		body_art.speed_scale = 1.0
 		blink_cooldown -= delta
 		if facing_name != "back" and blink_cooldown <= 0.0 and blink_active <= 0.0:
@@ -836,10 +842,10 @@ func _physics_process(delta: float) -> void:
 			blink_active = 0.0  # Keep the actual equipped idle pose and wrist guide.
 		if blink_active > 0.0:
 			blink_active = maxf(0.0, blink_active - delta)
-			_play_if_changed("blink_" + facing_name)
+			_play_if_changed("blink_" + facing_name,false,not menu_open)
 		else:
 			var rest_prefix: String = _weapon_motion_prefix(false)
-			_play_if_changed(rest_prefix + facing_name)
+			_play_if_changed(rest_prefix + facing_name,false,not menu_open)
 			if rest_prefix != "idle_" and not GENTLE.modular_idle(str(body_art.animation)) and not STEADY_IDLE.matches(str(body_art.animation)):
 				body_art.speed_scale = 0.48
 	if sneaking_v351:
@@ -1177,9 +1183,9 @@ func _resolve_skin_clip(animation_name: String) -> String:
 		armed = world.inventory.get_equipped("sword") != null or world.inventory.get_equipped("wand") != null
 	return PLAYBACK.locomotion_clip(animation_name,facing_eight_name,facing_name,armed,body_art.sprite_frames)
 
-func _play_if_changed(animation_name: String, preserve_gait: bool=false) -> void:
+func _play_if_changed(animation_name: String, preserve_gait: bool=false, keep_rest: bool=false) -> void:
 	if not preserve_gait:
-		GROUNDED_VISUAL.release_gait(body_art)
+		GROUNDED_VISUAL.release_gait(body_art,keep_rest)
 	CROUCH.leave(body_art)
 	PLAYBACK.play_locomotion(body_art,_resolve_skin_clip(animation_name))
 	if preserve_gait and not GROUNDED_VISUAL.is_eight_pose_gait(body_art):
